@@ -4,13 +4,16 @@ import { Network } from "shared/network/Network";
 import { Bootstrap } from "shared/Bootstrap";
 import { PlayerDataController } from "./controllers/PlayerDataController";
 import { PlayerStateController } from "./controllers/PlayerStateController";
+import { ClientNetworkTests } from "./tests/ClientNetworkTests";
 
 // Controllers
 PlayerDataController.init();
 PlayerStateController.init();
+ClientNetworkTests.init(); // тесты сети (только Studio), до ClientReady
 
 // Bootstrap controllers
-const controllersFolder = ReplicatedStorage.WaitForChild("Client")?.WaitForChild("Controllers") as Folder;
+// out/client -> StarterPlayerScripts.TS, поэтому ищем папку рядом с этим скриптом
+const controllersFolder = script.Parent!.WaitForChild("controllers") as Folder;
 const loadTime = Bootstrap.load(controllersFolder);
 
 // Ждём сервер

@@ -4,6 +4,7 @@ import { Network } from "shared/network/Network";
 import { Bootstrap } from "shared/Bootstrap";
 import { PlayerDataService } from "./services/PlayerDataService";
 import { PlayerService } from "./services/PlayerService";
+import { ServerNetworkTests } from "./tests/ServerNetworkTests";
 
 // 1. Network
 Network.initialize();
@@ -15,9 +16,11 @@ Network.onServerInvoke("ServerReady", () => serverReady);
 // 3. Services init
 PlayerDataService.init();
 PlayerService.start();
+ServerNetworkTests.start(); // тесты сети (только Studio)
 
 // 4. Bootstrap services
-const servicesFolder = ServerScriptService.WaitForChild("Services") as Folder;
+// out/server -> ServerScriptService.TS, поэтому ищем папку рядом с этим скриптом
+const servicesFolder = script.Parent!.WaitForChild("services") as Folder;
 const loadTime = Bootstrap.load(servicesFolder);
 
 serverReady = true;
