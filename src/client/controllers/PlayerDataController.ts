@@ -2,7 +2,7 @@
 import { Network } from "shared/network/Network";
 import { PlayerData } from "shared/data/PlayerData";
 import { DataAction } from "shared/network/Actions";
-import { getFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
+import { getFromPath, setFromPath, Path } from "shared/utils/Path";
 import { ServiceModule } from "shared/Bootstrap";
 
 let data: PlayerData | undefined;
@@ -37,11 +37,22 @@ export const PlayerDataController: ServiceModule & {
 		}
 
 		if (action.Type === "Set" && initialized && data && action.Path) {
-			const parent = getFromPath<Record<string | number, unknown>>(data, pathParent(action.Path));
-			const key = pathKey(action.Path);
+			// Capture old value before overwrite (number / string / boolean / …)
+			const oldValue = getFromPath<unknown>(data, action.Path);
+			if (action.OldValue === undefined) {
+				action.OldValue = oldValue;
+			}
 
-			if (parent) {
-				parent[key] = action.Value;
+			const ok = setFromPath(data, action.Path, action.Value);
+			if (ok) {
+				// Delta for numbers if not provided by server
+				if (
+					action.Delta === undefined &&
+					typeIs(oldValue, "number") &&
+					typeIs(action.Value, "number")
+				) {
+					action.Delta = (action.Value as number) - (oldValue as number);
+				}
 				this.onChanged.Fire(data, action);
 			}
 		}
@@ -63,4 +74,3 @@ export const PlayerDataController: ServiceModule & {
 		return initialized;
 	},
 };
-

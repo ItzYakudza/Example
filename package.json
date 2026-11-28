@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@rbxts/profile-store": "^1.0.3",
-    "@rbxts/services": "^1.6.0"
+    "@rbxts/services": "^1.6.0",
+    "@rbxts/vide": "^0.6.1"
   }
 }

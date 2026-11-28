@@ -2,7 +2,7 @@
 import { Network } from "shared/network/Network";
 import { PlayerState } from "shared/data/PlayerState";
 import { StateAction } from "shared/network/Actions";
-import { getFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
+import { getFromPath, setFromPath, Path } from "shared/utils/Path";
 import { ServiceModule } from "shared/Bootstrap";
 
 let state: PlayerState | undefined;
@@ -38,11 +38,13 @@ export const PlayerStateController: ServiceModule & {
 		}
 
 		if (action.Type === "Set" && initialized && state && action.Path) {
-			const parent = getFromPath<Record<string | number, unknown>>(state, pathParent(action.Path));
-			const key = pathKey(action.Path);
+			const oldValue = getFromPath<unknown>(state, action.Path);
+			if (action.OldValue === undefined) {
+				action.OldValue = oldValue;
+			}
 
-			if (parent) {
-				parent[key] = action.Value;
+			const ok = setFromPath(state, action.Path, action.Value);
+			if (ok) {
 				this.onChanged.Fire(state, action);
 			}
 		}
@@ -61,4 +63,3 @@ export const PlayerStateController: ServiceModule & {
 		return initialized;
 	},
 };
-

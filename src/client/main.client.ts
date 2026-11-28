@@ -1,19 +1,15 @@
 // client/main.client.ts
 import { Network } from "shared/network/Network";
 import { Bootstrap } from "shared/Bootstrap";
-import { ClientNetworkTests } from "./tests/ClientNetworkTests";
+import { mountApp } from "client/ui/App";
 
-// 1. Bootstrap controllers (подписки на DataUpdate/StateUpdate в Init)
-// out/client -> StarterPlayerScripts.TS
+// 1. Bootstrap controllers
 const controllersFolder = script.Parent!.WaitForChild("controllers") as Folder;
 const loadTime = Bootstrap.load(controllersFolder);
 
 print(`[Client] Bootstrap complete in ${string.format("%.2f", loadTime)}ms`);
 
-// 2. Studio network tests — слушаем TestPing до запроса снимка
-ClientNetworkTests.init();
-
-// 3. Запрашиваем снимок данных (ретраи, пока сессия на сервере не готова)
+// 3. Request data snapshot (retry until server session is ready)
 const SNAPSHOT_TIMEOUT = 30;
 const start = os.clock();
 let gotSnapshot = false;
@@ -32,3 +28,9 @@ if (!gotSnapshot) {
 } else {
 	print("[Client] Data snapshot requested successfully");
 }
+
+// 4. Mount UI layer (Vide)
+const destroyUi = mountApp();
+print("[Client] UI layer mounted (Vide)");
+
+export { destroyUi };

@@ -7,7 +7,11 @@ export interface DataAction {
 	Type: "Init" | "Set";
 	Data?: PlayerData;
 	Path?: Path;
+	/** New value after update (number | string | boolean | …) */
 	Value?: unknown;
+	/** Previous value before update (filled on server and/or client apply) */
+	OldValue?: unknown;
+	/** Convenience for numeric increments (new - old) */
 	Delta?: number;
 }
 
@@ -16,4 +20,5 @@ export interface StateAction {
 	State?: PlayerState;
 	Path?: Path;
 	Value?: unknown;
+	OldValue?: unknown;
 }

@@ -43,7 +43,7 @@ export const PlayerDataService: ServiceModule & {
 	resetData(player: Player): boolean;
 } = {
 	Id: "PlayerDataService",
-	usingMock: useMock,
+	usingMock: true,
 
 	Init() {
 		Network.onServerInvoke("GetPlayerData", (_player: Player, ...args: unknown[]) => {
@@ -143,41 +143,54 @@ export const PlayerDataService: ServiceModule & {
 	},
 
 	set(player: Player, path: Path, value: unknown): boolean {
-		const data = this.getData(player);
-		if (!data) return false;
-		if (!setFromPath(data, path, value)) return false;
+        const data = this.getData(player);
+        if (!data) return false;
 
-		const action: DataAction = {
-			Type: "Set",
-			Path: path,
-			Value: value,
-		};
+        const oldValue = getFromPath<unknown>(data, path);
+        if (!setFromPath(data, path, value)) return false;
 
-		Network.fireClient("DataUpdate", player, action);
-		return true;
-	},
+        const action: DataAction = {
+            Type: "Set",
+            Path: path,
+            Value: value,
+            OldValue: oldValue,
+        };
 
-	increment(player: Player, path: Path, amount: number): boolean {
-		const data = this.getData(player);
-		if (!data) return false;
+        if (typeIs(oldValue, "number") && typeIs(value, "number")) {
+            action.Delta = (value as number) - (oldValue as number);
+        }
 
-		const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
-		const key = pathKey(path);
+        Network.fireClient("DataUpdate", player, action);
+        return true;
+    },
 
-		if (!parent || typeOf(parent[key]) !== "number") return false;
+    increment(player: Player, path: Path, amount: number): boolean {
+        const data = this.getData(player);
+        if (!data) return false;
 
-		parent[key] += amount;
+        const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
+        const key = pathKey(path);
 
-		const action: DataAction = {
-			Type: "Set",
-			Path: path,
-			Value: parent[key],
-			Delta: amount,
-		};
+        if (!parent) return false;
 
-		Network.fireClient("DataUpdate", player, action);
-		return true;
-	},
+        if (typeOf(parent[key]) !== "number") {
+            return this.set(player, path, amount);
+        }
+
+        const oldValue = parent[key];
+        parent[key] += amount;
+
+        const action: DataAction = {
+            Type: "Set",
+            Path: path,
+            Value: parent[key],
+            OldValue: oldValue,
+            Delta: amount,
+        };
+
+        Network.fireClient("DataUpdate", player, action);
+        return true;
+    },
 
 	resetData(player: Player): boolean {
 		const profile = this.getProfile(player);
