@@ -17,7 +17,7 @@ export const PlayerStateService: ServiceModule & {
 	set(player: Player, path: Path, value: unknown): boolean;
 	increment(player: Player, path: Path, amount: number): boolean;
 } = {
-	Priority: 20,
+	Id: "PlayerStateService",
 	DEFAULT_STATE: deepCopy(DEFAULT_PLAYER_STATE),
 
 	Init() {

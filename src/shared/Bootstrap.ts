@@ -1,24 +1,28 @@
 // shared/Bootstrap.ts
 import { Players, RunService } from "@rbxts/services";
+import { DI } from "shared/DI";
 
 export interface ServiceModule {
-	/** Порядок загрузки (меньше = раньше). По умолчанию 100. */
-	Priority?: number;
+	/**
+	 * Имя токена в DI. По умолчанию — имя ModuleScript.
+	 * Другие модули пишут dependsOn: ["PlayerDataService"].
+	 */
+	Id?: string;
 
-	/** Синхронная инициализация: хендлеры, структуры. Без yield. */
+	/**
+	 * Зависимости по Id. Bootstrap топологически сортирует Init/Start/PlayerAdded.
+	 */
+	DependsOn?: string[];
+
 	Init?(): void;
-
-	/** Может yield. Сессии, подписки, таймеры. */
 	Start?(): void;
-
-	/** Только сервер. Вызывается после Start для уже существующих и новых игроков. */
 	PlayerAdded?(player: Player): void;
-
 	PlayerRemoving?(player: Player): void;
 }
 
 interface ModuleEntry {
 	Name: string;
+	Id: string;
 	Object: ServiceModule;
 	LoadTime: number;
 	InitTime?: number;
@@ -45,16 +49,9 @@ function runGuarded(name: string, phase: string, fn: () => unknown): LuaTuple<[b
 	return $tuple(success, result, elapsed);
 }
 
-/**
- * Достаёт метод и вызывает его с правильным self.
- * roblox-ts компилирует method-syntax в function(self, ...),
- * поэтому нельзя вызывать «голую» функцию без объекта.
- */
 function callMethod(obj: ServiceModule, key: string, ...args: unknown[]): boolean {
 	const value = (obj as unknown as ModuleTable)[key];
 	if (!typeIs(value, "function")) return false;
-
-	// Явно передаём obj как self (первый аргумент Lua-метода)
 	(value as (...a: unknown[]) => void)(obj, ...args);
 	return true;
 }
@@ -70,13 +67,67 @@ function hasLifecycle(obj: unknown): boolean {
 		typeIs(t.Init, "function") ||
 		typeIs(t.Start, "function") ||
 		typeIs(t.PlayerAdded, "function") ||
-		typeIs(t.Priority, "number")
+		typeIs(t.DependsOn, "table") ||
+		typeIs(t.Id, "string")
 	);
 }
 
-function getPriority(obj: ServiceModule): number {
-	const p = (obj as unknown as ModuleTable).Priority;
-	return typeIs(p, "number") ? p : 100;
+function readId(obj: ServiceModule, fallback: string): string {
+	const id = (obj as unknown as ModuleTable).Id;
+	return typeIs(id, "string") ? id : fallback;
+}
+
+function readDependsOn(obj: ServiceModule): string[] {
+	const raw = (obj as unknown as ModuleTable).DependsOn;
+	if (!typeIs(raw, "table")) return [];
+	const result: string[] = [];
+	for (const [, v] of pairs(raw as unknown as object)) {
+		if (typeIs(v, "string")) result.push(v);
+	}
+	return result;
+}
+
+/** Топологическая сортировка по DependsOn. Циклы → warn и частичный порядок. */
+function topoSort(entries: ModuleEntry[]): ModuleEntry[] {
+	const byId = new Map<string, ModuleEntry>();
+	for (const e of entries) {
+		if (byId.has(e.Id)) {
+			warn(`[Bootstrap] Duplicate Id "${e.Id}" (${byId.get(e.Id)!.Name} and ${e.Name})`);
+		}
+		byId.set(e.Id, e);
+	}
+
+	const visited = new Set<string>();
+	const stack = new Set<string>();
+	const ordered: ModuleEntry[] = [];
+
+	const visit = (id: string) => {
+		if (visited.has(id)) return;
+		if (stack.has(id)) {
+			warn(`[Bootstrap] Cyclic DependsOn involving "${id}"`);
+			return;
+		}
+
+		const entry = byId.get(id);
+		if (!entry) {
+			warn(`[Bootstrap] DependsOn unknown Id "${id}"`);
+			return;
+		}
+
+		stack.add(id);
+		for (const dep of readDependsOn(entry.Object)) {
+			visit(dep);
+		}
+		stack.delete(id);
+		visited.add(id);
+		ordered.push(entry);
+	};
+
+	for (const e of entries) {
+		visit(e.Id);
+	}
+
+	return ordered;
 }
 
 export const Bootstrap = {
@@ -116,20 +167,24 @@ export const Bootstrap = {
 				}
 			}
 
+			const id = readId(object, module.Name);
 			modules.push({
 				Name: module.Name,
+				Id: id,
 				Object: object,
 				LoadTime: loadTime,
 			});
+
+			// Регистрируем синглтон в DI до Init
+			DI.bind(id, object);
 		}
 
-		modules.sort((a, b) => getPriority(a.Object) < getPriority(b.Object));
-
-		this._modules = modules;
-		print(`[Bootstrap] Loaded ${modules.size()} modules`);
+		const ordered = topoSort(modules);
+		this._modules = ordered;
+		print(`[Bootstrap] Loaded ${ordered.size()} modules`);
 
 		print("[Bootstrap] Init");
-		for (const entry of modules) {
+		for (const entry of ordered) {
 			if (!hasMethod(entry.Object, "Init")) continue;
 
 			const [success, , initTime] = runGuarded(entry.Name, "Init", () => {
@@ -140,12 +195,12 @@ export const Bootstrap = {
 			entry.InitFailed = !success;
 
 			if (this.Debug) {
-				print(`[Bootstrap] Init ${entry.Name}: ${formatTime(initTime)}`);
+				print(`[Bootstrap] Init ${entry.Id}: ${formatTime(initTime)}`);
 			}
 		}
 
 		print("[Bootstrap] Start");
-		for (const entry of modules) {
+		for (const entry of ordered) {
 			if (entry.InitFailed) {
 				warn(`[Bootstrap] Skipping Start for "${entry.Name}" — Init failed`);
 				continue;
@@ -160,7 +215,7 @@ export const Bootstrap = {
 			entry.StartFailed = !success;
 
 			if (this.Debug) {
-				print(`[Bootstrap] Start ${entry.Name}: ${formatTime(startTime)}`);
+				print(`[Bootstrap] Start ${entry.Id}: ${formatTime(startTime)}`);
 			}
 		}
 
@@ -177,25 +232,6 @@ export const Bootstrap = {
 
 		const total = (os.clock() - startTime) * 1000;
 		print(`[Bootstrap] Complete in ${formatTime(total)}`);
-
-		if (this.Debug) {
-			const sorted = [...modules].sort((a, b) => {
-				const aTotal = (a.LoadTime ?? 0) + (a.InitTime ?? 0) + (a.StartTime ?? 0);
-				const bTotal = (b.LoadTime ?? 0) + (b.InitTime ?? 0) + (b.StartTime ?? 0);
-				return aTotal > bTotal;
-			});
-
-			for (let i = 0; i < math.min(5, sorted.size()); i++) {
-				const e = sorted[i];
-				const load = e.LoadTime ?? 0;
-				const init = e.InitTime ?? 0;
-				const start = e.StartTime ?? 0;
-				print(
-					`#${i + 1} ${e.Name} | Load: ${formatTime(load)} | Init: ${formatTime(init)} | Start: ${formatTime(start)} | Total: ${formatTime(load + init + start)}`,
-				);
-			}
-		}
-
 		return total;
 	},
 

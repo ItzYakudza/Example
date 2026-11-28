@@ -15,7 +15,7 @@ export const PlayerDataController: ServiceModule & {
 	get<T>(path: Path): T | undefined;
 	isReady(): boolean;
 } = {
-	Priority: 10,
+	Id: "PlayerDataController",
 
 	onChanged: new Instance("BindableEvent"),
 

@@ -42,7 +42,7 @@ export const PlayerDataService: ServiceModule & {
 	increment(player: Player, path: Path, amount: number): boolean;
 	resetData(player: Player): boolean;
 } = {
-	Priority: 10,
+	Id: "PlayerDataService",
 	usingMock: useMock,
 
 	Init() {

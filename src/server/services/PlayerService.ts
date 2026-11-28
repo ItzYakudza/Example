@@ -21,16 +21,24 @@ function startPlaytimeCycle(player: Player) {
 	playtimeThreads.set(player, thread);
 }
 
+/**
+ * Оркестратор игрока.
+ * Сессия (profile + state) создаётся в PlayerDataService / PlayerStateService
+ * через Bootstrap.PlayerAdded (DependsOn).
+ * Здесь — playtime, SessionReady и обработка RequestDataSnapshot.
+ */
 export const PlayerService: ServiceModule & {
 	SessionReady: BindableEvent;
 	isSessionReady(player: Player): boolean;
 	getSessionReadyPlayers(): Player[];
 } = {
-	Priority: 30,
+	Id: "PlayerService",
+	DependsOn: ["PlayerDataService", "PlayerStateService"],
 
 	SessionReady: new Instance("BindableEvent"),
 
 	Init() {
+		// Клиент готов принимать обновления → просим снимок data + state
 		Network.onServerInvoke("RequestDataSnapshot", (player: Player) => {
 			const data = PlayerDataService.getData(player);
 			if (!data) return false;
@@ -41,9 +49,13 @@ export const PlayerService: ServiceModule & {
 		});
 	},
 
-	Start() {},
+	Start() {
+		// PlayerAdded/Removing приходят из Bootstrap
+	},
 
 	PlayerAdded(player: Player) {
+		// Profile и State уже созданы (DependsOn: Data + State).
+		// StartSessionAsync yield'ит — ждём появления данных.
 		task.spawn(() => {
 			const deadline = os.clock() + 30;
 			while (!PlayerDataService.getData(player) && player.IsDescendantOf(Players)) {
