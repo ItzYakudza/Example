@@ -2,15 +2,16 @@
 export const NETWORK_EVENTS = [
 	"DataUpdate",
 	"StateUpdate",
-	"ClientReady",
-	// Только для тестов (обработчики подключаются лишь в Studio, см. shared/tests)
+	// Только для тестов (обработчики подключаются лишь в Studio)
 	"TestPing",
 	"TestPong",
 	"TestAction",
 ] as const;
 
 export const NETWORK_FUNCTIONS = [
-	"ServerReady",
+	/** Клиент запрашивает снимок своих данных/состояния после готовности. */
+	"RequestDataSnapshot",
+	/** Данные другого игрока (онлайн/оффлайн). */
 	"GetPlayerData",
 ] as const;
 

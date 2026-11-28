@@ -3,14 +3,23 @@ import { Network } from "shared/network/Network";
 import { PlayerData } from "shared/data/PlayerData";
 import { DataAction } from "shared/network/Actions";
 import { getFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
+import { ServiceModule } from "shared/Bootstrap";
 
 let data: PlayerData | undefined;
 let initialized = false;
 
-export const PlayerDataController = {
+export const PlayerDataController: ServiceModule & {
+	onChanged: BindableEvent;
+	apply(action: DataAction): void;
+	getData(targetUserId?: number): PlayerData | undefined;
+	get<T>(path: Path): T | undefined;
+	isReady(): boolean;
+} = {
+	Priority: 10,
+
 	onChanged: new Instance("BindableEvent"),
 
-	init() {
+	Init() {
 		Network.onClient("DataUpdate", (...args: unknown[]) => {
 			const action = args[0] as DataAction;
 			this.apply(action);
@@ -20,7 +29,7 @@ export const PlayerDataController = {
 	apply(action: DataAction) {
 		if (!action) return;
 
-		if (action.Type === "Init" && !initialized) {
+		if (action.Type === "Init") {
 			data = action.Data;
 			initialized = true;
 			this.onChanged.Fire(data, action);
@@ -49,4 +58,9 @@ export const PlayerDataController = {
 		if (!initialized || !data) return undefined;
 		return getFromPath<T>(data, path);
 	},
+
+	isReady(): boolean {
+		return initialized;
+	},
 };
+

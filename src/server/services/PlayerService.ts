@@ -1,75 +1,85 @@
+// server/services/PlayerService.ts
 import { Players } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
 import { PlayerStateService } from "./PlayerStateService";
+import { ServiceModule } from "shared/Bootstrap";
 
-const readyPlayers = new Set<Player>();
+const sessionReady = new Set<Player>();
 const playtimeThreads = new Map<Player, thread>();
 
-export const PlayerService = {
-	PlayerReady: new Instance("BindableEvent"),
+function startPlaytimeCycle(player: Player) {
+	if (playtimeThreads.has(player)) return;
 
-	start() {
-		Network.onServer("ClientReady", (player: Player) => {
-			this.clientReady(player);
-		});
+	const thread = task.spawn(() => {
+		while (player.IsDescendantOf(Players)) {
+			task.wait(1);
+			PlayerDataService.increment(player, ["Playtime"], 1);
+		}
+	});
 
-		Players.PlayerRemoving.Connect((player: Player) => {
-			this.playerRemoving(player);
+	playtimeThreads.set(player, thread);
+}
+
+export const PlayerService: ServiceModule & {
+	SessionReady: BindableEvent;
+	isSessionReady(player: Player): boolean;
+	getSessionReadyPlayers(): Player[];
+} = {
+	Priority: 30,
+
+	SessionReady: new Instance("BindableEvent"),
+
+	Init() {
+		Network.onServerInvoke("RequestDataSnapshot", (player: Player) => {
+			const data = PlayerDataService.getData(player);
+			if (!data) return false;
+
+			PlayerDataService.send(player);
+			PlayerStateService.send(player);
+			return true;
 		});
 	},
 
-	add(player: Player) {
-		const profile = PlayerDataService.createProfile(player);
-		if (!profile) return;
+	Start() {},
 
-		PlayerStateService.create(player);
-		this.startPlaytimeCycle(player);
+	PlayerAdded(player: Player) {
+		task.spawn(() => {
+			const deadline = os.clock() + 30;
+			while (!PlayerDataService.getData(player) && player.IsDescendantOf(Players)) {
+				if (os.clock() > deadline) {
+					warn(`[PlayerService] Timeout waiting for profile: ${player.Name}`);
+					return;
+				}
+				task.wait(0.05);
+			}
+
+			if (!player.IsDescendantOf(Players)) return;
+			if (sessionReady.has(player)) return;
+
+			sessionReady.add(player);
+			startPlaytimeCycle(player);
+			PlayerService.SessionReady.Fire(player);
+		});
 	},
 
-	playerRemoving(player: Player) {
-		readyPlayers.delete(player);
+	PlayerRemoving(player: Player) {
+		sessionReady.delete(player);
 
 		const existingThread = playtimeThreads.get(player);
 		if (existingThread) {
 			task.cancel(existingThread);
 			playtimeThreads.delete(player);
 		}
-
-		PlayerStateService.remove(player);
-		PlayerDataService.removeProfile(player);
 	},
 
-	startPlaytimeCycle(player: Player) {
-		const thread = task.spawn(() => {
-			while (player.IsDescendantOf(Players)) {
-				task.wait(1);
-				PlayerDataService.increment(player, ["Playtime"], 1);
-			}
-		});
-
-		playtimeThreads.set(player, thread);
+	isSessionReady(player: Player): boolean {
+		return sessionReady.has(player);
 	},
 
-	clientReady(player: Player) {
-		if (readyPlayers.has(player)) return;
-
-		this.add(player);
-		readyPlayers.add(player);
-
-		PlayerDataService.send(player);
-		PlayerStateService.send(player);
-
-		this.PlayerReady.Fire(player);
-	},
-
-	isReady(player: Player): boolean {
-		return readyPlayers.has(player);
-	},
-
-	getReadyPlayers(): Player[] {
+	getSessionReadyPlayers(): Player[] {
 		const result: Player[] = [];
-		for (const player of readyPlayers) {
+		for (const player of sessionReady) {
 			result.push(player);
 		}
 		return result;

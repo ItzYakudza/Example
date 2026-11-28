@@ -1,27 +1,34 @@
 // client/main.client.ts
-import { ReplicatedStorage } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { Bootstrap } from "shared/Bootstrap";
-import { PlayerDataController } from "./controllers/PlayerDataController";
-import { PlayerStateController } from "./controllers/PlayerStateController";
 import { ClientNetworkTests } from "./tests/ClientNetworkTests";
 
-// Controllers
-PlayerDataController.init();
-PlayerStateController.init();
-ClientNetworkTests.init(); // тесты сети (только Studio), до ClientReady
-
-// Bootstrap controllers
-// out/client -> StarterPlayerScripts.TS, поэтому ищем папку рядом с этим скриптом
+// 1. Bootstrap controllers (подписки на DataUpdate/StateUpdate в Init)
+// out/client -> StarterPlayerScripts.TS
 const controllersFolder = script.Parent!.WaitForChild("controllers") as Folder;
 const loadTime = Bootstrap.load(controllersFolder);
 
-// Ждём сервер
-while (!Network.invokeServer("ServerReady")) {
-	task.wait();
-}
-
 print(`[Client] Bootstrap complete in ${string.format("%.2f", loadTime)}ms`);
 
-// Говорим серверу, что клиент готов
-Network.fireServer("ClientReady");
+// 2. Studio network tests — слушаем TestPing до запроса снимка
+ClientNetworkTests.init();
+
+// 3. Запрашиваем снимок данных (ретраи, пока сессия на сервере не готова)
+const SNAPSHOT_TIMEOUT = 30;
+const start = os.clock();
+let gotSnapshot = false;
+
+while (os.clock() - start < SNAPSHOT_TIMEOUT) {
+	const ok = Network.invokeServer("RequestDataSnapshot") as boolean;
+	if (ok) {
+		gotSnapshot = true;
+		break;
+	}
+	task.wait(0.1);
+}
+
+if (!gotSnapshot) {
+	warn("[Client] RequestDataSnapshot failed — server session not ready in time");
+} else {
+	print("[Client] Data snapshot requested successfully");
+}

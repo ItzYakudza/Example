@@ -24,7 +24,6 @@ function getTokens(): number | undefined {
 	return PlayerDataController.get<number>(["Tokens"]);
 }
 
-// Слушает DataUpdate "Tokens" с нужной дельтой. Local = значение у клиента в момент применения.
 function listenForTokenDelta(delta: number) {
 	const result: { Action?: DataAction; Local?: number } = {};
 
@@ -48,7 +47,6 @@ function listenForTokenDelta(delta: number) {
 	};
 }
 
-// Сервер -> клиент: проверяем payload и подтверждаем
 function onServerToClient(msg: TestPing) {
 	const name = TEST_NAMES.ServerToClient;
 	if (msg.Text !== PING_TEXT) {
@@ -60,13 +58,11 @@ function onServerToClient(msg: TestPing) {
 	send({ Stage: "S2C_ACK", Id: msg.Id, Ok: true });
 }
 
-// Клиент -> сервер: сервер просит прислать payload
 function onClientToServer(msg: TestPing) {
 	TestLog.step(TEST_NAMES.ClientToServer, `отправляем payload (TestPong C2S) id=${msg.Id}`);
 	send({ Stage: "C2S", Id: msg.Id, Text: PAYLOAD_TEXT, Numbers: PAYLOAD_NUMBERS, Flag: true });
 }
 
-// Сервер -> данные -> обновление -> клиент
 function onDataExpect(msg: TestPing) {
 	const name = TEST_NAMES.DataUpdate;
 	const delta = msg.Delta ?? 0;
@@ -100,7 +96,6 @@ function onDataExpect(msg: TestPing) {
 	send({ Stage: "DATA_ACK", Id: msg.Id, Ok: true, Value: action.Value as number });
 }
 
-// Клиент -> действие -> сервер -> данные -> обновление -> клиент
 function onActionGo(msg: TestPing) {
 	const name = TEST_NAMES.ClientAction;
 	const amount = msg.Amount ?? 0;
@@ -129,7 +124,7 @@ function onActionGo(msg: TestPing) {
 	}
 
 	const value = update.Value as number;
-	// Основной цикл сервера может добавить ещё +5, поэтому проверяем ">="
+	// Playtime-цикл может добавить +1 к Playtime, но Tokens трогает только наш increment
 	if (value !== listener.Result.Local || value < before + amount) {
 		TestLog.fail(name, `Tokens до=${before}, после=${value}, ожидали ≥ ${before + amount}`);
 		send({ Stage: "ACTION_DONE", Id: msg.Id, Ok: false, Reason: "bad value" });
@@ -150,7 +145,6 @@ function handle(msg: TestPing) {
 }
 
 export const ClientNetworkTests = {
-	// Вызывать до того, как клиент отправит ClientReady
 	init() {
 		if (!NETWORK_TESTS_ENABLED) return;
 		TestLog.info("Network tests включены (только Studio)");

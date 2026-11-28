@@ -1,3 +1,4 @@
+// server/services/PlayerDataService.ts
 import ProfileStore from "@rbxts/profile-store";
 import { Players, RunService, DataStoreService } from "@rbxts/services";
 import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
@@ -5,6 +6,7 @@ import { Network } from "shared/network/Network";
 import { DataAction } from "shared/network/Actions";
 import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
 import { deepCopy } from "shared/utils/DeepCopy";
+import { ServiceModule } from "shared/Bootstrap";
 
 const PROFILE_STORE_NAME = RunService.IsStudio() ? "Studio" : "Production";
 const BaseStore = ProfileStore.New(PROFILE_STORE_NAME, DEFAULT_PLAYER_DATA);
@@ -28,14 +30,34 @@ if (useMock) {
 
 const profiles = new Map<Player, ProfileStore.Profile<PlayerData>>();
 
-export const PlayerDataService = {
+export const PlayerDataService: ServiceModule & {
+	usingMock: boolean;
+	createProfile(player: Player): ProfileStore.Profile<PlayerData> | undefined;
+	removeProfile(player: Player): void;
+	getProfile(player: Player): ProfileStore.Profile<PlayerData> | undefined;
+	getData(player: Player): PlayerData | undefined;
+	getPlayerData(targetUserId: number): PlayerData | undefined;
+	send(player: Player): boolean;
+	set(player: Player, path: Path, value: unknown): boolean;
+	increment(player: Player, path: Path, amount: number): boolean;
+	resetData(player: Player): boolean;
+} = {
+	Priority: 10,
 	usingMock: useMock,
 
-	init() {
+	Init() {
 		Network.onServerInvoke("GetPlayerData", (_player: Player, ...args: unknown[]) => {
 			const targetUserId = args[0] as number;
 			return this.getPlayerData(targetUserId);
 		});
+	},
+
+	PlayerAdded(player: Player) {
+		this.createProfile(player);
+	},
+
+	PlayerRemoving(player: Player) {
+		this.removeProfile(player);
 	},
 
 	createProfile(player: Player) {
@@ -68,7 +90,7 @@ export const PlayerDataService = {
 		}
 
 		profiles.set(player, profile);
-		this.send(player);
+		// НЕ шлём Init здесь — клиент запросит через RequestDataSnapshot
 		return profile;
 	},
 
@@ -113,7 +135,7 @@ export const PlayerDataService = {
 
 		const action: DataAction = {
 			Type: "Init",
-			Data: data,
+			Data: deepCopy(data),
 		};
 
 		Network.fireClient("DataUpdate", player, action);
@@ -157,18 +179,18 @@ export const PlayerDataService = {
 		return true;
 	},
 
-    resetData(player: Player): boolean {
-        const profile = this.getProfile(player);
-        if (!profile) return false;
+	resetData(player: Player): boolean {
+		const profile = this.getProfile(player);
+		if (!profile) return false;
 
-        const defaultData = deepCopy(DEFAULT_PLAYER_DATA);
+		const defaultData = deepCopy(DEFAULT_PLAYER_DATA);
 
-        // Просто перезаписываем все поля
-        for (const [key, value] of pairs(defaultData as unknown as object)) {
-            (profile.Data as unknown as Record<string, unknown>)[key as string] = deepCopy(value);
-        }
+		for (const [key, value] of pairs(defaultData as unknown as object)) {
+			(profile.Data as unknown as Record<string, unknown>)[key as string] = deepCopy(value);
+		}
 
-        player.Kick("Data has been reset. Please rejoin!");
-        return true;
-    },
+		player.Kick("Data has been reset. Please rejoin!");
+		return true;
+	},
 };
+

@@ -102,7 +102,7 @@ function testDataUpdate(player: Player, session: Session) {
 	if (!ready) return record(session, name, false, `клиент не подтвердил готовность за ${TEST_TIMEOUT}s`);
 	if (!ready.Ok) return record(session, name, false, `клиент не готов: ${ready.Reason ?? "?"}`);
 
-	// Следующие 3 строки без yield: before/expected не успеют измениться
+	// Следующие строки без yield: before/expected не успеют измениться
 	const before = PlayerDataService.getData(player)!.Tokens;
 	const sent = PlayerDataService.increment(player, ["Tokens"], DATA_DELTA);
 	const expected = PlayerDataService.getData(player)?.Tokens;
@@ -123,7 +123,6 @@ function testDataUpdate(player: Player, session: Session) {
 function testClientAction(player: Player, session: Session) {
 	const name = TEST_NAMES.ClientAction;
 	const id = newId();
-	// Через getSession(), чтобы TS не «запомнил» undefined и не сузил тип до never ниже
 	getSession(player).Action = undefined;
 
 	TestLog.step(name, `просим клиента отправить действие AddTokens +${ACTION_AMOUNT} id=${id}`);
@@ -176,7 +175,6 @@ export const ServerNetworkTests = {
 		started = true;
 		TestLog.info("Network tests включены (только Studio)");
 
-		// Клиент -> сервер: ответы на пинги
 		Network.onServer("TestPong", (player: Player, ...args: unknown[]) => {
 			const raw = args[0];
 			if (!typeIs(raw, "table")) return;
@@ -187,13 +185,11 @@ export const ServerNetworkTests = {
 			TestLog.info(`recv TestPong stage=${pong.Stage} id=${pong.Id}`);
 		});
 
-		// Клиент -> сервер: "действие", меняющее данные (T4)
 		Network.onServer("TestAction", (player: Player, ...args: unknown[]) => {
 			const raw = args[0];
 			if (!typeIs(raw, "table")) return;
 			const msg = raw as unknown as TestActionMessage;
 
-			// Валидация: этот обработчик существует только в Studio, но всё равно проверяем
 			if (!typeIs(msg.Id, "string") || msg.Action !== "AddTokens") return;
 			if (!typeIs(msg.Amount, "number") || msg.Amount <= 0 || msg.Amount > 1000) return;
 
@@ -207,12 +203,21 @@ export const ServerNetworkTests = {
 			}
 		});
 
-		// Запускаем тесты, когда клиент прислал ClientReady и данные загружены
-		PlayerService.PlayerReady.Event.Connect((player: Player) => {
-			task.spawn(() => runAll(player));
+		// Запуск после того, как сессия данных готова (PlayerAdded → profile)
+		// Клиент параллельно делает RequestDataSnapshot — к моменту тестов Init уже должен быть.
+		PlayerService.SessionReady.Event.Connect((player: Player) => {
+			// Даём клиенту время подписаться и запросить снимок
+			task.spawn(() => {
+				task.wait(0.5);
+				runAll(player);
+			});
 		});
-		for (const player of PlayerService.getReadyPlayers()) {
-			task.spawn(() => runAll(player));
+
+		for (const player of PlayerService.getSessionReadyPlayers()) {
+			task.spawn(() => {
+				task.wait(0.5);
+				runAll(player);
+			});
 		}
 
 		Players.PlayerRemoving.Connect((player: Player) => {

@@ -3,14 +3,23 @@ import { Network } from "shared/network/Network";
 import { PlayerState } from "shared/data/PlayerState";
 import { StateAction } from "shared/network/Actions";
 import { getFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
+import { ServiceModule } from "shared/Bootstrap";
 
 let state: PlayerState | undefined;
 let initialized = false;
 
-export const PlayerStateController = {
+export const PlayerStateController: ServiceModule & {
+	onChanged: BindableEvent;
+	apply(action: StateAction): void;
+	getState(): PlayerState | undefined;
+	get<T>(path: Path): T | undefined;
+	isReady(): boolean;
+} = {
+	Priority: 20,
+
 	onChanged: new Instance("BindableEvent"),
 
-	init() {
+	Init() {
 		Network.onClient("StateUpdate", (...args: unknown[]) => {
 			const action = args[0] as StateAction;
 			this.apply(action);
@@ -20,7 +29,7 @@ export const PlayerStateController = {
 	apply(action: StateAction) {
 		if (!action) return;
 
-		if (action.Type === "Init" && !initialized) {
+		if (action.Type === "Init") {
 			state = action.State;
 			initialized = true;
 			this.onChanged.Fire(state, action);
@@ -46,4 +55,9 @@ export const PlayerStateController = {
 		if (!initialized || !state) return undefined;
 		return getFromPath<T>(state, path);
 	},
+
+	isReady(): boolean {
+		return initialized;
+	},
 };
+

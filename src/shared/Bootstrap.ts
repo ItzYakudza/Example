@@ -1,19 +1,33 @@
 // shared/Bootstrap.ts
-import { RunService } from "@rbxts/services";
+import { Players, RunService } from "@rbxts/services";
+
+export interface ServiceModule {
+	/** Порядок загрузки (меньше = раньше). По умолчанию 100. */
+	Priority?: number;
+
+	/** Синхронная инициализация: хендлеры, структуры. Без yield. */
+	Init?(): void;
+
+	/** Может yield. Сессии, подписки, таймеры. */
+	Start?(): void;
+
+	/** Только сервер. Вызывается после Start для уже существующих и новых игроков. */
+	PlayerAdded?(player: Player): void;
+
+	PlayerRemoving?(player: Player): void;
+}
 
 interface ModuleEntry {
 	Name: string;
-	Object: {
-		Init?: () => void;
-		Start?: () => void;
-		PlayerRemoving?: (player: Player) => void;
-	};
+	Object: ServiceModule;
 	LoadTime: number;
 	InitTime?: number;
 	StartTime?: number;
 	InitFailed?: boolean;
 	StartFailed?: boolean;
 }
+
+type ModuleTable = Record<string, unknown>;
 
 function formatTime(ms: number) {
 	return ms >= 1000 ? string.format("%.2fs", ms / 1000) : string.format("%.2fms", ms);
@@ -31,9 +45,44 @@ function runGuarded(name: string, phase: string, fn: () => unknown): LuaTuple<[b
 	return $tuple(success, result, elapsed);
 }
 
+/**
+ * Достаёт метод и вызывает его с правильным self.
+ * roblox-ts компилирует method-syntax в function(self, ...),
+ * поэтому нельзя вызывать «голую» функцию без объекта.
+ */
+function callMethod(obj: ServiceModule, key: string, ...args: unknown[]): boolean {
+	const value = (obj as unknown as ModuleTable)[key];
+	if (!typeIs(value, "function")) return false;
+
+	// Явно передаём obj как self (первый аргумент Lua-метода)
+	(value as (...a: unknown[]) => void)(obj, ...args);
+	return true;
+}
+
+function hasMethod(obj: ServiceModule, key: string): boolean {
+	return typeIs((obj as unknown as ModuleTable)[key], "function");
+}
+
+function hasLifecycle(obj: unknown): boolean {
+	if (!typeIs(obj, "table")) return false;
+	const t = obj as ModuleTable;
+	return (
+		typeIs(t.Init, "function") ||
+		typeIs(t.Start, "function") ||
+		typeIs(t.PlayerAdded, "function") ||
+		typeIs(t.Priority, "number")
+	);
+}
+
+function getPriority(obj: ServiceModule): number {
+	const p = (obj as unknown as ModuleTable).Priority;
+	return typeIs(p, "number") ? p : 100;
+}
+
 export const Bootstrap = {
 	Debug: false,
 	_modules: [] as ModuleEntry[],
+	_started: false,
 
 	load(folder: Folder) {
 		const startTime = os.clock();
@@ -44,58 +93,85 @@ export const Bootstrap = {
 		for (const module of folder.GetDescendants()) {
 			if (!module.IsA("ModuleScript")) continue;
 
-			const [success, object, loadTime] = runGuarded(module.Name, "Load", () => {
-				return require(module) as ModuleEntry["Object"];
+			const [success, raw, loadTime] = runGuarded(module.Name, "Load", () => {
+				return require(module) as unknown;
 			});
 
-			if (!success || typeOf(object) !== "table") continue;
+			if (!success || typeOf(raw) !== "table") continue;
+
+			let object = raw as ServiceModule;
+			const asRecord = raw as ModuleTable;
+
+			if (!hasLifecycle(object)) {
+				const byName = asRecord[module.Name];
+				if (typeIs(byName, "table") && hasLifecycle(byName)) {
+					object = byName as ServiceModule;
+				} else {
+					for (const [_, value] of pairs(asRecord)) {
+						if (typeIs(value, "table") && hasLifecycle(value)) {
+							object = value as ServiceModule;
+							break;
+						}
+					}
+				}
+			}
 
 			modules.push({
 				Name: module.Name,
-				Object: object as ModuleEntry["Object"],
+				Object: object,
 				LoadTime: loadTime,
 			});
 		}
 
+		modules.sort((a, b) => getPriority(a.Object) < getPriority(b.Object));
+
 		this._modules = modules;
 		print(`[Bootstrap] Loaded ${modules.size()} modules`);
 
-		// Init phase
 		print("[Bootstrap] Init");
 		for (const entry of modules) {
-			if (entry.Object.Init) {
-				const [success, , initTime] = runGuarded(entry.Name, "Init", () => {
-					entry.Object.Init!();
-					return true;
-				});
-				entry.InitTime = initTime;
-				entry.InitFailed = !success;
+			if (!hasMethod(entry.Object, "Init")) continue;
 
-				if (this.Debug) {
-					print(`[Bootstrap] Init ${entry.Name}: ${formatTime(initTime)}`);
-				}
+			const [success, , initTime] = runGuarded(entry.Name, "Init", () => {
+				callMethod(entry.Object, "Init");
+				return true;
+			});
+			entry.InitTime = initTime;
+			entry.InitFailed = !success;
+
+			if (this.Debug) {
+				print(`[Bootstrap] Init ${entry.Name}: ${formatTime(initTime)}`);
 			}
 		}
 
-		// Start phase
 		print("[Bootstrap] Start");
 		for (const entry of modules) {
 			if (entry.InitFailed) {
 				warn(`[Bootstrap] Skipping Start for "${entry.Name}" — Init failed`);
 				continue;
 			}
+			if (!hasMethod(entry.Object, "Start")) continue;
 
-			if (entry.Object.Start) {
-				const [success, , startTime] = runGuarded(entry.Name, "Start", () => {
-					entry.Object.Start!();
-					return true;
-				});
-				entry.StartTime = startTime;
-				entry.StartFailed = !success;
+			const [success, , startTime] = runGuarded(entry.Name, "Start", () => {
+				callMethod(entry.Object, "Start");
+				return true;
+			});
+			entry.StartTime = startTime;
+			entry.StartFailed = !success;
 
-				if (this.Debug) {
-					print(`[Bootstrap] Start ${entry.Name}: ${formatTime(startTime)}`);
-				}
+			if (this.Debug) {
+				print(`[Bootstrap] Start ${entry.Name}: ${formatTime(startTime)}`);
+			}
+		}
+
+		this._started = true;
+
+		if (RunService.IsServer()) {
+			Players.PlayerAdded.Connect((player) => this.playerAdded(player));
+			Players.PlayerRemoving.Connect((player) => this.playerRemoving(player));
+
+			for (const player of Players.GetPlayers()) {
+				task.spawn(() => this.playerAdded(player));
 			}
 		}
 
@@ -123,17 +199,27 @@ export const Bootstrap = {
 		return total;
 	},
 
-	playerRemoving(player: Player) {
+	playerAdded(player: Player) {
 		for (const entry of this._modules) {
-			if (entry.Object.PlayerRemoving) {
-				entry.Object.PlayerRemoving(player);
+			if (entry.InitFailed || entry.StartFailed) continue;
+			if (!hasMethod(entry.Object, "PlayerAdded")) continue;
+
+			const [ok, err] = pcall(() => callMethod(entry.Object, "PlayerAdded", player));
+			if (!ok) {
+				warn(`[Bootstrap] PlayerAdded failed for "${entry.Name}": ${err}`);
+			}
+		}
+	},
+
+	playerRemoving(player: Player) {
+		for (let i = this._modules.size() - 1; i >= 0; i--) {
+			const entry = this._modules[i];
+			if (!hasMethod(entry.Object, "PlayerRemoving")) continue;
+
+			const [ok, err] = pcall(() => callMethod(entry.Object, "PlayerRemoving", player));
+			if (!ok) {
+				warn(`[Bootstrap] PlayerRemoving failed for "${entry.Name}": ${err}`);
 			}
 		}
 	},
 };
-
-if (RunService.IsServer()) {
-	game.GetService("Players").PlayerRemoving.Connect((player) => {
-		Bootstrap.playerRemoving(player);
-	});
-}

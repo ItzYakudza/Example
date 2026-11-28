@@ -1,18 +1,46 @@
+// server/services/PlayerStateService.ts
 import { DEFAULT_PLAYER_STATE, PlayerState } from "shared/data/PlayerState";
 import { Network } from "shared/network/Network";
 import { StateAction } from "shared/network/Actions";
 import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
 import { deepCopy } from "shared/utils/DeepCopy";
+import { ServiceModule } from "shared/Bootstrap";
 
 const states = new Map<Player, PlayerState>();
 
-export const PlayerStateService = {
+export const PlayerStateService: ServiceModule & {
+	DEFAULT_STATE: PlayerState;
+	create(player: Player): PlayerState;
+	remove(player: Player): void;
+	getState(player: Player): PlayerState | undefined;
+	send(player: Player): boolean;
+	set(player: Player, path: Path, value: unknown): boolean;
+	increment(player: Player, path: Path, amount: number): boolean;
+} = {
+	Priority: 20,
 	DEFAULT_STATE: deepCopy(DEFAULT_PLAYER_STATE),
 
+	Init() {
+		// RequestDataSnapshot обрабатывается в PlayerDataService;
+		// state шлём из того же места через sendSnapshot ниже, либо отдельным invoke.
+		// Для простоты: PlayerDataService.RequestDataSnapshot вызывает и state.send.
+	},
+
+	PlayerAdded(player: Player) {
+		this.create(player);
+	},
+
+	PlayerRemoving(player: Player) {
+		this.remove(player);
+	},
+
 	create(player: Player): PlayerState {
+		const existing = states.get(player);
+		if (existing) return existing;
+
 		const state = deepCopy(DEFAULT_PLAYER_STATE);
 		states.set(player, state);
-		this.send(player);
+		// НЕ шлём Init — клиент запросит снимок
 		return state;
 	},
 
@@ -30,7 +58,7 @@ export const PlayerStateService = {
 
 		const action: StateAction = {
 			Type: "Init",
-			State: state,
+			State: deepCopy(state),
 		};
 
 		Network.fireClient("StateUpdate", player, action);
@@ -73,3 +101,4 @@ export const PlayerStateService = {
 		return true;
 	},
 };
+
