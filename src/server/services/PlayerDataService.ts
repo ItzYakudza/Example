@@ -1,0 +1,174 @@
+import ProfileStore from "@rbxts/profile-store";
+import { Players, RunService, DataStoreService } from "@rbxts/services";
+import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
+import { Network } from "shared/network/Network";
+import { DataAction } from "shared/network/Actions";
+import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
+import { deepCopy } from "shared/utils/DeepCopy";
+
+const PROFILE_STORE_NAME = RunService.IsStudio() ? "Studio" : "Production";
+const BaseStore = ProfileStore.New(PROFILE_STORE_NAME, DEFAULT_PLAYER_DATA);
+
+function isApiAccessEnabled(): boolean {
+	if (!RunService.IsStudio()) return true;
+
+	const [success] = pcall(() => {
+		DataStoreService.GetDataStore("__ApiAccessCheck").GetAsync("_");
+	});
+
+	return success;
+}
+
+const useMock = RunService.IsStudio() && !isApiAccessEnabled();
+const ActiveStore = useMock ? BaseStore.Mock : BaseStore;
+
+if (useMock) {
+	warn("[PlayerDataService] Using Mock ProfileStore — data will NOT persist.");
+}
+
+const profiles = new Map<Player, ProfileStore.Profile<PlayerData>>();
+
+export const PlayerDataService = {
+	usingMock: useMock,
+
+	init() {
+		Network.onServerInvoke("GetPlayerData", (_player: Player, ...args: unknown[]) => {
+			const targetUserId = args[0] as number;
+			return this.getPlayerData(targetUserId);
+		});
+	},
+
+	createProfile(player: Player) {
+		if (profiles.has(player)) {
+			return profiles.get(player);
+		}
+
+		const profile = ActiveStore.StartSessionAsync(`Player_${player.UserId}`, {
+			Cancel: () => !player.IsDescendantOf(Players),
+		});
+
+		if (!profile) {
+			player.Kick("Failed to load your data. Please rejoin.");
+			return;
+		}
+
+		profile.AddUserId(player.UserId);
+		profile.Reconcile();
+
+		profile.OnSessionEnd.Connect(() => {
+			profiles.delete(player);
+			if (player.IsDescendantOf(Players)) {
+				player.Kick("Your data session has ended. Please rejoin.");
+			}
+		});
+
+		if (!player.IsDescendantOf(Players)) {
+			profile.EndSession();
+			return;
+		}
+
+		profiles.set(player, profile);
+		this.send(player);
+		return profile;
+	},
+
+	removeProfile(player: Player) {
+		const profile = profiles.get(player);
+		if (!profile) return;
+
+		profiles.delete(player);
+		profile.EndSession();
+	},
+
+	getProfile(player: Player) {
+		return profiles.get(player);
+	},
+
+	getData(player: Player): PlayerData | undefined {
+		return profiles.get(player)?.Data;
+	},
+
+	getPlayerData(targetUserId: number): PlayerData | undefined {
+		const targetPlayer = Players.GetPlayerByUserId(targetUserId);
+
+		if (targetPlayer) {
+			const data = this.getData(targetPlayer);
+			return data ? deepCopy(data) : undefined;
+		}
+
+		const offlineProfile = ActiveStore.StartSessionAsync(`Player_${targetUserId}`, {
+			Cancel: () => Players.GetPlayerByUserId(targetUserId) !== undefined,
+		});
+
+		if (!offlineProfile) return undefined;
+
+		const dataCopy = deepCopy(offlineProfile.Data);
+		offlineProfile.EndSession();
+		return dataCopy;
+	},
+
+	send(player: Player): boolean {
+		const data = this.getData(player);
+		if (!data) return false;
+
+		const action: DataAction = {
+			Type: "Init",
+			Data: data,
+		};
+
+		Network.fireClient("DataUpdate", player, action);
+		return true;
+	},
+
+	set(player: Player, path: Path, value: unknown): boolean {
+		const data = this.getData(player);
+		if (!data) return false;
+		if (!setFromPath(data, path, value)) return false;
+
+		const action: DataAction = {
+			Type: "Set",
+			Path: path,
+			Value: value,
+		};
+
+		Network.fireClient("DataUpdate", player, action);
+		return true;
+	},
+
+	increment(player: Player, path: Path, amount: number): boolean {
+		const data = this.getData(player);
+		if (!data) return false;
+
+		const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
+		const key = pathKey(path);
+
+		if (!parent || typeOf(parent[key]) !== "number") return false;
+
+		parent[key] += amount;
+
+		const action: DataAction = {
+			Type: "Set",
+			Path: path,
+			Value: parent[key],
+			Delta: amount,
+		};
+
+		Network.fireClient("DataUpdate", player, action);
+		return true;
+	},
+
+    resetData(player: Player): boolean {
+        const profile = this.getProfile(player);
+        if (!profile) return false;
+
+        const defaultData = deepCopy(DEFAULT_PLAYER_DATA);
+
+        // Просто перезаписываем все поля
+        for (const [key, value] of pairs(defaultData as unknown as object)) {
+            (profile.Data as unknown as Record<string, unknown>)[key as string] = deepCopy(value);
+        }
+
+        player.Kick("Data has been reset. Please rejoin!");
+        return true;
+    },
+};

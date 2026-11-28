@@ -1,7 +1,44 @@
-import { makeHello } from "shared/module";
+// server/main.server.ts
+import { ReplicatedStorage, ServerScriptService } from "@rbxts/services";
+import { Network } from "shared/network/Network";
+import { Bootstrap } from "shared/Bootstrap";
+import { PlayerDataService } from "./services/PlayerDataService";
+import { PlayerService } from "./services/PlayerService";
 
-print(makeHello("main.server.ts"));
+// 1. Network
+Network.initialize();
 
-function func() {
-    print("func() called");
-}
+// 2. ServerReady
+let serverReady = false;
+Network.onServerInvoke("ServerReady", () => serverReady);
+
+// 3. Services init
+PlayerDataService.init();
+PlayerService.start();
+
+// 4. Bootstrap services
+const servicesFolder = ServerScriptService.WaitForChild("Services") as Folder;
+const loadTime = Bootstrap.load(servicesFolder);
+
+serverReady = true;
+print(`[Server] Bootstrap complete in ${string.format("%.2f", loadTime)}ms`);
+
+task.spawn(() => {
+	let counter = 0;
+
+	while (true) {
+		counter += 1;
+
+		for (const player of game.GetService("Players").GetPlayers()) {
+			PlayerDataService.increment(player, ["Playtime"], 1);
+			PlayerDataService.increment(player, ["Tokens"], 5); // +5 токенов каждую секунду
+
+			const data = PlayerDataService.getData(player);
+			if (data) {
+				print(`[Test] #${counter} | ${player.Name} | Playtime: ${data.Playtime} | Tokens: ${data.Tokens}`);
+			}
+		}
+
+		task.wait(1);
+	}
+});
