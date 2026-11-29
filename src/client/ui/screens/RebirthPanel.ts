@@ -60,7 +60,6 @@ export function RebirthPanel() {
 				[1]: create("UIStroke")({
 					Color: Color3.fromRGB(10, 11, 24),
 					Thickness: 3,
-					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 				[2]: create("Frame")({
 					Name: "Fill",
