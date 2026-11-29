@@ -11,7 +11,6 @@ export interface PlayerData {
 	Rebirths: number;
 	/** Unix-время первого входа (UTC, секунды). 0 = ещё не записано, ставит PlayerDataService при создании профиля. */
 	FirstJoin: number;
-    Coins: number;
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
@@ -21,5 +20,4 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	Gems: 0,
 	Rebirths: 0,
 	FirstJoin: 0,
-    Coins: 0,
 };
