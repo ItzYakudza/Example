@@ -112,8 +112,7 @@ export function RebirthPanel() {
 				TextSize: 34,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
-				AutoButtonColor: () => canRebirth(),
-				Active: () => canRebirth(),
+				AutoButtonColor: () => false,
 				Activated: () => {
 					if (canRebirth()) RebirthController.fireRebirth();
 				},
