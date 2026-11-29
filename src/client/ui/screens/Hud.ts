@@ -3,7 +3,7 @@ import { IconButton } from "client/ui/components/IconButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
-import { MAX_REBIRTHS, rebirthCost } from "shared/config/Economy";
+import { rebirthCost } from "shared/config/Economy";
 import { UPGRADES, upgradeCost } from "shared/config/Upgrades";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
@@ -43,7 +43,7 @@ export function Hud() {
 
 	const canRebirth = () => {
 		const done = rebirths() ?? 0;
-		return done < MAX_REBIRTHS && (clicks() ?? 0) >= rebirthCost(done);
+		return (clicks() ?? 0) >= rebirthCost(done);
 	};
 
 	const canBuyUpgrade = () => {

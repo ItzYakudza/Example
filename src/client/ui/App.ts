@@ -5,6 +5,7 @@ import { EffectsLayer } from "client/ui/effects/Effects";
 import { connectFeedback } from "client/ui/effects/FeedbackEffects";
 import { AchievementsPanel } from "client/ui/screens/AchievementsPanel";
 import { CodesPanel } from "client/ui/screens/CodesPanel";
+import { EventBanner } from "client/ui/screens/EventBanner";
 import { Hud } from "client/ui/screens/Hud";
 import { RebirthPanel } from "client/ui/screens/RebirthPanel";
 import { StatsPanel } from "client/ui/screens/StatsPanel";
@@ -32,6 +33,7 @@ export function App() {
 		[7]: AchievementsPanel(),
 		[8]: CodesPanel(),
 		[9]: EffectsLayer(),
+		[10]: EventBanner(),
 	});
 }
 

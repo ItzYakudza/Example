@@ -1,4 +1,5 @@
 import { cleanup } from "@rbxts/vide";
+import { EventsController } from "client/controllers/EventsController";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Effects } from "client/ui/effects/Effects";
 import { TOP_BAR_ANCHORS } from "client/ui/screens/TopBar";
@@ -56,5 +57,13 @@ export function connectFeedback() {
 		}
 	});
 
-	cleanup(disconnect);
+	// Крит-клик: большая красная надпись над кнопкой
+	const disconnectCrit = EventsController.onCrit.connect((amount) => {
+		Effects.floatText(`CRIT! +${formatCompact(amount)}`, new UDim2(0.5, 0, 1, -340), Color3.fromRGB(255, 90, 90), 60);
+	});
+
+	cleanup(() => {
+		disconnect();
+		disconnectCrit();
+	});
 }

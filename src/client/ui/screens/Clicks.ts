@@ -4,12 +4,35 @@ import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { Assets } from "client/ui/theme/Assets";
+import { Theme } from "client/ui/theme/Theme";
+import { COMBO_MAX, COMBO_WINDOW, comboMultiplier } from "shared/config/Economy";
 
-/** Нижняя часть: большая кнопка клика по центру и переключатель автокликера рядом с ней. */
+/** Нижняя часть: большая кнопка клика по центру, счётчик комбо слева и переключатель автокликера справа. */
 export function Clicks() {
 	// Нажатие и наведение
 	const buttonTarget = source(1);
 	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
+
+	// Комбо: считаем так же, как сервер (клики чаще раза в COMBO_WINDOW секунд), для показа на экране.
+	// Реальный прирост всё равно считает сервер, он приходит как «+N» над кнопкой.
+	const combo = source(0);
+	const comboTarget = source(1);
+	const [comboScale] = spring(comboTarget, 0.1, 0.5);
+	let lastClick = 0;
+
+	const registerClick = () => {
+		const now = os.clock();
+		combo(now - lastClick <= COMBO_WINDOW && combo() > 0 ? combo() + 1 : 1);
+		lastClick = now;
+
+		comboTarget(1.18);
+		task.delay(0.07, () => comboTarget(1));
+		task.delay(COMBO_WINDOW + 0.05, () => {
+			if (os.clock() - lastClick >= COMBO_WINDOW) combo(0);
+		});
+	};
+
+	const comboFraction = () => math.clamp(combo() / COMBO_MAX, 0, 1);
 
 	const autoLevel = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
 	const autoOn = PlayerDataStore.get<boolean>(["AutoClick"]);
@@ -57,11 +80,42 @@ export function Clicks() {
 				AutoButtonColor: false,
 				ZIndex: 2,
 
-				Activated: () => ClicksController.fireClick(),
+				Activated: () => {
+					ClicksController.fireClick();
+					registerClick();
+				},
 				MouseEnter: () => buttonTarget(1.08),
 				MouseLeave: () => buttonTarget(1),
 				MouseButton1Down: () => buttonTarget(0.9),
 				MouseButton1Up: () => buttonTarget(1.08),
+			}),
+		}),
+
+		// Комбо слева от кнопки: растёт и краснеет по мере серии кликов
+		[2]: create("Frame")({
+			Name: "Combo",
+			Size: UDim2.fromOffset(340, 64),
+			Position: new UDim2(0.5, -140, 1, -80),
+			AnchorPoint: new Vector2(1, 0.5),
+			BackgroundTransparency: 1,
+			Visible: () => combo() >= 2,
+
+			[0]: create("UIScale")({ Scale: comboScale }),
+			[1]: create("TextLabel")({
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: () => `COMBO x${string.format("%.2f", comboMultiplier(combo()))}`,
+				TextSize: 40,
+				FontFace: Theme.fonts.display,
+				TextColor3: () =>
+					Color3.fromRGB(255, math.floor(240 - 170 * comboFraction()), math.floor(120 - 90 * comboFraction())),
+				TextXAlignment: Enum.TextXAlignment.Right,
+
+				[0]: create("UIStroke")({
+					Color: Color3.fromRGB(40, 20, 0),
+					Thickness: 5,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
+				}),
 			}),
 		}),
 

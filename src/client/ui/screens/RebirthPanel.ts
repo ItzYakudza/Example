@@ -6,7 +6,6 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import {
-	MAX_REBIRTHS,
 	REBIRTH_OPTIONS,
 	clickMultiplier,
 	rebirthBatchCost,
@@ -20,21 +19,19 @@ const GAP = 14;
 
 const COLOR_READY = Color3.fromRGB(70, 200, 100);
 const COLOR_WAIT = Color3.fromRGB(72, 78, 138);
-const COLOR_LOCKED = Color3.fromRGB(40, 42, 62);
 
 function multiplierText(rebirths: number): string {
-	return `x${string.format("%.1f", clickMultiplier(rebirths))}`;
+	return `x${formatCompact(clickMultiplier(rebirths))}`;
 }
 
 /**
  * Карточка «x5 ребертов»: награда в гемах, цена и полоска прогресса.
- * Зелёная с золотой обводкой: хватает кликов. Серая: ещё нет. Тёмная: больше максимума.
+ * Зелёная с золотой обводкой: хватает кликов. Серая: ещё нет. Лимита ребертов нет.
  */
 function RebirthCard(count: number, rebirths: () => number, clicks: () => number, gemLevel: () => number) {
 	const cost = () => rebirthBatchCost(rebirths(), count);
-	const locked = () => rebirths() + count > MAX_REBIRTHS;
-	const affordable = () => !locked() && clicks() >= cost();
-	const progress = () => (locked() ? 0 : math.clamp(clicks() / cost(), 0, 1));
+	const affordable = () => clicks() >= cost();
+	const progress = () => math.clamp(clicks() / cost(), 0, 1);
 
 	const target = source(1);
 	const [scale] = spring(target, 0.1, 0.6);
@@ -49,17 +46,17 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 		[1]: create("TextButton")({
 			Name: "Card",
 			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: () => (locked() ? COLOR_LOCKED : affordable() ? COLOR_READY : COLOR_WAIT),
+			BackgroundColor3: () => (affordable() ? COLOR_READY : COLOR_WAIT),
 			Text: "",
 			AutoButtonColor: false,
 
 			Activated: () => {
 				if (affordable()) RebirthController.fireRebirth(count);
 			},
-			MouseEnter: () => target(locked() ? 1 : 1.06),
+			MouseEnter: () => target(1.06),
 			MouseLeave: () => target(1),
-			MouseButton1Down: () => target(locked() ? 1 : 0.93),
-			MouseButton1Up: () => target(locked() ? 1 : 1.06),
+			MouseButton1Down: () => target(0.93),
+			MouseButton1Up: () => target(1.06),
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 20) }),
 			[1]: create("UIStroke")({
@@ -150,7 +147,7 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 					Name: "Text",
 					Size: UDim2.fromScale(1, 1),
 					BackgroundTransparency: 1,
-					Text: () => (locked() ? "MAX" : `${formatCompact(clicks())} / ${formatCompact(cost())}`),
+					Text: () => `${formatCompact(clicks())} / ${formatCompact(cost())}`,
 					TextSize: 16,
 					FontFace: Theme.fonts.display,
 					TextColor3: Color3.fromRGB(255, 255, 255),
