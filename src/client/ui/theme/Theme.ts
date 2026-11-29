@@ -19,6 +19,8 @@ export const Theme = {
 		regular: Font.fromEnum(Enum.Font.GothamMedium),
 		bold: Font.fromEnum(Enum.Font.GothamBold),
 		light: Font.fromEnum(Enum.Font.Gotham),
+		// Толстый «симуляторный» шрифт для счётчиков и заголовков
+		display: Font.fromEnum(Enum.Font.FredokaOne),
 	},
 	sizes: {
 		text: 16,
