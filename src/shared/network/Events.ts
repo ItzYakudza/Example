@@ -2,6 +2,7 @@
 // Единственное место, где описаны сетевые события и функции.
 // Добавил событие: описал тип аргументов, внёс в реестр, для вызовов от клиента добавил валидатор.
 import { PlayerData } from "shared/data/PlayerData";
+import { isRebirthOption } from "shared/config/Economy";
 import { RateLimit } from "shared/utils/RateLimiter";
 import { DataAction, StateAction } from "./Actions";
 
@@ -16,8 +17,8 @@ export interface ClientEvents {
 /** Клиент -> сервер. Слушаем: Network.onServer, шлём: Network.fireServer. */
 export interface ServerEvents {
 	Click: [];
-	/** Просьба сделать реберт. Условия проверяет сервер, ответ приходит обычным DataUpdate. */
-	Rebirth: [];
+	/** Просьба сделать count ребертов подряд (count из REBIRTH_OPTIONS). Условия проверяет сервер, ответ приходит обычным DataUpdate. */
+	Rebirth: [count: number];
 }
 
 export interface FunctionDef<A extends unknown[], R> {
@@ -56,7 +57,7 @@ type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
 
 export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Validator<ServerEvents[K]> } = {
 	Click: (args): args is [] => args.size() === 0,
-	Rebirth: (args): args is [] => args.size() === 0,
+	Rebirth: (args): args is [number] => args.size() === 1 && typeIs(args[0], "number") && isRebirthOption(args[0]),
 };
 
 export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<Functions[K]["Args"]> } = {

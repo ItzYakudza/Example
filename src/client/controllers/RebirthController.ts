@@ -2,13 +2,13 @@
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 
-/** UI зовёт fireRebirth(); сервер сам проверяет условия и присылает обновлённые данные. */
+/** UI зовёт fireRebirth(count); сервер сам проверяет условия и присылает обновлённые данные. */
 export const RebirthController: ServiceModule & {
-	fireRebirth(): void;
+	fireRebirth(count: number): void;
 } = {
 	Id: "RebirthController",
 
-	fireRebirth() {
-		Network.fireServer("Rebirth");
+	fireRebirth(count: number) {
+		Network.fireServer("Rebirth", count);
 	},
 };
