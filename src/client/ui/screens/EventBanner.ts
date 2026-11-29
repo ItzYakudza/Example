@@ -13,11 +13,11 @@ export function EventBanner() {
 	const endsAt = source(initial !== undefined ? initial.EndsAt : 0);
 	const now = source(os.clock());
 
-	const disconnect = EventsController.onGlobalEvent.connect((next: GlobalEventState | undefined) => {
-		if (next !== undefined) {
-			eventName(next.Name);
-			eventMultiplier(next.Multiplier);
-			endsAt(next.EndsAt);
+	const disconnect = EventsController.onGlobalEvent.connect((newState: GlobalEventState | undefined) => {
+		if (newState !== undefined) {
+			eventName(newState.Name);
+			eventMultiplier(newState.Multiplier);
+			endsAt(newState.EndsAt);
 		} else {
 			endsAt(0);
 		}
