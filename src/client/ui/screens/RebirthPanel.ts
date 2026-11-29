@@ -44,6 +44,7 @@ export function RebirthPanel() {
 				[0]: create("UIStroke")({
 					Color: Color3.fromRGB(20, 20, 30),
 					Thickness: 4,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
 
@@ -59,6 +60,7 @@ export function RebirthPanel() {
 				[1]: create("UIStroke")({
 					Color: Color3.fromRGB(10, 11, 24),
 					Thickness: 3,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 				[2]: create("Frame")({
 					Name: "Fill",
@@ -81,6 +83,7 @@ export function RebirthPanel() {
 					[0]: create("UIStroke")({
 						Color: Color3.fromRGB(20, 20, 30),
 						Thickness: 3,
+						LineJoinMode: Enum.LineJoinMode.Bevel,
 					}),
 				}),
 			}),
@@ -120,6 +123,7 @@ export function RebirthPanel() {
 				[1]: create("UIStroke")({
 					Color: Color3.fromRGB(15, 40, 20),
 					Thickness: 4,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
 		],

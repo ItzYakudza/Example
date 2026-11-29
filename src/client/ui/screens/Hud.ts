@@ -29,6 +29,7 @@ export function Hud() {
 			[1]: create("UIStroke")({
 				Color: Color3.fromRGB(15, 16, 32),
 				Thickness: 4,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 
 			[2]: create("ImageLabel")({
@@ -55,6 +56,7 @@ export function Hud() {
 				[0]: create("UIStroke")({
 					Color: Color3.fromRGB(0, 40, 60),
 					Thickness: 4,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
 		}),

@@ -80,6 +80,7 @@ export function Clicks() {
 				[0]: create("UIStroke")({
 					Color: Color3.fromRGB(20, 20, 30),
 					Thickness: 3,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
 
@@ -101,6 +102,7 @@ export function Clicks() {
 				[1]: create("UIStroke")({
 					Color: Color3.fromRGB(70, 35, 0),
 					Thickness: 6,
+                    LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
 		}),

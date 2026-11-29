@@ -40,6 +40,7 @@ export function Window(props: WindowProps) {
 		[1]: create("UIStroke")({
 			Color: Color3.fromRGB(15, 16, 32),
 			Thickness: 5,
+			LineJoinMode: Enum.LineJoinMode.Bevel,
 		}),
 
 		[2]: create("TextLabel")({
@@ -56,6 +57,7 @@ export function Window(props: WindowProps) {
 			[0]: create("UIStroke")({
 				Color: Color3.fromRGB(20, 20, 30),
 				Thickness: 4,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
 
@@ -76,6 +78,7 @@ export function Window(props: WindowProps) {
 			[1]: create("UIStroke")({
 				Color: Color3.fromRGB(60, 10, 10),
 				Thickness: 3,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
 
