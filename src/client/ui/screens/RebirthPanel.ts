@@ -65,7 +65,8 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 			[1]: create("UIStroke")({
 				Color: () => (affordable() ? Color3.fromRGB(255, 215, 80) : Color3.fromRGB(15, 16, 32)),
 				Thickness: 5,
-				LineJoinMode: Enum.LineJoinMode.Bevel,
+				// Кнопка: обводим рамку, а не текст
+				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			[2]: create("UIGradient")({
 				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 175, 190)),

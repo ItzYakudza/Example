@@ -1,6 +1,6 @@
 import { cleanup, create, source, spring } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { CurrencyPill } from "client/ui/components/CurrencyPill";
+import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { Assets } from "client/ui/theme/Assets";
 import { createCounter } from "client/ui/utils/animateNumber";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -42,15 +42,15 @@ function useAnimatedStat(key: StatKey) {
 	return { text: () => formatCompact(display()), pulse };
 }
 
-/** Верхняя панель: клики и гемы в одном месте и в одном стиле. */
+/** Верхняя панель: клики и гемы в одном месте и в одном стиле (подпись, крупное число с градиентом). */
 export function TopBar() {
 	const clicks = useAnimatedStat("Clicks");
 	const gems = useAnimatedStat("Gems");
 
 	return create("Frame")({
 		Name: "TopBar",
-		Size: UDim2.fromOffset(720, 84),
-		Position: new UDim2(0.5, 0, 0, 24),
+		Size: UDim2.fromOffset(760, 120),
+		Position: new UDim2(0.5, 0, 0, 16),
 		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundTransparency: 1,
 
@@ -61,32 +61,34 @@ export function TopBar() {
 			VerticalAlignment: Enum.VerticalAlignment.Center,
 		}),
 
-		[1]: CurrencyPill({
+		[1]: CounterDisplay({
 			name: "Clicks",
+			caption: "CLICKS",
 			icon: Assets.clickButton,
 			value: clicks.text,
 			scale: clicks.pulse,
-			width: 380,
-			textColor: Color3.fromRGB(255, 232, 110),
+			width: 400,
+			gradient: new ColorSequence(Color3.fromRGB(255, 245, 130), Color3.fromRGB(255, 160, 30)),
 			strokeColor: Color3.fromRGB(70, 35, 0),
 			layoutOrder: 1,
 		}),
 
-		[2]: CurrencyPill({
+		[2]: CounterDisplay({
 			name: "Gems",
+			caption: "GEMS",
 			icon: Assets.gem,
 			value: gems.text,
 			scale: gems.pulse,
-			width: 320,
-			textColor: Color3.fromRGB(130, 240, 255),
-			strokeColor: Color3.fromRGB(0, 40, 70),
+			width: 340,
+			gradient: new ColorSequence(Color3.fromRGB(190, 250, 255), Color3.fromRGB(40, 170, 240)),
+			strokeColor: Color3.fromRGB(0, 40, 75),
 			layoutOrder: 2,
 		}),
 	});
 }
 
-/** Центры плашек относительно (0.5, 0): нужны эффектам, чтобы вылетать из нужного места. */
+/** Центры счётчиков в координатах экрана: нужны эффектам, чтобы вылетать из нужного места. */
 export const TOP_BAR_ANCHORS = {
-	clicks: new UDim2(0.5, -170, 0, 66),
-	gems: new UDim2(0.5, 200, 0, 66),
+	clicks: new UDim2(0.5, -180, 0, 76),
+	gems: new UDim2(0.5, 210, 0, 76),
 } as const;

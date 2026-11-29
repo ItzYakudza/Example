@@ -44,7 +44,6 @@ export function Window(props: WindowProps) {
 		[1]: create("UIStroke")({
 			Color: Color3.fromRGB(15, 16, 32),
 			Thickness: 6,
-			LineJoinMode: Enum.LineJoinMode.Bevel,
 		}),
 		[2]: create("UIGradient")({
 			Color: new ColorSequence(Color3.fromRGB(86, 74, 170), Color3.fromRGB(36, 40, 86)),

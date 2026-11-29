@@ -30,7 +30,7 @@ export function connectFeedback() {
 		} else if (key === "Gems") {
 			Effects.floatText(
 				`+${formatCompact(delta)}`,
-				new UDim2(TOP_BAR_ANCHORS.gems.X.Scale, TOP_BAR_ANCHORS.gems.X.Offset, 0, 150),
+				new UDim2(TOP_BAR_ANCHORS.gems.X.Scale, TOP_BAR_ANCHORS.gems.X.Offset, 0, 170),
 				Color3.fromRGB(130, 240, 255),
 				36,
 			);

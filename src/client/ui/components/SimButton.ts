@@ -34,11 +34,13 @@ export function SimButton(props: SimButtonProps) {
 		[1]: create("TextButton")({
 			Name: "Button",
 			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: () => (isDisabled() ? Color3.fromRGB(85, 88, 110) : typeIs(props.color, "function") ? props.color() : props.color ?? Color3.fromRGB(70, 200, 100)),
-			Text: props.text,
-			TextSize: props.textSize ?? 30,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 255, 255),
+			BackgroundColor3: () =>
+				isDisabled()
+					? Color3.fromRGB(85, 88, 110)
+					: typeIs(props.color, "function")
+						? props.color()
+						: props.color ?? Color3.fromRGB(70, 200, 100),
+			Text: "",
 			AutoButtonColor: false,
 
 			Activated: () => {
@@ -50,14 +52,32 @@ export function SimButton(props: SimButtonProps) {
 			MouseButton1Up: () => target(isDisabled() ? 1 : 1.07),
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+			// Рамка кнопки (не текст)
 			[1]: create("UIStroke")({
 				Color: props.strokeColor ?? Color3.fromRGB(15, 40, 20),
 				Thickness: 4,
-				LineJoinMode: Enum.LineJoinMode.Bevel,
+				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			[2]: create("UIGradient")({
 				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 190, 190)),
 				Rotation: 90,
+			}),
+
+			// Подпись отдельным label: у неё своя обводка текста со скошенными углами
+			[3]: create("TextLabel")({
+				Name: "Text",
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: props.text,
+				TextSize: props.textSize ?? 30,
+				FontFace: Theme.fonts.display,
+				TextColor3: Color3.fromRGB(255, 255, 255),
+
+				[0]: create("UIStroke")({
+					Color: Color3.fromRGB(20, 20, 30),
+					Thickness: 3,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
+				}),
 			}),
 		}),
 	});

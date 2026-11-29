@@ -1,0 +1,81 @@
+import { create } from "@rbxts/vide";
+import { Theme } from "client/ui/theme/Theme";
+
+export interface CounterDisplayProps {
+	name: string;
+	caption: string;
+	icon: string;
+	value: () => string;
+	/** Множитель размера (для «пульса» при приросте). */
+	scale: () => number;
+	width: number;
+	/** Градиент заливки числа сверху вниз. */
+	gradient: ColorSequence;
+	strokeColor: Color3;
+	layoutOrder?: number;
+}
+
+/**
+ * Счётчик в стиле симулятора: маленькая подпись с обводкой, под ней крупное число
+ * с градиентом и толстой обводкой. Клики и гемы используют один и тот же вид.
+ */
+export function CounterDisplay(props: CounterDisplayProps) {
+	return create("Frame")({
+		Name: props.name,
+		Size: UDim2.fromOffset(props.width, 120),
+		BackgroundTransparency: 1,
+		LayoutOrder: props.layoutOrder,
+
+		[0]: create("UIScale")({ Scale: props.scale }),
+
+		[1]: create("ImageLabel")({
+			Name: "Icon",
+			Size: UDim2.fromOffset(76, 76),
+			Position: new UDim2(0, 0, 0.5, 12),
+			AnchorPoint: new Vector2(0, 0.5),
+			BackgroundTransparency: 1,
+			Image: props.icon,
+			ScaleType: Enum.ScaleType.Fit,
+		}),
+
+		[2]: create("TextLabel")({
+			Name: "Caption",
+			Size: new UDim2(1, -88, 0, 36),
+			Position: UDim2.fromOffset(88, 0),
+			BackgroundTransparency: 1,
+			Text: props.caption,
+			TextSize: 28,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(255, 255, 255),
+			TextXAlignment: Enum.TextXAlignment.Left,
+
+			[0]: create("UIStroke")({
+				Color: Color3.fromRGB(20, 20, 30),
+				Thickness: 3,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
+			}),
+		}),
+
+		[3]: create("TextLabel")({
+			Name: "Value",
+			Size: new UDim2(1, -88, 0, 84),
+			Position: UDim2.fromOffset(88, 32),
+			BackgroundTransparency: 1,
+			Text: props.value,
+			TextSize: 72,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(255, 255, 255),
+			TextXAlignment: Enum.TextXAlignment.Left,
+
+			[0]: create("UIGradient")({
+				Color: props.gradient,
+				Rotation: 90,
+			}),
+			[1]: create("UIStroke")({
+				Color: props.strokeColor,
+				Thickness: 6,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
+			}),
+		}),
+	});
+}
