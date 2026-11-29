@@ -30,7 +30,7 @@ function multiplierText(rebirths: number): string {
  * Карточка «x5 ребертов»: награда в гемах, цена и полоска прогресса.
  * Зелёная с золотой обводкой: хватает кликов. Серая: ещё нет. Тёмная: больше максимума.
  */
-function RebirthCard(count: number, rebirths: () => number, clicks: () => number) {
+function RebirthCard(count: number, rebirths: () => number, clicks: () => number, gemLevel: () => number) {
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const locked = () => rebirths() + count > MAX_REBIRTHS;
 	const affordable = () => !locked() && clicks() >= cost();
@@ -115,7 +115,7 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 				Size: UDim2.fromOffset(110, 30),
 				Position: new UDim2(0.5, -28, 0, 82),
 				BackgroundTransparency: 1,
-				Text: () => `+${formatCompact(rebirthBatchGems(rebirths(), count))}`,
+				Text: () => `+${formatCompact(rebirthBatchGems(rebirths(), count, gemLevel()))}`,
 				TextSize: 28,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(130, 240, 255),
@@ -172,7 +172,10 @@ export function RebirthPanel() {
 	const clicksSource = PlayerDataStore.get<number>(["Clicks"]);
 	const rebirthsSource = PlayerDataStore.get<number>(["Rebirths"]);
 
+	const gemLevelSource = PlayerDataStore.get<number>(["Upgrades", "GemBoost"]);
+
 	const clicks = () => clicksSource() ?? 0;
+	const gemLevel = () => gemLevelSource() ?? 0;
 	const rebirths = () => rebirthsSource() ?? 0;
 
 	const cards: Record<number, Instance> = {
@@ -185,7 +188,7 @@ export function RebirthPanel() {
 	};
 	let i = 1;
 	for (const count of REBIRTH_OPTIONS) {
-		cards[i] = RebirthCard(count, rebirths, clicks);
+		cards[i] = RebirthCard(count, rebirths, clicks, gemLevel);
 		i++;
 	}
 

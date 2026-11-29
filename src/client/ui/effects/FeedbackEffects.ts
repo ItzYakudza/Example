@@ -3,7 +3,9 @@ import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Effects } from "client/ui/effects/Effects";
 import { TOP_BAR_ANCHORS } from "client/ui/screens/TopBar";
 import { Assets } from "client/ui/theme/Assets";
+import { ACHIEVEMENTS } from "shared/config/Achievements";
 import { rebirthBatchGems } from "shared/config/Economy";
+import { getUpgradeLevel } from "shared/config/Upgrades";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 /**
@@ -12,8 +14,18 @@ import { formatCompact } from "shared/utils/FormatNumber";
  * Вызывать один раз из App (внутри Vide-scope).
  */
 export function connectFeedback() {
-	const disconnect = PlayerDataController.onChanged.connect((_data, action) => {
+	const disconnect = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type !== "Set") return;
+
+		// Новая ачивка: сервер ставит Achievements[id] = true
+		if (action.Path[0] === "Achievements" && action.Path.size() === 2 && action.Value === true) {
+			for (const def of ACHIEVEMENTS) {
+				if (def.Id === action.Path[1]) {
+					Effects.banner("ACHIEVEMENT!", `${def.Name}  +${def.Gems} gems`);
+				}
+			}
+			return;
+		}
 
 		const delta = action.Delta;
 		if (delta === undefined || delta <= 0) return;
@@ -36,7 +48,7 @@ export function connectFeedback() {
 			);
 		} else if (key === "Rebirths") {
 			const before = typeIs(action.OldValue, "number") ? action.OldValue : 0;
-			const gems = rebirthBatchGems(before, delta);
+			const gems = rebirthBatchGems(before, delta, getUpgradeLevel(data, "GemBoost"));
 
 			Effects.flash();
 			Effects.banner(`REBIRTH x${formatCompact(delta)}!`, `+${formatCompact(gems)} gems`);

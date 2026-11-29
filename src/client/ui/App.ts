@@ -3,10 +3,13 @@ import { Players } from "@rbxts/services";
 import { Clicks } from "client/ui/screens/Clicks";
 import { EffectsLayer } from "client/ui/effects/Effects";
 import { connectFeedback } from "client/ui/effects/FeedbackEffects";
+import { AchievementsPanel } from "client/ui/screens/AchievementsPanel";
+import { CodesPanel } from "client/ui/screens/CodesPanel";
 import { Hud } from "client/ui/screens/Hud";
 import { RebirthPanel } from "client/ui/screens/RebirthPanel";
 import { StatsPanel } from "client/ui/screens/StatsPanel";
 import { TopBar } from "client/ui/screens/TopBar";
+import { UpgradesPanel } from "client/ui/screens/UpgradesPanel";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { createUiScale } from "client/ui/utils/UiScale";
 
@@ -25,7 +28,10 @@ export function App() {
 		[5]: Hud(),
 		[3]: RebirthPanel(),
 		[4]: StatsPanel(),
-		[6]: EffectsLayer(),
+		[6]: UpgradesPanel(),
+		[7]: AchievementsPanel(),
+		[8]: CodesPanel(),
+		[9]: EffectsLayer(),
 	});
 }
 
