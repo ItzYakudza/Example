@@ -1,6 +1,6 @@
 import { source } from "@rbxts/vide";
 
-export type PanelId = "rebirth" | "stats";
+export type PanelId = "rebirth" | "stats" | "upgrades" | "achievements" | "codes";
 
 /** Какое окно открыто (одновременно только одно). */
 const active = source<PanelId | undefined>(undefined);

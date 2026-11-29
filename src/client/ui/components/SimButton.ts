@@ -12,6 +12,7 @@ export interface SimButtonProps {
 	textSize?: number;
 	layoutOrder?: number;
 	disabled?: () => boolean;
+	visible?: () => boolean;
 	onClick: () => void;
 }
 
@@ -28,6 +29,7 @@ export function SimButton(props: SimButtonProps) {
 		AnchorPoint: props.anchorPoint,
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
+		Visible: props.visible,
 
 		[0]: create("UIScale")({ Scale: scale }),
 

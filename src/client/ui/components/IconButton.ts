@@ -4,7 +4,12 @@ import { usePulse } from "client/ui/utils/pulse";
 
 export interface IconButtonProps {
 	name: string;
+	/** Картинка иконки. Пустая строка: рисуется цветная плитка с glyph. */
 	image: string;
+	/** Надпись на плитке, пока нет картинки. */
+	glyph?: string;
+	/** Цвет плитки, пока нет картинки. */
+	tint?: Color3;
 	label: string;
 	onClick: () => void;
 	layoutOrder?: number;
@@ -17,24 +22,66 @@ export function IconButton(props: IconButtonProps) {
 	const target = source(1);
 	const [scale] = spring(target, 0.1, 0.6);
 
+	const handlers = {
+		Activated: () => props.onClick(),
+		MouseEnter: () => target(1.1),
+		MouseLeave: () => target(1),
+		MouseButton1Down: () => target(0.9),
+		MouseButton1Up: () => target(1.1),
+	};
+
+	const icon =
+		props.image !== ""
+			? create("ImageButton")({
+					Name: "Icon",
+					Size: UDim2.fromOffset(96, 96),
+					Position: new UDim2(0.5, 0, 0, 0),
+					AnchorPoint: new Vector2(0.5, 0),
+					BackgroundTransparency: 1,
+					Image: props.image,
+					ScaleType: Enum.ScaleType.Fit,
+					AutoButtonColor: false,
+					...handlers,
+				})
+			: create("TextButton")({
+					Name: "Icon",
+					Size: UDim2.fromOffset(96, 96),
+					Position: new UDim2(0.5, 0, 0, 0),
+					AnchorPoint: new Vector2(0.5, 0),
+					BackgroundColor3: props.tint ?? Color3.fromRGB(90, 110, 220),
+					Text: "",
+					AutoButtonColor: false,
+					...handlers,
+
+					[0]: create("UICorner")({ CornerRadius: new UDim(0, 26) }),
+					[1]: create("UIStroke")({
+						Color: Color3.fromRGB(15, 16, 32),
+						Thickness: 5,
+						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+					}),
+					[2]: create("UIGradient")({
+						Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 185)),
+						Rotation: 90,
+					}),
+					[3]: create("TextLabel")({
+						Size: UDim2.fromScale(1, 1),
+						BackgroundTransparency: 1,
+						Text: props.glyph ?? "?",
+						TextSize: 30,
+						FontFace: Theme.fonts.display,
+						TextColor3: Color3.fromRGB(255, 255, 255),
+
+						[0]: create("UIStroke")({
+							Color: Color3.fromRGB(20, 20, 30),
+							Thickness: 4,
+							LineJoinMode: Enum.LineJoinMode.Bevel,
+						}),
+					}),
+				});
+
 	const kids: Record<number, Instance> = {
 		[0]: create("UIScale")({ Scale: scale }),
-
-		[1]: create("ImageButton")({
-			Name: "Icon",
-			Size: UDim2.fromOffset(96, 96),
-			Position: new UDim2(0.5, 0, 0, 0),
-			AnchorPoint: new Vector2(0.5, 0),
-			BackgroundTransparency: 1,
-			Image: props.image,
-			ScaleType: Enum.ScaleType.Fit,
-			AutoButtonColor: false,
-			Activated: () => props.onClick(),
-			MouseEnter: () => target(1.1),
-			MouseLeave: () => target(1),
-			MouseButton1Down: () => target(0.9),
-			MouseButton1Up: () => target(1.1),
-		}),
+		[1]: icon,
 
 		[2]: create("TextLabel")({
 			Name: "Label",

@@ -1,15 +1,20 @@
 import { create, source, spring } from "@rbxts/vide";
 import { ClicksController } from "client/controllers/ClicksController";
+import { UpgradeController } from "client/controllers/UpgradeController";
+import { SimButton } from "client/ui/components/SimButton";
+import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { Assets } from "client/ui/theme/Assets";
-import { usePulse } from "client/ui/utils/pulse";
 
-/** Нижняя часть: большая кнопка клика по центру (счётчик теперь в TopBar). */
+/** Нижняя часть: большая кнопка клика по центру и переключатель автокликера рядом с ней. */
 export function Clicks() {
 	// Нажатие и наведение
 	const buttonTarget = source(1);
 	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
-	// Лёгкое «дыхание» в покое, чтобы кнопка казалась живой
-	const idle = usePulse(2.2, 0.025);
+
+	const autoLevel = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
+	const autoOn = PlayerDataStore.get<boolean>(["AutoClick"]);
+	const hasAuto = () => (autoLevel() ?? 0) > 0;
+	const isOn = () => autoOn() === true;
 
 	return create("Frame")({
 		Name: "Clicks",
@@ -24,7 +29,7 @@ export function Clicks() {
 			BackgroundTransparency: 1,
 
 			[0]: create("UIScale")({
-				Scale: () => buttonScale() * idle(),
+				Scale: buttonScale,
 			}),
 
 			// Небольшая тень под кнопкой
@@ -58,6 +63,20 @@ export function Clicks() {
 				MouseButton1Down: () => buttonTarget(0.9),
 				MouseButton1Up: () => buttonTarget(1.08),
 			}),
+		}),
+
+		// Автокликер: виден только после покупки апгрейда
+		[1]: SimButton({
+			name: "AutoToggle",
+			text: () => (isOn() ? "AUTO: ON" : "AUTO: OFF"),
+			size: UDim2.fromOffset(170, 56),
+			position: new UDim2(0.5, 150, 1, -60),
+			anchorPoint: new Vector2(0, 1),
+			color: () => (isOn() ? Color3.fromRGB(70, 200, 100) : Color3.fromRGB(205, 80, 80)),
+			strokeColor: Color3.fromRGB(15, 16, 32),
+			textSize: 26,
+			visible: hasAuto,
+			onClick: () => UpgradeController.setAutoClick(!isOn()),
 		}),
 	});
 }
