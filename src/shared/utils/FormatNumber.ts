@@ -115,6 +115,14 @@ export function formatNumber(value: number, options: FormatNumberOptions = {}): 
 		return negative ? `-${grouped}` : grouped;
 	}
 
+	// Числа больше последнего суффикса: научная запись 1.23e45
+	if (abs >= 10 ** (3 * (maxSuffixIndex + 1))) {
+		const exponent = math.floor(math.log10(abs));
+		const mantissa = abs / 10 ** exponent;
+		const scientific = `${formatFixed(mantissa, decimals, decimalSep, trimZeros)}e${exponent}`;
+		return negative ? `-${scientific}` : scientific;
+	}
+
 	// compact (and grouped+forceSuffix)
 	let tier = 0;
 	while (abs >= 1000 && tier < maxSuffixIndex) {

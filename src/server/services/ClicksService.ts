@@ -2,47 +2,84 @@
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
-import { MAX_CLICKS, clickAmount } from "shared/config/Economy";
+import { AchievementService } from "server/services/AchievementService";
+import { GlobalEvent } from "server/state/GlobalEvent";
+import {
+	COMBO_WINDOW,
+	CRIT_CHANCE,
+	CRIT_MULTIPLIER,
+	FLOAT_GUARD,
+	clickAmount,
+	comboMultiplier,
+} from "shared/config/Economy";
 import { getUpgradeLevel } from "shared/config/Upgrades";
+
+interface ComboState {
+	Count: number;
+	Last: number;
+}
+
+const combos = new Map<Player, ComboState>();
 
 /**
  * Клики игрока: ручные (событие Click) и автоматические (AutoClickerService).
- * Формула прироста и потолок в shared/config/Economy.ts.
- * Частота ручных вызовов ограничена в Events.ts (RATE_LIMITS.Click).
+ * Прирост = сила от ребертов x апгрейд ClickPower x событие. Ручные клики ещё получают комбо и шанс крита.
+ * Формулы и константы в shared/config/Economy.ts. Частота ручных вызовов ограничена в Events.ts.
  */
 export const ClicksService: ServiceModule & {
-	/** Выполняет count кликов подряд, возвращает сколько Clicks добавлено. */
-	performClicks(player: Player, count: number): number;
+	/** Выполняет count кликов, возвращает сколько Clicks добавлено. manual=true: комбо и крит (один клик). */
+	performClicks(player: Player, count: number, manual?: boolean): number;
 } = {
 	Id: "ClicksService",
-	DependsOn: ["PlayerDataService"],
+	DependsOn: ["PlayerDataService", "AchievementService"],
 
 	Init() {
 		Network.onServer("Click", (player) => {
-			this.performClicks(player, 1);
+			this.performClicks(player, 1, true);
 		});
 	},
 
-	performClicks(player: Player, count: number): number {
+	PlayerRemoving(player: Player) {
+		combos.delete(player);
+	},
+
+	performClicks(player: Player, count: number, manual = false): number {
 		const data = PlayerDataService.getData(player);
 		if (!data || count <= 0) return 0;
 
-		const power = getUpgradeLevel(data, "ClickPower");
+		let perClick =
+			clickAmount(data.Rebirths, getUpgradeLevel(data, "ClickPower")) * GlobalEvent.getMultiplier();
+		let crit = false;
 
-		// Клики считаем по очереди: каждый следующий зависит от уже набранной суммы
-		let clicks = data.Clicks;
-		let total = 0;
-		for (let i = 0; i < count; i++) {
-			const amount = math.min(clickAmount(clicks, data.Rebirths, power), MAX_CLICKS - clicks);
-			if (amount <= 0) break;
-			clicks += amount;
-			total += amount;
+		if (manual) {
+			// Комбо: клики чаще раза в COMBO_WINDOW секунд наращивают множитель
+			const now = os.clock();
+			let state = combos.get(player);
+			if (state === undefined || now - state.Last > COMBO_WINDOW) {
+				state = { Count: 0, Last: now };
+			}
+			state.Count += 1;
+			state.Last = now;
+			combos.set(player, state);
+			perClick *= comboMultiplier(state.Count);
+
+			if (math.random() < CRIT_CHANCE) {
+				perClick *= CRIT_MULTIPLIER;
+				crit = true;
+			}
 		}
 
-		// Счётчик нажатий меняем без отправки клиенту: его синхронизирует AchievementService раз в секунду
+		const total = math.min(perClick * count, FLOAT_GUARD - data.Clicks);
+
+		// Счётчик нажатий меняем без отправки клиенту: его досылает AchievementService
 		data.ClickCount += count;
 
-		if (total > 0) PlayerDataService.increment(player, ["Clicks"], total);
+		if (total > 0) {
+			PlayerDataService.increment(player, ["Clicks"], total);
+			if (crit) Network.fireClient("CritClick", player, total);
+		}
+
+		AchievementService.check(player);
 		return total;
 	},
 };

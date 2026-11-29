@@ -17,14 +17,14 @@ export interface UpgradeDef {
 	Describe: (level: number) => string;
 }
 
-/** Множитель ценности клика: x1.0, x1.25, x1.5, … */
+/** Множитель ценности клика: x1.00, x1.25, x1.56, … (каждый уровень умножает на 1.25). */
 export function clickPowerMultiplier(level: number): number {
-	return 1 + level * 0.25;
+	return 1.25 ** level;
 }
 
-/** Автоклики в секунду (0 = автокликер не куплен). */
+/** Автоклики в секунду: 0, 1, 3, 6, 10, 15 (0 = автокликер не куплен). */
 export function autoClickRate(level: number): number {
-	return level;
+	return (level * (level + 1)) / 2;
 }
 
 /** Множитель гемов за реберт: x1.0, x1.1, x1.2, … */

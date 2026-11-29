@@ -21,10 +21,15 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
 	{ Id: "clicks_10k", Name: "Click Addict", Description: "Click 10,000 times", Stat: "ClickCount", Target: 10000, Gems: 20 },
 	{ Id: "clicks_100k", Name: "Click Machine", Description: "Click 100,000 times", Stat: "ClickCount", Target: 100000, Gems: 40 },
 
+	{ Id: "clicks_1m", Name: "Click Legend", Description: "Click 1,000,000 times", Stat: "ClickCount", Target: 1000000, Gems: 80 },
+
 	{ Id: "rebirth_1", Name: "Reborn", Description: "Rebirth for the first time", Stat: "Rebirths", Target: 1, Gems: 10 },
 	{ Id: "rebirth_5", Name: "Phoenix", Description: "Reach 5 rebirths", Stat: "Rebirths", Target: 5, Gems: 20 },
 	{ Id: "rebirth_10", Name: "Eternal", Description: "Reach 10 rebirths", Stat: "Rebirths", Target: 10, Gems: 35 },
 	{ Id: "rebirth_25", Name: "Legend", Description: "Reach 25 rebirths", Stat: "Rebirths", Target: 25, Gems: 60 },
+
+	{ Id: "rebirth_50", Name: "Immortal", Description: "Reach 50 rebirths", Stat: "Rebirths", Target: 50, Gems: 120 },
+	{ Id: "rebirth_100", Name: "Beyond Time", Description: "Reach 100 rebirths", Stat: "Rebirths", Target: 100, Gems: 250 },
 
 	{ Id: "play_10m", Name: "Getting Comfy", Description: "Play for 10 minutes", Stat: "Playtime", Target: 600, Gems: 5 },
 	{ Id: "play_1h", Name: "Regular", Description: "Play for 1 hour", Stat: "Playtime", Target: 3600, Gems: 15 },

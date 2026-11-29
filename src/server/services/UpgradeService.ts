@@ -2,6 +2,7 @@
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { getUpgrade, getUpgradeLevel, upgradeCost } from "shared/config/Upgrades";
+import { AchievementService } from "server/services/AchievementService";
 import { PlayerDataService } from "server/services/PlayerDataService";
 
 /** Покупка апгрейдов за гемы и переключатель автокликера. Все проверки на сервере. */
@@ -34,6 +35,7 @@ export const UpgradeService: ServiceModule & {
 
 		PlayerDataService.decrement(player, ["Gems"], cost);
 		PlayerDataService.set(player, ["Upgrades", def.Id], level + 1);
+		AchievementService.check(player);
 		return true;
 	},
 

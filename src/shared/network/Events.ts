@@ -13,6 +13,10 @@ import { DataAction, StateAction } from "./Actions";
 export interface ClientEvents {
 	DataUpdate: [action: DataAction];
 	StateUpdate: [action: StateAction];
+	/** Крит-клик: сколько кликов он принёс (обычный прирост приходит через DataUpdate). */
+	CritClick: [amount: number];
+	/** Глобальное событие сервера. secondsLeft <= 0: событие закончилось. */
+	GlobalEvent: [name: string, secondsLeft: number, multiplier: number];
 }
 
 /** Клиент -> сервер. Слушаем: Network.onServer, шлём: Network.fireServer. */
@@ -51,6 +55,8 @@ export interface Functions {
 export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = {
 	DataUpdate: true,
 	StateUpdate: true,
+	CritClick: true,
+	GlobalEvent: true,
 };
 
 export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = {
