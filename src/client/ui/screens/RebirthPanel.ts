@@ -26,7 +26,7 @@ export function RebirthPanel() {
 	return Window({
 		name: "RebirthPanel",
 		title: "Rebirth",
-		size: UDim2.fromOffset(600, 470),
+		size: UDim2.fromOffset(800, 600),
 		visible: UiStore.isOpen("rebirth"),
 		onClose: () => UiStore.close(),
 		children: [

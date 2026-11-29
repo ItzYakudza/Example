@@ -70,10 +70,10 @@ export function Clicks() {
 
 			[1]: create("TextLabel")({
 				Name: "Caption",
-				Size: new UDim2(1, 0, 0, 28),
+				Size: new UDim2(1, 0, 0, 36),
 				BackgroundTransparency: 1,
 				Text: "CLICKS",
-				TextSize: 24,
+				TextSize: 28,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -120,7 +120,7 @@ export function Clicks() {
 			// Мягкая тень под кнопкой
 			[1]: create("Frame")({
 				Name: "Shadow",
-				Size: UDim2.fromOffset(170, 34),
+				Size: UDim2.fromOffset(170, 20),
 				Position: new UDim2(0.5, 0, 1, -4),
 				AnchorPoint: new Vector2(0.5, 1),
 				BackgroundColor3: Color3.fromRGB(0, 0, 0),
