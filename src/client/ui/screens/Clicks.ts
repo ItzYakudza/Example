@@ -1,50 +1,38 @@
 import { create, source, cleanup } from "@rbxts/vide";
 import { ClicksController } from "client/controllers/ClicksController";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { animateNumber } from "client/ui/utils/animateNumber";
+import { createCounter } from "client/ui/utils/animateNumber";
 import { Theme } from "client/ui/theme/Theme";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 /**
- * Clicks UI: label rolls using real old/new click values for duration.
+ * Clicks UI: число плавно догоняет значение с сервера (пружина, см. animateNumber.ts).
  * Listens to Init (snapshot) and Set (clicks / rewards).
  */
 export function Clicks() {
 	const display = source(0);
-	let cancelAnim: (() => void) | undefined;
-
-	const applyDisplay = (from: number, to: number, animate: boolean) => {
-		cancelAnim?.();
-		if (!animate || from === to) {
-			display(to);
-			return;
-		}
-		cancelAnim = animateNumber(from, to, (v) => display(v));
-	};
+	// Пружинный счётчик: частые клики плавно догоняют цель, без перезапуска анимации
+	const counter = createCounter(0, (v) => display(v));
 
 	const disconnect = PlayerDataController.onChanged.connect((_data, action) => {
-		// Snapshot / first load — show value immediately
+		// Снимок / первая загрузка: показываем значение сразу
 		if (action.Type === "Init") {
-			applyDisplay(display(), action.Data.Clicks, false);
+			counter.set(action.Data.Clicks, true);
 			return;
 		}
 
-		if (action.Path[0] !== "Clicks") return;
-
-		const newValue = typeIs(action.Value, "number") ? action.Value : display();
-		const oldValue = typeIs(action.OldValue, "number") ? action.OldValue : display();
-
-		applyDisplay(oldValue, newValue, true);
+		if (action.Path[0] !== "Clicks" || !typeIs(action.Value, "number")) return;
+		counter.set(action.Value);
 	});
 
 	cleanup(() => {
 		disconnect();
-		cancelAnim?.();
+		counter.destroy();
 	});
 
 	// Already had snapshot before mount
 	if (PlayerDataController.isReady()) {
-		display(ClicksController.getClicks());
+		counter.set(ClicksController.getClicks(), true);
 	}
 
 	return create("Frame")({
