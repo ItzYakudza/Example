@@ -3,10 +3,17 @@ import { DATA_VERSION, PlayerData } from "./PlayerData";
 
 /**
  * Миграции схемы: migrations[n] переводит данные версии n в версию n + 1.
- * Пример для перехода 1 -> 2:
- *   [1]: (data) => { data.Coins = 0; },
+ * Пример: [2]: (data) => { data.Coins = 0; } переводит версию 2 в 3.
  */
-const migrations: Record<number, (data: PlayerData) => void> = {};
+const migrations: Record<number, (data: PlayerData) => void> = {
+	// 1 -> 2: гемы, реберты и дата первого входа. Реальную дату первого входа старых профилей мы не знаем,
+	// поэтому берём момент миграции.
+	[1]: (data) => {
+		data.Gems = 0;
+		data.Rebirths = 0;
+		data.FirstJoin = os.time();
+	},
+};
 
 function isEmpty(value: object): boolean {
 	for (const [_key] of pairs(value)) {

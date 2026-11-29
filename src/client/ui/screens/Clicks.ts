@@ -3,9 +3,10 @@ import { ClicksController } from "client/controllers/ClicksController";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { createCounter } from "client/ui/utils/animateNumber";
 import { Theme } from "client/ui/theme/Theme";
+import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
 
-const CLICK_IMAGE = "rbxassetid://140686348457525";
+const CLICK_IMAGE = Assets.clickButton;
 
 /**
  * Clicks UI: число плавно догоняет значение с сервера (пружина, см. animateNumber.ts).

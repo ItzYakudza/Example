@@ -16,6 +16,8 @@ export interface ClientEvents {
 /** Клиент -> сервер. Слушаем: Network.onServer, шлём: Network.fireServer. */
 export interface ServerEvents {
 	Click: [];
+	/** Просьба сделать реберт. Условия проверяет сервер, ответ приходит обычным DataUpdate. */
+	Rebirth: [];
 }
 
 export interface FunctionDef<A extends unknown[], R> {
@@ -40,6 +42,7 @@ export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = {
 
 export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = {
 	Click: true,
+	Rebirth: true,
 };
 
 export const FUNCTIONS: { readonly [K in keyof Functions]: true } = {
@@ -53,6 +56,7 @@ type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
 
 export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Validator<ServerEvents[K]> } = {
 	Click: (args): args is [] => args.size() === 0,
+	Rebirth: (args): args is [] => args.size() === 0,
 };
 
 export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<Functions[K]["Args"]> } = {
@@ -67,6 +71,7 @@ export const DEFAULT_RATE_LIMIT: RateLimit = { PerSecond: 20, Burst: 40 };
 
 export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]?: RateLimit } = {
 	Click: { PerSecond: 25, Burst: 40 },
+	Rebirth: { PerSecond: 1, Burst: 3 },
 	RequestDataSnapshot: { PerSecond: 1, Burst: 5 },
 	// Ходит в DataStore, поэтому лимит жёсткий
 	GetPlayerData: { PerSecond: 1, Burst: 4 },

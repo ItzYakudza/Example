@@ -117,6 +117,8 @@ export const PlayerDataService: ServiceModule & {
 			const [migrated, migrateErr] = pcall(() => {
 				migrateData(profile.Data);
 				profile.Reconcile();
+				// Первый вход: Reconcile выставил FirstJoin = 0 из шаблона
+				if (profile.Data.FirstJoin === 0) profile.Data.FirstJoin = os.time();
 			});
 			if (!migrated) {
 				warn(`[PlayerDataService] Migration failed for ${player.Name}: ${migrateErr}`);
