@@ -1,0 +1,48 @@
+import { cleanup } from "@rbxts/vide";
+import { PlayerDataController } from "client/controllers/PlayerDataController";
+import { Effects } from "client/ui/effects/Effects";
+import { TOP_BAR_ANCHORS } from "client/ui/screens/TopBar";
+import { Assets } from "client/ui/theme/Assets";
+import { rebirthBatchGems } from "shared/config/Economy";
+import { formatCompact } from "shared/utils/FormatNumber";
+
+/**
+ * Реакция интерфейса на данные: «+клики» над кнопкой, «+гемы» у плашки,
+ * большой баннер, вспышка и дождь гемов при реберте.
+ * Вызывать один раз из App (внутри Vide-scope).
+ */
+export function connectFeedback() {
+	const disconnect = PlayerDataController.onChanged.connect((_data, action) => {
+		if (action.Type !== "Set") return;
+
+		const delta = action.Delta;
+		if (delta === undefined || delta <= 0) return;
+
+		const key = action.Path[0];
+
+		if (key === "Clicks") {
+			Effects.floatText(
+				`+${formatCompact(delta)}`,
+				new UDim2(0.5, math.random(-70, 70), 1, -270),
+				Color3.fromRGB(255, 232, 110),
+				38,
+			);
+		} else if (key === "Gems") {
+			Effects.floatText(
+				`+${formatCompact(delta)}`,
+				new UDim2(TOP_BAR_ANCHORS.gems.X.Scale, TOP_BAR_ANCHORS.gems.X.Offset, 0, 150),
+				Color3.fromRGB(130, 240, 255),
+				36,
+			);
+		} else if (key === "Rebirths") {
+			const before = typeIs(action.OldValue, "number") ? action.OldValue : 0;
+			const gems = rebirthBatchGems(before, delta);
+
+			Effects.flash();
+			Effects.banner(`REBIRTH x${formatCompact(delta)}!`, `+${formatCompact(gems)} gems`);
+			Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, -60), 16);
+		}
+	});
+
+	cleanup(disconnect);
+}

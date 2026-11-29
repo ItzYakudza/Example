@@ -2,36 +2,38 @@
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
-import { MAX_REBIRTHS, rebirthCost, rebirthGems } from "shared/config/Economy";
+import { MAX_REBIRTHS, isRebirthOption, rebirthBatchCost, rebirthBatchGems } from "shared/config/Economy";
 
 /**
- * Реберт: за Clicks >= rebirthCost(Rebirths) обнуляем Clicks, +1 Rebirths и выдаём гемы.
- * Все условия проверяет сервер, клиент только просит. Обработчик не yield'ит,
- * поэтому между проверкой и изменением данных ничего не может вклиниться.
+ * Реберт (одиночный или пакетный): за Clicks >= rebirthBatchCost обнуляем Clicks,
+ * добавляем count к Rebirths и выдаём гемы. Все условия проверяет сервер, клиент только просит.
+ * Обработчик не yield'ит, поэтому между проверкой и изменением данных ничего не может вклиниться.
  */
 export const RebirthService: ServiceModule & {
-	tryRebirth(player: Player): boolean;
+	tryRebirth(player: Player, count: number): boolean;
 } = {
 	Id: "RebirthService",
 	DependsOn: ["PlayerDataService"],
 
 	Init() {
-		Network.onServer("Rebirth", (player) => {
-			this.tryRebirth(player);
+		Network.onServer("Rebirth", (player, count) => {
+			this.tryRebirth(player, count);
 		});
 	},
 
-	tryRebirth(player: Player): boolean {
+	tryRebirth(player: Player, count: number): boolean {
+		if (!isRebirthOption(count)) return false;
+
 		const data = PlayerDataService.getData(player);
 		if (!data) return false;
 
-		if (data.Rebirths >= MAX_REBIRTHS) return false;
-		if (data.Clicks < rebirthCost(data.Rebirths)) return false;
+		if (data.Rebirths + count > MAX_REBIRTHS) return false;
+		if (data.Clicks < rebirthBatchCost(data.Rebirths, count)) return false;
 
-		const gems = rebirthGems(data.Rebirths);
+		const gems = rebirthBatchGems(data.Rebirths, count);
 
 		PlayerDataService.set(player, ["Clicks"], 0);
-		PlayerDataService.increment(player, ["Rebirths"], 1);
+		PlayerDataService.increment(player, ["Rebirths"], count);
 		PlayerDataService.increment(player, ["Gems"], gems);
 		return true;
 	},

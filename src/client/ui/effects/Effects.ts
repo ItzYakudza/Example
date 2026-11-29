@@ -1,0 +1,195 @@
+import { TweenService } from "@rbxts/services";
+import { cleanup, create } from "@rbxts/vide";
+import { Theme } from "client/ui/theme/Theme";
+
+const rng = new Random();
+const MAX_ALIVE = 30;
+
+let layer: Frame | undefined;
+let alive = 0;
+
+const OUTLINE = Color3.fromRGB(20, 20, 30);
+
+function track(instance: Instance, lifetime: number) {
+	alive++;
+	task.delay(lifetime, () => {
+		alive--;
+		instance.Destroy();
+	});
+}
+
+/** Слой поверх интерфейса, куда эффекты кладут временные элементы. */
+export function EffectsLayer() {
+	const frame = create("Frame")({
+		Name: "Effects",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundTransparency: 1,
+		ZIndex: 50,
+	});
+
+	layer = frame;
+	cleanup(() => {
+		if (layer === frame) layer = undefined;
+	});
+
+	return frame;
+}
+
+export const Effects = {
+	/** Число, которое всплывает вверх и растворяется («+120»). */
+	floatText(text: string, position: UDim2, color: Color3, textSize = 40) {
+		if (layer === undefined || alive >= MAX_ALIVE) return;
+
+		const stroke = create("UIStroke")({
+			Color: OUTLINE,
+			Thickness: 4,
+			LineJoinMode: Enum.LineJoinMode.Bevel,
+		});
+		const label = create("TextLabel")({
+			Size: UDim2.fromOffset(320, 60),
+			Position: position,
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Text: text,
+			TextSize: textSize,
+			FontFace: Theme.fonts.display,
+			TextColor3: color,
+			[0]: stroke,
+		});
+		label.Parent = layer;
+
+		const info = new TweenInfo(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+		TweenService.Create(label, info, {
+			Position: new UDim2(
+				position.X.Scale,
+				position.X.Offset + rng.NextInteger(-30, 30),
+				position.Y.Scale,
+				position.Y.Offset - 90,
+			),
+			TextTransparency: 1,
+		}).Play();
+		TweenService.Create(stroke, info, { Transparency: 1 }).Play();
+
+		track(label, 0.85);
+	},
+
+	/** Россыпь картинок (гемов) из точки: разлетаются, вращаются и тают. */
+	burst(image: string, origin: UDim2, count: number) {
+		if (layer === undefined) return;
+
+		for (let i = 0; i < count; i++) {
+			if (alive >= MAX_ALIVE * 2) return;
+
+			const angle = rng.NextNumber(0, math.pi * 2);
+			const distance = rng.NextNumber(140, 380);
+			const duration = rng.NextNumber(0.7, 1.1);
+
+			const piece = create("ImageLabel")({
+				Size: UDim2.fromOffset(52, 52),
+				Position: origin,
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				Image: image,
+				ScaleType: Enum.ScaleType.Fit,
+				Rotation: rng.NextInteger(-30, 30),
+			});
+			piece.Parent = layer;
+
+			TweenService.Create(piece, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position: new UDim2(
+					origin.X.Scale,
+					origin.X.Offset + math.cos(angle) * distance,
+					origin.Y.Scale,
+					origin.Y.Offset + math.sin(angle) * distance - 60,
+				),
+				Rotation: rng.NextInteger(-300, 300),
+				ImageTransparency: 1,
+			}).Play();
+
+			track(piece, duration + 0.05);
+		}
+	},
+
+	/** Быстрая белая вспышка на весь экран. */
+	flash() {
+		if (layer === undefined) return;
+
+		const overlay = create("Frame")({
+			Size: UDim2.fromScale(3, 3),
+			Position: UDim2.fromScale(0.5, 0.5),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency: 0.7,
+			BorderSizePixel: 0,
+		});
+		overlay.Parent = layer;
+
+		TweenService.Create(overlay, new TweenInfo(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			BackgroundTransparency: 1,
+		}).Play();
+
+		track(overlay, 0.5);
+	},
+
+	/** Большая надпись по центру: вылетает с отскоком, висит и сжимается. */
+	banner(title: string, subtitle: string) {
+		if (layer === undefined) return;
+
+		const scale = create("UIScale")({ Scale: 0 });
+		const frame = create("Frame")({
+			Size: UDim2.fromOffset(900, 170),
+			Position: new UDim2(0.5, 0, 0.5, -150),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+
+			[0]: scale,
+
+			[1]: create("TextLabel")({
+				Size: new UDim2(1, 0, 0, 100),
+				BackgroundTransparency: 1,
+				Text: title,
+				TextSize: 88,
+				FontFace: Theme.fonts.display,
+				TextColor3: Color3.fromRGB(255, 255, 255),
+
+				[0]: create("UIGradient")({
+					Color: new ColorSequence(Color3.fromRGB(255, 245, 130), Color3.fromRGB(255, 150, 30)),
+					Rotation: 90,
+				}),
+				[1]: create("UIStroke")({
+					Color: Color3.fromRGB(70, 35, 0),
+					Thickness: 8,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
+				}),
+			}),
+
+			[2]: create("TextLabel")({
+				Size: new UDim2(1, 0, 0, 56),
+				Position: UDim2.fromOffset(0, 104),
+				BackgroundTransparency: 1,
+				Text: subtitle,
+				TextSize: 44,
+				FontFace: Theme.fonts.display,
+				TextColor3: Color3.fromRGB(130, 240, 255),
+
+				[0]: create("UIStroke")({
+					Color: Color3.fromRGB(0, 40, 70),
+					Thickness: 5,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
+				}),
+			}),
+		});
+		frame.Parent = layer;
+
+		TweenService.Create(scale, new TweenInfo(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Scale: 1,
+		}).Play();
+		task.delay(1.6, () => {
+			TweenService.Create(scale, new TweenInfo(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Scale: 0,
+			}).Play();
+		});
+
+		track(frame, 2);
+	},
+};

@@ -1,5 +1,6 @@
 import { create, source, spring } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
+import { usePulse } from "client/ui/utils/pulse";
 
 export interface IconButtonProps {
 	name: string;
@@ -7,19 +8,16 @@ export interface IconButtonProps {
 	label: string;
 	onClick: () => void;
 	layoutOrder?: number;
+	/** Красный бейдж «!»: показывается, пока вернётся true (например, можно сделать реберт). */
+	badge?: () => boolean;
 }
 
-/** Кнопка-иконка с подписью в стиле симулятора: пружинит при наведении и нажатии. */
+/** Кнопка-иконка с подписью в стиле симулятора: пружинит при наведении и нажатии, бейдж «подпрыгивает». */
 export function IconButton(props: IconButtonProps) {
 	const target = source(1);
 	const [scale] = spring(target, 0.1, 0.6);
 
-	return create("Frame")({
-		Name: props.name,
-		Size: UDim2.fromOffset(120, 132),
-		BackgroundTransparency: 1,
-		LayoutOrder: props.layoutOrder,
-
+	const kids: Record<number, Instance> = {
 		[0]: create("UIScale")({ Scale: scale }),
 
 		[1]: create("ImageButton")({
@@ -54,5 +52,42 @@ export function IconButton(props: IconButtonProps) {
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
+	};
+
+	const badge = props.badge;
+	if (badge !== undefined) {
+		const bounce = usePulse(7, 0.14);
+		kids[3] = create("Frame")({
+			Name: "Badge",
+			Size: UDim2.fromOffset(34, 34),
+			Position: UDim2.fromOffset(94, 0),
+			BackgroundColor3: Color3.fromRGB(235, 60, 60),
+			BorderSizePixel: 0,
+			Visible: badge,
+			ZIndex: 3,
+
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[1]: create("UIStroke")({
+				Color: Color3.fromRGB(255, 255, 255),
+				Thickness: 3,
+			}),
+			[2]: create("UIScale")({ Scale: bounce }),
+			[3]: create("TextLabel")({
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: "!",
+				TextSize: 24,
+				FontFace: Theme.fonts.display,
+				TextColor3: Color3.fromRGB(255, 255, 255),
+			}),
+		});
+	}
+
+	return create("Frame")({
+		Name: props.name,
+		Size: UDim2.fromOffset(120, 132),
+		BackgroundTransparency: 1,
+		LayoutOrder: props.layoutOrder,
+		...kids,
 	});
 }
