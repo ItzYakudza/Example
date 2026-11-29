@@ -6,12 +6,12 @@ import { DATA_VERSION, PlayerData } from "./PlayerData";
  * Пример: [2]: (data) => { data.Coins = 0; } переводит версию 2 в 3.
  */
 const migrations: Record<number, (data: PlayerData) => void> = {
-	// 1 -> 2: гемы, реберты и дата первого входа. Реальную дату первого входа старых профилей мы не знаем,
-	// поэтому берём момент миграции.
 	[1]: (data) => {
-		data.Gems = 0;
-		data.Rebirths = 0;
-		data.FirstJoin = os.time();
+		const record = data as unknown as Record<string, unknown>;
+
+		record.Coins = typeIs(record.Gems, "number") ? record.Gems : 0;
+
+		print(`[Migrations] Migrate v2 -> v3: Coins = ${record.Coins}`);
 	},
 };
 

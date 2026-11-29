@@ -1,7 +1,7 @@
 // shared/data/PlayerData.ts
 
 /** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 1;
 
 export interface PlayerData {
 	Version: number;
@@ -11,6 +11,7 @@ export interface PlayerData {
 	Rebirths: number;
 	/** Unix-время первого входа (UTC, секунды). 0 = ещё не записано, ставит PlayerDataService при создании профиля. */
 	FirstJoin: number;
+    Coins: number;
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
@@ -20,4 +21,5 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	Gems: 0,
 	Rebirths: 0,
 	FirstJoin: 0,
+    Coins: 0,
 };
