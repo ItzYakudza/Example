@@ -31,6 +31,7 @@ export function createCounter(
 ): NumberCounter {
 	let value = initial;
 	let velocity = 0;
+    let epsilon = 0.5;
 	let target = initial;
 	let lastShown = initial;
 	let conn: RBXScriptConnection | undefined;
@@ -58,7 +59,6 @@ export function createCounter(
 		value = target + (offset + carry * dt) * decay;
 		velocity = (velocity - omega * carry * dt) * decay;
 
-		const epsilon = math.max(0.5, math.abs(target) * 1e-5);
 		if (math.abs(value - target) < epsilon && math.abs(velocity) < epsilon * 5) {
 			value = target;
 			velocity = 0;
@@ -72,7 +72,8 @@ export function createCounter(
 
 	return {
 		set(newTarget, instant) {
-			target = newTarget;
+            epsilon = math.max(0.5, math.max(math.abs(value), math.abs(newTarget)) * 1e-5,);
+            target = newTarget;
 
 			if (instant === true || value === target) {
 				value = target;

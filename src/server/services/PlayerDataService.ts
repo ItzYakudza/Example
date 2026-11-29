@@ -52,6 +52,7 @@ export const PlayerDataService: ServiceModule & {
 	send(player: Player): boolean;
 	set(player: Player, path: Path, value: unknown): boolean;
 	increment(player: Player, path: Path, amount: number): boolean;
+    decrement(player: Player, path: Path, amount: number): boolean;
 	resetData(player: Player): boolean;
 } = {
 	Id: "PlayerDataService",
@@ -248,6 +249,34 @@ export const PlayerDataService: ServiceModule & {
             Value: parent[key],
             OldValue: oldValue,
             Delta: amount,
+        };
+
+        Network.fireClient("DataUpdate", player, action);
+        return true;
+    },
+
+    decrement(player: Player, path: Path, amount: number): boolean {
+        const data = this.getData(player);
+        if (!data) return false;
+
+        const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
+        const key = pathKey(path);
+
+        if (!parent) return false;
+
+        if (typeOf(parent[key]) !== "number") {
+            return this.set(player, path, amount);
+        }
+
+        const oldValue = parent[key];
+        parent[key] -= amount;
+
+        const action: DataAction = {
+            Type: "Set",
+            Path: path,
+            Value: parent[key],
+            OldValue: oldValue,
+            Delta: -amount,
         };
 
         Network.fireClient("DataUpdate", player, action);

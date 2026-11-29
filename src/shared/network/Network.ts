@@ -18,7 +18,7 @@ type RemoteClass = "RemoteEvent" | "RemoteFunction";
 
 // Соль для имён. Файл в shared — на сервере и клиенте одинаковая.
 // Поменяешь соль — поменяются все физические имена ремоутов.
-const SALT = "change-me";
+const SALT = "#@!$%&*()_+|}{:?><,./;'[]=-`~";
 
 // Логическое имя ("DataUpdate") -> 16 hex-символов. Детерминированно.
 function obfuscate(name: string): string {
