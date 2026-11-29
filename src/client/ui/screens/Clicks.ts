@@ -18,7 +18,7 @@ export function Clicks() {
 
 	// «Пульс» числа: короткое увеличение при каждом приросте
 	const pulseTarget = source(1);
-	const pulse = spring(pulseTarget, 0.14, 0.5);
+	const [pulse] = spring(pulseTarget, 0.14, 0.5);
 	const triggerPulse = () => {
 		pulseTarget(1.14);
 		task.delay(0.06, () => pulseTarget(1));
@@ -26,7 +26,7 @@ export function Clicks() {
 
 	// Кнопка: наведение и нажатие
 	const buttonTarget = source(1);
-	const buttonScale = spring(buttonTarget, 0.1, 0.6);
+	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
 
 	const disconnect = PlayerDataController.onChanged.connect((_data, action) => {
 		// Снимок / первая загрузка: показываем значение сразу
