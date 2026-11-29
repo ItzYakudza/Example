@@ -15,7 +15,7 @@ export const ClicksService: ServiceModule = {
 			const data = PlayerDataService.getData(player);
 			if (!data) return;
 
-			PlayerDataService.increment(player, ["Clicks"], data.Clicks * 2 + 1);
+			PlayerDataService.increment(player, ["Clicks"], 1 + data.Clicks * 0.05);
 		});
 	},
 };

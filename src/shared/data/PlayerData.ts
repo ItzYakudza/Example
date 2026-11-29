@@ -1,5 +1,4 @@
 // shared/data/PlayerData.ts
-
 export interface PlayerData {
 	Playtime: number;
 	Clicks: number;

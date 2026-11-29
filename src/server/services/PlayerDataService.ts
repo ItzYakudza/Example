@@ -28,7 +28,18 @@ if (useMock) {
 	warn("[PlayerDataService] Using Mock ProfileStore — data will NOT persist.");
 }
 
-const profiles = new Map<Player, ProfileStore.Profile<PlayerData>>();
+type PlayerProfile = ProfileStore.Profile<PlayerData>;
+
+interface ProfileLoadState {
+  Event: BindableEvent;
+  Waiters: number;
+  Done: boolean;
+  Cancelled: boolean;
+  Profile?: PlayerProfile;
+}
+
+const profiles = new Map<Player, PlayerProfile>();
+const profileLoads = new Map<Player, ProfileLoadState>();
 
 export const PlayerDataService: ServiceModule & {
 	usingMock: boolean;
@@ -60,47 +71,108 @@ export const PlayerDataService: ServiceModule & {
 		this.removeProfile(player);
 	},
 
-	createProfile(player: Player) {
-		if (profiles.has(player)) {
-			return profiles.get(player);
-		}
+	createProfile(player: Player): PlayerProfile | undefined {
+        const existing = profiles.get(player);
+        if (existing) return existing;
 
-		const profile = ActiveStore.StartSessionAsync(`Player_${player.UserId}`, {
-			Cancel: () => !player.IsDescendantOf(Players),
-		});
+        const pending = profileLoads.get(player);
 
-		if (!profile) {
-			player.Kick("Failed to load your data. Please rejoin.");
-			return;
-		}
+        if (pending) {
+            pending.Waiters++;
 
-		profile.AddUserId(player.UserId);
-		profile.Reconcile();
+            if (!pending.Done) {
+            pending.Event.Event.Wait();
+            }
 
-		profile.OnSessionEnd.Connect(() => {
-			profiles.delete(player);
-			if (player.IsDescendantOf(Players)) {
-				player.Kick("Your data session has ended. Please rejoin.");
-			}
-		});
+            pending.Waiters--;
 
-		if (!player.IsDescendantOf(Players)) {
-			profile.EndSession();
-			return;
-		}
+            if (pending.Done && pending.Waiters === 0) {
+            pending.Event.Destroy();
+            }
 
-		profiles.set(player, profile);
-		// НЕ шлём Init здесь — клиент запросит через RequestDataSnapshot
-		return profile;
-	},
+            return pending.Profile;
+        }
 
-	removeProfile(player: Player) {
-		const profile = profiles.get(player);
-		if (!profile) return;
+        const loadState: ProfileLoadState = {
+            Event: new Instance("BindableEvent"),
+            Waiters: 0,
+            Done: false,
+            Cancelled: false,
+        };
 
-		profiles.delete(player);
-		profile.EndSession();
-	},
+        profileLoads.set(player, loadState);
+
+        let loadedProfile: PlayerProfile | undefined;
+
+        try {
+            const profile = ActiveStore.StartSessionAsync(`Player_${player.UserId}`, {
+            Cancel: () => loadState.Cancelled || !player.IsDescendantOf(Players),
+            });
+
+            if (!profile) {
+            if (player.IsDescendantOf(Players)) {
+                player.Kick("Failed to load your data. Please rejoin.");
+            }
+
+            return undefined;
+            }
+
+            if (!player.IsDescendantOf(Players)) {
+            profile.EndSession();
+            return undefined;
+            }
+
+            profile.AddUserId(player.UserId);
+            profile.Reconcile();
+
+            profiles.set(player, profile);
+            loadedProfile = profile;
+
+            profile.OnSessionEnd.Connect(() => {
+            if (profiles.get(player) !== profile) return;
+
+            profiles.delete(player);
+
+            if (player.IsDescendantOf(Players)) {
+                player.Kick("Your data session has ended. Please rejoin.");
+            }
+            });
+
+            return profile;
+        } catch (error) {
+            warn(`[PlayerDataService] Failed to load profile for ${player.Name}: ${error}`);
+
+            if (player.IsDescendantOf(Players)) {
+            player.Kick("Failed to load your data. Please rejoin.");
+            }
+
+            return undefined;
+        } finally {
+            loadState.Profile = loadedProfile;
+            loadState.Done = true;
+
+            profileLoads.delete(player);
+            loadState.Event.Fire();
+
+            if (loadState.Waiters === 0) {
+            loadState.Event.Destroy();
+            }
+        }
+    },
+
+    removeProfile(player: Player) {
+        const pending = profileLoads.get(player);
+
+        if (pending) {
+            pending.Cancelled = true;
+        }
+
+        const profile = profiles.get(player);
+        if (!profile) return;
+
+        profiles.delete(player);
+        profile.EndSession();
+    },
 
 	getProfile(player: Player) {
 		return profiles.get(player);
