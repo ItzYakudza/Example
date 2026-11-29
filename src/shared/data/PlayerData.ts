@@ -11,6 +11,16 @@ export interface PlayerData {
 	Rebirths: number;
 	/** Unix-время первого входа (UTC, секунды). 0 = ещё не записано, ставит PlayerDataService при создании профиля. */
 	FirstJoin: number;
+	/** Сколько раз игрок кликнул (ручные и авто). Обновляется на клиенте раз в секунду, не на каждый клик. */
+	ClickCount: number;
+	/** Автокликер включён (работает, только если куплен апгрейд AutoClicker). */
+	AutoClick: boolean;
+	/** Уровни апгрейдов: Upgrades[UpgradeId] = уровень. */
+	Upgrades: Record<string, number>;
+	/** Выданные ачивки: Achievements[id] = true. */
+	Achievements: Record<string, boolean>;
+	/** Использованные коды: RedeemedCodes[КОД] = true. */
+	RedeemedCodes: Record<string, boolean>;
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
@@ -20,4 +30,9 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	Gems: 0,
 	Rebirths: 0,
 	FirstJoin: 0,
+	ClickCount: 0,
+	AutoClick: false,
+	Upgrades: {},
+	Achievements: {},
+	RedeemedCodes: {},
 };

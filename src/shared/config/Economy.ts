@@ -1,6 +1,8 @@
 // shared/config/Economy.ts
 // Баланс игры в одном месте: сервер по этим формулам считает, клиент по ним же показывает цифры.
 
+import { clickPowerMultiplier, gemMultiplier } from "shared/config/Upgrades";
+
 /**
  * Верхняя граница Clicks. Рост экспоненциальный, и без границы число уходит в inf,
  * а DataStore не умеет сохранять inf/NaN (профиль перестанет сохраняться).
@@ -44,11 +46,11 @@ export function rebirthBatchCost(rebirths: number, count: number): number {
 	return total;
 }
 
-/** Гемы за пакет ребертов. */
-export function rebirthBatchGems(rebirths: number, count: number): number {
+/** Гемы за пакет ребертов (gemBoostLevel = уровень апгрейда GemBoost). */
+export function rebirthBatchGems(rebirths: number, count: number, gemBoostLevel = 0): number {
 	let total = 0;
 	for (let i = 0; i < count; i++) total += rebirthGems(rebirths + i);
-	return total;
+	return math.floor(total * gemMultiplier(gemBoostLevel));
 }
 
 /** Множитель силы клика от ребертов: x1.0, x1.5, x2.0, … */
@@ -56,7 +58,7 @@ export function clickMultiplier(rebirths: number): number {
 	return 1 + rebirths * 0.5;
 }
 
-/** Сколько кликов даёт один клик при текущем счёте и ребертах. */
-export function clickAmount(clicks: number, rebirths: number): number {
-	return (1 + clicks * 0.05) * clickMultiplier(rebirths);
+/** Сколько кликов даёт один клик при текущем счёте, ребертах и уровне апгрейда ClickPower. */
+export function clickAmount(clicks: number, rebirths: number, clickPowerLevel = 0): number {
+	return (1 + clicks * 0.05) * clickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel);
 }

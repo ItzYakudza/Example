@@ -3,6 +3,7 @@
 // Добавил событие: описал тип аргументов, внёс в реестр, для вызовов от клиента добавил валидатор.
 import { PlayerData } from "shared/data/PlayerData";
 import { isRebirthOption } from "shared/config/Economy";
+import { isUpgradeId } from "shared/config/Upgrades";
 import { RateLimit } from "shared/utils/RateLimiter";
 import { DataAction, StateAction } from "./Actions";
 
@@ -19,6 +20,15 @@ export interface ServerEvents {
 	Click: [];
 	/** Просьба сделать count ребертов подряд (count из REBIRTH_OPTIONS). Условия проверяет сервер, ответ приходит обычным DataUpdate. */
 	Rebirth: [count: number];
+	/** Купить следующий уровень апгрейда за гемы. */
+	BuyUpgrade: [id: string];
+	/** Включить или выключить автокликер (нужен купленный апгрейд). */
+	SetAutoClick: [enabled: boolean];
+}
+
+export interface RedeemResult {
+	Success: boolean;
+	Message: string;
 }
 
 export interface FunctionDef<A extends unknown[], R> {
@@ -31,6 +41,8 @@ export interface Functions {
 	/** Сервер дожидается загрузки профиля и присылает DataUpdate/StateUpdate с типом Init. */
 	RequestDataSnapshot: FunctionDef<[], boolean>;
 	GetPlayerData: FunctionDef<[userId: number], PlayerData | undefined>;
+	/** undefined, если вызов отброшен лимитом частоты. */
+	RedeemCode: FunctionDef<[code: string], RedeemResult | undefined>;
 }
 
 // ---------- Реестры ----------
@@ -44,11 +56,14 @@ export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = {
 export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = {
 	Click: true,
 	Rebirth: true,
+	BuyUpgrade: true,
+	SetAutoClick: true,
 };
 
 export const FUNCTIONS: { readonly [K in keyof Functions]: true } = {
 	RequestDataSnapshot: true,
 	GetPlayerData: true,
+	RedeemCode: true,
 };
 
 // ---------- Валидаторы входящих данных (всё, что приходит от клиента, не доверенное) ----------
@@ -57,11 +72,14 @@ type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
 
 export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Validator<ServerEvents[K]> } = {
 	Click: (args): args is [] => args.size() === 0,
+	BuyUpgrade: (args): args is [string] => args.size() === 1 && typeIs(args[0], "string") && isUpgradeId(args[0]),
+	SetAutoClick: (args): args is [boolean] => args.size() === 1 && typeIs(args[0], "boolean"),
 	Rebirth: (args): args is [number] => args.size() === 1 && typeIs(args[0], "number") && isRebirthOption(args[0]),
 };
 
 export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<Functions[K]["Args"]> } = {
 	RequestDataSnapshot: (args): args is [] => args.size() === 0,
+	RedeemCode: (args): args is [string] => args.size() === 1 && typeIs(args[0], "string") && args[0].size() <= 40,
 	GetPlayerData: (args): args is [number] => args.size() === 1 && typeIs(args[0], "number") && args[0] > 0 && args[0] < 2 ** 53 && math.floor(args[0]) === args[0],
 };
 
@@ -72,6 +90,9 @@ export const DEFAULT_RATE_LIMIT: RateLimit = { PerSecond: 20, Burst: 40 };
 export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]?: RateLimit } = {
 	Click: { PerSecond: 25, Burst: 40 },
 	Rebirth: { PerSecond: 1, Burst: 3 },
+	BuyUpgrade: { PerSecond: 5, Burst: 10 },
+	SetAutoClick: { PerSecond: 2, Burst: 5 },
+	RedeemCode: { PerSecond: 1, Burst: 3 },
 	RequestDataSnapshot: { PerSecond: 1, Burst: 5 },
 	// Ходит в DataStore, поэтому лимит жёсткий
 	GetPlayerData: { PerSecond: 1, Burst: 4 },

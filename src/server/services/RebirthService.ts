@@ -2,6 +2,7 @@
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
+import { getUpgradeLevel } from "shared/config/Upgrades";
 import { MAX_REBIRTHS, isRebirthOption, rebirthBatchCost, rebirthBatchGems } from "shared/config/Economy";
 
 /**
@@ -30,7 +31,7 @@ export const RebirthService: ServiceModule & {
 		if (data.Rebirths + count > MAX_REBIRTHS) return false;
 		if (data.Clicks < rebirthBatchCost(data.Rebirths, count)) return false;
 
-		const gems = rebirthBatchGems(data.Rebirths, count);
+		const gems = rebirthBatchGems(data.Rebirths, count, getUpgradeLevel(data, "GemBoost"));
 
 		PlayerDataService.set(player, ["Clicks"], 0);
 		PlayerDataService.increment(player, ["Rebirths"], count);
