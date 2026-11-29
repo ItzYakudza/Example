@@ -4,8 +4,6 @@ import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Path } from "shared/utils/Path";
 
-const CLICKS_PATH: Path = ["Clicks"];
-
 /**
  * Client-side clicks API.
  * UI calls fireClick(); reads count from PlayerDataController / store.
@@ -24,6 +22,6 @@ export const ClicksController: ServiceModule & {
 	},
 
 	getClicks(): number {
-		return PlayerDataController.get<number>(CLICKS_PATH) ?? 0;
+		return PlayerDataController.get<number>(["Clicks"]) ?? 0;
 	},
 };

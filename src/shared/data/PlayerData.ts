@@ -1,7 +1,7 @@
 // shared/data/PlayerData.ts
 
 /** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 1;
 
 export interface PlayerData {
 	Version: number;

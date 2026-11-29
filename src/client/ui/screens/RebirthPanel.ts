@@ -26,7 +26,7 @@ export function RebirthPanel() {
 	return Window({
 		name: "RebirthPanel",
 		title: "Rebirth",
-		size: UDim2.fromOffset(600, 470),
+		size: UDim2.fromOffset(800, 600),
 		visible: UiStore.isOpen("rebirth"),
 		onClose: () => UiStore.close(),
 		children: [
@@ -44,6 +44,7 @@ export function RebirthPanel() {
 				[0]: create("UIStroke")({
 					Color: Color3.fromRGB(20, 20, 30),
 					Thickness: 4,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
 
@@ -81,6 +82,7 @@ export function RebirthPanel() {
 					[0]: create("UIStroke")({
 						Color: Color3.fromRGB(20, 20, 30),
 						Thickness: 3,
+						LineJoinMode: Enum.LineJoinMode.Bevel,
 					}),
 				}),
 			}),
@@ -120,6 +122,7 @@ export function RebirthPanel() {
 				[1]: create("UIStroke")({
 					Color: Color3.fromRGB(15, 40, 20),
 					Thickness: 4,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
 		],

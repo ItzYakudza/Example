@@ -62,8 +62,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 
 export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<Functions[K]["Args"]> } = {
 	RequestDataSnapshot: (args): args is [] => args.size() === 0,
-	GetPlayerData: (args): args is [number] =>
-		args.size() === 1 && typeIs(args[0], "number") && args[0] > 0 && args[0] < 2 ** 53 && math.floor(args[0]) === args[0],
+	GetPlayerData: (args): args is [number] => args.size() === 1 && typeIs(args[0], "number") && args[0] > 0 && args[0] < 2 ** 53 && math.floor(args[0]) === args[0],
 };
 
 // ---------- Лимиты частоты (вызовы клиента сверх лимита молча отбрасываются) ----------
