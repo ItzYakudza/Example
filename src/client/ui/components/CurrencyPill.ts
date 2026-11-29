@@ -33,6 +33,7 @@ export function CurrencyPill(props: CurrencyPillProps) {
 			[1]: create("UIStroke")({
 				Color: Color3.fromRGB(12, 13, 30),
 				Thickness: 5,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 			[2]: create("UIGradient")({
 				Color: new ColorSequence(Color3.fromRGB(62, 68, 128), Color3.fromRGB(26, 28, 58)),
@@ -63,6 +64,7 @@ export function CurrencyPill(props: CurrencyPillProps) {
 				[0]: create("UIStroke")({
 					Color: props.strokeColor,
 					Thickness: 5,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
 		}),

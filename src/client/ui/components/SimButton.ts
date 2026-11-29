@@ -53,6 +53,7 @@ export function SimButton(props: SimButtonProps) {
 			[1]: create("UIStroke")({
 				Color: props.strokeColor ?? Color3.fromRGB(15, 40, 20),
 				Thickness: 4,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 			[2]: create("UIGradient")({
 				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 190, 190)),

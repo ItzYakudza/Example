@@ -1,14 +1,18 @@
 import { create, mount } from "@rbxts/vide";
 import { Players } from "@rbxts/services";
 import { Clicks } from "client/ui/screens/Clicks";
+import { EffectsLayer } from "client/ui/effects/Effects";
+import { connectFeedback } from "client/ui/effects/FeedbackEffects";
 import { Hud } from "client/ui/screens/Hud";
 import { RebirthPanel } from "client/ui/screens/RebirthPanel";
 import { StatsPanel } from "client/ui/screens/StatsPanel";
+import { TopBar } from "client/ui/screens/TopBar";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { createUiScale } from "client/ui/utils/UiScale";
 
 export function App() {
 	PlayerDataStore.init();
+	connectFeedback();
 
 	return create("ScreenGui")({
 		Name: "App",
@@ -17,9 +21,11 @@ export function App() {
 		IgnoreGuiInset: true,
 		[0]: createUiScale({ mode: "contain" }),
 		[1]: Clicks(),
-		[2]: Hud(),
+		[2]: TopBar(),
+		[5]: Hud(),
 		[3]: RebirthPanel(),
 		[4]: StatsPanel(),
+		[6]: EffectsLayer(),
 	});
 }
 
