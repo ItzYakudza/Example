@@ -1,64 +1,98 @@
 import { RunService } from "@rbxts/services";
 
-/**
- * Duration from real click values (old → new), not a fixed units/sec table.
- */
-export function durationForClicks(from: number, to: number): number {
-	const delta = math.abs(to - from);
-	if (delta === 0) return 0;
-	if (delta <= 1) return 0.05;
+/** Скорость сходимости: больше значение → быстрее. 9 ≈ 95% пути за ~0.45с. */
+const DEFAULT_OMEGA = 9;
+/** Защита от больших dt (сворачивание окна, лаг): иначе пружина "перелетает". */
+const MAX_DT = 0.1;
 
-	const current = math.max(math.abs(from), math.abs(to), 1);
-
-	// Bigger totals → higher units/sec (log so 10 vs 1e6 isn't insane)
-	const unitsPerSecond = 45 + math.log(current + 1) * 12;
-
-	const byAbsolute = delta / unitsPerSecond;
-
-	const relative = delta / current;
-	const byRelative = relative * 1.25;
-
-	const blended = byAbsolute * 0.75 + byRelative * 0.25;
-
-	return math.clamp(blended, 0.05, 2);
+export interface NumberCounter {
+	/** Новая цель. instant=true: показать сразу без анимации (снимок данных, первая загрузка). */
+	set(target: number, instant?: boolean): void;
+	/** Текущее показываемое значение (до округления). */
+	get(): number;
+	/** Остановить анимацию и отписаться. */
+	destroy(): void;
 }
 
-export function animateNumber(
-	from: number,
-	to: number,
+/**
+ * Счётчик на критически затухающей пружине.
+ *
+ * В отличие от tween "из старого в новое за N секунд":
+ *  - новая цель во время анимации НЕ перезапускает её: значение и скорость сохраняются,
+ *    число не дёргается назад при частых кликах и плавно догоняет движущуюся цель;
+ *  - время анимации не нужно подбирать: большие и малые скачки сходятся за одно и то же время;
+ *  - Heartbeat подключён только пока число движется.
+ */
+export function createCounter(
+	initial: number,
 	onUpdate: (value: number) => void,
-	onComplete?: () => void,
-): () => void {
-	const duration = durationForClicks(from, to);
+	omega: number = DEFAULT_OMEGA,
+): NumberCounter {
+	let value = initial;
+	let velocity = 0;
+	let target = initial;
+	let lastShown = initial;
+	let conn: RBXScriptConnection | undefined;
 
-	if (from === to || duration <= 0) {
-		onUpdate(to);
-		onComplete?.();
-		return () => {};
-	}
-
-	let cancelled = false;
-	const start = os.clock();
-	const delta = to - from;
-
-	const conn = RunService.Heartbeat.Connect(() => {
-		if (cancelled) return;
-
-		const t = math.clamp((os.clock() - start) / duration, 0, 1);
-		const eased = 1 - (1 - t) * (1 - t);
-		const current = from + delta * eased;
-
-		if (t >= 1) {
-			onUpdate(to);
-			conn.Disconnect();
-			onComplete?.();
-		} else {
-			onUpdate(math.floor(current + (delta > 0 ? 0 : 1e-6)));
+	const show = () => {
+		const rounded = math.floor(value + 0.5);
+		if (rounded !== lastShown) {
+			lastShown = rounded;
+			onUpdate(rounded);
 		}
-	});
+	};
 
-	return () => {
-		cancelled = true;
-		conn.Disconnect();
+	const stop = () => {
+		conn?.Disconnect();
+		conn = undefined;
+	};
+
+	const step = (rawDt: number) => {
+		const dt = math.min(rawDt, MAX_DT);
+		const offset = value - target;
+
+		// Точное решение для критического затухания: устойчиво при любом dt
+		const decay = math.exp(-omega * dt);
+		const carry = velocity + omega * offset;
+		value = target + (offset + carry * dt) * decay;
+		velocity = (velocity - omega * carry * dt) * decay;
+
+		const epsilon = math.max(0.5, math.abs(target) * 1e-5);
+		if (math.abs(value - target) < epsilon && math.abs(velocity) < epsilon * 5) {
+			value = target;
+			velocity = 0;
+			show();
+			stop();
+			return;
+		}
+
+		show();
+	};
+
+	return {
+		set(newTarget, instant) {
+			target = newTarget;
+
+			if (instant === true || value === target) {
+				value = target;
+				velocity = 0;
+				stop();
+				lastShown = math.floor(value + 0.5) - 1; // гарантируем onUpdate с актуальным значением
+				show();
+				return;
+			}
+
+			if (conn === undefined) {
+				conn = RunService.Heartbeat.Connect(step);
+			}
+		},
+
+		get() {
+			return value;
+		},
+
+		destroy() {
+			stop();
+		},
 	};
 }
