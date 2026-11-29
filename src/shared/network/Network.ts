@@ -1,6 +1,18 @@
 // shared/network/Network.ts
 import { RunService, ReplicatedStorage } from "@rbxts/services";
-import { NETWORK_EVENTS, NETWORK_FUNCTIONS, NetworkEvent, NetworkFunction } from "./NetworkConfig";
+import { allowCall } from "shared/utils/RateLimiter";
+import {
+	CLIENT_EVENTS,
+	ClientEvents,
+	DEFAULT_RATE_LIMIT,
+	FUNCTIONS,
+	FUNCTION_VALIDATORS,
+	Functions,
+	RATE_LIMITS,
+	SERVER_EVENTS,
+	SERVER_EVENT_VALIDATORS,
+	ServerEvents,
+} from "./Events";
 
 type RemoteClass = "RemoteEvent" | "RemoteFunction";
 
@@ -48,8 +60,9 @@ function ensureRoot(): Folder {
 			remotes.set(`${className}:${name}`, remote);
 		};
 
-		for (const name of NETWORK_EVENTS) add("RemoteEvent", name);
-		for (const name of NETWORK_FUNCTIONS) add("RemoteFunction", name);
+		for (const [name] of pairs(CLIENT_EVENTS)) add("RemoteEvent", name as string);
+		for (const [name] of pairs(SERVER_EVENTS)) add("RemoteEvent", name as string);
+		for (const [name] of pairs(FUNCTIONS)) add("RemoteFunction", name as string);
 
 		// Parent последним: клиент получает папку сразу со всеми ремоутами
 		folder.Parent = ReplicatedStorage;
@@ -83,38 +96,72 @@ export const Network = {
 		ensureRoot();
 	},
 
-	onClient(name: NetworkEvent, callback: (...args: unknown[]) => void) {
+	// ---------- Сервер -> клиент ----------
+
+	onClient<K extends keyof ClientEvents>(name: K, callback: (...args: ClientEvents[K]) => void) {
 		const event = getRemote(name, "RemoteEvent") as RemoteEvent;
 		return event.OnClientEvent.Connect(callback);
 	},
 
-	fireServer(name: NetworkEvent, ...args: unknown[]) {
-		const event = getRemote(name, "RemoteEvent") as RemoteEvent;
-		event.FireServer(...args);
-	},
-
-	onServer(name: NetworkEvent, callback: (player: Player, ...args: unknown[]) => void) {
-		const event = getRemote(name, "RemoteEvent") as RemoteEvent;
-		return event.OnServerEvent.Connect(callback);
-	},
-
-	fireClient(name: NetworkEvent, player: Player, ...args: unknown[]) {
+	fireClient<K extends keyof ClientEvents>(name: K, player: Player, ...args: ClientEvents[K]) {
 		const event = getRemote(name, "RemoteEvent") as RemoteEvent;
 		event.FireClient(player, ...args);
 	},
 
-	fireAllClients(name: NetworkEvent, ...args: unknown[]) {
+	fireAllClients<K extends keyof ClientEvents>(name: K, ...args: ClientEvents[K]) {
 		const event = getRemote(name, "RemoteEvent") as RemoteEvent;
 		event.FireAllClients(...args);
 	},
 
-	onServerInvoke(name: NetworkFunction, callback: (player: Player, ...args: unknown[]) => unknown) {
-		const fn = getRemote(name, "RemoteFunction") as RemoteFunction;
-		fn.OnServerInvoke = callback;
+	// ---------- Клиент -> сервер ----------
+
+	/**
+	 * Вызов проходит два фильтра: лимит частоты (сверх лимита молча отбрасывается)
+	 * и валидатор аргументов из Events.ts (невалидный вызов отбрасывается с warn).
+	 */
+	onServer<K extends keyof ServerEvents>(name: K, callback: (player: Player, ...args: ServerEvents[K]) => void) {
+		const event = getRemote(name, "RemoteEvent") as RemoteEvent;
+		const validate = SERVER_EVENT_VALIDATORS[name] as (args: unknown[]) => boolean;
+		const limit = RATE_LIMITS[name] ?? DEFAULT_RATE_LIMIT;
+
+		return event.OnServerEvent.Connect((player: Player, ...args: unknown[]) => {
+			if (!allowCall(player, name, limit)) return;
+			if (!validate(args)) {
+				warn(`[Network] Dropped invalid "${name}" from ${player.Name}`);
+				return;
+			}
+			callback(player, ...(args as unknown as ServerEvents[K]));
+		});
 	},
 
-	invokeServer(name: NetworkFunction, ...args: unknown[]): unknown {
+	fireServer<K extends keyof ServerEvents>(name: K, ...args: ServerEvents[K]) {
+		const event = getRemote(name, "RemoteEvent") as RemoteEvent;
+		event.FireServer(...args);
+	},
+
+	// ---------- Клиент -> сервер с ответом ----------
+
+	/** Те же фильтры, что в onServer. Отброшенный вызов возвращает клиенту nil. */
+	onServerInvoke<K extends keyof Functions>(
+		name: K,
+		callback: (player: Player, ...args: Functions[K]["Args"]) => Functions[K]["Return"],
+	) {
 		const fn = getRemote(name, "RemoteFunction") as RemoteFunction;
-		return fn.InvokeServer(...args);
+		const validate = FUNCTION_VALIDATORS[name] as (args: unknown[]) => boolean;
+		const limit = RATE_LIMITS[name] ?? DEFAULT_RATE_LIMIT;
+
+		fn.OnServerInvoke = (player: Player, ...args: unknown[]) => {
+			if (!allowCall(player, name, limit)) return undefined;
+			if (!validate(args)) {
+				warn(`[Network] Dropped invalid invoke "${name}" from ${player.Name}`);
+				return undefined;
+			}
+			return callback(player, ...(args as unknown as Functions[K]["Args"]));
+		};
+	},
+
+	invokeServer<K extends keyof Functions>(name: K, ...args: Functions[K]["Args"]): Functions[K]["Return"] {
+		const fn = getRemote(name, "RemoteFunction") as RemoteFunction;
+		return fn.InvokeServer(...args) as Functions[K]["Return"];
 	},
 };

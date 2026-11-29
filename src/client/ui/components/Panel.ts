@@ -63,7 +63,7 @@ export function Panel(props: PanelProps) {
 			BorderSizePixel: 0,
 			Text: props.title,
 			TextColor3: Theme.colors.title,
-			Font: Theme.fonts.bold,
+			FontFace: Theme.fonts.bold,
 			TextSize: Theme.sizes.title,
 			TextXAlignment: Enum.TextXAlignment.Left,
 			[0]: create("UICorner")({

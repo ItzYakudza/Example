@@ -15,8 +15,10 @@ export const Theme = {
 		title: Color3.fromRGB(240, 240, 245),
 	},
 	fonts: {
-		regular: Enum.Font.GothamMedium,
-		bold: Enum.Font.GothamBold,
+		// FontFace вместо устаревшего свойства Font (Enum.Font)
+		regular: Font.fromEnum(Enum.Font.GothamMedium),
+		bold: Font.fromEnum(Enum.Font.GothamBold),
+		light: Font.fromEnum(Enum.Font.Gotham),
 	},
 	sizes: {
 		text: 16,

@@ -39,7 +39,7 @@ export function Button(props: ButtonProps) {
 				: readColor(props.backgroundColor, Theme.colors.primary),
 		TextColor3: props.textColor ?? Theme.colors.text,
 		Text: props.text,
-		Font: Theme.fonts.regular,
+		FontFace: Theme.fonts.regular,
 		TextSize: Theme.sizes.text,
 		AutoButtonColor: () => !disabled(),
 		Active: () => !disabled(),

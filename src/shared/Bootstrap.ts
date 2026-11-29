@@ -5,18 +5,32 @@ import { DI } from "shared/DI";
 export interface ServiceModule {
 	/**
 	 * Имя токена в DI. По умолчанию — имя ModuleScript.
-	 * Другие модули пишут dependsOn: ["PlayerDataService"].
+	 * Другие модули пишут DependsOn: ["PlayerDataService"].
 	 */
 	Id?: string;
 
 	/**
 	 * Зависимости по Id. Bootstrap топологически сортирует Init/Start/PlayerAdded.
+	 * Опечатка в Id, повторяющийся Id или цикл: Bootstrap.load бросает ошибку при запуске.
 	 */
 	DependsOn?: string[];
 
+	/** Синхронно, без yield: здесь регистрируем сетевые обработчики и подписки. Порядок по DependsOn. */
 	Init?(): void;
+
+	/**
+	 * Вызывается после Init всех модулей, у каждого модуля в своём потоке (можно yield).
+	 * Порядок по DependsOn это только порядок запуска: Start зависимости мог ещё не закончиться.
+	 */
 	Start?(): void;
+
+	/**
+	 * Только сервер. По порядку DependsOn, можно yield (например, загрузка профиля).
+	 * За время yield игрок мог выйти: после yield проверяйте, что он ещё в игре.
+	 */
 	PlayerAdded?(player: Player): void;
+
+	/** Только сервер. В обратном порядке DependsOn. */
 	PlayerRemoving?(player: Player): void;
 }
 
@@ -87,12 +101,12 @@ function readDependsOn(obj: ServiceModule): string[] {
 	return result;
 }
 
-/** Топологическая сортировка по DependsOn. Циклы → warn и частичный порядок. */
+/** Топологическая сортировка по DependsOn. Дубликат Id, неизвестный Id и цикл: ошибка (fail fast). */
 function topoSort(entries: ModuleEntry[]): ModuleEntry[] {
 	const byId = new Map<string, ModuleEntry>();
 	for (const e of entries) {
 		if (byId.has(e.Id)) {
-			warn(`[Bootstrap] Duplicate Id "${e.Id}" (${byId.get(e.Id)!.Name} and ${e.Name})`);
+			error(`[Bootstrap] Duplicate Id "${e.Id}" (${byId.get(e.Id)!.Name} and ${e.Name})`);
 		}
 		byId.set(e.Id, e);
 	}
@@ -104,13 +118,13 @@ function topoSort(entries: ModuleEntry[]): ModuleEntry[] {
 	const visit = (id: string) => {
 		if (visited.has(id)) return;
 		if (stack.has(id)) {
-			warn(`[Bootstrap] Cyclic DependsOn involving "${id}"`);
+			error(`[Bootstrap] Cyclic DependsOn involving "${id}"`);
 			return;
 		}
 
 		const entry = byId.get(id);
 		if (!entry) {
-			warn(`[Bootstrap] DependsOn unknown Id "${id}"`);
+			error(`[Bootstrap] DependsOn unknown Id "${id}"`);
 			return;
 		}
 
@@ -207,16 +221,19 @@ export const Bootstrap = {
 			}
 			if (!hasMethod(entry.Object, "Start")) continue;
 
-			const [success, , startTime] = runGuarded(entry.Name, "Start", () => {
-				callMethod(entry.Object, "Start");
-				return true;
-			});
-			entry.StartTime = startTime;
-			entry.StartFailed = !success;
+			// Каждый Start в своём потоке: долгий или yield'ящий Start не блокирует остальные модули и сам Bootstrap
+			task.spawn(() => {
+				const [success, , startTime] = runGuarded(entry.Name, "Start", () => {
+					callMethod(entry.Object, "Start");
+					return true;
+				});
+				entry.StartTime = startTime;
+				entry.StartFailed = !success;
 
-			if (this.Debug) {
-				print(`[Bootstrap] Start ${entry.Id}: ${formatTime(startTime)}`);
-			}
+				if (this.Debug) {
+					print(`[Bootstrap] Start ${entry.Id}: ${formatTime(startTime)}`);
+				}
+			});
 		}
 
 		this._started = true;
@@ -237,6 +254,8 @@ export const Bootstrap = {
 
 	playerAdded(player: Player) {
 		for (const entry of this._modules) {
+			// Предыдущий хук мог yield'ить (загрузка профиля), а игрок за это время выйти
+			if (!player.IsDescendantOf(Players)) return;
 			if (entry.InitFailed || entry.StartFailed) continue;
 			if (!hasMethod(entry.Object, "PlayerAdded")) continue;
 

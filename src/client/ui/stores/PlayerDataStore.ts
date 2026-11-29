@@ -1,12 +1,13 @@
 import { source, cleanup } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PlayerData } from "shared/data/PlayerData";
+import { deepCopy } from "shared/utils/DeepCopy";
 import { Path } from "shared/utils/Path";
 
 /**
  * Reactive UI store — bridge between PlayerDataController and Vide components.
  *
- * Controllers stay imperative (BindableEvent).
+ * Controllers stay imperative (Signal).
  * UI only reads sources from this store.
  *
  * Call `init()` once from App (inside Vide mount/root scope)
@@ -16,15 +17,14 @@ export const PlayerDataStore = (() => {
 	const data = source<PlayerData | undefined>(undefined);
 	const isReady = source(false);
 
-	let connection: RBXScriptConnection | undefined;
+	let disconnect: (() => void) | undefined;
 
 	function syncFromController() {
 		const current = PlayerDataController.getData();
-		data(current);
+		// Контроллер меняет свою таблицу на месте, а source оповещает подписчиков только при смене значения.
+		// Поэтому кладём копию: новая таблица, значит подписчики (в том числе get) перечитают данные.
+		data(current !== undefined ? deepCopy(current) : undefined);
 		isReady(PlayerDataController.isReady());
-
-		if (current) {
-		}
 	}
 
 	/**
@@ -35,18 +35,18 @@ export const PlayerDataStore = (() => {
 	function init() {
 		syncFromController();
 
-		if (connection) {
+		if (disconnect) {
 			return;
 		}
 
-		connection = PlayerDataController.onChanged.Event.Connect(() => {
+		disconnect = PlayerDataController.onChanged.connect(() => {
 			syncFromController();
 		});
 
 		cleanup(() => {
-			if (connection) {
-				connection.Disconnect();
-				connection = undefined;
+			if (disconnect) {
+				disconnect();
+				disconnect = undefined;
 			}
 		});
 	}

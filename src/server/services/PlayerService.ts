@@ -4,6 +4,11 @@ import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
 import { PlayerStateService } from "./PlayerStateService";
 import { ServiceModule } from "shared/Bootstrap";
+import { Signal } from "shared/utils/Signal";
+import { waitUntil } from "shared/utils/Wait";
+
+/** Сколько секунд сервер ждёт загрузки профиля, пока клиент ждёт снимок. */
+const SNAPSHOT_WAIT = 30;
 
 const sessionReady = new Set<Player>();
 const playtimeThreads = new Map<Player, thread>();
@@ -28,20 +33,29 @@ function startPlaytimeCycle(player: Player) {
  * Здесь — playtime, SessionReady и обработка RequestDataSnapshot.
  */
 export const PlayerService: ServiceModule & {
-	SessionReady: BindableEvent;
+	/** Профиль загружен, сессия игрока готова. */
+	SessionReady: Signal<[player: Player]>;
 	isSessionReady(player: Player): boolean;
 	getSessionReadyPlayers(): Player[];
 } = {
 	Id: "PlayerService",
 	DependsOn: ["PlayerDataService", "PlayerStateService"],
 
-	SessionReady: new Instance("BindableEvent"),
+	SessionReady: new Signal<[player: Player]>(),
 
 	Init() {
-		// Клиент готов принимать обновления → просим снимок data + state
+		// Клиент подключил обработчики и просит снимок data + state.
+		// Профиль грузится в PlayerAdded, поэтому ждём его здесь, а не опрашиваем с клиента.
 		Network.onServerInvoke("RequestDataSnapshot", (player: Player) => {
-			const data = PlayerDataService.getData(player);
-			if (!data) return false;
+			waitUntil(
+				SNAPSHOT_WAIT,
+				() =>
+					!player.IsDescendantOf(Players) ||
+					(PlayerDataService.getData(player) !== undefined && PlayerStateService.getState(player) !== undefined),
+			);
+
+			if (!player.IsDescendantOf(Players)) return false;
+			if (!PlayerDataService.getData(player) || !PlayerStateService.getState(player)) return false;
 
 			PlayerDataService.send(player);
 			PlayerStateService.send(player);
@@ -49,30 +63,16 @@ export const PlayerService: ServiceModule & {
 		});
 	},
 
-	Start() {
-		// PlayerAdded/Removing приходят из Bootstrap
-	},
-
 	PlayerAdded(player: Player) {
-		// Profile и State уже созданы (DependsOn: Data + State).
-		// StartSessionAsync yield'ит — ждём появления данных.
-		task.spawn(() => {
-			const deadline = os.clock() + 30;
-			while (!PlayerDataService.getData(player) && player.IsDescendantOf(Players)) {
-				if (os.clock() > deadline) {
-					warn(`[PlayerService] Timeout waiting for profile: ${player.Name}`);
-					return;
-				}
-				task.wait(0.05);
-			}
+		// Хуки идут по порядку DependsOn, а PlayerDataService.PlayerAdded возвращается только
+		// после загрузки профиля. Нет данных значит игрока кикнули или он уже вышел.
+		if (!player.IsDescendantOf(Players)) return;
+		if (!PlayerDataService.getData(player)) return;
+		if (sessionReady.has(player)) return;
 
-			if (!player.IsDescendantOf(Players)) return;
-			if (sessionReady.has(player)) return;
-
-			sessionReady.add(player);
-			startPlaytimeCycle(player);
-			PlayerService.SessionReady.Fire(player);
-		});
+		sessionReady.add(player);
+		startPlaytimeCycle(player);
+		PlayerService.SessionReady.fire(player);
 	},
 
 	PlayerRemoving(player: Player) {

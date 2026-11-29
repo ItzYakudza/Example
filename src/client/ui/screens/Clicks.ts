@@ -1,8 +1,8 @@
 import { create, source, cleanup } from "@rbxts/vide";
 import { ClicksController } from "client/controllers/ClicksController";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { DataAction } from "shared/network/Actions";
 import { animateNumber } from "client/ui/utils/animateNumber";
+import { Theme } from "client/ui/theme/Theme";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 /**
@@ -22,28 +22,23 @@ export function Clicks() {
 		cancelAnim = animateNumber(from, to, (v) => display(v));
 	};
 
-	const conn = PlayerDataController.onChanged.Event.Connect((_data, raw) => {
-		const action = raw as DataAction;
-
+	const disconnect = PlayerDataController.onChanged.connect((_data, action) => {
 		// Snapshot / first load — show value immediately
 		if (action.Type === "Init") {
-			const clicks = action.Data?.Clicks;
-			const value = typeIs(clicks, "number") ? clicks : ClicksController.getClicks();
-			applyDisplay(display(), value, false);
+			applyDisplay(display(), action.Data.Clicks, false);
 			return;
 		}
 
-		if (action.Type !== "Set") return;
-		if (!action.Path || action.Path[0] !== "Clicks") return;
+		if (action.Path[0] !== "Clicks") return;
 
-		const newValue = typeIs(action.Value, "number") ? (action.Value as number) : display();
-		const oldValue = action.OldValue !== undefined && typeIs(action.OldValue, "number") ? (action.OldValue as number) : display();
+		const newValue = typeIs(action.Value, "number") ? action.Value : display();
+		const oldValue = typeIs(action.OldValue, "number") ? action.OldValue : display();
 
 		applyDisplay(oldValue, newValue, true);
 	});
 
 	cleanup(() => {
-		conn.Disconnect();
+		disconnect();
 		cancelAnim?.();
 	});
 
@@ -80,7 +75,7 @@ export function Clicks() {
 				BackgroundTransparency: 1,
 				Text: () => formatCompact(display()),
 				TextSize: 36,
-				Font: Enum.Font.GothamBold,
+				FontFace: Theme.fonts.bold,
 				TextColor3: Color3.fromRGB(255, 220, 90),
 			}),
 
@@ -91,7 +86,7 @@ export function Clicks() {
 				BackgroundTransparency: 1,
 				Text: "Clicks",
 				TextSize: 14,
-				Font: Enum.Font.Gotham,
+				FontFace: Theme.fonts.light,
 				TextColor3: Color3.fromRGB(160, 160, 175),
 			}),
 
@@ -103,7 +98,7 @@ export function Clicks() {
 				BackgroundColor3: Color3.fromRGB(50, 130, 255),
 				Text: "Click",
 				TextSize: 18,
-				Font: Enum.Font.GothamBold,
+				FontFace: Theme.fonts.bold,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				AutoButtonColor: true,
 				Activated: () => ClicksController.fireClick(),

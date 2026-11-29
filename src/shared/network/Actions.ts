@@ -3,22 +3,36 @@ import { PlayerData } from "shared/data/PlayerData";
 import { PlayerState } from "shared/data/PlayerState";
 import { Path } from "shared/utils/Path";
 
-export interface DataAction {
-	Type: "Init" | "Set";
-	Data?: PlayerData;
-	Path?: Path;
+/** Полный снимок данных: приходит в ответ на RequestDataSnapshot. */
+export interface DataInit {
+	Type: "Init";
+	Data: PlayerData;
+}
+
+/** Изменение одного значения. */
+export interface DataSet {
+	Type: "Set";
+	Path: Path;
 	/** New value after update (number | string | boolean | …) */
-	Value?: unknown;
+	Value: unknown;
 	/** Previous value before update (filled on server and/or client apply) */
 	OldValue?: unknown;
 	/** Convenience for numeric increments (new - old) */
 	Delta?: number;
 }
 
-export interface StateAction {
-	Type: "Init" | "Set";
-	State?: PlayerState;
-	Path?: Path;
-	Value?: unknown;
+export type DataAction = DataInit | DataSet;
+
+export interface StateInit {
+	Type: "Init";
+	State: PlayerState;
+}
+
+export interface StateSet {
+	Type: "Set";
+	Path: Path;
+	Value: unknown;
 	OldValue?: unknown;
 }
+
+export type StateAction = StateInit | StateSet;

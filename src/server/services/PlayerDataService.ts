@@ -6,6 +6,7 @@ import { Network } from "shared/network/Network";
 import { DataAction } from "shared/network/Actions";
 import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
 import { deepCopy } from "shared/utils/DeepCopy";
+import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
 
 const PROFILE_STORE_NAME = RunService.IsStudio() ? "Studio" : "Production";
@@ -31,11 +32,11 @@ if (useMock) {
 type PlayerProfile = ProfileStore.Profile<PlayerData>;
 
 interface ProfileLoadState {
-  Event: BindableEvent;
-  Waiters: number;
-  Done: boolean;
-  Cancelled: boolean;
-  Profile?: PlayerProfile;
+	Event: BindableEvent;
+	Waiters: number;
+	Done: boolean;
+	Cancelled: boolean;
+	Profile?: PlayerProfile;
 }
 
 const profiles = new Map<Player, PlayerProfile>();
@@ -54,13 +55,11 @@ export const PlayerDataService: ServiceModule & {
 	resetData(player: Player): boolean;
 } = {
 	Id: "PlayerDataService",
-	usingMock: true,
+	usingMock: useMock,
 
 	Init() {
-		Network.onServerInvoke("GetPlayerData", (_player: Player, ...args: unknown[]) => {
-			const targetUserId = args[0] as number;
-			return this.getPlayerData(targetUserId);
-		});
+		// Аргументы уже проверены валидатором из Events.ts
+		Network.onServerInvoke("GetPlayerData", (_player, userId) => this.getPlayerData(userId));
 	},
 
 	PlayerAdded(player: Player) {
@@ -72,107 +71,100 @@ export const PlayerDataService: ServiceModule & {
 	},
 
 	createProfile(player: Player): PlayerProfile | undefined {
-        const existing = profiles.get(player);
-        if (existing) return existing;
+		const existing = profiles.get(player);
+		if (existing) return existing;
 
-        const pending = profileLoads.get(player);
+		// Параллельный вызов во время загрузки: ждём тот же результат, вторую сессию не открываем
+		const pending = profileLoads.get(player);
+		if (pending) {
+			pending.Waiters++;
+			if (!pending.Done) pending.Event.Event.Wait();
+			pending.Waiters--;
+			if (pending.Done && pending.Waiters === 0) pending.Event.Destroy();
+			return pending.Profile;
+		}
 
-        if (pending) {
-            pending.Waiters++;
+		const loadState: ProfileLoadState = {
+			Event: new Instance("BindableEvent"),
+			Waiters: 0,
+			Done: false,
+			Cancelled: false,
+		};
+		profileLoads.set(player, loadState);
 
-            if (!pending.Done) {
-            pending.Event.Event.Wait();
-            }
+		let loadedProfile: PlayerProfile | undefined;
 
-            pending.Waiters--;
+		try {
+			const profile = ActiveStore.StartSessionAsync(`Player_${player.UserId}`, {
+				Cancel: () => loadState.Cancelled || !player.IsDescendantOf(Players),
+			});
 
-            if (pending.Done && pending.Waiters === 0) {
-            pending.Event.Destroy();
-            }
+			if (!profile) {
+				if (player.IsDescendantOf(Players)) {
+					player.Kick("Failed to load your data. Please rejoin.");
+				}
+				return undefined;
+			}
 
-            return pending.Profile;
-        }
+			if (!player.IsDescendantOf(Players)) {
+				profile.EndSession();
+				return undefined;
+			}
 
-        const loadState: ProfileLoadState = {
-            Event: new Instance("BindableEvent"),
-            Waiters: 0,
-            Done: false,
-            Cancelled: false,
-        };
+			profile.AddUserId(player.UserId);
 
-        profileLoads.set(player, loadState);
+			// Миграции строго до Reconcile (см. Migrations.ts); при ошибке сессию нужно закрыть
+			const [migrated, migrateErr] = pcall(() => {
+				migrateData(profile.Data);
+				profile.Reconcile();
+			});
+			if (!migrated) {
+				warn(`[PlayerDataService] Migration failed for ${player.Name}: ${migrateErr}`);
+				profile.EndSession();
+				if (player.IsDescendantOf(Players)) {
+					player.Kick("Failed to load your data. Please rejoin.");
+				}
+				return undefined;
+			}
 
-        let loadedProfile: PlayerProfile | undefined;
+			profiles.set(player, profile);
+			loadedProfile = profile;
 
-        try {
-            const profile = ActiveStore.StartSessionAsync(`Player_${player.UserId}`, {
-            Cancel: () => loadState.Cancelled || !player.IsDescendantOf(Players),
-            });
+			profile.OnSessionEnd.Connect(() => {
+				if (profiles.get(player) !== profile) return;
+				profiles.delete(player);
+				if (player.IsDescendantOf(Players)) {
+					player.Kick("Your data session has ended. Please rejoin.");
+				}
+			});
 
-            if (!profile) {
-            if (player.IsDescendantOf(Players)) {
-                player.Kick("Failed to load your data. Please rejoin.");
-            }
+			// НЕ шлём Init здесь: клиент запросит через RequestDataSnapshot
+			return profile;
+		} catch (err) {
+			warn(`[PlayerDataService] Failed to load profile for ${player.Name}: ${err}`);
+			if (player.IsDescendantOf(Players)) {
+				player.Kick("Failed to load your data. Please rejoin.");
+			}
+			return undefined;
+		} finally {
+			loadState.Profile = loadedProfile;
+			loadState.Done = true;
+			profileLoads.delete(player);
+			loadState.Event.Fire();
+			if (loadState.Waiters === 0) loadState.Event.Destroy();
+		}
+	},
 
-            return undefined;
-            }
+	removeProfile(player: Player) {
+		const pending = profileLoads.get(player);
+		if (pending) pending.Cancelled = true;
 
-            if (!player.IsDescendantOf(Players)) {
-            profile.EndSession();
-            return undefined;
-            }
+		const profile = profiles.get(player);
+		if (!profile) return;
 
-            profile.AddUserId(player.UserId);
-            profile.Reconcile();
-
-            profiles.set(player, profile);
-            loadedProfile = profile;
-
-            profile.OnSessionEnd.Connect(() => {
-            if (profiles.get(player) !== profile) return;
-
-            profiles.delete(player);
-
-            if (player.IsDescendantOf(Players)) {
-                player.Kick("Your data session has ended. Please rejoin.");
-            }
-            });
-
-            return profile;
-        } catch (error) {
-            warn(`[PlayerDataService] Failed to load profile for ${player.Name}: ${error}`);
-
-            if (player.IsDescendantOf(Players)) {
-            player.Kick("Failed to load your data. Please rejoin.");
-            }
-
-            return undefined;
-        } finally {
-            loadState.Profile = loadedProfile;
-            loadState.Done = true;
-
-            profileLoads.delete(player);
-            loadState.Event.Fire();
-
-            if (loadState.Waiters === 0) {
-            loadState.Event.Destroy();
-            }
-        }
-    },
-
-    removeProfile(player: Player) {
-        const pending = profileLoads.get(player);
-
-        if (pending) {
-            pending.Cancelled = true;
-        }
-
-        const profile = profiles.get(player);
-        if (!profile) return;
-
-        profiles.delete(player);
-        profile.EndSession();
-    },
+		profiles.delete(player);
+		profile.EndSession();
+	},
 
 	getProfile(player: Player) {
 		return profiles.get(player);
@@ -190,15 +182,11 @@ export const PlayerDataService: ServiceModule & {
 			return data ? deepCopy(data) : undefined;
 		}
 
-		const offlineProfile = ActiveStore.StartSessionAsync(`Player_${targetUserId}`, {
-			Cancel: () => Players.GetPlayerByUserId(targetUserId) !== undefined,
-		});
-
-		if (!offlineProfile) return undefined;
-
-		const dataCopy = deepCopy(offlineProfile.Data);
-		offlineProfile.EndSession();
-		return dataCopy;
+		// Игрока нет на этом сервере: читаем профиль БЕЗ сессии. StartSessionAsync забрал бы
+		// блокировку у настоящего владельца и мог выкинуть игрока, который играет на другом сервере.
+		const [ok, view] = pcall(() => ActiveStore.GetAsync(`Player_${targetUserId}`));
+		if (!ok || !view) return undefined;
+		return deepCopy(view.Data);
 	},
 
 	send(player: Player): boolean {

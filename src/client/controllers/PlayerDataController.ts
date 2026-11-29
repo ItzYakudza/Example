@@ -3,13 +3,17 @@ import { Network } from "shared/network/Network";
 import { PlayerData } from "shared/data/PlayerData";
 import { DataAction } from "shared/network/Actions";
 import { getFromPath, setFromPath, Path } from "shared/utils/Path";
+import { Signal } from "shared/utils/Signal";
 import { ServiceModule } from "shared/Bootstrap";
 
 let data: PlayerData | undefined;
-let initialized = false;
 
 export const PlayerDataController: ServiceModule & {
-	onChanged: BindableEvent;
+	/**
+	 * Вызывается после Init и после каждого применённого Set.
+	 * data это живая таблица контроллера: слушатели её читают, но не меняют.
+	 */
+	onChanged: Signal<[data: PlayerData, action: DataAction]>;
 	apply(action: DataAction): void;
 	getData(targetUserId?: number): PlayerData | undefined;
 	get<T>(path: Path): T | undefined;
@@ -17,60 +21,53 @@ export const PlayerDataController: ServiceModule & {
 } = {
 	Id: "PlayerDataController",
 
-	onChanged: new Instance("BindableEvent"),
+	onChanged: new Signal<[data: PlayerData, action: DataAction]>(),
 
 	Init() {
-		Network.onClient("DataUpdate", (...args: unknown[]) => {
-			const action = args[0] as DataAction;
-			this.apply(action);
-		});
+		Network.onClient("DataUpdate", (action) => this.apply(action));
 	},
 
 	apply(action: DataAction) {
-		if (!action) return;
-
 		if (action.Type === "Init") {
 			data = action.Data;
-			initialized = true;
-			this.onChanged.Fire(data, action);
+			this.onChanged.fire(action.Data, action);
 			return;
 		}
 
-		if (action.Type === "Set" && initialized && data && action.Path) {
-			// Capture old value before overwrite (number / string / boolean / …)
-			const oldValue = getFromPath<unknown>(data, action.Path);
-			if (action.OldValue === undefined) {
-				action.OldValue = oldValue;
-			}
+		// Set до первого Init игнорируем: актуальные данные придут в Init
+		if (data === undefined) return;
 
-			const ok = setFromPath(data, action.Path, action.Value);
-			if (ok) {
-				// Delta for numbers if not provided by server
-				if (
-					action.Delta === undefined &&
-					typeIs(oldValue, "number") &&
-					typeIs(action.Value, "number")
-				) {
-					action.Delta = (action.Value as number) - (oldValue as number);
-				}
-				this.onChanged.Fire(data, action);
-			}
+		// Capture old value before overwrite (number / string / boolean / …)
+		const oldValue = action.OldValue !== undefined ? action.OldValue : getFromPath<unknown>(data, action.Path);
+		if (!setFromPath(data, action.Path, action.Value)) return;
+
+		// Delta for numbers if not provided by server
+		let delta = action.Delta;
+		if (delta === undefined && typeIs(oldValue, "number") && typeIs(action.Value, "number")) {
+			delta = action.Value - oldValue;
 		}
+
+		this.onChanged.fire(data, {
+			Type: "Set",
+			Path: action.Path,
+			Value: action.Value,
+			OldValue: oldValue,
+			Delta: delta,
+		});
 	},
 
 	getData(targetUserId?: number): PlayerData | undefined {
 		if (targetUserId !== undefined) {
-			return Network.invokeServer("GetPlayerData", targetUserId) as PlayerData | undefined;
+			return Network.invokeServer("GetPlayerData", targetUserId);
 		}
-		return initialized ? data : undefined;
+		return data;
 	},
 
 	get<T>(path: Path): T | undefined {
-		if (!initialized || !data) return undefined;
 		return getFromPath<T>(data, path);
 	},
 
 	isReady(): boolean {
-		return initialized;
+		return data !== undefined;
 	},
 };

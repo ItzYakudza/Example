@@ -9,18 +9,17 @@ const loadTime = Bootstrap.load(controllersFolder);
 
 print(`[Client] Bootstrap complete in ${string.format("%.2f", loadTime)}ms`);
 
-// 3. Request data snapshot (retry until server session is ready)
-const SNAPSHOT_TIMEOUT = 30;
-const start = os.clock();
+// 3. Request data snapshot. The server itself waits for the profile to load, so one call is normally
+// enough; retries only cover a dropped call (rate limit, transient error), not polling.
+const SNAPSHOT_ATTEMPTS = 3;
 let gotSnapshot = false;
 
-while (os.clock() - start < SNAPSHOT_TIMEOUT) {
-	const ok = Network.invokeServer("RequestDataSnapshot") as boolean;
-	if (ok) {
-		gotSnapshot = true;
-		break;
+for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS && !gotSnapshot; attempt++) {
+	gotSnapshot = Network.invokeServer("RequestDataSnapshot") === true;
+	if (!gotSnapshot) {
+		warn(`[Client] RequestDataSnapshot attempt ${attempt}/${SNAPSHOT_ATTEMPTS} failed`);
+		task.wait(1);
 	}
-	task.wait(0.1);
 }
 
 if (!gotSnapshot) {
