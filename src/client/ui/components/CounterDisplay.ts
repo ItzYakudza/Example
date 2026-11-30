@@ -26,7 +26,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
 
-		[0]: create("UIScale")({ Scale: props.scale }),
+		//[0]: create("UIScale")({ Scale: props.scale }),
 
 		[1]: create("ImageLabel")({
 			Name: "Icon",
@@ -76,6 +76,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 				Thickness: 6,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
+			[2]: create("UIScale")({ Scale: props.scale }),
 		}),
 	});
 }

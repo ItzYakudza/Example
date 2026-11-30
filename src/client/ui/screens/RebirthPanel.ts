@@ -13,9 +13,9 @@ import {
 } from "shared/config/Economy";
 import { formatCompact } from "shared/utils/FormatNumber";
 
-const CARD_WIDTH = 200;
+const CARD_WIDTH = 220;
 const CARD_HEIGHT = 170;
-const GAP = 14;
+const GAP = 20;
 
 const COLOR_READY = Color3.fromRGB(70, 200, 100);
 const COLOR_WAIT = Color3.fromRGB(72, 78, 138);
@@ -24,11 +24,7 @@ function multiplierText(rebirths: number): string {
 	return `x${formatCompact(clickMultiplier(rebirths))}`;
 }
 
-/**
- * Карточка «x5 ребертов»: награда в гемах, цена и полоска прогресса.
- * Зелёная с золотой обводкой: хватает кликов. Серая: ещё нет. Лимита ребертов нет.
- */
-function RebirthCard(count: number, rebirths: () => number, clicks: () => number, gemLevel: () => number) {
+function RebirthCard(count: number, order: number, rebirths: () => number, clicks: () => number, gemLevel: () => number) {
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
@@ -39,7 +35,7 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 	return create("Frame")({
 		Name: `Rebirth${count}`,
 		BackgroundTransparency: 1,
-		LayoutOrder: count,
+		LayoutOrder: order,
 
 		[0]: create("UIScale")({ Scale: scale }),
 
@@ -58,11 +54,10 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 			MouseButton1Down: () => target(0.93),
 			MouseButton1Up: () => target(1.06),
 
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 20) }),
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
 			[1]: create("UIStroke")({
-				Color: () => (affordable() ? Color3.fromRGB(255, 215, 80) : Color3.fromRGB(15, 16, 32)),
-				Thickness: 5,
-				// Кнопка: обводим рамку, а не текст
+				Color: () => Color3.fromRGB(15, 16, 32),
+				Thickness: 4,
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			[2]: create("UIGradient")({
@@ -70,7 +65,6 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 				Rotation: 90,
 			}),
 
-			// «x5» и подпись
 			[3]: create("TextLabel")({
 				Name: "Count",
 				Size: new UDim2(1, 0, 0, 52),
@@ -83,7 +77,7 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 
 				[0]: create("UIStroke")({
 					Color: Color3.fromRGB(20, 20, 30),
-					Thickness: 5,
+					Thickness: 4,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
@@ -93,12 +87,11 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 				Position: UDim2.fromOffset(0, 58),
 				BackgroundTransparency: 1,
 				Text: count === 1 ? "REBIRTH" : "REBIRTHS",
-				TextSize: 16,
+				TextSize: 18,
 				FontFace: Theme.fonts.bold,
 				TextColor3: Color3.fromRGB(235, 238, 255),
 			}),
 
-			// Награда в гемах
 			[5]: create("ImageLabel")({
 				Name: "GemIcon",
 				Size: UDim2.fromOffset(30, 30),
@@ -125,7 +118,6 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 				}),
 			}),
 
-			// Цена: полоска «клики / нужно»
 			[7]: create("Frame")({
 				Name: "Cost",
 				Size: new UDim2(1, -28, 0, 26),
@@ -144,11 +136,10 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				}),
 				[2]: create("TextLabel")({
-					Name: "Text",
 					Size: UDim2.fromScale(1, 1),
 					BackgroundTransparency: 1,
-					Text: () => `${formatCompact(clicks())} / ${formatCompact(cost())}`,
-					TextSize: 16,
+					Text: () => `${formatCompact(math.min(clicks(), cost()))} / ${formatCompact(cost())}`,
+					TextSize: 22,
 					FontFace: Theme.fonts.display,
 					TextColor3: Color3.fromRGB(255, 255, 255),
 					ZIndex: 2,
@@ -164,11 +155,10 @@ function RebirthCard(count: number, rebirths: () => number, clicks: () => number
 	});
 }
 
-/** Окно ребертов: сетка кнопок x1, x2, x3, x5, x10, x25. Условия на сервере проверяются заново. */
+/** Реберты: сетка кнопок на всё окно, со скроллом и отступами. */
 export function RebirthPanel() {
 	const clicksSource = PlayerDataStore.get<number>(["Clicks"]);
 	const rebirthsSource = PlayerDataStore.get<number>(["Rebirths"]);
-
 	const gemLevelSource = PlayerDataStore.get<number>(["Upgrades", "GemBoost"]);
 
 	const clicks = () => clicksSource() ?? 0;
@@ -182,15 +172,18 @@ export function RebirthPanel() {
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
+		[1]: create("UIPadding")({
+			PaddingTop: new UDim(0, 8),
+			PaddingBottom: new UDim(0, 12),
+			PaddingLeft: new UDim(0, 8),
+			PaddingRight: new UDim(0, 8),
+		}),
 	};
-	let i = 1;
+	let order = 2;
 	for (const count of REBIRTH_OPTIONS) {
-		cards[i] = RebirthCard(count, rebirths, clicks, gemLevel);
-		i++;
+		cards[order] = RebirthCard(count, order, rebirths, clicks, gemLevel);
+		order++;
 	}
-
-	const rows = math.ceil(REBIRTH_OPTIONS.size() / 3);
-	const gridHeight = rows * CARD_HEIGHT + (rows - 1) * GAP;
 
 	return Window({
 		name: "RebirthPanel",
@@ -199,16 +192,15 @@ export function RebirthPanel() {
 		visible: UiStore.isOpen("rebirth"),
 		onClose: () => UiStore.close(),
 		children: [
-			// Сводка: сколько ребертов и какая сила клика
 			create("TextLabel")({
 				Name: "Summary",
-				Size: new UDim2(1, 0, 0, 48),
+				Size: new UDim2(1, 0, 0, 36),
 				LayoutOrder: 1,
 				BackgroundTransparency: 1,
 				RichText: true,
 				Text: () =>
 					`Rebirths <font color="#ffdc5a">${formatCompact(rebirths())}</font>    Click power <font color="#78f0ff">${multiplierText(rebirths())}</font>`,
-				TextSize: 32,
+				TextSize: 28,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -219,26 +211,19 @@ export function RebirthPanel() {
 				}),
 			}),
 
-			// Сетка карточек
-			create("Frame")({
-				Name: "Cards",
-				Size: new UDim2(1, 0, 0, gridHeight),
+			create("ScrollingFrame")({
+				Name: "List",
+				Size: new UDim2(1, 0, 1, -48),
 				LayoutOrder: 2,
 				BackgroundTransparency: 1,
+				BorderSizePixel: 0,
+				ScrollBarThickness: 8,
+				ScrollBarImageColor3: Color3.fromRGB(120, 130, 180),
+				CanvasSize: UDim2.fromScale(0, 0),
+				AutomaticCanvasSize: Enum.AutomaticSize.Y,
+				ScrollingDirection: Enum.ScrollingDirection.Y,
+				VerticalScrollBarInset: Enum.ScrollBarInset.Always,
 				...cards,
-			}),
-
-			// Подсказка
-			create("TextLabel")({
-				Name: "Hint",
-				Size: new UDim2(1, 0, 0, 40),
-				LayoutOrder: 3,
-				BackgroundTransparency: 1,
-				Text: "Rebirth resets your clicks to 0. Rebirths and gems stay forever.",
-				TextSize: 20,
-				TextWrapped: true,
-				FontFace: Theme.fonts.bold,
-				TextColor3: Color3.fromRGB(225, 228, 250),
 			}),
 		],
 	});

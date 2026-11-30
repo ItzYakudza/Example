@@ -6,6 +6,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import { COMBO_MAX, COMBO_WINDOW, comboMultiplier } from "shared/config/Economy";
+import { formatSecMs } from "shared/utils/FormatTime";
 
 /** Нижняя часть: большая кнопка клика по центру, счётчик комбо слева и переключатель автокликера справа. */
 export function Clicks() {
@@ -16,21 +17,38 @@ export function Clicks() {
 	// Комбо: считаем так же, как сервер (клики чаще раза в COMBO_WINDOW секунд), для показа на экране.
 	// Реальный прирост всё равно считает сервер, он приходит как «+N» над кнопкой.
 	const combo = source(0);
+    const comboTimeLeft = source(0);
 	const comboTarget = source(1);
 	const [comboScale] = spring(comboTarget, 0.1, 0.5);
 	let lastClick = 0;
+    let timerId = 0;
 
 	const registerClick = () => {
-		const now = os.clock();
-		combo(now - lastClick <= COMBO_WINDOW && combo() > 0 ? combo() + 1 : 1);
-		lastClick = now;
+        const now = os.clock();
 
-		comboTarget(1.18);
-		task.delay(0.07, () => comboTarget(1));
-		task.delay(COMBO_WINDOW + 0.05, () => {
-			if (os.clock() - lastClick >= COMBO_WINDOW) combo(0);
-		});
-	};
+        combo(now - lastClick <= COMBO_WINDOW && combo() > 0 ? combo() + 1 : 1);
+        lastClick = now;
+
+        comboTarget(1.18);
+        task.delay(0.07, () => comboTarget(1));
+
+        timerId++;
+        const currentTimer = timerId;
+
+        task.spawn(() => {
+            while (currentTimer === timerId) {
+                const remaining = math.max(0, COMBO_WINDOW - (os.clock() - lastClick));
+                comboTimeLeft(remaining);
+
+                if (remaining <= 0) {
+                    combo(0);
+                    break;
+                }
+
+                task.wait(0.05);
+            }
+        });
+    };
 
 	const comboFraction = () => math.clamp(combo() / COMBO_MAX, 0, 1);
 
@@ -107,8 +125,7 @@ export function Clicks() {
 				Text: () => `COMBO x${string.format("%.2f", comboMultiplier(combo()))}`,
 				TextSize: 40,
 				FontFace: Theme.fonts.display,
-				TextColor3: () =>
-					Color3.fromRGB(255, math.floor(240 - 170 * comboFraction()), math.floor(120 - 90 * comboFraction())),
+				TextColor3: () => Color3.fromRGB(255, math.floor(240 - 170 * comboFraction()), math.floor(120 - 90 * comboFraction())),
 				TextXAlignment: Enum.TextXAlignment.Right,
 
 				[0]: create("UIStroke")({
@@ -117,6 +134,40 @@ export function Clicks() {
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
+
+            [2]: create("TextLabel")({
+                Name: "ExpiresAt",
+                Size: new UDim2(1, -20, 0, 22),
+                Position: new UDim2(1, -2, 1, 10),
+                AnchorPoint: new Vector2(1, 1),
+                BackgroundTransparency: 1,
+                Text: () => `${formatSecMs(comboTimeLeft())}`,
+                TextSize: 22,
+                FontFace: Theme.fonts.display,
+                TextColor3: Color3.fromRGB(255, 255, 255),
+                TextXAlignment: Enum.TextXAlignment.Right,
+            }),
+
+            [3]: create("Frame")({
+                Name: "ComboTimer",
+                Size: new UDim2(0.55, 0, 0, 5),
+                Position: new UDim2(1, -2, 1, 15),
+                AnchorPoint: new Vector2(1, 0),
+                BackgroundColor3: Color3.fromRGB(20, 20, 30),
+                BackgroundTransparency: 0.6,
+                BorderSizePixel: 0,
+
+                [0]: create("UICorner")({CornerRadius: new UDim(1, 0),}),
+
+                [1]: create("Frame")({
+                    Name: "Fill",
+                    Size: () => UDim2.fromScale(math.clamp(comboTimeLeft() / COMBO_WINDOW, 0, 1), 1,),
+                    BackgroundColor3: () => Color3.fromRGB(255, 255 - 190 * (1 - comboTimeLeft() / COMBO_WINDOW), 255 - 255 * (1 - comboTimeLeft() / COMBO_WINDOW)),
+                    BorderSizePixel: 0,
+
+                    [0]: create("UICorner")({CornerRadius: new UDim(1, 0),}),
+                }),
+            }),
 		}),
 
 		// Автокликер: виден только после покупки апгрейда

@@ -24,7 +24,7 @@ function UpgradeRow(def: UpgradeDef, order: number) {
 
 	return create("Frame")({
 		Name: def.Id,
-		Size: new UDim2(1, 0, 0, 124),
+		Size: new UDim2(1, -12, 0, 124),
 		BackgroundColor3: Color3.fromRGB(26, 29, 54),
 		BorderSizePixel: 0,
 		LayoutOrder: order,
@@ -139,10 +139,15 @@ function UpgradeRow(def: UpgradeDef, order: number) {
 
 /** Апгрейды за гемы: Click Power, Auto Clicker, Gem Boost. */
 export function UpgradesPanel() {
-	const rows: Instance[] = [];
+	const rows: Record<number, Instance> = {
+		[0]: create("UIListLayout")({
+			Padding: new UDim(0, 10),
+			SortOrder: Enum.SortOrder.LayoutOrder,
+		}),
+	};
 	let order = 1;
 	for (const def of UPGRADES) {
-		rows.push(UpgradeRow(def, order));
+		rows[order] = UpgradeRow(def, order);
 		order++;
 	}
 
@@ -152,6 +157,20 @@ export function UpgradesPanel() {
 		size: UDim2.fromOffset(800, 600),
 		visible: UiStore.isOpen("upgrades"),
 		onClose: () => UiStore.close(),
-		children: rows,
+		children: [
+			create("ScrollingFrame")({
+				Name: "List",
+				Size: new UDim2(1, 0, 1, 0),
+				BackgroundTransparency: 1,
+				BorderSizePixel: 0,
+				ScrollBarThickness: 8,
+				ScrollBarImageColor3: Color3.fromRGB(120, 130, 180),
+				CanvasSize: UDim2.fromScale(0, 0),
+				AutomaticCanvasSize: Enum.AutomaticSize.Y,
+				ScrollingDirection: Enum.ScrollingDirection.Y,
+				VerticalScrollBarInset: Enum.ScrollBarInset.Always,
+				...rows,
+			}),
+		],
 	});
 }

@@ -29,7 +29,7 @@ export function rebirthGems(rebirths: number): number {
 }
 
 /** Кнопки пакетного реберта: сколько ребертов можно сделать за раз. */
-export const REBIRTH_OPTIONS: readonly number[] = [1, 2, 3, 5, 10, 25];
+export const REBIRTH_OPTIONS: readonly number[] = [1, 2, 3, 5, 10, 25, 50, 100, 250, 500, 1000];
 
 export function isRebirthOption(count: number): boolean {
 	for (const option of REBIRTH_OPTIONS) {
@@ -70,9 +70,9 @@ export function clickAmount(rebirths: number, clickPowerLevel = 0): number {
 // ---------- Комбо: частые ручные клики наращивают множитель ----------
 
 /** Сколько секунд между кликами комбо не сбрасывается. */
-export const COMBO_WINDOW = 1;
+export const COMBO_WINDOW = 5;
 /** После скольких подряд кликов комбо достигает максимума. */
-export const COMBO_MAX = 50;
+export const COMBO_MAX = 200;
 
 /** Множитель комбо: x1.00 на первом клике, до x3.00 на COMBO_MAX. */
 export function comboMultiplier(combo: number): number {
