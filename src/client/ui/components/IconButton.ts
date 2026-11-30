@@ -85,11 +85,11 @@ export function IconButton(props: IconButtonProps) {
 
 		[2]: create("TextLabel")({
 			Name: "Label",
-			Size: new UDim2(1, 0, 0, 28),
+			Size: new UDim2(1, 0, 0, 36),
 			Position: UDim2.fromOffset(0, 100),
 			BackgroundTransparency: 1,
 			Text: props.label,
-			TextSize: 22,
+			TextSize: 28,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -103,7 +103,6 @@ export function IconButton(props: IconButtonProps) {
 
 	const badge = props.badge;
 	if (badge !== undefined) {
-		const bounce = usePulse(7, 0.14);
 		kids[3] = create("Frame")({
 			Name: "Badge",
 			Size: UDim2.fromOffset(34, 34),
@@ -115,10 +114,9 @@ export function IconButton(props: IconButtonProps) {
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({
-				Color: Color3.fromRGB(255, 255, 255),
+				Color: Color3.fromRGB(15, 16, 32),
 				Thickness: 3,
 			}),
-			[2]: create("UIScale")({ Scale: bounce }),
 			[3]: create("TextLabel")({
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,

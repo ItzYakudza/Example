@@ -38,7 +38,6 @@ export function EventBanner() {
 	});
 
 	const remaining = () => math.max(0, endsAt() - now());
-	const breathing = usePulse(3, 0.025);
 
 	return create("Frame")({
 		Name: "EventBanner",
@@ -58,7 +57,6 @@ export function EventBanner() {
 			Color: new ColorSequence(Color3.fromRGB(255, 236, 120), Color3.fromRGB(255, 150, 30)),
 			Rotation: 90,
 		}),
-		[3]: create("UIScale")({ Scale: breathing }),
 
 		[4]: create("TextLabel")({
 			Size: UDim2.fromScale(1, 1),
