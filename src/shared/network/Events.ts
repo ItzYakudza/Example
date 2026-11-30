@@ -35,6 +35,13 @@ export interface RedeemResult {
 	Message: string;
 }
 
+export interface SpinResult {
+	Success: boolean;
+	Message: string;
+	/** Индекс выигранного приза в SPIN_PRIZES (0-based), когда Success. */
+	PrizeIndex: number;
+}
+
 export interface FunctionDef<A extends unknown[], R> {
 	Args: A;
 	Return: R;
@@ -47,6 +54,8 @@ export interface Functions {
 	GetPlayerData: FunctionDef<[userId: number], PlayerData | undefined>;
 	/** undefined, если вызов отброшен лимитом частоты. */
 	RedeemCode: FunctionDef<[code: string], RedeemResult | undefined>;
+	/** Крутит Lucky Spin. undefined, если вызов отброшен лимитом частоты. */
+	Spin: FunctionDef<[], SpinResult | undefined>;
 }
 
 // ---------- Реестры ----------
@@ -70,6 +79,7 @@ export const FUNCTIONS: { readonly [K in keyof Functions]: true } = {
 	RequestDataSnapshot: true,
 	GetPlayerData: true,
 	RedeemCode: true,
+	Spin: true,
 };
 
 // ---------- Валидаторы входящих данных (всё, что приходит от клиента, не доверенное) ----------
@@ -85,6 +95,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 
 export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<Functions[K]["Args"]> } = {
 	RequestDataSnapshot: (args): args is [] => args.size() === 0,
+	Spin: (args): args is [] => args.size() === 0,
 	RedeemCode: (args): args is [string] => args.size() === 1 && typeIs(args[0], "string") && args[0].size() <= 40,
 	GetPlayerData: (args): args is [number] => args.size() === 1 && typeIs(args[0], "number") && args[0] > 0 && args[0] < 2 ** 53 && math.floor(args[0]) === args[0],
 };
@@ -99,6 +110,7 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	BuyUpgrade: { PerSecond: 5, Burst: 10 },
 	SetAutoClick: { PerSecond: 2, Burst: 5 },
 	RedeemCode: { PerSecond: 1, Burst: 3 },
+	Spin: { PerSecond: 1, Burst: 2 },
 	RequestDataSnapshot: { PerSecond: 1, Burst: 5 },
 	// Ходит в DataStore, поэтому лимит жёсткий
 	GetPlayerData: { PerSecond: 1, Burst: 4 },
