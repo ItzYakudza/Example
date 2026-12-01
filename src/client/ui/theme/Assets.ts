@@ -12,7 +12,7 @@ export const Assets = {
 	achievements: "rbxassetid://101943257151120",
 	codes: "rbxassetid://77783874858780",
 	clock: "rbxassetid://93927682673344",
-	// Пока пустая строка: на кнопке рисуется плитка SPIN. Пришли ID иконки и подставь сюда.
-	spin: "",
+	dice: "rbxassetid://72736071404461",
 	hearth: "rbxassetid://79681314662118",
+	lock: "rbxassetid://118192053021137"
 } as const;

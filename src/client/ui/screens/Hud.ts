@@ -101,7 +101,7 @@ export function Hud() {
 			}),
 			IconButton({
 				name: "SpinButton",
-				image: Assets.spin,
+				image: Assets.dice,
 				glyph: "SPIN",
 				tint: Color3.fromRGB(235, 90, 170),
 				label: "Spin",

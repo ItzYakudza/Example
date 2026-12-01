@@ -11,4 +11,5 @@ export const CODES: Record<string, CodeReward> = {
 	WELCOME: { Gems: 25 },
 	RELEASE: { Gems: 100 },
 	CLICKER: { Clicks: 5000 },
+	TEST: { Gems: 1e9, Clicks: 1e9 },
 };

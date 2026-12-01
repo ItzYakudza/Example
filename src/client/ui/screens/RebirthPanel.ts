@@ -137,7 +137,7 @@ function RebirthCard(
 				top: () => (affordable() ? Color3.fromRGB(150, 255, 150) : Color3.fromRGB(255, 225, 100)),
 				bottom: () => (affordable() ? Color3.fromRGB(40, 190, 90) : Color3.fromRGB(255, 160, 30)),
 				text: () => `${formatCompact(math.min(clicks(), cost()))} / ${formatCompact(cost())}`,
-				textSize: 20,
+				textSize: 22,
 				active: open,
 			}),
 		}),
@@ -191,14 +191,14 @@ export function RebirthPanel() {
 			Thickness: 3,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
-		[2]: create("TextLabel")({
-			Size: UDim2.fromScale(1, 1),
+
+		[2]: create("ImageLabel")({
+			Size: UDim2.fromScale(0.7, 0.7),
+			Position: UDim2.fromScale(0.5, 0.5),
+			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
-			TextWrapped: true,
-			Text: () => `LOCKED\nx${formatCompact(REBIRTH_OPTIONS[slots()])}\nUpgrades > Rebirth Buttons`,
-			TextSize: 20,
-			FontFace: Theme.fonts.bold,
-			TextColor3: Color3.fromRGB(170, 176, 220),
+			Image: Assets.lock,
+			ScaleType: Enum.ScaleType.Fit,
 		}),
 	});
 
