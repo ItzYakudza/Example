@@ -2,8 +2,9 @@
 // Апгрейды за гемы. Сервер по этим данным проверяет покупку, клиент рисует окно.
 
 import { PlayerData } from "shared/data/PlayerData";
+import { BASE_REBIRTH_SLOTS, REBIRTH_OPTIONS } from "shared/config/RebirthOptions";
 
-export type UpgradeId = "ClickPower" | "AutoClicker" | "GemBoost";
+export type UpgradeId = "ClickPower" | "AutoClicker" | "GemBoost" | "RebirthSlots";
 
 export interface UpgradeDef {
 	Id: UpgradeId;
@@ -30,6 +31,11 @@ export function autoClickRate(level: number): number {
 /** Множитель гемов за реберт: x1.0, x1.1, x1.2, … */
 export function gemMultiplier(level: number): number {
 	return 1 + level * 0.1;
+}
+
+/** Сколько кнопок реберта открыто на данном уровне апгрейда. */
+export function rebirthSlots(level: number): number {
+	return math.min(BASE_REBIRTH_SLOTS + level, REBIRTH_OPTIONS.size());
 }
 
 function fmt(n: number): string {
@@ -61,6 +67,14 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		CostGrowth: 1.4,
 		Describe: (level) => `Rebirth gems x${fmt(gemMultiplier(level))}`,
 	},
+	{
+		Id: "RebirthSlots",
+		Name: "Rebirth Buttons",
+		MaxLevel: REBIRTH_OPTIONS.size() - BASE_REBIRTH_SLOTS,
+		BaseCost: 25,
+		CostGrowth: 1.7,
+		Describe: (level) => `${rebirthSlots(level)} rebirth buttons unlocked`,
+	},
 ];
 
 export function getUpgrade(id: string): UpgradeDef | undefined {
@@ -77,6 +91,13 @@ export function isUpgradeId(id: string): boolean {
 /** Цена покупки следующего уровня (level = текущий уровень). */
 export function upgradeCost(def: UpgradeDef, level: number): number {
 	return math.floor(def.BaseCost * def.CostGrowth ** level);
+}
+
+/** Сумма максимальных уровней всех апгрейдов (цель ачивки «купи всё»). */
+export function totalMaxLevels(): number {
+	let total = 0;
+	for (const def of UPGRADES) total += def.MaxLevel;
+	return total;
 }
 
 /** Текущий уровень апгрейда в данных игрока (0, если не куплен). */

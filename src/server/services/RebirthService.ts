@@ -2,9 +2,10 @@
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
-import { getUpgradeLevel } from "shared/config/Upgrades";
+import { rebirthOptionIndex } from "shared/config/RebirthOptions";
+import { getUpgradeLevel, rebirthSlots } from "shared/config/Upgrades";
 import { AchievementService } from "server/services/AchievementService";
-import { isRebirthOption, rebirthBatchCost, rebirthBatchGems } from "shared/config/Economy";
+import { rebirthBatchCost, rebirthBatchGems } from "shared/config/Economy";
 
 /**
  * Реберт (одиночный или пакетный, без лимита): за Clicks >= rebirthBatchCost обнуляем Clicks,
@@ -24,10 +25,14 @@ export const RebirthService: ServiceModule & {
 	},
 
 	tryRebirth(player: Player, count: number): boolean {
-		if (!isRebirthOption(count)) return false;
+		const index = rebirthOptionIndex(count);
+		if (index < 0) return false;
 
 		const data = PlayerDataService.getData(player);
 		if (!data) return false;
+
+		// Кнопка должна быть открыта апгрейдом Rebirth Buttons
+		if (index >= rebirthSlots(getUpgradeLevel(data, "RebirthSlots"))) return false;
 
 		if (data.Clicks < rebirthBatchCost(data.Rebirths, count)) return false;
 

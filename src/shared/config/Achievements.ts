@@ -1,3 +1,4 @@
+import { totalMaxLevels } from "shared/config/Upgrades";
 // shared/config/Achievements.ts
 // Ачивки: выдаются автоматически на сервере, когда статистика достигла цели.
 
@@ -37,7 +38,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
 
 	{ Id: "upgrade_1", Name: "Shopper", Description: "Buy your first upgrade", Stat: "UpgradeLevels", Target: 1, Gems: 5 },
 	{ Id: "upgrade_10", Name: "Collector", Description: "Buy 10 upgrade levels", Stat: "UpgradeLevels", Target: 10, Gems: 15 },
-	{ Id: "upgrade_25", Name: "Perfectionist", Description: "Max out every upgrade", Stat: "UpgradeLevels", Target: 25, Gems: 50 },
+	{ Id: "upgrade_25", Name: "Perfectionist", Description: "Max out every upgrade", Stat: "UpgradeLevels", Target: totalMaxLevels(), Gems: 50 },
 
 	{ Id: "code_1", Name: "Code Breaker", Description: "Redeem a code", Stat: "CodesRedeemed", Target: 1, Gems: 10 },
 ];

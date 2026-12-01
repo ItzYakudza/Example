@@ -28,15 +28,7 @@ export function rebirthGems(rebirths: number): number {
 	return 5 + rebirths * 3;
 }
 
-/** Кнопки пакетного реберта: сколько ребертов можно сделать за раз. */
-export const REBIRTH_OPTIONS: readonly number[] = [1, 2, 3, 5, 10, 25, 50, 100, 250, 500, 1000];
-
-export function isRebirthOption(count: number): boolean {
-	for (const option of REBIRTH_OPTIONS) {
-		if (option === count) return true;
-	}
-	return false;
-}
+export { REBIRTH_OPTIONS, isRebirthOption } from "shared/config/RebirthOptions";
 
 /**
  * Цена пакета: сумма цен каждого реберта по очереди, поэтому x5 стоит заметно больше пяти x1

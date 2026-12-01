@@ -11,6 +11,7 @@ import {
 	rebirthBatchCost,
 	rebirthBatchGems,
 } from "shared/config/Economy";
+import { rebirthSlots } from "shared/config/Upgrades";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 const CARD_WIDTH = 220;
@@ -24,7 +25,14 @@ function multiplierText(rebirths: number): string {
 	return `x${formatCompact(clickMultiplier(rebirths))}`;
 }
 
-function RebirthCard(count: number, order: number, rebirths: () => number, clicks: () => number, gemLevel: () => number) {
+function RebirthCard(
+	count: number,
+	order: number,
+	rebirths: () => number,
+	clicks: () => number,
+	gemLevel: () => number,
+	slots: () => number,
+) {
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
@@ -35,6 +43,7 @@ function RebirthCard(count: number, order: number, rebirths: () => number, click
 	return create("Frame")({
 		Name: `Rebirth${count}`,
 		BackgroundTransparency: 1,
+		Visible: () => order - 2 < slots(),
 		LayoutOrder: order,
 
 		[0]: create("UIScale")({ Scale: scale }),
@@ -160,11 +169,13 @@ export function RebirthPanel() {
 	const open = UiStore.isOpen("rebirth");
 	const clicksSource = PlayerDataStore.getWhen<number>(open, ["Clicks"]);
 	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
+	const slotsSource = PlayerDataStore.getWhen<number>(open, ["Upgrades", "RebirthSlots"]);
 	const gemLevelSource = PlayerDataStore.getWhen<number>(open, ["Upgrades", "GemBoost"]);
 
 	const clicks = () => clicksSource() ?? 0;
 	const gemLevel = () => gemLevelSource() ?? 0;
 	const rebirths = () => rebirthsSource() ?? 0;
+	const slots = () => rebirthSlots(slotsSource() ?? 0);
 
 	const cards: Record<number, Instance> = {
 		[0]: create("UIGridLayout")({
@@ -182,9 +193,34 @@ export function RebirthPanel() {
 	};
 	let order = 2;
 	for (const count of REBIRTH_OPTIONS) {
-		cards[order] = RebirthCard(count, order, rebirths, clicks, gemLevel);
+		cards[order] = RebirthCard(count, order, rebirths, clicks, gemLevel, slots);
 		order++;
 	}
+
+	// Подсказка вместо закрытых кнопок: ведёт к апгрейду
+	cards[order] = create("Frame")({
+		Name: "LockedHint",
+		LayoutOrder: order,
+		BackgroundColor3: Color3.fromRGB(30, 32, 58),
+		BorderSizePixel: 0,
+		Visible: () => slots() < REBIRTH_OPTIONS.size(),
+
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+		[1]: create("UIStroke")({
+			Color: Color3.fromRGB(90, 96, 150),
+			Thickness: 3,
+			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+		}),
+		[2]: create("TextLabel")({
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			TextWrapped: true,
+			Text: () => `LOCKED\nx${formatCompact(REBIRTH_OPTIONS[slots()])}\nUpgrades > Rebirth Buttons`,
+			TextSize: 20,
+			FontFace: Theme.fonts.bold,
+			TextColor3: Color3.fromRGB(170, 176, 220),
+		}),
+	});
 
 	return Window({
 		name: "RebirthPanel",
