@@ -25,6 +25,7 @@ export const RebirthService: ServiceModule & {
 	},
 
 	tryRebirth(player: Player, count: number): boolean {
+		print(`[RebirthService] tryRebirth ${player.Name} x${count}`);
 		const index = rebirthOptionIndex(count);
 		if (index < 0) return false;
 

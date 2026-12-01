@@ -106,12 +106,11 @@ export const DEFAULT_RATE_LIMIT: RateLimit = { PerSecond: 20, Burst: 40 };
 
 export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]?: RateLimit } = {
 	Click: { PerSecond: 25, Burst: 40 },
-	Rebirth: { PerSecond: 1, Burst: 3 },
+	Rebirth: { PerSecond: 5, Burst: 10 },
 	BuyUpgrade: { PerSecond: 5, Burst: 10 },
 	SetAutoClick: { PerSecond: 2, Burst: 5 },
 	RedeemCode: { PerSecond: 1, Burst: 3 },
 	Spin: { PerSecond: 1, Burst: 2 },
 	RequestDataSnapshot: { PerSecond: 1, Burst: 5 },
-	// Ходит в DataStore, поэтому лимит жёсткий
 	GetPlayerData: { PerSecond: 1, Burst: 4 },
 };
