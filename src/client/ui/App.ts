@@ -8,6 +8,8 @@ import { CodesPanel } from "client/ui/screens/CodesPanel";
 import { EventBanner } from "client/ui/screens/EventBanner";
 import { Hud } from "client/ui/screens/Hud";
 import { RebirthPanel } from "client/ui/screens/RebirthPanel";
+import { NotificationLayer } from "client/ui/notifications/Notifications";
+import { SpinPanel } from "client/ui/screens/SpinPanel";
 import { StatsPanel } from "client/ui/screens/StatsPanel";
 import { TopBar } from "client/ui/screens/TopBar";
 import { UpgradesPanel } from "client/ui/screens/UpgradesPanel";
@@ -34,6 +36,8 @@ export function App() {
 		[8]: CodesPanel(),
 		[9]: EffectsLayer(),
 		[10]: EventBanner(),
+		[11]: SpinPanel(),
+		[12]: NotificationLayer(),
 	});
 }
 

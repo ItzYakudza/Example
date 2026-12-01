@@ -5,6 +5,7 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { rebirthCost } from "shared/config/Economy";
 import { UPGRADES, upgradeCost } from "shared/config/Upgrades";
+import { useClock } from "client/ui/utils/clock";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
 	const kids: Record<number, Instance> = {
@@ -40,6 +41,9 @@ export function Hud() {
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 	const gems = PlayerDataStore.get<number>(["Gems"]);
 	const upgrades = PlayerDataStore.get<Record<string, number>>(["Upgrades"]);
+	const nextFreeSpin = PlayerDataStore.get<number>(["NextFreeSpin"]);
+	const clock = useClock();
+	const freeSpinReady = () => clock() >= (nextFreeSpin() ?? 0);
 
 	const canRebirth = () => {
 		const done = rebirths() ?? 0;
@@ -96,10 +100,20 @@ export function Hud() {
 				onClick: () => UiStore.toggle("achievements"),
 			}),
 			IconButton({
+				name: "SpinButton",
+				image: Assets.spin,
+				glyph: "SPIN",
+				tint: Color3.fromRGB(235, 90, 170),
+				label: "Spin",
+				layoutOrder: 2,
+				badge: freeSpinReady,
+				onClick: () => UiStore.toggle("spin"),
+			}),
+			IconButton({
 				name: "CodesButton",
 				image: Assets.codes,
 				label: "Codes",
-				layoutOrder: 2,
+				layoutOrder: 3,
 				onClick: () => UiStore.toggle("codes"),
 			}),
 		]),
