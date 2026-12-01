@@ -73,8 +73,6 @@ export function Hud() {
 			IconButton({
 				name: "UpgradesButton",
 				image: Assets.upgrades,
-				glyph: "UP",
-				tint: Color3.fromRGB(70, 200, 100),
 				label: "Upgrades",
 				layoutOrder: 2,
 				badge: canBuyUpgrade,
@@ -93,8 +91,6 @@ export function Hud() {
 			IconButton({
 				name: "AchievementsButton",
 				image: Assets.achievements,
-				glyph: "GOALS",
-				tint: Color3.fromRGB(255, 170, 50),
 				label: "Goals",
 				layoutOrder: 1,
 				onClick: () => UiStore.toggle("achievements"),
@@ -102,8 +98,6 @@ export function Hud() {
 			IconButton({
 				name: "CodesButton",
 				image: Assets.codes,
-				glyph: "CODE",
-				tint: Color3.fromRGB(170, 90, 230),
 				label: "Codes",
 				layoutOrder: 2,
 				onClick: () => UiStore.toggle("codes"),

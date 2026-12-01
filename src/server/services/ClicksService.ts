@@ -2,6 +2,7 @@
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
+import { PlayerStateService } from "server/services/PlayerStateService";
 import { AchievementService } from "server/services/AchievementService";
 import { GlobalEvent } from "server/state/GlobalEvent";
 import {
@@ -61,6 +62,7 @@ export const ClicksService: ServiceModule & {
 			state.Count += 1;
 			state.Last = now;
 			combos.set(player, state);
+			PlayerStateService.set(player, ["ComboExpiresAt"], now + COMBO_WINDOW);
 			perClick *= comboMultiplier(state.Count);
 
 			if (math.random() < CRIT_CHANCE) {

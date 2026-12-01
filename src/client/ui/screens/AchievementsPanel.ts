@@ -185,6 +185,8 @@ export function AchievementsPanel() {
 				ScrollBarThickness: 8,
 				CanvasSize: UDim2.fromScale(0, 0),
 				AutomaticCanvasSize: Enum.AutomaticSize.Y,
+				ScrollingDirection: Enum.ScrollingDirection.Y,
+				VerticalScrollBarInset: Enum.ScrollBarInset.Always,
 				...rows,
 			}),
 		],

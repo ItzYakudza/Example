@@ -64,7 +64,7 @@ export function TopBar() {
 		[1]: CounterDisplay({
 			name: "Clicks",
 			caption: "CLICKS",
-			icon: Assets.clickButton,
+			icon: Assets.baseCurrency,
 			value: clicks.text,
 			scale: clicks.pulse,
 			width: 400,
