@@ -1,31 +1,41 @@
-import { source, cleanup, effect } from "@rbxts/vide";
+import { source, cleanup, effect, Source } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PlayerData } from "shared/data/PlayerData";
-import { deepCopy } from "shared/utils/DeepCopy";
-import { Path } from "shared/utils/Path";
+import { getFromPath, Path } from "shared/utils/Path";
 
 /**
  * Reactive UI store — bridge between PlayerDataController and Vide components.
  *
- * Controllers stay imperative (Signal).
- * UI only reads sources from this store.
+ * Данные НЕ копируются целиком на каждое изменение. Для каждого верхнеуровневого ключа
+ * (Clicks, Gems, Upgrades, …) есть свой счётчик версий: изменился Clicks, проснулись только те,
+ * кто читает Clicks. Значения читаются прямо из таблицы контроллера.
  *
  * Call `init()` once from App (inside Vide mount/root scope)
  * so the connection is cleaned up on unmount.
  */
 export const PlayerDataStore = (() => {
-	const data = source<PlayerData | undefined>(undefined);
 	const isReady = source(false);
 
-	let disconnect: (() => void) | undefined;
+	// Версия на каждый верхнеуровневый ключ; создаётся при первом чтении или изменении
+	const versions = new Map<string, Source<number>>();
+	// Общая версия: для тех, кому нужны все данные сразу
+	const anyVersion = source(0);
 
-	function syncFromController() {
-		const current = PlayerDataController.getData();
-		// Контроллер меняет свою таблицу на месте, а source оповещает подписчиков только при смене значения.
-		// Поэтому кладём копию: новая таблица, значит подписчики (в том числе get) перечитают данные.
-		data(current !== undefined ? deepCopy(current) : undefined);
-		isReady(PlayerDataController.isReady());
+	function versionOf(key: string) {
+		let v = versions.get(key);
+		if (v === undefined) {
+			v = source(0);
+			versions.set(key, v);
+		}
+		return v;
 	}
+
+	function bump(key: string) {
+		const v = versionOf(key);
+		v(v() + 1);
+	}
+
+	let disconnect: (() => void) | undefined;
 
 	/**
 	 * Subscribe to PlayerDataController.
@@ -33,14 +43,23 @@ export const PlayerDataStore = (() => {
 	 * Safe to call multiple times — only one connection is kept.
 	 */
 	function init() {
-		syncFromController();
+		isReady(PlayerDataController.isReady());
 
 		if (disconnect) {
 			return;
 		}
 
-		disconnect = PlayerDataController.onChanged.connect(() => {
-			syncFromController();
+		disconnect = PlayerDataController.onChanged.connect((_data, action) => {
+			isReady(PlayerDataController.isReady());
+
+			if (action.Type === "Init") {
+				// Полный снимок: будим всех
+				for (const [key] of versions) bump(key);
+			} else {
+				const key = action.Path[0];
+				if (typeIs(key, "string")) bump(key);
+			}
+			anyVersion(anyVersion() + 1);
 		});
 
 		cleanup(() => {
@@ -51,20 +70,26 @@ export const PlayerDataStore = (() => {
 		});
 	}
 
+	/** Копия таблицы на один уровень вглубь: source оповещает подписчиков, только если значение (ссылка) сменилось. */
+	function snapshot<T>(value: T): T {
+		if (!typeIs(value, "table")) return value;
+		const copy = table.clone(value as unknown as object) as Record<string, unknown>;
+		for (const [k, inner] of pairs(copy)) {
+			if (typeIs(inner, "table")) copy[k as string] = table.clone(inner as object);
+		}
+		return copy as unknown as T;
+	}
+
 	/**
 	 * Reactive path reader. Returns a function usable as a Vide source.
+	 * Подписывается только на верхнеуровневый ключ пути: остальные изменения его не будят.
 	 */
 	function get<T>(path: Path): () => T | undefined {
+		const key = path[0];
+		const version = typeIs(key, "string") ? versionOf(key) : anyVersion;
 		return () => {
-			const d = data();
-			if (!d) return undefined;
-
-			let current: unknown = d;
-			for (const key of path) {
-				if (!typeIs(current, "table")) return undefined;
-				current = (current as Record<string | number, unknown>)[key];
-			}
-			return current as T;
+			version();
+			return getFromPath<T>(PlayerDataController.getData(), path);
 		};
 	}
 
@@ -79,7 +104,7 @@ export const PlayerDataStore = (() => {
 
 		// Пока окно скрыто, эффект читает только visible(): на данные он не подписан и не просыпается
 		effect(() => {
-			if (visible()) cache(live());
+			if (visible()) cache(snapshot(live()));
 		});
 
 		return cache;
@@ -90,20 +115,19 @@ export const PlayerDataStore = (() => {
 		const cache = source<PlayerData | undefined>(undefined);
 
 		effect(() => {
-			if (visible()) cache(data());
+			if (!visible()) return;
+			anyVersion();
+			cache(snapshot(PlayerDataController.getData()));
 		});
 
 		return cache;
 	}
 
 	return {
-		data,
 		getWhen,
 		dataWhen,
 		isReady,
 		init,
 		get,
-		/** Force sync without subscribing (useful for tests) */
-		sync: syncFromController,
 	};
 })();
