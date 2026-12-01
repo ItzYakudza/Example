@@ -59,7 +59,7 @@ export function StatsPanel() {
 
 	return Window({
 		name: "StatsPanel",
-		title: "Stats",
+		title: "STATS",
 		size: UDim2.fromOffset(800, 600),
 		visible: UiStore.isOpen("stats"),
 		onClose: () => UiStore.close(),

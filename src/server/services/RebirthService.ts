@@ -19,29 +19,59 @@ export const RebirthService: ServiceModule & {
 	DependsOn: ["PlayerDataService"],
 
 	Init() {
+		print("RebirthService.Init");
 		Network.onServer("Rebirth", (player, count) => {
 			this.tryRebirth(player, count);
 		});
 	},
 
-	tryRebirth(player: Player, count: number): boolean {
-		const index = rebirthOptionIndex(count);
-		if (index < 0) return false;
+tryRebirth(player: Player, count: number): boolean {
+	print(`[Rebirth] ${player.Name} requested count=${count}`);
 
-		const data = PlayerDataService.getData(player);
-		if (!data) return false;
+	const index = rebirthOptionIndex(count);
+	print(`[Rebirth] Option index=${index}`);
 
-		// Кнопка должна быть открыта апгрейдом Rebirth Buttons
-		if (index >= rebirthSlots(getUpgradeLevel(data, "RebirthSlots"))) return false;
+	if (index < 0) {
+		print("[Rebirth] REJECTED: invalid option");
+		return false;
+	}
 
-		if (data.Clicks < rebirthBatchCost(data.Rebirths, count)) return false;
+	const data = PlayerDataService.getData(player);
+	if (!data) {
+		print("[Rebirth] REJECTED: no player data");
+		return false;
+	}
 
-		const gems = rebirthBatchGems(data.Rebirths, count, getUpgradeLevel(data, "GemBoost"));
+	const slotsLevel = getUpgradeLevel(data, "RebirthSlots");
+	const slots = rebirthSlots(slotsLevel);
 
-		PlayerDataService.set(player, ["Clicks"], 0);
-		PlayerDataService.increment(player, ["Rebirths"], count);
-		PlayerDataService.increment(player, ["Gems"], gems);
-		AchievementService.check(player);
-		return true;
-	},
+	print(`[Rebirth] Slots level=${slotsLevel}, unlocked=${slots}, requested index=${index}`);
+
+	if (index >= slots) {
+		print("[Rebirth] REJECTED: slot locked");
+		return false;
+	}
+
+	const requiredClicks = rebirthBatchCost(data.Rebirths, count);
+	print(`[Rebirth] Clicks=${data.Clicks}, required=${requiredClicks}`);
+
+	if (data.Clicks < requiredClicks) {
+		print("[Rebirth] REJECTED: insufficient clicks");
+		return false;
+	}
+
+	const gemLevel = getUpgradeLevel(data, "GemBoost");
+	const gems = rebirthBatchGems(data.Rebirths, count, gemLevel);
+
+	print(`[Rebirth] GemBoost=${gemLevel}, reward=${gems}`);
+
+	PlayerDataService.set(player, ["Clicks"], 0);
+	PlayerDataService.increment(player, ["Rebirths"], count);
+	PlayerDataService.increment(player, ["Gems"], gems);
+
+	print(`[Rebirth] SUCCESS: +${count} rebirths, +${gems} gems`);
+
+	AchievementService.check(player);
+	return true;
+},
 };

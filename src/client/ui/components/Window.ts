@@ -30,34 +30,44 @@ export function Window(props: WindowProps) {
 	// Прогресс открытия 0..1 с пружиной (при открытии слегка перелетает за 1 = отскок).
 	// Окно остаётся видимым, пока не доиграет закрытие.
 	const [progress] = spring(() => (props.visible() ? 1 : 0), 0.14, 0.72);
-	const shown = () => props.visible() || progress() > 0.01;
 	const scale = () => 0.78 + 0.22 * progress();
-	const fade = () => 1 - math.clamp(progress() * 1.6, 0, 1);
 	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 36;
 
-	const window = create("CanvasGroup")({
+	const window = create("Frame")({
 		Name: props.name,
 		Size: props.size,
 		Position: () => new UDim2(0.5, 0, 0.5, slide()),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		GroupTransparency: fade,
+		Visible: () => props.visible() || progress() > 0.01,
 		Active: true,
 		ZIndex: 2,
 
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
-		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(15, 16, 32),
-			Thickness: 6,
-		}),
-		[2]: create("UIGradient")({
-			Color: new ColorSequence(Color3.fromRGB(86, 74, 170), Color3.fromRGB(36, 40, 86)),
-			Rotation: 90,
-		}),
-		[3]: create("UIScale")({ Scale: scale }),
+		[0]: create("UIScale")({ Scale: scale }),
 
-		[4]: create("TextLabel")({
+		[1]: create("Frame")({
+			Name: "Background",
+			Size: UDim2.fromScale(1, 1),
+			Position: UDim2.fromScale(0, 0),
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BorderSizePixel: 0,
+			Active: true,
+			ZIndex: 0,
+
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
+			[1]: create("UIStroke")({
+				Color: Color3.fromRGB(15, 16, 32),
+				Thickness: 6,
+			}),
+			[2]: create("UIGradient")({
+				Color: new ColorSequence(Color3.fromRGB(86, 74, 170), Color3.fromRGB(36, 40, 86)),
+				Rotation: 90,
+			}),
+		}),
+
+		[2]: create("TextLabel")({
 			Name: "Title",
 			Size: new UDim2(1, -160, 0, 64),
 			Position: new UDim2(0.5, 0, 0, 12),
@@ -76,7 +86,7 @@ export function Window(props: WindowProps) {
 			}),
 		}),
 
-		[5]: SimButton({
+		[3]: SimButton({
 			name: "Close",
 			text: "X",
 			size: UDim2.fromOffset(56, 56),
@@ -88,7 +98,7 @@ export function Window(props: WindowProps) {
 			onClick: () => props.onClose(),
 		}),
 
-		[6]: create("Frame")({
+		[4]: create("Frame")({
 			Name: "Content",
 			Size: new UDim2(1, -48, 1, -100),
 			Position: UDim2.fromOffset(24, 88),
@@ -97,28 +107,5 @@ export function Window(props: WindowProps) {
 		}),
 	});
 
-	// Затемнённый фон: клик мимо окна закрывает его. Плавно проявляется вместе с окном.
-	return create("Frame")({
-		Name: `${props.name}Layer`,
-		Size: UDim2.fromScale(1, 1),
-		BackgroundTransparency: 1,
-		Visible: shown,
-		ZIndex: 10,
-
-		[0]: create("TextButton")({
-			Name: "Backdrop",
-			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: Color3.fromRGB(6, 7, 20),
-			BackgroundTransparency: () => 1 - 0.55 * math.clamp(progress(), 0, 1),
-			BorderSizePixel: 0,
-			Text: "",
-			AutoButtonColor: false,
-			Active: true,
-			ZIndex: 1,
-			Activated: () => {
-				if (props.visible()) props.onClose();
-			},
-		}),
-		[1]: window,
-	});
+	return window;
 }

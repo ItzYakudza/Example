@@ -72,7 +72,7 @@ function AchievementRow(def: AchievementDef, order: number, data: () => PlayerDa
 				unlocked()
 					? "DONE"
 					: `${formatValue(def, math.min(progressValue(), def.Target))} / ${formatValue(def, def.Target)}`,
-			textSize: 14,
+			textSize: 22,
 			active: open,
 		}),
 

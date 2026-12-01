@@ -72,7 +72,7 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 			top: () => (maxed() ? Color3.fromRGB(255, 235, 120) : Color3.fromRGB(150, 255, 160)),
 			bottom: () => (maxed() ? Color3.fromRGB(255, 160, 30) : Color3.fromRGB(40, 190, 100)),
 			text: () => `Lv ${level()} / ${def.MaxLevel}`,
-			textSize: 16,
+			textSize: 22,
 			active: open,
 		}),
 
