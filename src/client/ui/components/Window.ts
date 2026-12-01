@@ -12,7 +12,7 @@ export interface WindowProps {
 	children: Instance[];
 }
 
-/** Модальное окно в стиле симулятора: появляется с пружиной, заголовок по центру, красная кнопка закрытия. */
+/** Модальное окно в стиле симулятора: пружина с отскоком, подъём, проявление и затемнение фона; заголовок по центру, красная кнопка закрытия. */
 export function Window(props: WindowProps) {
 	const contentKids: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
@@ -27,18 +27,24 @@ export function Window(props: WindowProps) {
 		i++;
 	}
 
-	// Пока окно скрыто, пружина стоит на 0.85, при открытии разгоняется до 1 с лёгким отскоком
-	const [openScale] = spring(() => (props.visible() ? 1 : 0.85), 0.12, 0.65);
+	// Прогресс открытия 0..1 с пружиной (при открытии слегка перелетает за 1 = отскок).
+	// Окно остаётся видимым, пока не доиграет закрытие.
+	const [progress] = spring(() => (props.visible() ? 1 : 0), 0.14, 0.72);
+	const shown = () => props.visible() || progress() > 0.01;
+	const scale = () => 0.78 + 0.22 * progress();
+	const fade = () => 1 - math.clamp(progress() * 1.6, 0, 1);
+	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 36;
 
-	return create("Frame")({
+	const window = create("CanvasGroup")({
 		Name: props.name,
 		Size: props.size,
-		Position: UDim2.fromScale(0.5, 0.5),
+		Position: () => new UDim2(0.5, 0, 0.5, slide()),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BorderSizePixel: 0,
-		Visible: props.visible,
-		ZIndex: 10,
+		GroupTransparency: fade,
+		Active: true,
+		ZIndex: 2,
 
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
 		[1]: create("UIStroke")({
@@ -49,7 +55,7 @@ export function Window(props: WindowProps) {
 			Color: new ColorSequence(Color3.fromRGB(86, 74, 170), Color3.fromRGB(36, 40, 86)),
 			Rotation: 90,
 		}),
-		[3]: create("UIScale")({ Scale: openScale }),
+		[3]: create("UIScale")({ Scale: scale }),
 
 		[4]: create("TextLabel")({
 			Name: "Title",
@@ -89,5 +95,30 @@ export function Window(props: WindowProps) {
 			BackgroundTransparency: 1,
 			...contentKids,
 		}),
+	});
+
+	// Затемнённый фон: клик мимо окна закрывает его. Плавно проявляется вместе с окном.
+	return create("Frame")({
+		Name: `${props.name}Layer`,
+		Size: UDim2.fromScale(1, 1),
+		BackgroundTransparency: 1,
+		Visible: shown,
+		ZIndex: 10,
+
+		[0]: create("TextButton")({
+			Name: "Backdrop",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundColor3: Color3.fromRGB(6, 7, 20),
+			BackgroundTransparency: () => 1 - 0.55 * math.clamp(progress(), 0, 1),
+			BorderSizePixel: 0,
+			Text: "",
+			AutoButtonColor: false,
+			Active: true,
+			ZIndex: 1,
+			Activated: () => {
+				if (props.visible()) props.onClose();
+			},
+		}),
+		[1]: window,
 	});
 }
