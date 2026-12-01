@@ -5,7 +5,7 @@ import { SimButton } from "client/ui/components/SimButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
-import { COMBO_MAX, COMBO_WINDOW, comboMultiplier } from "shared/config/Economy";
+import { COMBO_MAX, COMBO_WINDOW, advanceCombo, comboMultiplier } from "shared/config/Economy";
 import { formatSecMs } from "shared/utils/FormatTime";
 
 /** Нижняя часть: большая кнопка клика по центру, счётчик комбо слева и переключатель автокликера справа. */
@@ -26,8 +26,9 @@ export function Clicks() {
 	const registerClick = () => {
         const now = os.clock();
 
-        combo(now - lastClick <= COMBO_WINDOW && combo() > 0 ? combo() + 1 : 1);
-        lastClick = now;
+        const [newCombo, newLast] = advanceCombo(combo(), lastClick, now);
+        combo(newCombo);
+        lastClick = newLast;
 
         comboTarget(1.18);
         task.delay(0.07, () => comboTarget(1));

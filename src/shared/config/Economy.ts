@@ -70,13 +70,28 @@ export function clickAmount(rebirths: number, clickPowerLevel = 0): number {
 // ---------- Комбо: частые ручные клики наращивают множитель ----------
 
 /** Сколько секунд между кликами комбо не сбрасывается. */
-export const COMBO_WINDOW = 5;
-/** После скольких подряд кликов комбо достигает максимума. */
-export const COMBO_MAX = 200;
+export const COMBO_WINDOW = 2;
+/** Клики чаще этого интервала (сек) не наращивают комбо: автокликер и макросы не раскачают его. */
+export const COMBO_MIN_GAP = 0.12;
+/** После скольких засчитанных кликов комбо достигает максимума. */
+export const COMBO_MAX = 400;
+/** Прибавка к множителю на максимуме комбо (x1 + 1 = x2). */
+export const COMBO_MAX_BONUS = 1;
 
-/** Множитель комбо: x1.00 на первом клике, до x3.00 на COMBO_MAX. */
+/** Множитель комбо: x1.00 на первом клике, до x2.00 на COMBO_MAX. */
 export function comboMultiplier(combo: number): number {
-	return 1 + math.min(math.max(combo - 1, 0), COMBO_MAX) * (2 / COMBO_MAX);
+	return 1 + math.min(math.max(combo - 1, 0), COMBO_MAX) * (COMBO_MAX_BONUS / COMBO_MAX);
+}
+
+/**
+ * Следующее состояние комбо после клика. Общая функция для сервера и клиента, чтобы показ совпадал с расчётом.
+ * Пауза дольше COMBO_WINDOW сбрасывает комбо, слишком быстрый клик его не наращивает (но и не сбрасывает).
+ */
+export function advanceCombo(count: number, last: number, now: number): LuaTuple<[count: number, last: number]> {
+	const gap = now - last;
+	if (count <= 0 || gap > COMBO_WINDOW) return $tuple(1, now);
+	if (gap < COMBO_MIN_GAP) return $tuple(count, last);
+	return $tuple(count + 1, now);
 }
 
 // ---------- Крит ----------

@@ -2,6 +2,7 @@ import { cleanup } from "@rbxts/vide";
 import { EventsController } from "client/controllers/EventsController";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Effects } from "client/ui/effects/Effects";
+import { Notifications } from "client/ui/notifications/Notifications";
 import { TOP_BAR_ANCHORS } from "client/ui/screens/TopBar";
 import { Assets } from "client/ui/theme/Assets";
 import { ACHIEVEMENTS } from "shared/config/Achievements";
@@ -22,7 +23,12 @@ export function connectFeedback() {
 		if (action.Path[0] === "Achievements" && action.Path.size() === 2 && action.Value === true) {
 			for (const def of ACHIEVEMENTS) {
 				if (def.Id === action.Path[1]) {
-					Effects.banner("ACHIEVEMENT!", `${def.Name}  +${def.Gems} gems`);
+					Notifications.push({
+						Title: "ACHIEVEMENT!",
+						Text: `${def.Name}  +${def.Gems} gems`,
+						Icon: Assets.gem,
+						Color: Color3.fromRGB(255, 215, 80),
+					});
 				}
 			}
 			return;
@@ -52,7 +58,12 @@ export function connectFeedback() {
 			const gems = rebirthBatchGems(before, delta, getUpgradeLevel(data, "GemBoost"));
 
 			Effects.flash();
-			Effects.banner(`REBIRTH x${formatCompact(delta)}!`, `+${formatCompact(gems)} gems`);
+			Notifications.push({
+				Title: `REBIRTH x${formatCompact(delta)}!`,
+				Text: `+${formatCompact(gems)} gems`,
+				Icon: Assets.gem,
+				Color: Color3.fromRGB(190, 120, 255),
+			});
 			Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, -60), 16);
 		}
 	});

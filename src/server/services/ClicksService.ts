@@ -7,6 +7,7 @@ import { AchievementService } from "server/services/AchievementService";
 import { GlobalEvent } from "server/state/GlobalEvent";
 import {
 	COMBO_WINDOW,
+	advanceCombo,
 	CRIT_CHANCE,
 	CRIT_MULTIPLIER,
 	FLOAT_GUARD,
@@ -56,14 +57,14 @@ export const ClicksService: ServiceModule & {
 		if (manual) {
 			// Комбо: клики чаще раза в COMBO_WINDOW секунд наращивают множитель
 			const now = os.clock();
-			let state = combos.get(player);
-			if (state === undefined || now - state.Last > COMBO_WINDOW) {
-				state = { Count: 0, Last: now };
+			const state = combos.get(player) ?? { Count: 0, Last: 0 };
+			const [newCount, newLast] = advanceCombo(state.Count, state.Last, now);
+			state.Count = newCount;
+			if (newLast !== state.Last) {
+				state.Last = newLast;
+				PlayerStateService.set(player, ["ComboExpiresAt"], newLast + COMBO_WINDOW);
 			}
-			state.Count += 1;
-			state.Last = now;
 			combos.set(player, state);
-			PlayerStateService.set(player, ["ComboExpiresAt"], now + COMBO_WINDOW);
 			perClick *= comboMultiplier(state.Count);
 
 			if (math.random() < CRIT_CHANCE) {
