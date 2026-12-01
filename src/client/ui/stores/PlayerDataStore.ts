@@ -1,4 +1,4 @@
-import { source, cleanup } from "@rbxts/vide";
+import { source, cleanup, effect } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PlayerData } from "shared/data/PlayerData";
 import { deepCopy } from "shared/utils/DeepCopy";
@@ -68,8 +68,38 @@ export const PlayerDataStore = (() => {
 		};
 	}
 
+	/**
+	 * То же, что get, но обновляется только пока visible() == true.
+	 * Закрытое окно не пересчитывает свои тексты и полоски при каждом изменении данных.
+	 * В момент открытия значение перечитывается сразу, поэтому окно всегда открывается актуальным.
+	 */
+	function getWhen<T>(visible: () => boolean, path: Path): () => T | undefined {
+		const live = get<T>(path);
+		const cache = source<T | undefined>(undefined);
+
+		// Пока окно скрыто, эффект читает только visible(): на данные он не подписан и не просыпается
+		effect(() => {
+			if (visible()) cache(live());
+		});
+
+		return cache;
+	}
+
+	/** Все данные игрока, обновляемые только пока visible() == true (см. getWhen). */
+	function dataWhen(visible: () => boolean): () => PlayerData | undefined {
+		const cache = source<PlayerData | undefined>(undefined);
+
+		effect(() => {
+			if (visible()) cache(data());
+		});
+
+		return cache;
+	}
+
 	return {
 		data,
+		getWhen,
+		dataWhen,
 		isReady,
 		init,
 		get,
