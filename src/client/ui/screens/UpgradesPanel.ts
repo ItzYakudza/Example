@@ -10,9 +10,9 @@ import { UPGRADES, UpgradeDef, upgradeCost } from "shared/config/Upgrades";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 /** Строка апгрейда: название, эффект сейчас и после покупки, полоска уровней и кнопка покупки. */
-function UpgradeRow(def: UpgradeDef, order: number) {
-	const levels = PlayerDataStore.get<Record<string, number>>(["Upgrades"]);
-	const gems = PlayerDataStore.get<number>(["Gems"]);
+function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
+	const levels = PlayerDataStore.getWhen<Record<string, number>>(open, ["Upgrades"]);
+	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
 
 	const level = () => {
 		const all = levels();
@@ -139,6 +139,7 @@ function UpgradeRow(def: UpgradeDef, order: number) {
 
 /** Апгрейды за гемы: Click Power, Auto Clicker, Gem Boost. */
 export function UpgradesPanel() {
+	const open = UiStore.isOpen("upgrades");
 	const rows: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
 			Padding: new UDim(0, 10),
@@ -147,7 +148,7 @@ export function UpgradesPanel() {
 	};
 	let order = 1;
 	for (const def of UPGRADES) {
-		rows[order] = UpgradeRow(def, order);
+		rows[order] = UpgradeRow(def, order, open);
 		order++;
 	}
 

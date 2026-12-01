@@ -157,9 +157,10 @@ function RebirthCard(count: number, order: number, rebirths: () => number, click
 
 /** Реберты: сетка кнопок на всё окно, со скроллом и отступами. */
 export function RebirthPanel() {
-	const clicksSource = PlayerDataStore.get<number>(["Clicks"]);
-	const rebirthsSource = PlayerDataStore.get<number>(["Rebirths"]);
-	const gemLevelSource = PlayerDataStore.get<number>(["Upgrades", "GemBoost"]);
+	const open = UiStore.isOpen("rebirth");
+	const clicksSource = PlayerDataStore.getWhen<number>(open, ["Clicks"]);
+	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
+	const gemLevelSource = PlayerDataStore.getWhen<number>(open, ["Upgrades", "GemBoost"]);
 
 	const clicks = () => clicksSource() ?? 0;
 	const gemLevel = () => gemLevelSource() ?? 0;

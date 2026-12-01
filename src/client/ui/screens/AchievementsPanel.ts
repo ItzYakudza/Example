@@ -1,4 +1,5 @@
 import { create } from "@rbxts/vide";
+import { PlayerData } from "shared/data/PlayerData";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -13,12 +14,12 @@ function formatValue(def: AchievementDef, value: number): string {
 	return formatCompact(value);
 }
 
-function AchievementRow(def: AchievementDef, order: number) {
+function AchievementRow(def: AchievementDef, order: number, data: () => PlayerData | undefined) {
 	const progressValue = () => {
-		const data = PlayerDataStore.data();
-		return data !== undefined ? readStat(data, def.Stat) : 0;
+		const current = data();
+		return current !== undefined ? readStat(current, def.Stat) : 0;
 	};
-	const unlocked = () => PlayerDataStore.data()?.Achievements[def.Id] === true;
+	const unlocked = () => data()?.Achievements[def.Id] === true;
 	const fraction = () => (unlocked() ? 1 : math.clamp(progressValue() / def.Target, 0, 1));
 
 	return create("Frame")({
@@ -129,6 +130,8 @@ function AchievementRow(def: AchievementDef, order: number) {
 
 /** Ачивки: список с прогрессом. Награда в гемах приходит с сервера автоматически, когда цель достигнута. */
 export function AchievementsPanel() {
+	// Закрытое окно не обновляется, открытое обновляется мгновенно
+	const data = PlayerDataStore.dataWhen(UiStore.isOpen("achievements"));
 	const rows: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
 			Padding: new UDim(0, 10),
@@ -137,13 +140,13 @@ export function AchievementsPanel() {
 	};
 	let order = 1;
 	for (const def of ACHIEVEMENTS) {
-		rows[order] = AchievementRow(def, order);
+		rows[order] = AchievementRow(def, order, data);
 		order++;
 	}
 
 	const total = ACHIEVEMENTS.size();
 	const unlockedCount = () => {
-		const unlocked = PlayerDataStore.data()?.Achievements;
+		const unlocked = data()?.Achievements;
 		if (unlocked === undefined) return 0;
 		let count = 0;
 		for (const def of ACHIEVEMENTS) {

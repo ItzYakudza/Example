@@ -9,11 +9,12 @@ import { formatTime } from "shared/utils/FormatTime";
 
 /** Статистика: плейтайм, реберты, клики, гемы, дата первого входа. */
 export function StatsPanel() {
-	const playtime = PlayerDataStore.get<number>(["Playtime"]);
-	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
-	const clicks = PlayerDataStore.get<number>(["Clicks"]);
-	const gems = PlayerDataStore.get<number>(["Gems"]);
-	const firstJoin = PlayerDataStore.get<number>(["FirstJoin"]);
+	const open = UiStore.isOpen("stats");
+	const playtime = PlayerDataStore.getWhen<number>(open, ["Playtime"]);
+	const rebirths = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
+	const clicks = PlayerDataStore.getWhen<number>(open, ["Clicks"]);
+	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
+	const firstJoin = PlayerDataStore.getWhen<number>(open, ["FirstJoin"]);
 
 	const rows: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
