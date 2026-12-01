@@ -14,6 +14,8 @@ import { formatCompact } from "shared/utils/FormatNumber";
 function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 	const levels = PlayerDataStore.getWhen<Record<string, number>>(open, ["Upgrades"]);
 	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
+	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
+	const locked = () => (rebirthsSource() ?? 0) < def.RequiredRebirths;
 
 	const level = () => {
 		const all = levels();
@@ -21,12 +23,12 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 	};
 	const maxed = () => level() >= def.MaxLevel;
 	const cost = () => upgradeCost(def, level());
-	const canBuy = () => !maxed() && (gems() ?? 0) >= cost();
+	const canBuy = () => !locked() && !maxed() && (gems() ?? 0) >= cost();
 
 	return create("Frame")({
 		Name: def.Id,
 		Size: new UDim2(1, -12, 0, 124),
-		BackgroundColor3: Color3.fromRGB(26, 29, 54),
+		BackgroundColor3: () => (locked() ? Color3.fromRGB(20, 22, 40) : Color3.fromRGB(26, 29, 54)),
 		BorderSizePixel: 0,
 		LayoutOrder: order,
 
@@ -56,8 +58,10 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 			Size: UDim2.fromOffset(440, 26),
 			Position: UDim2.fromOffset(20, 48),
 			BackgroundTransparency: 1,
-			Text: () =>
-				maxed() ? def.Describe(level()) : `${def.Describe(level())}  >  ${def.Describe(level() + 1)}`,
+			Text: () => {
+				if (locked()) return `Requires ${def.RequiredRebirths} rebirths`;
+				return maxed() ? def.Describe(level()) : `${def.Describe(level())}  >  ${def.Describe(level() + 1)}`;
+			},
 			TextSize: 20,
 			FontFace: Theme.fonts.bold,
 			TextColor3: Color3.fromRGB(215, 220, 245),
@@ -84,14 +88,14 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 			BackgroundTransparency: 1,
 			Image: Assets.gem,
 			ScaleType: Enum.ScaleType.Fit,
-			Visible: () => !maxed(),
+			Visible: () => !maxed() && !locked(),
 		}),
 		[5]: create("TextLabel")({
 			Name: "Cost",
 			Size: UDim2.fromOffset(150, 34),
 			Position: new UDim2(1, -176, 0, 12),
 			BackgroundTransparency: 1,
-			Text: () => (maxed() ? "" : formatCompact(cost())),
+			Text: () => (maxed() || locked() ? "" : formatCompact(cost())),
 			TextSize: 28,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(130, 240, 255),
@@ -105,7 +109,7 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 		}),
 		[6]: SimButton({
 			name: "Buy",
-			text: () => (maxed() ? "MAX" : "BUY"),
+			text: () => (locked() ? "LOCKED" : maxed() ? "MAX" : "BUY"),
 			size: UDim2.fromOffset(200, 56),
 			position: new UDim2(1, -20, 1, -16),
 			anchorPoint: new Vector2(1, 1),
@@ -116,7 +120,7 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 	});
 }
 
-/** Апгрейды за гемы: Click Power, Auto Clicker, Gem Boost. */
+/** Апгрейды за гемы. Часть открывается после N ребертов (RequiredRebirths). */
 export function UpgradesPanel() {
 	const open = UiStore.isOpen("upgrades");
 	const rows: Record<number, Instance> = {
