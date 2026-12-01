@@ -38,6 +38,9 @@ function physicalName(className: RemoteClass, name: string) {
 }
 
 const rootName = obfuscate("__root");
+/** В Studio пишем в Output каждый входящий вызов клиента (кроме Click: он слишком частый). */
+const DEBUG_NETWORK = RunService.IsStudio();
+
 const remotes = new Map<string, Instance>();
 let root: Folder | undefined;
 
@@ -125,11 +128,15 @@ export const Network = {
 		const limit = RATE_LIMITS[name] ?? DEFAULT_RATE_LIMIT;
 
 		return event.OnServerEvent.Connect((player: Player, ...args: unknown[]) => {
-			if (!allowCall(player, name, limit)) return;
+			if (!allowCall(player, name, limit)) {
+				if (DEBUG_NETWORK && name !== "Click") warn(`[Network] Rate limit: dropped "${name}" from ${player.Name}`);
+				return;
+			}
 			if (!validate(args)) {
 				warn(`[Network] Dropped invalid "${name}" from ${player.Name}`);
 				return;
 			}
+			if (DEBUG_NETWORK && name !== "Click") print(`[Network] ${player.Name} -> ${name}`, ...args);
 			callback(player, ...(args as unknown as ServerEvents[K]));
 		});
 	},
