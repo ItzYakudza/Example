@@ -1,6 +1,7 @@
 import { create } from "@rbxts/vide";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
+import { ProgressBar } from "client/ui/components/ProgressBar";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -64,37 +65,15 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 		}),
 
 		// Полоска уровней
-		[3]: create("Frame")({
-			Name: "Levels",
-			Size: UDim2.fromOffset(440, 24),
-			Position: UDim2.fromOffset(20, 84),
-			BackgroundColor3: Color3.fromRGB(18, 20, 40),
-			BorderSizePixel: 0,
-
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("Frame")({
-				Name: "Fill",
-				Size: () => UDim2.fromScale(math.clamp(level() / def.MaxLevel, 0, 1), 1),
-				BackgroundColor3: Color3.fromRGB(110, 235, 130),
-				BorderSizePixel: 0,
-
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			}),
-			[2]: create("TextLabel")({
-				Size: UDim2.fromScale(1, 1),
-				BackgroundTransparency: 1,
-				Text: () => `Lv ${level()} / ${def.MaxLevel}`,
-				TextSize: 16,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				ZIndex: 2,
-
-				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(20, 20, 30),
-					Thickness: 3,
-					LineJoinMode: Enum.LineJoinMode.Bevel,
-				}),
-			}),
+		[3]: ProgressBar({
+			size: UDim2.fromOffset(440, 26),
+			position: UDim2.fromOffset(20, 84),
+			fraction: () => level() / def.MaxLevel,
+			top: () => (maxed() ? Color3.fromRGB(255, 235, 120) : Color3.fromRGB(150, 255, 160)),
+			bottom: () => (maxed() ? Color3.fromRGB(255, 160, 30) : Color3.fromRGB(40, 190, 100)),
+			text: () => `Lv ${level()} / ${def.MaxLevel}`,
+			textSize: 16,
+			active: open,
 		}),
 
 		// Покупка: цена с иконкой гема

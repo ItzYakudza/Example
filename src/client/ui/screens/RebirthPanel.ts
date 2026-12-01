@@ -1,5 +1,6 @@
 import { create, source, spring } from "@rbxts/vide";
 import { RebirthController } from "client/controllers/RebirthController";
+import { ProgressBar } from "client/ui/components/ProgressBar";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -32,6 +33,7 @@ function RebirthCard(
 	clicks: () => number,
 	gemLevel: () => number,
 	slots: () => number,
+	open: () => boolean,
 ) {
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
@@ -127,38 +129,16 @@ function RebirthCard(
 				}),
 			}),
 
-			[7]: create("Frame")({
-				Name: "Cost",
-				Size: new UDim2(1, -28, 0, 26),
-				Position: new UDim2(0.5, 0, 0, 126),
-				AnchorPoint: new Vector2(0.5, 0),
-				BackgroundColor3: Color3.fromRGB(18, 20, 40),
-				BorderSizePixel: 0,
-
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[1]: create("Frame")({
-					Name: "Fill",
-					Size: () => UDim2.fromScale(progress(), 1),
-					BackgroundColor3: () => (affordable() ? Color3.fromRGB(110, 235, 130) : Color3.fromRGB(255, 200, 60)),
-					BorderSizePixel: 0,
-
-					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				}),
-				[2]: create("TextLabel")({
-					Size: UDim2.fromScale(1, 1),
-					BackgroundTransparency: 1,
-					Text: () => `${formatCompact(math.min(clicks(), cost()))} / ${formatCompact(cost())}`,
-					TextSize: 22,
-					FontFace: Theme.fonts.display,
-					TextColor3: Color3.fromRGB(255, 255, 255),
-					ZIndex: 2,
-
-					[0]: create("UIStroke")({
-						Color: Color3.fromRGB(20, 20, 30),
-						Thickness: 3,
-						LineJoinMode: Enum.LineJoinMode.Bevel,
-					}),
-				}),
+			[7]: ProgressBar({
+				size: new UDim2(1, -28, 0, 28),
+				position: new UDim2(0.5, 0, 0, 124),
+				anchorPoint: new Vector2(0.5, 0),
+				fraction: progress,
+				top: () => (affordable() ? Color3.fromRGB(150, 255, 150) : Color3.fromRGB(255, 225, 100)),
+				bottom: () => (affordable() ? Color3.fromRGB(40, 190, 90) : Color3.fromRGB(255, 160, 30)),
+				text: () => `${formatCompact(math.min(clicks(), cost()))} / ${formatCompact(cost())}`,
+				textSize: 20,
+				active: open,
 			}),
 		}),
 	});
@@ -193,7 +173,7 @@ export function RebirthPanel() {
 	};
 	let order = 2;
 	for (const count of REBIRTH_OPTIONS) {
-		cards[order] = RebirthCard(count, order, rebirths, clicks, gemLevel, slots);
+		cards[order] = RebirthCard(count, order, rebirths, clicks, gemLevel, slots, open);
 		order++;
 	}
 

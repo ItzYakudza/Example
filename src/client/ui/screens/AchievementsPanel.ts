@@ -1,5 +1,6 @@
 import { create } from "@rbxts/vide";
 import { PlayerData } from "shared/data/PlayerData";
+import { ProgressBar } from "client/ui/components/ProgressBar";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -14,7 +15,7 @@ function formatValue(def: AchievementDef, value: number): string {
 	return formatCompact(value);
 }
 
-function AchievementRow(def: AchievementDef, order: number, data: () => PlayerData | undefined) {
+function AchievementRow(def: AchievementDef, order: number, data: () => PlayerData | undefined, open: () => boolean) {
 	const progressValue = () => {
 		const current = data();
 		return current !== undefined ? readStat(current, def.Stat) : 0;
@@ -61,40 +62,18 @@ function AchievementRow(def: AchievementDef, order: number, data: () => PlayerDa
 		}),
 
 		// Прогресс
-		[3]: create("Frame")({
-			Name: "Progress",
-			Size: UDim2.fromOffset(420, 18),
-			Position: UDim2.fromOffset(18, 64),
-			BackgroundColor3: Color3.fromRGB(18, 20, 40),
-			BorderSizePixel: 0,
-
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("Frame")({
-				Name: "Fill",
-				Size: () => UDim2.fromScale(fraction(), 1),
-				BackgroundColor3: () => (unlocked() ? Color3.fromRGB(110, 235, 130) : Color3.fromRGB(255, 200, 60)),
-				BorderSizePixel: 0,
-
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			}),
-			[2]: create("TextLabel")({
-				Size: UDim2.fromScale(1, 1),
-				BackgroundTransparency: 1,
-				Text: () =>
-					unlocked()
-						? "DONE"
-						: `${formatValue(def, math.min(progressValue(), def.Target))} / ${formatValue(def, def.Target)}`,
-				TextSize: 14,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				ZIndex: 2,
-
-				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(20, 20, 30),
-					Thickness: 3,
-					LineJoinMode: Enum.LineJoinMode.Bevel,
-				}),
-			}),
+		[3]: ProgressBar({
+			size: UDim2.fromOffset(420, 20),
+			position: UDim2.fromOffset(18, 62),
+			fraction: fraction,
+			top: () => (unlocked() ? Color3.fromRGB(150, 255, 160) : Color3.fromRGB(255, 225, 100)),
+			bottom: () => (unlocked() ? Color3.fromRGB(40, 190, 100) : Color3.fromRGB(255, 160, 30)),
+			text: () =>
+				unlocked()
+					? "DONE"
+					: `${formatValue(def, math.min(progressValue(), def.Target))} / ${formatValue(def, def.Target)}`,
+			textSize: 14,
+			active: open,
 		}),
 
 		// Награда
@@ -131,7 +110,8 @@ function AchievementRow(def: AchievementDef, order: number, data: () => PlayerDa
 /** Ачивки: список с прогрессом. Награда в гемах приходит с сервера автоматически, когда цель достигнута. */
 export function AchievementsPanel() {
 	// Закрытое окно не обновляется, открытое обновляется мгновенно
-	const data = PlayerDataStore.dataWhen(UiStore.isOpen("achievements"));
+	const open = UiStore.isOpen("achievements");
+	const data = PlayerDataStore.dataWhen(open);
 	const rows: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
 			Padding: new UDim(0, 10),
@@ -140,7 +120,7 @@ export function AchievementsPanel() {
 	};
 	let order = 1;
 	for (const def of ACHIEVEMENTS) {
-		rows[order] = AchievementRow(def, order, data);
+		rows[order] = AchievementRow(def, order, data, open);
 		order++;
 	}
 
