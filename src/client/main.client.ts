@@ -3,13 +3,9 @@ import { Network } from "shared/network/Network";
 import { Bootstrap } from "shared/Bootstrap";
 import { mountApp } from "client/ui/App";
 
-print("[Client] build 2026-12-01 economy-v2");
-
 // 1. Bootstrap controllers
 const controllersFolder = script.Parent!.WaitForChild("controllers") as Folder;
 const loadTime = Bootstrap.load(controllersFolder);
-
-print(`[Client] Bootstrap complete in ${string.format("%.2f", loadTime)}ms`);
 
 // 3. Request data snapshot. The server itself waits for the profile to load, so one call is normally
 // enough; retries only cover a dropped call (rate limit, transient error), not polling.

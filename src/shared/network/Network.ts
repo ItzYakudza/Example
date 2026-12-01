@@ -136,7 +136,6 @@ export const Network = {
 				warn(`[Network] Dropped invalid "${name}" from ${player.Name}`);
 				return;
 			}
-			if (DEBUG_NETWORK && name !== "Click") print(`[Network] ${player.Name} -> ${name}`, ...args);
 			callback(player, ...(args as unknown as ServerEvents[K]));
 		});
 	},

@@ -145,7 +145,6 @@ function topoSort(entries: ModuleEntry[]): ModuleEntry[] {
 }
 
 export const Bootstrap = {
-	/** В Studio включено: время Init/Start каждого сервиса пишется в Output. Вне Studio выключено. */
 	Debug: RunService.IsStudio(),
 	_modules: [] as ModuleEntry[],
 	_started: false,

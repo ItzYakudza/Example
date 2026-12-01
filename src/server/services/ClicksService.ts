@@ -5,15 +5,19 @@ import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerStateService } from "server/services/PlayerStateService";
 import { AchievementService } from "server/services/AchievementService";
 import { GlobalEvent } from "server/state/GlobalEvent";
+import { FLOAT_GUARD, clickAmount } from "shared/config/Economy";
 import {
-	COMBO_WINDOW,
 	advanceCombo,
-	CRIT_CHANCE,
-	CRIT_MULTIPLIER,
-	FLOAT_GUARD,
-	clickAmount,
 	comboMultiplier,
-} from "shared/config/Economy";
+	comboWindow,
+	comboBonus,
+	comboCap,
+	critChance,
+	critMultiplier,
+	gemFindChance,
+	gemFindAmount,
+	autoPowerMultiplier,
+} from "shared/config/ClickBonuses";
 import { Path } from "shared/utils/Path";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 
@@ -26,11 +30,12 @@ const combos = new Map<Player, ComboState>();
 
 /**
  * Клики игрока: ручные (событие Click) и автоматические (AutoClickerService).
- * Прирост = сила от ребертов x апгрейд ClickPower x событие. Ручные клики ещё получают комбо и шанс крита.
- * Формулы и константы в shared/config/Economy.ts. Частота ручных вызовов ограничена в Events.ts.
+ * Прирост = сила от ребертов × апгрейд ClickPower × событие.
+ * Ручные клики ещё получают комбо, крит и шанс находки гемов.
+ * Автоклики получают множитель AutoPower.
  */
 export const ClicksService: ServiceModule & {
-	/** Выполняет count кликов, возвращает сколько Clicks добавлено. manual=true: комбо и крит (один клик). */
+	/** Выполняет count кликов, возвращает сколько Clicks добавлено. manual=true: комбо, крит, гемы. */
 	performClicks(player: Player, count: number, manual?: boolean): number;
 } = {
 	Id: "ClicksService",
@@ -52,38 +57,54 @@ export const ClicksService: ServiceModule & {
 
 		let perClick =
 			clickAmount(data.Rebirths, getUpgradeLevel(data, "ClickPower")) * GlobalEvent.getMultiplier();
+
 		let crit = false;
+		let gemFind = 0;
 
 		if (manual) {
-			// Комбо: клики чаще раза в COMBO_WINDOW секунд наращивают множитель
+			// Комбо
 			const now = os.clock();
 			const state = combos.get(player) ?? { Count: 0, Last: 0 };
-			const [newCount, newLast] = advanceCombo(state.Count, state.Last, now);
+
+			const window = comboWindow(getUpgradeLevel(data, "ComboKeeper"));
+			const [newCount, newLast] = advanceCombo(state.Count, state.Last, now, window);
 			state.Count = newCount;
+
 			if (newLast !== state.Last) {
 				state.Last = newLast;
-				PlayerStateService.set(player, ["ComboExpiresAt"], newLast + COMBO_WINDOW);
+				PlayerStateService.set(player, ["ComboExpiresAt"], newLast + window);
 			}
 			combos.set(player, state);
-			perClick *= comboMultiplier(state.Count);
 
-			if (math.random() < CRIT_CHANCE) {
-				perClick *= CRIT_MULTIPLIER;
+			const bonus = comboBonus(getUpgradeLevel(data, "ComboPower"));
+			const cap = comboCap(getUpgradeLevel(data, "ComboSpeed"));
+			perClick *= comboMultiplier(state.Count, bonus, cap);
+
+			// Крит
+			if (math.random() < critChance(getUpgradeLevel(data, "CritChance"))) {
+				perClick *= critMultiplier(getUpgradeLevel(data, "CritPower"));
 				crit = true;
 			}
+
+			// Находка гемов
+			if (math.random() < gemFindChance(getUpgradeLevel(data, "GemFinder"))) {
+				gemFind = gemFindAmount(data.Rebirths);
+			}
+		} else {
+			// Автоклики получают множитель AutoPower
+			perClick *= autoPowerMultiplier(getUpgradeLevel(data, "AutoPower"));
 		}
 
 		const total = math.min(perClick * count, FLOAT_GUARD - data.Clicks);
 
-		// Clicks и ClickCount уходят одним пакетом: прогресс ачивок обновляется в тот же кадр
 		const changes: Array<[Path, number]> = [[["ClickCount"], count]];
 		if (total > 0) changes.push([["Clicks"], total]);
 		if (crit) changes.push([["CritCount"], 1]);
 		if (gemFind > 0) changes.push([["Gems"], gemFind]);
 		PlayerDataService.incrementMany(player, changes);
 
-		if (total > 0) {
-			if (crit) Network.fireClient("CritClick", player, total);
+		if (total > 0 && crit) {
+			Network.fireClient("CritClick", player, total);
 		}
 
 		AchievementService.check(player);
