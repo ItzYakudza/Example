@@ -5,6 +5,7 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { rebirthCost } from "shared/config/Economy";
 import { UPGRADES, upgradeCost } from "shared/config/Upgrades";
+import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
@@ -42,7 +43,10 @@ export function Hud() {
 	const gems = PlayerDataStore.get<number>(["Gems"]);
 	const upgrades = PlayerDataStore.get<Record<string, number>>(["Upgrades"]);
 	const nextFreeSpin = PlayerDataStore.get<number>(["NextFreeSpin"]);
+	const dailyStreak = PlayerDataStore.get<number>(["DailyStreak"]);
+	const lastDaily = PlayerDataStore.get<number>(["LastDaily"]);
 	const clock = useClock();
+	const dailyReady = () => dailyState(dailyStreak() ?? 0, lastDaily() ?? 0, clock()).Claimable;
 	const freeSpinReady = () => clock() >= (nextFreeSpin() ?? 0);
 
 	const canRebirth = () => {
@@ -108,6 +112,16 @@ export function Hud() {
 				layoutOrder: 2,
 				badge: freeSpinReady,
 				onClick: () => UiStore.toggle("spin"),
+			}),
+			IconButton({
+				name: "DailyButton",
+				image: "",
+				glyph: "DAILY",
+				tint: Color3.fromRGB(255, 170, 40),
+				label: "Daily",
+				layoutOrder: 4,
+				badge: dailyReady,
+				onClick: () => UiStore.toggle("daily"),
 			}),
 			IconButton({
 				name: "CodesButton",
