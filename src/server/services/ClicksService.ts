@@ -78,6 +78,8 @@ export const ClicksService: ServiceModule & {
 		// Clicks и ClickCount уходят одним пакетом: прогресс ачивок обновляется в тот же кадр
 		const changes: Array<[Path, number]> = [[["ClickCount"], count]];
 		if (total > 0) changes.push([["Clicks"], total]);
+		if (crit) changes.push([["CritCount"], 1]);
+		if (gemFind > 0) changes.push([["Gems"], gemFind]);
 		PlayerDataService.incrementMany(player, changes);
 
 		if (total > 0) {

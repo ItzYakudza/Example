@@ -17,6 +17,10 @@ export interface PlayerData {
 	RedeemedCodes: Record<string, boolean>;
 	/** Unix-время, когда снова доступен бесплатный спин (0 = доступен сейчас). */
 	NextFreeSpin: number;
+	/** Сколько критов сделано за всё время. */
+	CritCount: number;
+	/** Сколько спинов сделано за всё время. */
+	SpinCount: number;
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
@@ -32,4 +36,6 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	Achievements: {},
 	RedeemedCodes: {},
 	NextFreeSpin: 0,
+	CritCount: 0,
+	SpinCount: 0,
 };

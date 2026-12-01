@@ -11,21 +11,24 @@ import { clickPowerMultiplier, gemMultiplier } from "shared/config/Upgrades";
 export const FLOAT_GUARD = 1e300;
 
 // ---------- Реберты ----------
-// Цена растёт в 2 раза за реберт, сила клика в 1.7 раза: каждый следующий реберт набирается
-// чуть дольше предыдущего (~на 18%), но игра не упирается в стену.
+// Сила клика растёт примерно линейно (+0.5 за реберт) и ещё x1.2 за каждые 25 ребертов («вехи»).
+// Цена реберта = сила клика x «кликов на реберт», где «кликов на реберт» растёт линейно: 400 -> 1400 на 10-м ->
+// 10 400 на сотом. Время реберта растёт плавно, а числа остаются читаемыми: ~1e8 на тысячном ребёрте, а не 1e300.
 
-const REBIRTH_BASE_COST = 500;
-const REBIRTH_COST_GROWTH = 2;
-const REBIRTH_POWER_GROWTH = 1.7;
+const REBIRTH_BASE_CLICKS = 400;
+/** Каждые сколько ребертов даётся веха. */
+export const MILESTONE_EVERY = 25;
+const MILESTONE_BONUS = 1.2;
 
 /** Сколько кликов нужно, чтобы сделать следующий реберт (rebirths = сколько уже сделано). */
 export function rebirthCost(rebirths: number): number {
-	return math.min(REBIRTH_BASE_COST * REBIRTH_COST_GROWTH ** rebirths, FLOAT_GUARD);
+	const clicksPerRebirth = REBIRTH_BASE_CLICKS * (1 + rebirths / 4);
+	return math.min(math.floor(clicksPerRebirth * clickMultiplier(rebirths)), FLOAT_GUARD);
 }
 
 /** Гемы за реберт (rebirths = сколько ребертов было ДО этого). */
 export function rebirthGems(rebirths: number): number {
-	return 5 + rebirths * 3;
+	return 5 + rebirths * 3 + math.floor(rebirths / MILESTONE_EVERY) * 25;
 }
 
 export { REBIRTH_OPTIONS, isRebirthOption } from "shared/config/RebirthOptions";
@@ -49,47 +52,16 @@ export function rebirthBatchGems(rebirths: number, count: number, gemBoostLevel 
 
 // ---------- Клики ----------
 
-/** Множитель силы клика от ребертов: x1, x1.7, x2.89, … */
+/** Множитель силы клика от ребертов: x1, x1.5, x2, … плюс x1.2 за каждые 25 ребертов. */
 export function clickMultiplier(rebirths: number): number {
-	return math.min(REBIRTH_POWER_GROWTH ** rebirths, FLOAT_GUARD);
+	const milestones = math.floor(rebirths / MILESTONE_EVERY);
+	return math.min((1 + rebirths * 0.5) * MILESTONE_BONUS ** milestones, FLOAT_GUARD);
 }
 
 /** Сколько кликов даёт один клик (без комбо, крита и события) при ребертах и уровне апгрейда ClickPower. */
 export function clickAmount(rebirths: number, clickPowerLevel = 0): number {
 	return clickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel);
 }
-
-// ---------- Комбо: частые ручные клики наращивают множитель ----------
-
-/** Сколько секунд между кликами комбо не сбрасывается. */
-export const COMBO_WINDOW = 2;
-/** Клики чаще этого интервала (сек) не наращивают комбо: автокликер и макросы не раскачают его. */
-export const COMBO_MIN_GAP = 0.12;
-/** После скольких засчитанных кликов комбо достигает максимума. */
-export const COMBO_MAX = 400;
-/** Прибавка к множителю на максимуме комбо (x1 + 1 = x2). */
-export const COMBO_MAX_BONUS = 1;
-
-/** Множитель комбо: x1.00 на первом клике, до x2.00 на COMBO_MAX. */
-export function comboMultiplier(combo: number): number {
-	return 1 + math.min(math.max(combo - 1, 0), COMBO_MAX) * (COMBO_MAX_BONUS / COMBO_MAX);
-}
-
-/**
- * Следующее состояние комбо после клика. Общая функция для сервера и клиента, чтобы показ совпадал с расчётом.
- * Пауза дольше COMBO_WINDOW сбрасывает комбо, слишком быстрый клик его не наращивает (но и не сбрасывает).
- */
-export function advanceCombo(count: number, last: number, now: number): LuaTuple<[count: number, last: number]> {
-	const gap = now - last;
-	if (count <= 0 || gap > COMBO_WINDOW) return $tuple(1, now);
-	if (gap < COMBO_MIN_GAP) return $tuple(count, last);
-	return $tuple(count + 1, now);
-}
-
-// ---------- Крит ----------
-
-export const CRIT_CHANCE = 0.05;
-export const CRIT_MULTIPLIER = 5;
 
 // ---------- Глобальное событие ----------
 

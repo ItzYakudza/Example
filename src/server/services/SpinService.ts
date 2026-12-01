@@ -1,3 +1,4 @@
+import { AchievementService } from "server/services/AchievementService";
 // server/services/SpinService.ts
 import { Network } from "shared/network/Network";
 import { SpinResult } from "shared/network/Events";
@@ -48,6 +49,9 @@ export const SpinService: ServiceModule & {
 		} else {
 			return fail("Not enough gems");
 		}
+
+		PlayerDataService.increment(player, ["SpinCount"], 1);
+		AchievementService.check(player);
 
 		const prizeIndex = rollPrize(math.random());
 		const prize = SPIN_PRIZES[prizeIndex];

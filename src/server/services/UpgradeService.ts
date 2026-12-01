@@ -27,6 +27,8 @@ export const UpgradeService: ServiceModule & {
 		const data = PlayerDataService.getData(player);
 		if (!def || !data) return false;
 
+		if (data.Rebirths < def.RequiredRebirths) return false;
+
 		const level = getUpgradeLevel(data, def.Id);
 		if (level >= def.MaxLevel) return false;
 

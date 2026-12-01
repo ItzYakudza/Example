@@ -5,7 +5,7 @@ import { SimButton } from "client/ui/components/SimButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
-import { COMBO_MAX, COMBO_WINDOW, advanceCombo, comboMultiplier } from "shared/config/Economy";
+import { advanceCombo, comboBonus, comboCap, comboMultiplier, comboWindow } from "shared/config/ClickBonuses";
 import { formatSecMs } from "shared/utils/FormatTime";
 
 /** Нижняя часть: большая кнопка клика по центру, счётчик комбо слева и переключатель автокликера справа. */
@@ -17,6 +17,14 @@ export function Clicks() {
 	// Комбо: считаем так же, как сервер (клики чаще раза в COMBO_WINDOW секунд), для показа на экране.
 	// Реальный прирост всё равно считает сервер, он приходит как «+N» над кнопкой.
 	const combo = source(0);
+	// Окно, потолок и прибавка комбо зависят от апгрейдов (те же формулы, что на сервере)
+	const keeperLevel = PlayerDataStore.get<number>(["Upgrades", "ComboKeeper"]);
+	const speedLevel = PlayerDataStore.get<number>(["Upgrades", "ComboSpeed"]);
+	const powerLevel = PlayerDataStore.get<number>(["Upgrades", "ComboPower"]);
+	const window = () => comboWindow(keeperLevel() ?? 0);
+	const cap = () => comboCap(speedLevel() ?? 0);
+	const bonus = () => comboBonus(powerLevel() ?? 0);
+	const multiplier = (count: number) => comboMultiplier(count, bonus(), cap());
     const comboTimeLeft = source(0);
 	const comboTarget = source(1);
 	const [comboScale] = spring(comboTarget, 0.1, 0.5);
@@ -26,7 +34,7 @@ export function Clicks() {
 	const registerClick = () => {
         const now = os.clock();
 
-        const [newCombo, newLast] = advanceCombo(combo(), lastClick, now);
+        const [newCombo, newLast] = advanceCombo(combo(), lastClick, now, window());
         combo(newCombo);
         lastClick = newLast;
 
@@ -38,7 +46,7 @@ export function Clicks() {
 
         task.spawn(() => {
             while (currentTimer === timerId) {
-                const remaining = math.max(0, COMBO_WINDOW - (os.clock() - lastClick));
+                const remaining = math.max(0, window() - (os.clock() - lastClick));
                 comboTimeLeft(remaining);
 
                 if (remaining <= 0) {
@@ -51,7 +59,7 @@ export function Clicks() {
         });
     };
 
-	const comboFraction = () => math.clamp(combo() / COMBO_MAX, 0, 1);
+	const comboFraction = () => math.clamp(combo() / cap(), 0, 1);
 
 	const autoLevel = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
 	const autoOn = PlayerDataStore.get<boolean>(["AutoClick"]);
@@ -123,7 +131,7 @@ export function Clicks() {
 			[1]: create("TextLabel")({
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
-				Text: () => `COMBO x${string.format("%.2f", comboMultiplier(combo()))}`,
+				Text: () => `COMBO x${string.format("%.2f", multiplier(combo()))}`,
 				TextSize: 40,
 				FontFace: Theme.fonts.display,
 				TextColor3: () => Color3.fromRGB(255, math.floor(240 - 170 * comboFraction()), math.floor(120 - 90 * comboFraction())),
@@ -162,8 +170,8 @@ export function Clicks() {
 
                 [1]: create("Frame")({
                     Name: "Fill",
-                    Size: () => UDim2.fromScale(math.clamp(comboTimeLeft() / COMBO_WINDOW, 0, 1), 1,),
-                    BackgroundColor3: () => Color3.fromRGB(255, 255 - 190 * (1 - comboTimeLeft() / COMBO_WINDOW), 255 - 255 * (1 - comboTimeLeft() / COMBO_WINDOW)),
+                    Size: () => UDim2.fromScale(math.clamp(comboTimeLeft() / window(), 0, 1), 1,),
+                    BackgroundColor3: () => Color3.fromRGB(255, 255 - 190 * (1 - comboTimeLeft() / window()), 255 - 255 * (1 - comboTimeLeft() / window())),
                     BorderSizePixel: 0,
 
                     [0]: create("UICorner")({CornerRadius: new UDim(1, 0),}),
