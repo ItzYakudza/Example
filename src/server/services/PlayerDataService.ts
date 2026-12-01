@@ -3,7 +3,7 @@ import ProfileStore from "@rbxts/profile-store";
 import { Players, RunService, DataStoreService } from "@rbxts/services";
 import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
 import { Network } from "shared/network/Network";
-import { DataAction } from "shared/network/Actions";
+import { DataAction, DataSet } from "shared/network/Actions";
 import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
 import { deepCopy } from "shared/utils/DeepCopy";
 import { migrateData } from "shared/data/Migrations";
@@ -53,6 +53,8 @@ export const PlayerDataService: ServiceModule & {
 	set(player: Player, path: Path, value: unknown): boolean;
 	increment(player: Player, path: Path, amount: number): boolean;
     decrement(player: Player, path: Path, amount: number): boolean;
+	/** Прибавляет несколько чисел одним пакетом: клиент получает все изменения разом. */
+	incrementMany(player: Player, changes: Array<[Path, number]>): boolean;
 	resetData(player: Player): boolean;
 } = {
 	Id: "PlayerDataService",
@@ -282,6 +284,26 @@ export const PlayerDataService: ServiceModule & {
         Network.fireClient("DataUpdate", player, action);
         return true;
     },
+
+	incrementMany(player: Player, changes: Array<[Path, number]>): boolean {
+		const data = this.getData(player);
+		if (!data) return false;
+
+		const actions: DataSet[] = [];
+		for (const [path, amount] of changes) {
+			const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
+			const key = pathKey(path);
+			if (!parent) continue;
+
+			const oldValue = typeOf(parent[key]) === "number" ? parent[key] : 0;
+			parent[key] = oldValue + amount;
+			actions.push({ Type: "Set", Path: path, Value: parent[key], OldValue: oldValue, Delta: amount });
+		}
+
+		if (actions.size() === 0) return false;
+		Network.fireClient("DataUpdate", player, { Type: "Batch", Actions: actions });
+		return true;
+	},
 
 	resetData(player: Player): boolean {
 		const profile = this.getProfile(player);

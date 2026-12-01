@@ -1,7 +1,7 @@
 // client/controllers/PlayerDataController.ts
 import { Network } from "shared/network/Network";
 import { PlayerData } from "shared/data/PlayerData";
-import { DataAction } from "shared/network/Actions";
+import { DataAction, DataInit, DataSet } from "shared/network/Actions";
 import { getFromPath, setFromPath, Path } from "shared/utils/Path";
 import { Signal } from "shared/utils/Signal";
 import { ServiceModule } from "shared/Bootstrap";
@@ -13,7 +13,7 @@ export const PlayerDataController: ServiceModule & {
 	 * Вызывается после Init и после каждого применённого Set.
 	 * data это живая таблица контроллера: слушатели её читают, но не меняют.
 	 */
-	onChanged: Signal<[data: PlayerData, action: DataAction]>;
+	onChanged: Signal<[data: PlayerData, action: DataInit | DataSet]>;
 	apply(action: DataAction): void;
 	getData(targetUserId?: number): PlayerData | undefined;
 	get<T>(path: Path): T | undefined;
@@ -21,13 +21,18 @@ export const PlayerDataController: ServiceModule & {
 } = {
 	Id: "PlayerDataController",
 
-	onChanged: new Signal<[data: PlayerData, action: DataAction]>(),
+	onChanged: new Signal<[data: PlayerData, action: DataInit | DataSet]>(),
 
 	Init() {
 		Network.onClient("DataUpdate", (action) => this.apply(action));
 	},
 
 	apply(action: DataAction) {
+		if (action.Type === "Batch") {
+			for (const sub of action.Actions) this.apply(sub);
+			return;
+		}
+
 		if (action.Type === "Init") {
 			data = action.Data;
 			this.onChanged.fire(action.Data, action);

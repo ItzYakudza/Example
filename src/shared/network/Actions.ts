@@ -21,7 +21,13 @@ export interface DataSet {
 	Delta?: number;
 }
 
-export type DataAction = DataInit | DataSet;
+/** Несколько изменений одним пакетом (одна отправка вместо нескольких). Клиент применяет их по очереди. */
+export interface DataBatch {
+	Type: "Batch";
+	Actions: DataSet[];
+}
+
+export type DataAction = DataInit | DataSet | DataBatch;
 
 export interface StateInit {
 	Type: "Init";

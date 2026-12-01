@@ -5,13 +5,12 @@ import { ACHIEVEMENTS, readStat } from "shared/config/Achievements";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerService } from "server/services/PlayerService";
 
-/** Как часто фоновый цикл проверяет время игры и досылает счётчик нажатий. */
+/** Как часто фоновый цикл проверяет время игры. */
 const TICK = 0.25;
 
 /**
  * Ачивки. check() вызывается сразу после действий (клик, реберт, покупка, код), поэтому награда приходит
- * в тот же момент, когда цель достигнута. Фоновый цикл нужен только для времени игры
- * и для синхронизации ClickCount (он меняется без отправки, чтобы не удваивать трафик каждого клика).
+ * в тот же момент, когда цель достигнута. Фоновый цикл нужен только для времени игры.
  */
 export const AchievementService: ServiceModule & {
 	/** Выдаёт все ачивки, цели которых уже достигнуты. */
@@ -22,18 +21,11 @@ export const AchievementService: ServiceModule & {
 
 	Init() {
 		PlayerService.SessionReady.connect((player) => {
-			let lastSentClickCount = -1;
-
 			while (player.IsDescendantOf(Players)) {
 				task.wait(TICK);
 
 				const data = PlayerDataService.getData(player);
 				if (!data) continue;
-
-				if (data.ClickCount !== lastSentClickCount) {
-					lastSentClickCount = data.ClickCount;
-					PlayerDataService.set(player, ["ClickCount"], data.ClickCount);
-				}
 
 				this.check(player);
 			}

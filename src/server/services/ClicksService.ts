@@ -13,6 +13,7 @@ import {
 	clickAmount,
 	comboMultiplier,
 } from "shared/config/Economy";
+import { Path } from "shared/utils/Path";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 
 interface ComboState {
@@ -73,11 +74,12 @@ export const ClicksService: ServiceModule & {
 
 		const total = math.min(perClick * count, FLOAT_GUARD - data.Clicks);
 
-		// Счётчик нажатий меняем без отправки клиенту: его досылает AchievementService
-		data.ClickCount += count;
+		// Clicks и ClickCount уходят одним пакетом: прогресс ачивок обновляется в тот же кадр
+		const changes: Array<[Path, number]> = [[["ClickCount"], count]];
+		if (total > 0) changes.push([["Clicks"], total]);
+		PlayerDataService.incrementMany(player, changes);
 
 		if (total > 0) {
-			PlayerDataService.increment(player, ["Clicks"], total);
 			if (crit) Network.fireClient("CritClick", player, total);
 		}
 
