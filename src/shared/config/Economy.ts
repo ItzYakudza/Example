@@ -33,20 +33,65 @@ export function rebirthGems(rebirths: number): number {
 
 export { REBIRTH_OPTIONS, isRebirthOption } from "shared/config/RebirthOptions";
 
-/**
- * Цена пакета: сумма цен каждого реберта по очереди, поэтому x5 стоит заметно больше пяти x1
- * (каждый следующий реберт дороже предыдущего).
- */
-export function rebirthBatchCost(rebirths: number, count: number): number {
-	let total = 0;
-	for (let i = 0; i < count; i++) total += rebirthCost(rebirths + i);
-	return math.min(total, FLOAT_GUARD);
+function sumSq(a: number, b: number): number {
+	// sum_{r=a}^{b} r^2
+	return (b * (b + 1) * (2 * b + 1) - (a - 1) * a * (2 * a - 1)) / 6;
+}
+function sumLin(a: number, b: number): number {
+	return (b * (b + 1) - (a - 1) * a) / 2;
+}
+function sumPoly(a: number, b: number): number {
+	// sum (r^2 + 6r + 8)
+	if (b < a) return 0;
+	const n = b - a + 1;
+	return sumSq(a, b) + 6 * sumLin(a, b) + 8 * n;
 }
 
-/** Гемы за пакет ребертов (gemBoostLevel = уровень апгрейда GemBoost). */
-export function rebirthBatchGems(rebirths: number, count: number, gemBoostLevel = 0): number {
+export function rebirthBatchCost(rebirths: number, count: number): number {
+	if (count <= 0) return 0;
+
 	let total = 0;
-	for (let i = 0; i < count; i++) total += rebirthGems(rebirths + i);
+	let i = 0;
+	while (i < count) {
+		const r = rebirths + i;
+		const m = math.floor(r / 25);
+		const nextBound = (m + 1) * 25;
+		const run = math.min(count - i, nextBound - r);
+		const a = r;
+		const b = r + run - 1;
+
+		const mult = 50 * (1.2 ** m);
+		total += mult * sumPoly(a, b);
+
+		i += run;
+	}
+
+	return math.min(math.floor(total), FLOAT_GUARD);
+}
+
+function sumFloorDiv25(start: number, n: number): number {
+	// сумма floor((start+i)/25) для i = 0..n-1
+	// идём только по границам вех → O(число вех), не O(n)
+	let total = 0;
+	let i = 0;
+	while (i < n) {
+		const cur = start + i;
+		const m = math.floor(cur / 25);
+		const nextBound = (m + 1) * 25;
+		const run = math.min(n - i, nextBound - cur);
+		total += m * run;
+		i += run;
+	}
+	return total;
+}
+
+export function rebirthBatchGems(rebirths: number, count: number, gemBoostLevel = 0): number {
+	if (count <= 0) return 0;
+	const n = count;
+	const r = rebirths;
+	const base = 5 * n + 3 * n * r + (3 * n * (n - 1)) / 2;
+	const floors = sumFloorDiv25(r, n);
+	const total = base + 25 * floors;
 	return math.floor(total * gemMultiplier(gemBoostLevel));
 }
 

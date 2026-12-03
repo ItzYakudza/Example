@@ -1,4 +1,4 @@
-import { create, source, spring } from "@rbxts/vide";
+import { create, source, spring, effect } from "@rbxts/vide";
 import { RebirthController } from "client/controllers/RebirthController";
 import { ProgressBar } from "client/ui/components/ProgressBar";
 import { Window } from "client/ui/components/Window";
@@ -39,8 +39,37 @@ function RebirthCard(
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
 
-	const target = source(1);
-	const [scale] = spring(target, 0.1, 0.6);
+	// индекс карточки в сетке (0, 1, 2, …) — для каскада
+	const index = order - 2;
+
+	// появление при открытии окна
+	const appearTarget = source(0);
+	const [appearScale] = spring(appearTarget, 0.17, 0.5);
+
+	const offsetTarget = source(18);
+	const [offsetY] = spring(offsetTarget, 0.17, 0.55);
+
+	// hover / press
+	const hoverTarget = source(1);
+	const [hoverScale] = spring(hoverTarget, 0.1, 0.6);
+
+	const scale = () => appearScale() * hoverScale();
+
+	effect(() => {
+		if (open()) {
+			appearTarget(0);
+			offsetTarget(18);
+			task.delay(index * 0.035, () => {
+				if (!open()) return;
+				appearTarget(1);
+				offsetTarget(0);
+			});
+		} else {
+			appearTarget(0);
+			offsetTarget(18);
+			hoverTarget(1);
+		}
+	});
 
 	return create("Frame")({
 		Name: `Rebirth${count}`,
@@ -60,10 +89,10 @@ function RebirthCard(
 			Activated: () => {
 				if (affordable()) RebirthController.fireRebirth(count);
 			},
-			MouseEnter: () => target(1.06),
-			MouseLeave: () => target(1),
-			MouseButton1Down: () => target(0.93),
-			MouseButton1Up: () => target(1.06),
+			MouseEnter: () => hoverTarget(1.06),
+			MouseLeave: () => hoverTarget(1),
+			MouseButton1Down: () => hoverTarget(0.93),
+			MouseButton1Up: () => hoverTarget(1.06),
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
 			[1]: create("UIStroke")({

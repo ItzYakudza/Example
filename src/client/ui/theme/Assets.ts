@@ -14,5 +14,6 @@ export const Assets = {
 	clock: "rbxassetid://93927682673344",
 	dice: "rbxassetid://72736071404461",
 	hearth: "rbxassetid://79681314662118",
-	lock: "rbxassetid://118192053021137"
+	lock: "rbxassetid://118192053021137",
+	calendar: "rbxassetid://106434982638899",
 } as const;
