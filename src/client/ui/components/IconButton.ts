@@ -107,7 +107,7 @@ export function IconButton(props: IconButtonProps) {
 			Name: "Badge",
 			Size: UDim2.fromOffset(34, 34),
 			Position: UDim2.fromOffset(94, 0),
-			BackgroundColor3: Color3.fromRGB(235, 60, 60),
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
 			Visible: badge,
 			ZIndex: 3,
@@ -117,6 +117,11 @@ export function IconButton(props: IconButtonProps) {
 				Color: Color3.fromRGB(15, 16, 32),
 				Thickness: 3,
 			}),
+			[2]: create("UIGradient")({
+				Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
+				Rotation: 90,
+			}),
+
 			[3]: create("TextLabel")({
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,

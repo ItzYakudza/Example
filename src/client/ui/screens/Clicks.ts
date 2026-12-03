@@ -179,18 +179,85 @@ export function Clicks() {
             }),
 		}),
 
-		// Автокликер: виден только после покупки апгрейда
-		[1]: SimButton({
-			name: "AutoToggle",
-			text: () => (isOn() ? "AUTO: ON" : "AUTO: OFF"),
-			size: UDim2.fromOffset(170, 56),
-			position: new UDim2(0.5, 150, 1, -60),
-			anchorPoint: new Vector2(0, 1),
-			color: () => (isOn() ? Color3.fromRGB(70, 200, 100) : Color3.fromRGB(205, 80, 80)),
-			strokeColor: Color3.fromRGB(15, 16, 32),
-			textSize: 26,
-			visible: hasAuto,
-			onClick: () => UpgradeController.setAutoClick(!isOn()),
-		}),
+		[1]: (() => {
+			const autoTarget = source(1);
+			const [autoScale] = spring(autoTarget, 0.1, 0.6);
+
+			return create("Frame")({
+				Name: "AutoToggle",
+				Size: UDim2.fromOffset(150, 150),
+				Position: new UDim2(0.5, 130, 1, -36),
+				AnchorPoint: new Vector2(0, 1),
+				BackgroundTransparency: 1,
+				Visible: hasAuto,
+
+				[0]: create("UIScale")({ Scale: autoScale }),
+
+				[1]: create("ImageButton")({
+					Name: "Icon",
+					Size: UDim2.fromScale(1, 1),
+					BackgroundTransparency: 1,
+					Image: Assets.clickButton,
+					ScaleType: Enum.ScaleType.Fit,
+					AutoButtonColor: false,
+					ZIndex: 2,
+
+					Activated: () => UpgradeController.setAutoClick(!isOn()),
+					MouseEnter: () => autoTarget(1.08),
+					MouseLeave: () => autoTarget(1),
+					MouseButton1Down: () => autoTarget(0.9),
+					MouseButton1Up: () => autoTarget(1.08),
+				}),
+
+				[2]: create("Frame")({
+					Name: "Status",
+					Size: UDim2.fromOffset(28, 28),
+					Position: new UDim2(1, 2, 0, 0),
+					AnchorPoint: new Vector2(1, 0),
+					BackgroundColor3: Color3.fromRGB(255, 255, 255),
+					BorderSizePixel: 0,
+					ZIndex: 4,
+
+					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+					[1]: create("UIStroke")({
+						Color: Color3.fromRGB(15, 16, 32),
+						Thickness: 3,
+						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+					}),
+					[2]: create("UIGradient")({
+						Color: () =>
+							isOn()
+								? new ColorSequence(
+										Color3.fromRGB(120, 255, 140),
+										Color3.fromRGB(30, 180, 80),
+									)
+								: new ColorSequence(
+										Color3.fromRGB(255, 130, 130),
+										Color3.fromRGB(190, 40, 50),
+									),
+						Rotation: 90,
+					}),
+				}),
+
+				[3]: create("TextLabel")({
+					Name: "Label",
+					Size: new UDim2(1, 0, 0, 26),
+					Position: new UDim2(0.5, 0, 1.1, 0),
+					AnchorPoint: new Vector2(0.5, 1),
+					BackgroundTransparency: 1,
+					Text: "AUTO",
+					TextSize: 22,
+					FontFace: Theme.fonts.display,
+					TextColor3: Color3.fromRGB(255, 255, 255),
+					ZIndex: 3,
+
+					[0]: create("UIStroke")({
+						Color: Color3.fromRGB(20, 20, 30),
+						Thickness: 3,
+						LineJoinMode: Enum.LineJoinMode.Bevel,
+					}),
+				}),
+			});
+		})(),
 	});
 }
