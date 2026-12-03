@@ -103,7 +103,7 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		BaseCost: 25,
 		CostGrowth: 1.9,
 		RequiredRebirths: 0,
-		Describe: (level) => `${rebirthSlots(level)} rebirth buttons unlocked`,
+		Describe: (level) => `${rebirthSlots(level)} buttons`,
 	},
 	{
 		Id: "CritChance",

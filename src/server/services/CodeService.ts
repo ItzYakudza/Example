@@ -6,6 +6,7 @@ import { FLOAT_GUARD } from "shared/config/Economy";
 import { AchievementService } from "server/services/AchievementService";
 import { CODES, CodeReward } from "server/config/Codes";
 import { PlayerDataService } from "server/services/PlayerDataService";
+import { formatCompact } from "shared/utils/FormatNumber";
 
 /** Приводит ввод игрока к виду ключей CODES: без пробелов, заглавными. */
 function normalize(raw: string): string {
@@ -48,13 +49,13 @@ export const CodeService: ServiceModule & {
 		const parts: string[] = [];
 		if (reward.Gems !== undefined && reward.Gems > 0) {
 			PlayerDataService.increment(player, ["Gems"], reward.Gems);
-			parts.push(`+${reward.Gems} gems`);
+			parts.push(`+${formatCompact(reward.Gems)} gems`);
 		}
 		if (reward.Clicks !== undefined && reward.Clicks > 0) {
 			const amount = math.min(reward.Clicks, FLOAT_GUARD - data.Clicks);
 			if (amount > 0) {
 				PlayerDataService.increment(player, ["Clicks"], amount);
-				parts.push(`+${reward.Clicks} clicks`);
+				parts.push(`+${formatCompact(reward.Clicks)} clicks`);
 			}
 		}
 

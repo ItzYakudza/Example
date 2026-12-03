@@ -19,6 +19,7 @@ import {
 	rollPrize,
 } from "shared/config/Spin";
 import { formatTime } from "shared/utils/FormatTime";
+import { formatCompact } from "shared/utils/FormatNumber";
 
 const CARD_WIDTH = 160;
 const CARD_HEIGHT = 186;
@@ -37,7 +38,7 @@ const RARITY_COLOR: Record<Rarity, Color3> = {
 
 function makeCard(prize: SpinPrize, order: number): Frame {
 	const isGems = prize.Gems !== undefined;
-	const amountText = isGems ? `+${prize.Gems}` : `x${prize.ClickBurst}`;
+	const amountText = prize.Gems !== undefined ? `+${formatCompact(prize.Gems)}` : `x${formatCompact(prize.ClickBurst ?? 0)}`;
 
 	return create("Frame")({
 		Name: "Card",

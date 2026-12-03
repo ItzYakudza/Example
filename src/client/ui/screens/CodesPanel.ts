@@ -4,6 +4,7 @@ import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
+import { formatCompact } from "shared/utils/FormatNumber";
 
 const COLOR_OK = Color3.fromRGB(110, 235, 130);
 const COLOR_ERROR = Color3.fromRGB(255, 110, 110);
