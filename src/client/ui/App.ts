@@ -9,6 +9,7 @@ import { EventBanner } from "client/ui/screens/EventBanner";
 import { Hud } from "client/ui/screens/Hud";
 import { RebirthPanel } from "client/ui/screens/RebirthPanel";
 import { NotificationLayer } from "client/ui/notifications/Notifications";
+import { DailyPanel } from "client/ui/screens/DailyPanel";
 import { SpinPanel } from "client/ui/screens/SpinPanel";
 import { StatsPanel } from "client/ui/screens/StatsPanel";
 import { TopBar } from "client/ui/screens/TopBar";
@@ -37,6 +38,7 @@ export function App() {
 		[9]: EffectsLayer(),
 		[10]: EventBanner(),
 		[11]: SpinPanel(),
+		[13]: DailyPanel(),
 		[12]: NotificationLayer(),
 	});
 }

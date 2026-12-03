@@ -21,6 +21,10 @@ export interface PlayerData {
 	CritCount: number;
 	/** Сколько спинов сделано за всё время. */
 	SpinCount: number;
+	/** Сколько дней подряд забирали ежедневную награду. */
+	DailyStreak: number;
+	/** Когда последний раз забирали ежедневную награду (os.time, 0 = никогда). */
+	LastDaily: number;
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
@@ -38,4 +42,6 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	NextFreeSpin: 0,
 	CritCount: 0,
 	SpinCount: 0,
+	DailyStreak: 0,
+	LastDaily: 0,
 };
