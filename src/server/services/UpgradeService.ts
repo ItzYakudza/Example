@@ -4,11 +4,12 @@ import { ServiceModule } from "shared/Bootstrap";
 import { getUpgrade, getUpgradeLevel, upgradeCost } from "shared/config/Upgrades";
 import { AchievementService } from "server/services/AchievementService";
 import { PlayerDataService } from "server/services/PlayerDataService";
+import { ownsPass } from "shared/config/Monetization";
 
 /** Покупка апгрейдов за гемы и переключатель автокликера. Все проверки на сервере. */
 export const UpgradeService: ServiceModule & {
 	buy(player: Player, id: string): boolean;
-	setAutoClick(player: Player, enabled: boolean): boolean;
+	setAuto(player: Player, enabled: boolean): boolean;
 } = {
 	Id: "UpgradeService",
 	DependsOn: ["PlayerDataService"],
@@ -17,8 +18,8 @@ export const UpgradeService: ServiceModule & {
 		Network.onServer("BuyUpgrade", (player, id) => {
 			this.buy(player, id);
 		});
-		Network.onServer("SetAutoClick", (player, enabled) => {
-			this.setAutoClick(player, enabled);
+		Network.onServer("SetAuto", (player, enabled) => {
+			this.setAuto(player, enabled);
 		});
 	},
 
@@ -41,15 +42,18 @@ export const UpgradeService: ServiceModule & {
 		return true;
 	},
 
-	setAutoClick(player: Player, enabled: boolean): boolean {
+	setAuto(player, which: "Base" | "Fast", enabled: boolean) {
 		const data = PlayerDataService.getData(player);
 		if (!data) return false;
 
-		// Без купленного автокликера включать нечего
-		if (enabled && getUpgradeLevel(data, "AutoClicker") <= 0) return false;
-		if (data.AutoClick === enabled) return true;
+		if (which === "Base") {
+			if (enabled && getUpgradeLevel(data, "AutoClicker") <= 0) return false;
+		} else {
+			if (enabled && !ownsPass(data, "AutoClickerPro")) return false;
+		}
 
-		PlayerDataService.set(player, ["AutoClick"], enabled);
+		if (data.Auto[which] === enabled) return true;
+		PlayerDataService.set(player, ["Auto", which], enabled);
 		return true;
-	},
+	}
 };

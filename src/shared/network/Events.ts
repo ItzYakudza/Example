@@ -27,7 +27,7 @@ export interface ServerEvents {
 	/** Купить следующий уровень апгрейда за гемы. */
 	BuyUpgrade: [id: string];
 	/** Включить или выключить автокликер (нужен купленный апгрейд). */
-	SetAutoClick: [enabled: boolean];
+	SetAuto: [which: string, enabled: boolean];
 }
 
 export interface RedeemResult {
@@ -79,7 +79,7 @@ export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = {
 	Click: true,
 	Rebirth: true,
 	BuyUpgrade: true,
-	SetAutoClick: true,
+	SetAuto: true,
 };
 
 export const FUNCTIONS: { readonly [K in keyof Functions]: true } = {
@@ -97,7 +97,7 @@ type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
 export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Validator<ServerEvents[K]> } = {
 	Click: (args): args is [] => args.size() === 0,
 	BuyUpgrade: (args): args is [string] => args.size() === 1 && typeIs(args[0], "string") && isUpgradeId(args[0]),
-	SetAutoClick: (args): args is [boolean] => args.size() === 1 && typeIs(args[0], "boolean"),
+	SetAuto: (args): args is [string, boolean] => args.size() === 2 && (args[0] === "Base" || args[0] === "Fast") && typeIs(args[1], "boolean"),
 	Rebirth: (args): args is [number] => args.size() === 1 && typeIs(args[0], "number") && isRebirthOption(args[0]),
 };
 
@@ -117,7 +117,7 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	Click: { PerSecond: 25, Burst: 40 },
 	Rebirth: { PerSecond: 5, Burst: 10 },
 	BuyUpgrade: { PerSecond: 5, Burst: 10 },
-	SetAutoClick: { PerSecond: 2, Burst: 5 },
+	SetAuto: { PerSecond: 2, Burst: 5 },
 	RedeemCode: { PerSecond: 1, Burst: 3 },
 	Spin: { PerSecond: 1, Burst: 2 },
 	ClaimDaily: { PerSecond: 1, Burst: 2 },

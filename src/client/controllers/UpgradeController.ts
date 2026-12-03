@@ -5,7 +5,7 @@ import { ServiceModule } from "shared/Bootstrap";
 /** UI просит купить апгрейд или переключить автокликер; сервер проверяет и присылает обновлённые данные. */
 export const UpgradeController: ServiceModule & {
 	buy(id: string): void;
-	setAutoClick(enabled: boolean): void;
+	setAuto(which: "Base" | "Fast", enabled: boolean): void;
 } = {
 	Id: "UpgradeController",
 
@@ -13,7 +13,7 @@ export const UpgradeController: ServiceModule & {
 		Network.fireServer("BuyUpgrade", id);
 	},
 
-	setAutoClick(enabled: boolean) {
-		Network.fireServer("SetAutoClick", enabled);
+	setAuto(which: "Base" | "Fast", enabled: boolean) {
+		Network.fireServer("SetAuto", which, enabled);
 	},
 };
