@@ -49,7 +49,7 @@ function syncGamePasses(player: Player) {
 		if (def.AssetId <= 0) continue;
 		let owns = false;
 		const [ok, result] = pcall(() =>
-			MarketplaceService.UserOwnsGamePassAsync(player.UserId, def.AssetId),
+			MarketplaceService.UserOwnsGamePassAsync(player.UserId as unknown as User, def.AssetId),
 		);
 		if (ok) owns = result as boolean;
 		if (owns && !ownsPass(data, def.Id)) {

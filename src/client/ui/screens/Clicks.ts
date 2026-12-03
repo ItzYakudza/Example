@@ -1,5 +1,6 @@
 import { create, source, spring } from "@rbxts/vide";
 import { ClicksController } from "client/controllers/ClicksController";
+import { PurchaseController } from "client/controllers/PurchaseController";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -62,9 +63,14 @@ export function Clicks() {
 	const comboFraction = () => math.clamp(combo() / cap(), 0, 1);
 
 	const autoLevel = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
-	const autoOn = PlayerDataStore.get<boolean>(["AutoClick"]);
-	const hasAuto = () => (autoLevel() ?? 0) > 0;
-	const isOn = () => autoOn() === true;
+	const autoBase = PlayerDataStore.get<boolean>(["Auto", "Base"]);
+	const autoFast = PlayerDataStore.get<boolean>(["Auto", "Fast"]);
+	const gamePasses = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
+
+	const hasBase = () => (autoLevel() ?? 0) > 0;
+	const isBaseOn = () => autoBase() === true;
+	const hasPro = () => gamePasses()?.["AutoClickerPro"]?.Owned === true;
+	const isFastOn = () => autoFast() === true;
 
 	return create("Frame")({
 		Name: "Clicks",
@@ -184,12 +190,12 @@ export function Clicks() {
 			const [autoScale] = spring(autoTarget, 0.1, 0.6);
 
 			return create("Frame")({
-				Name: "AutoToggle",
+				Name: "AutoBase",
 				Size: UDim2.fromOffset(150, 150),
-				Position: new UDim2(0.5, 130, 1, -36),
-				AnchorPoint: new Vector2(0, 1),
+				Position: new UDim2(0.5, -130, 1, -36),
+				AnchorPoint: new Vector2(1, 1),
 				BackgroundTransparency: 1,
-				Visible: hasAuto,
+				Visible: hasBase,
 
 				[0]: create("UIScale")({ Scale: autoScale }),
 
@@ -202,7 +208,87 @@ export function Clicks() {
 					AutoButtonColor: false,
 					ZIndex: 2,
 
-					Activated: () => UpgradeController.setAutoClick(!isOn()),
+					Activated: () => UpgradeController.setAuto("Base", !isBaseOn()),
+					MouseEnter: () => autoTarget(1.08),
+					MouseLeave: () => autoTarget(1),
+					MouseButton1Down: () => autoTarget(0.9),
+					MouseButton1Up: () => autoTarget(1.08),
+				}),
+
+				[2]: create("Frame")({
+					Name: "Status",
+					Size: UDim2.fromOffset(28, 28),
+					Position: UDim2.fromOffset(0, 0),
+					BackgroundColor3: Color3.fromRGB(255, 255, 255),
+					BorderSizePixel: 0,
+					ZIndex: 4,
+
+					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+					[1]: create("UIStroke")({
+						Color: Color3.fromRGB(15, 16, 32),
+						Thickness: 3,
+						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+					}),
+					[2]: create("UIGradient")({
+						Color: () =>
+							isBaseOn()
+								? new ColorSequence(Color3.fromRGB(120, 255, 140), Color3.fromRGB(30, 180, 80))
+								: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
+						Rotation: 90,
+					}),
+				}),
+
+				[3]: create("TextLabel")({
+					Name: "Label",
+					Size: new UDim2(1, 0, 0, 26),
+					Position: new UDim2(0.5, 0, 1.1, 0),
+					AnchorPoint: new Vector2(0.5, 1),
+					BackgroundTransparency: 1,
+					Text: "AUTO",
+					TextSize: 22,
+					FontFace: Theme.fonts.display,
+					TextColor3: Color3.fromRGB(255, 255, 255),
+					ZIndex: 3,
+
+					[0]: create("UIStroke")({
+						Color: Color3.fromRGB(20, 20, 30),
+						Thickness: 3,
+						LineJoinMode: Enum.LineJoinMode.Bevel,
+					}),
+				}),
+			});
+		})(),
+
+		[3]: (() => {
+			const autoTarget = source(1);
+			const [autoScale] = spring(autoTarget, 0.1, 0.6);
+
+			return create("Frame")({
+				Name: "AutoFast",
+				Size: UDim2.fromOffset(150, 150),
+				Position: new UDim2(0.5, 130, 1, -36),
+				AnchorPoint: new Vector2(0, 1),
+				BackgroundTransparency: 1,
+				Visible: true,
+
+				[0]: create("UIScale")({ Scale: autoScale }),
+
+				[1]: create("ImageButton")({
+					Name: "Icon",
+					Size: UDim2.fromScale(1, 1),
+					BackgroundTransparency: 1,
+					Image: Assets.clickButton,
+					ScaleType: Enum.ScaleType.Fit,
+					AutoButtonColor: false,
+					ZIndex: 2,
+
+					Activated: () => {
+						if (!hasPro()) {
+							PurchaseController.promptGamePass("AutoClickerPro");
+							return;
+						}
+						UpgradeController.setAuto("Fast", !isFastOn());
+					},
 					MouseEnter: () => autoTarget(1.08),
 					MouseLeave: () => autoTarget(1),
 					MouseButton1Down: () => autoTarget(0.9),
@@ -225,16 +311,17 @@ export function Clicks() {
 						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 					}),
 					[2]: create("UIGradient")({
-						Color: () =>
-							isOn()
-								? new ColorSequence(
-										Color3.fromRGB(120, 255, 140),
-										Color3.fromRGB(30, 180, 80),
-									)
-								: new ColorSequence(
-										Color3.fromRGB(255, 130, 130),
-										Color3.fromRGB(190, 40, 50),
-									),
+						Color: () => {
+							if (!hasPro()) {
+								return new ColorSequence(
+									Color3.fromRGB(255, 220, 120),
+									Color3.fromRGB(220, 160, 40),
+								);
+							}
+							return isFastOn()
+								? new ColorSequence(Color3.fromRGB(120, 255, 140), Color3.fromRGB(30, 180, 80))
+								: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50));
+						},
 						Rotation: 90,
 					}),
 				}),
@@ -245,7 +332,7 @@ export function Clicks() {
 					Position: new UDim2(0.5, 0, 1.1, 0),
 					AnchorPoint: new Vector2(0.5, 1),
 					BackgroundTransparency: 1,
-					Text: "AUTO",
+					Text: () => (hasPro() ? "PRO" : "PRO $"),
 					TextSize: 22,
 					FontFace: Theme.fonts.display,
 					TextColor3: Color3.fromRGB(255, 255, 255),

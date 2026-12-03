@@ -9,7 +9,7 @@ import { ownsPass } from "shared/config/Monetization";
 /** Покупка апгрейдов за гемы и переключатель автокликера. Все проверки на сервере. */
 export const UpgradeService: ServiceModule & {
 	buy(player: Player, id: string): boolean;
-	setAuto(player: Player, enabled: boolean): boolean;
+	setAuto(player: Player, which: "Base" | "Fast", enabled: boolean): boolean;
 } = {
 	Id: "UpgradeService",
 	DependsOn: ["PlayerDataService"],
@@ -18,8 +18,9 @@ export const UpgradeService: ServiceModule & {
 		Network.onServer("BuyUpgrade", (player, id) => {
 			this.buy(player, id);
 		});
-		Network.onServer("SetAuto", (player, enabled) => {
-			this.setAuto(player, enabled);
+		Network.onServer("SetAuto", (player, which, enabled) => {
+			if (which !== "Base" && which !== "Fast") return;
+			this.setAuto(player, which, enabled);
 		});
 	},
 
@@ -42,7 +43,7 @@ export const UpgradeService: ServiceModule & {
 		return true;
 	},
 
-	setAuto(player, which: "Base" | "Fast", enabled: boolean) {
+	setAuto(player: Player, which: "Base" | "Fast", enabled: boolean) {
 		const data = PlayerDataService.getData(player);
 		if (!data) return false;
 

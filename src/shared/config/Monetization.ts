@@ -1,6 +1,7 @@
 // shared/config/Monetization.ts
 // Единый реестр Game Pass / Developer Product.
-// ID из Create → замени PLACEHOLDER на реальные числа из Creator Dashboard.
+
+import { PlayerData } from "shared/data/PlayerData";
 
 export type GamePassId = "AutoClickerPro";
 export type ProductId = "Gems100" | "Gems500";
