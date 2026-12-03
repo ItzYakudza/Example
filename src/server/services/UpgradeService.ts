@@ -50,7 +50,7 @@ export const UpgradeService: ServiceModule & {
 		if (which === "Base") {
 			if (enabled && getUpgradeLevel(data, "AutoClicker") <= 0) return false;
 		} else {
-			if (enabled && !ownsPass(data, "AutoClickerPro")) return false;
+			if (enabled && !ownsPass(data, "AutoClicker")) return false;
 		}
 
 		if (data.Auto[which] === enabled) return true;

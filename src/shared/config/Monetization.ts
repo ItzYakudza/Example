@@ -3,7 +3,7 @@
 
 import { PlayerData } from "shared/data/PlayerData";
 
-export type GamePassId = "AutoClickerPro";
+export type GamePassId = "AutoClicker";
 export type ProductId = "Gems100" | "Gems500";
 
 export interface GamePassDef {
@@ -23,10 +23,10 @@ export interface ProductDef {
 
 /** Game Pass: постоянные штуки, удобно дарить позже. */
 export const GAME_PASSES: { readonly [K in GamePassId]: GamePassDef } = {
-	AutoClickerPro: {
-		Id: "AutoClickerPro",
+	AutoClicker: {
+		Id: "AutoClicker",
 		AssetId: 2104044862,
-		Name: "Auto Clicker Pro",
+		Name: "Auto Clicker",
 		Description: "Faster autoclicker, always available",
 	},
 };
@@ -37,10 +37,8 @@ export const DEVELOPER_PRODUCTS: { readonly [K in ProductId]: ProductDef } = {
 	Gems500: { Id: "Gems500", ProductId: 0, Name: "+500 Gems" },
 };
 
-/** Кликов/сек от Pro-пасса (поверх/вместо апгрейда — см. AutoClickerService). */
 export const PASS_AUTO_RATE = 20;
 
-/** Множитель Pro к обычному auto rate, если оба активны. */
 export const PASS_AUTO_MULT = 1.5;
 
 export function gamePassByAssetId(assetId: number): GamePassDef | undefined {

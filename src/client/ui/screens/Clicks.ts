@@ -69,7 +69,7 @@ export function Clicks() {
 
 	const hasBase = () => (autoLevel() ?? 0) > 0;
 	const isBaseOn = () => autoBase() === true;
-	const hasPro = () => gamePasses()?.["AutoClickerPro"]?.Owned === true;
+	const hasFast = () => gamePasses()?.["AutoClicker"]?.Owned === true;
 	const isFastOn = () => autoFast() === true;
 
 	return create("Frame")({
@@ -218,7 +218,8 @@ export function Clicks() {
 				[2]: create("Frame")({
 					Name: "Status",
 					Size: UDim2.fromOffset(28, 28),
-					Position: UDim2.fromOffset(0, 0),
+					Position: new UDim2(1, 2, 0, 0),
+					AnchorPoint: new Vector2(1, 0),
 					BackgroundColor3: Color3.fromRGB(255, 255, 255),
 					BorderSizePixel: 0,
 					ZIndex: 4,
@@ -283,8 +284,8 @@ export function Clicks() {
 					ZIndex: 2,
 
 					Activated: () => {
-						if (!hasPro()) {
-							PurchaseController.promptGamePass("AutoClickerPro");
+						if (!hasFast()) {
+							PurchaseController.promptGamePass("AutoClicker");
 							return;
 						}
 						UpgradeController.setAuto("Fast", !isFastOn());
@@ -312,12 +313,6 @@ export function Clicks() {
 					}),
 					[2]: create("UIGradient")({
 						Color: () => {
-							if (!hasPro()) {
-								return new ColorSequence(
-									Color3.fromRGB(255, 220, 120),
-									Color3.fromRGB(220, 160, 40),
-								);
-							}
 							return isFastOn()
 								? new ColorSequence(Color3.fromRGB(120, 255, 140), Color3.fromRGB(30, 180, 80))
 								: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50));
@@ -332,7 +327,7 @@ export function Clicks() {
 					Position: new UDim2(0.5, 0, 1.1, 0),
 					AnchorPoint: new Vector2(0.5, 1),
 					BackgroundTransparency: 1,
-					Text: () => (hasPro() ? "PRO" : "PRO $"),
+					Text: "FAST AUTO",
 					TextSize: 22,
 					FontFace: Theme.fonts.display,
 					TextColor3: Color3.fromRGB(255, 255, 255),
