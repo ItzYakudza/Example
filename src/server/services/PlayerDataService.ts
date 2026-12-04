@@ -8,6 +8,7 @@ import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/util
 import { deepCopy } from "shared/utils/DeepCopy";
 import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
+import { LeaderstatsService } from "./LeaderstatsService";
 
 const PROFILE_STORE_NAME = RunService.IsStudio() ? "Studio" : "Production";
 const BaseStore = ProfileStore.New(PROFILE_STORE_NAME, DEFAULT_PLAYER_DATA);
@@ -226,6 +227,7 @@ export const PlayerDataService: ServiceModule & {
         }
 
         Network.fireClient("DataUpdate", player, action);
+		LeaderstatsService.update?.(player);
         return true;
     },
 
@@ -254,6 +256,7 @@ export const PlayerDataService: ServiceModule & {
         };
 
         Network.fireClient("DataUpdate", player, action);
+		LeaderstatsService.update?.(player);
         return true;
     },
 
@@ -282,6 +285,7 @@ export const PlayerDataService: ServiceModule & {
         };
 
         Network.fireClient("DataUpdate", player, action);
+		LeaderstatsService.update?.(player);
         return true;
     },
 
@@ -302,6 +306,7 @@ export const PlayerDataService: ServiceModule & {
 
 		if (actions.size() === 0) return false;
 		Network.fireClient("DataUpdate", player, { Type: "Batch", Actions: actions });
+		LeaderstatsService.update?.(player);
 		return true;
 	},
 
