@@ -50,6 +50,9 @@ export function autoClickRate(level: number): number {
 	return (level * (level + 1)) / 2;
 }
 
+/** Минимальная скорость FAST-режима автокликера (game pass): реальная = max(FAST_AUTO_RATE, autoClickRate(level)). */
+export const FAST_AUTO_RATE = 20;
+
 /** Множитель гемов за реберт: x1.00, x1.15, x1.30, … */
 export function gemMultiplier(level: number): number {
 	return 1 + level * 0.15;
