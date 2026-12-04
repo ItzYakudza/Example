@@ -47,9 +47,7 @@ function syncLeaderstats(player: Player) {
 	values.Gems.Value = data.Gems;
 }
 
-export const LeaderstatsService: ServiceModule & {
-	update(player: Player): void;
-} = {
+export const LeaderstatsService: ServiceModule = {
 	Id: "LeaderstatsService",
 	DependsOn: ["PlayerDataService", "PlayerService"],
 
@@ -62,12 +60,21 @@ export const LeaderstatsService: ServiceModule & {
 		});
 	},
 
-	/** Вызывай из PlayerDataService после set/increment */
-	update(player: Player) {
-		if (!stats.has(player)) {
-			createLeaderstats(player);
-		}
-		syncLeaderstats(player);
+	Start() {
+		// Синк раз в 0.25 сек — для кликера нормально, без circular import
+		task.spawn(() => {
+			while (true) {
+				task.wait(0.25);
+				for (const player of Players.GetPlayers()) {
+					if (stats.has(player)) {
+						syncLeaderstats(player);
+					} else if (PlayerDataService.getData(player)) {
+						createLeaderstats(player);
+						syncLeaderstats(player);
+					}
+				}
+			}
+		});
 	},
 
 	PlayerRemoving(player: Player) {

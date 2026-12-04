@@ -227,7 +227,6 @@ export const PlayerDataService: ServiceModule & {
         }
 
         Network.fireClient("DataUpdate", player, action);
-		LeaderstatsService.update?.(player);
         return true;
     },
 
@@ -256,7 +255,6 @@ export const PlayerDataService: ServiceModule & {
         };
 
         Network.fireClient("DataUpdate", player, action);
-		LeaderstatsService.update?.(player);
         return true;
     },
 
@@ -285,7 +283,6 @@ export const PlayerDataService: ServiceModule & {
         };
 
         Network.fireClient("DataUpdate", player, action);
-		LeaderstatsService.update?.(player);
         return true;
     },
 
@@ -306,7 +303,6 @@ export const PlayerDataService: ServiceModule & {
 
 		if (actions.size() === 0) return false;
 		Network.fireClient("DataUpdate", player, { Type: "Batch", Actions: actions });
-		LeaderstatsService.update?.(player);
 		return true;
 	},
 
