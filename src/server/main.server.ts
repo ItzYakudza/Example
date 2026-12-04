@@ -4,7 +4,6 @@ import { Bootstrap } from "shared/Bootstrap";
 
 // 1. Network remotes
 Network.initialize();
-print("yyyyyy t est");
 
 // 2. Bootstrap services (Init → Start → PlayerAdded для уже сидящих)
 // out/server -> ServerScriptService.TS

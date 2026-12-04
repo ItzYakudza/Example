@@ -14,6 +14,8 @@ export function StatsPanel() {
 	const rebirths = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
 	const clicks = PlayerDataStore.getWhen<number>(open, ["Clicks"]);
 	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
+	const crits = PlayerDataStore.getWhen<number>(open, ["CritCount"]);
+	const spins = PlayerDataStore.getWhen<number>(open, ["SpinCount"]);
 	const firstJoin = PlayerDataStore.getWhen<number>(open, ["FirstJoin"]);
 
 	const rows: Record<number, Instance> = {
@@ -46,9 +48,21 @@ export function StatsPanel() {
 			value: () => formatCompact(gems() ?? 0),
 		}),
 		[5]: StatRow({
+			label: "Crits",
+			icon: "",
+			layoutOrder: 5,
+			value: () => formatCompact(crits() ?? 0),
+		}),
+		[6]: StatRow({
+			label: "Spins",
+			icon: "",
+			layoutOrder: 6,
+			value: () => formatCompact(spins() ?? 0),
+		}),
+		[10]: StatRow({
 			label: "First join",
 			icon: Assets.hearth,
-			layoutOrder: 5,
+			layoutOrder: 10,
 			value: () => {
 				const joined = firstJoin() ?? 0;
 				if (joined <= 0) return "-";
