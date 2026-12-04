@@ -16,22 +16,23 @@ const MODES: readonly AutoMode[] = ["Off", "Base", "Fast"];
 /** Подписи сегментов. */
 const MODE_LABELS: Record<AutoMode, string> = { Off: "OFF", Base: "BASE", Fast: "FAST" };
 
-/** Цвета кружка и подсветки по режиму: OFF — красный, BASE — зелёный, FAST — золотой. */
-const MODE_COLORS: Record<AutoMode, { top: Color3; bottom: Color3 }> = {
-	Off: { top: Color3.fromRGB(255, 95, 95), bottom: Color3.fromRGB(190, 40, 50) },
-	Base: { top: Color3.fromRGB(95, 255, 145), bottom: Color3.fromRGB(25, 175, 85) },
-	Fast: { top: Color3.fromRGB(255, 225, 100), bottom: Color3.fromRGB(255, 150, 30) },
-};
-const LOCKED_COLORS = { top: Color3.fromRGB(120, 125, 150), bottom: Color3.fromRGB(70, 74, 95) };
+/**
+ * Прежний градиент кружка: красный в OFF, «симуляторный» зелёный в остальных режимах.
+ * Режим читается по позиции кружка и подписям, отдельных цветных заливок под сегментами нет.
+ */
+const KNOB_OFF = { top: Color3.fromRGB(255, 95, 95), bottom: Color3.fromRGB(190, 40, 50) };
+const KNOB_ON = { top: Color3.fromRGB(95, 255, 145), bottom: Color3.fromRGB(25, 175, 85) };
+const KNOB_LOCKED = { top: Color3.fromRGB(150, 155, 180), bottom: Color3.fromRGB(85, 90, 115) };
 
 const TRACK_WIDTH = 300;
 const TRACK_HEIGHT = 48;
 
 /**
  * Слайдер автокликера: OFF / BASE / FAST.
- * Режим выбирается кликом по сегменту или перетаскиванием кружка (с привязкой к ближайшему
- * сегменту), кружок и подсветка плавно едут за пружиной. Сервер — источник правды: выбор сразу
- * уходит в SetAuto, а кружок оптимистично показывает выбранный режим, пока сервер не подтвердит.
+ *
+ * Режим выбирается кликом по сегменту или перетаскиванием кружка (с привязкой к ближайшему),
+ * кружок едет за пружиной. Сервер — источник правды: выбор сразу уходит в SetAuto, а кружок
+ * оптимистично показывает выбранный режим, пока сервер не подтвердит.
  * Закрытый FAST открывает покупку геймпасса, закрытый BASE — панель апгрейдов.
  */
 export function AutoClickerSwitch() {
@@ -74,10 +75,21 @@ export function AutoClickerSwitch() {
 	const switchTarget = source(1);
 	const [switchScale] = spring(switchTarget, 0.1, 0.6);
 
-	// Цвет кружка: во время перетаскивания над закрытым сегментом — серый, иначе цвет режима
 	const knobColors = () => {
-		if (dragging() && !isOwned(MODES[indexFromFraction(dragFraction())])) return LOCKED_COLORS;
-		return MODE_COLORS[mode()];
+		// Пока тянем над закрытым сегментом — серый, чтобы сразу читалось «сюда нельзя»
+		if (dragging() && !isOwned(MODES[indexFromFraction(dragFraction())])) return KNOB_LOCKED;
+		return mode() === "Off" ? KNOB_OFF : KNOB_ON;
+	};
+
+	/**
+	 * Насколько подпись сегмента спрятана под кружком: 0 — видна полностью, 0.92 — почти не видна.
+	 * Текст не «просвечивает» сквозь круг и не обрезается им — он плавно тает, пока кружок рядом,
+	 * и возвращается, когда тот уезжает. Так проезд кружка выглядит чисто, без каши из букв.
+	 */
+	const labelFade = (m: AutoMode) => {
+		const distance = math.abs(knobX() - centerOf(indexOfMode(m)));
+		const fade = math.clamp((distance - 0.055) / 0.13, 0, 1);
+		return (1 - fade) * 0.92;
 	};
 
 	// --- Выбор режима ---
@@ -189,7 +201,7 @@ export function AutoClickerSwitch() {
 			Size: UDim2.fromScale(1 / 3, 1),
 			Position: UDim2.fromScale(i / 3, 0),
 			BackgroundTransparency: 1,
-			ZIndex: 3,
+			ZIndex: 2,
 
 			[0]: create("TextLabel")({
 				Name: "Name",
@@ -200,12 +212,14 @@ export function AutoClickerSwitch() {
 				TextSize: 20,
 				FontFace: Theme.fonts.display,
 				TextColor3: () => nameColor(m),
-				ZIndex: 3,
+				TextTransparency: () => labelFade(m),
+				ZIndex: 2,
 
 				[0]: create("UIStroke")({
 					Color: Color3.fromRGB(20, 20, 30),
 					Thickness: 3,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
+					Transparency: () => labelFade(m),
 				}),
 			}),
 			[1]: create("TextLabel")({
@@ -217,8 +231,9 @@ export function AutoClickerSwitch() {
 				TextSize: 14,
 				FontFace: Theme.fonts.bold,
 				TextColor3: () => subColor(m),
+				TextTransparency: () => labelFade(m),
 				Visible: () => isOwned(m),
-				ZIndex: 3,
+				ZIndex: 2,
 			}),
 			[2]: create("ImageLabel")({
 				Name: "Lock",
@@ -227,10 +242,10 @@ export function AutoClickerSwitch() {
 				AnchorPoint: new Vector2(0.5, 0),
 				BackgroundTransparency: 1,
 				Image: Assets.lock,
-				ImageTransparency: 0.15,
+				ImageTransparency: () => math.min(1, 0.15 + labelFade(m)),
 				ScaleType: Enum.ScaleType.Fit,
 				Visible: () => !isOwned(m),
-				ZIndex: 3,
+				ZIndex: 2,
 			}),
 		});
 
@@ -260,7 +275,6 @@ export function AutoClickerSwitch() {
 		},
 		Activated: () => {
 			// Клик/тап по треку уже обработан перетаскиванием; Activated остаётся для клавиатуры и геймпада
-			// (в том числе на GamepadA, где отпускание не проходит через InputEnded)
 			if (os.clock() - lastPointerEnd < 0.3) return;
 			const current = indexOfMode(mode());
 			for (let step = 1; step <= 3; step++) {
@@ -285,35 +299,21 @@ export function AutoClickerSwitch() {
 			Thickness: 2.5,
 		}),
 
-		// Подсветка активного сегмента: во время перетаскивания идёт за кружком,
-		// иначе привязана к текущему режиму
+		// Нейтральная подсветка сегмента под курсором — без акцентных цветов
 		[2]: create("Frame")({
-			Name: "ActiveHighlight",
+			Name: "HoverHighlight",
 			Size: UDim2.fromScale(1 / 3, 1),
-			Position: () => new UDim2(dragging() ? knobX() - 1 / 6 : indexOfMode(mode()) / 3, 0, 0, 0),
-			BackgroundColor3: () => knobColors().top,
-			BackgroundTransparency: 0.82,
+			Position: () => new UDim2(hoverIndex() / 3, 0, 0, 0),
+			Visible: () => hoverIndex() >= 0 && !dragging(),
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency: 0.92,
 			BorderSizePixel: 0,
 			ZIndex: 1,
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
 		}),
 
-		// Подсветка сегмента под курсором
 		[3]: create("Frame")({
-			Name: "HoverHighlight",
-			Size: UDim2.fromScale(1 / 3, 1),
-			Position: () => new UDim2(hoverIndex() / 3, 0, 0, 0),
-			Visible: () => hoverIndex() >= 0 && !dragging(),
-			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BackgroundTransparency: 0.9,
-			BorderSizePixel: 0,
-			ZIndex: 2,
-
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
-		}),
-
-		[4]: create("Frame")({
 			Name: "Divider1",
 			Size: new UDim2(0, 2, 0.55, 0),
 			Position: UDim2.fromScale(1 / 3, 0.5),
@@ -321,9 +321,9 @@ export function AutoClickerSwitch() {
 			BackgroundColor3: Color3.fromRGB(55, 60, 90),
 			BackgroundTransparency: 0.45,
 			BorderSizePixel: 0,
-			ZIndex: 2,
+			ZIndex: 1,
 		}),
-		[5]: create("Frame")({
+		[4]: create("Frame")({
 			Name: "Divider2",
 			Size: new UDim2(0, 2, 0.55, 0),
 			Position: UDim2.fromScale(2 / 3, 0.5),
@@ -331,15 +331,15 @@ export function AutoClickerSwitch() {
 			BackgroundColor3: Color3.fromRGB(55, 60, 90),
 			BackgroundTransparency: 0.45,
 			BorderSizePixel: 0,
-			ZIndex: 2,
+			ZIndex: 1,
 		}),
 
-		[6]: segment("Off", 0),
-		[7]: segment("Base", 1),
-		[8]: segment("Fast", 2),
+		[5]: segment("Off", 0),
+		[6]: segment("Base", 1),
+		[7]: segment("Fast", 2),
 
 		// Кружок с тенью и глянцем
-		[9]: create("Frame")({
+		[8]: create("Frame")({
 			Name: "Knob",
 			Size: UDim2.fromOffset(40, 40),
 			Position: () => new UDim2(knobX(), shakeX() * 2, 0.5, 0),
@@ -399,6 +399,8 @@ export function AutoClickerSwitch() {
 		Position: new UDim2(0.5, 0, 1, -10),
 		AnchorPoint: new Vector2(0.5, 1),
 		BackgroundTransparency: 1,
+		// Слайдер всегда поверх соседей (кнопки клика, комбо) — они не должны его перекрывать
+		ZIndex: 10,
 
 		[0]: create("UIScale")({ Scale: switchScale }),
 

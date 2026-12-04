@@ -5,6 +5,7 @@ import { Effects } from "client/ui/effects/Effects";
 import { Notifications } from "client/ui/notifications/Notifications";
 import { TOP_BAR_ANCHORS } from "client/ui/screens/TopBar";
 import { Assets } from "client/ui/theme/Assets";
+import { clickAreaShift } from "client/ui/utils/ClickAreaPosition";
 import { ACHIEVEMENTS } from "shared/config/Achievements";
 import { rebirthBatchGems } from "shared/config/Economy";
 import { getUpgradeLevel } from "shared/config/Upgrades";
@@ -40,9 +41,10 @@ export function connectFeedback() {
 		const key = action.Path[0];
 
 		if (key === "Clicks") {
+			const shift = clickAreaShift();
 			Effects.floatText(
 				`+${formatCompact(delta)}`,
-				new UDim2(0.5, math.random(-70, 70), 1, -300),
+				new UDim2(0.5, shift.X + math.random(-70, 70), 1, -300 + shift.Y),
 				Color3.fromRGB(255, 232, 110),
 				38,
 			);
@@ -70,7 +72,13 @@ export function connectFeedback() {
 
 	// Крит-клик: большая красная надпись над кнопкой
 	const disconnectCrit = EventsController.onCrit.connect((amount) => {
-		Effects.floatText(`CRIT! +${formatCompact(amount)}`, new UDim2(0.5, 0, 1, -370), Color3.fromRGB(255, 90, 90), 60);
+		const shift = clickAreaShift();
+		Effects.floatText(
+			`CRIT! +${formatCompact(amount)}`,
+			new UDim2(0.5, shift.X, 1, -370 + shift.Y),
+			Color3.fromRGB(255, 90, 90),
+			60,
+		);
 	});
 
 	cleanup(() => {
