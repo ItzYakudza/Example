@@ -12,15 +12,18 @@ import { formatCompact } from "shared/utils/FormatNumber";
 
 /** Строка апгрейда: название, эффект сейчас и после покупки, полоска уровней и кнопка покупки. */
 function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
-	const levels = PlayerDataStore.getWhen<Record<string, number>>(open, ["Upgrades"]);
+	// Своя строка подписывается только на свой уровень: покупка соседнего апгрейда
+	// не заставляет пересчитывать все остальные
+	const ownLevel = PlayerDataStore.pickFrom<number>(["Upgrades", def.Id], (data) => data.Upgrades[def.Id] ?? 0, open);
+	const unlockedFlag = PlayerDataStore.pickFrom<boolean>(
+		["Rebirths"],
+		(data) => data.Rebirths >= def.RequiredRebirths,
+		open,
+	);
 	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
-	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
-	const locked = () => (rebirthsSource() ?? 0) < def.RequiredRebirths;
+	const locked = () => unlockedFlag() !== true;
 
-	const level = () => {
-		const all = levels();
-		return all !== undefined ? (all[def.Id] ?? 0) : 0;
-	};
+	const level = () => ownLevel() ?? 0;
 	const maxed = () => level() >= def.MaxLevel;
 	const cost = () => upgradeCost(def, level());
 	const canBuy = () => !locked() && !maxed() && (gems() ?? 0) >= cost();

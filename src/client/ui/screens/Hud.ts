@@ -41,7 +41,15 @@ export function Hud() {
 	const clicks = PlayerDataStore.get<number>(["Clicks"]);
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 	const gems = PlayerDataStore.get<number>(["Gems"]);
-	const upgrades = PlayerDataStore.get<Record<string, number>>(["Upgrades"]);
+	// Бейдж «!» зависит от всех апгрейдов сразу, но копировать таблицу незачем:
+	// считаем признак «есть что купить» прямо в выборке
+	const hasAffordableUpgrade = PlayerDataStore.pickFrom<boolean>(["Upgrades"], (data) => {
+		for (const def of UPGRADES) {
+			const level = data.Upgrades[def.Id] ?? 0;
+			if (level < def.MaxLevel && data.Gems >= upgradeCost(def, level)) return true;
+		}
+		return false;
+	});
 	const nextFreeSpin = PlayerDataStore.get<number>(["NextFreeSpin"]);
 	const dailyStreak = PlayerDataStore.get<number>(["DailyStreak"]);
 	const lastDaily = PlayerDataStore.get<number>(["LastDaily"]);
@@ -54,15 +62,7 @@ export function Hud() {
 		return (clicks() ?? 0) >= rebirthCost(done);
 	};
 
-	const canBuyUpgrade = () => {
-		const balance = gems() ?? 0;
-		const levels = upgrades();
-		for (const def of UPGRADES) {
-			const level = levels !== undefined ? (levels[def.Id] ?? 0) : 0;
-			if (level < def.MaxLevel && balance >= upgradeCost(def, level)) return true;
-		}
-		return false;
-	};
+	const canBuyUpgrade = () => hasAffordableUpgrade() === true;
 
 	return create("Frame")({
 		Name: "Hud",
