@@ -22,7 +22,7 @@ function isApiAccessEnabled(): boolean {
 	return success;
 }
 
-const useMock = true; //RunService.IsStudio() && !isApiAccessEnabled();
+const useMock = RunService.IsStudio() && !isApiAccessEnabled();
 const ActiveStore = useMock ? BaseStore.Mock : BaseStore;
 
 if (useMock) {

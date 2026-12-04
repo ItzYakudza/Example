@@ -37,10 +37,6 @@ export const DEVELOPER_PRODUCTS: { readonly [K in ProductId]: ProductDef } = {
 	Gems500: { Id: "Gems500", ProductId: 0, Name: "+500 Gems" },
 };
 
-export const PASS_AUTO_RATE = 20;
-
-export const PASS_AUTO_MULT = 1.5;
-
 export function gamePassByAssetId(assetId: number): GamePassDef | undefined {
 	for (const [, def] of pairs(GAME_PASSES)) {
 		if (def.AssetId === assetId) return def;
