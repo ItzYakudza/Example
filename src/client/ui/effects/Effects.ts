@@ -4,6 +4,8 @@ import { Theme } from "client/ui/theme/Theme";
 
 const rng = new Random();
 const MAX_ALIVE = 30;
+/** Сколько крупных надписей (крит) пускаем сверх общего лимита. */
+const PRIORITY_HEADROOM = 4;
 
 let layer: Frame | undefined;
 let alive = 0;
@@ -36,9 +38,15 @@ export function EffectsLayer() {
 }
 
 export const Effects = {
-	/** Число, которое всплывает вверх и растворяется («+120»). */
-	floatText(text: string, position: UDim2, color: Color3, textSize = 40) {
-		if (layer === undefined || alive >= MAX_ALIVE) return;
+	/**
+	 * Число, которое всплывает вверх и растворяется («+120»).
+	 * priority: важная надпись (крит) — проходит даже когда слоты заняты
+	 * потоком обычных чисел от кликов.
+	 */
+	floatText(text: string, position: UDim2, color: Color3, textSize = 40, priority = false) {
+		if (layer === undefined) return;
+		if (!priority && alive >= MAX_ALIVE) return;
+		if (priority && alive >= MAX_ALIVE + PRIORITY_HEADROOM) return;
 
 		const stroke = create("UIStroke")({
 			Color: OUTLINE,
@@ -46,7 +54,9 @@ export const Effects = {
 			LineJoinMode: Enum.LineJoinMode.Bevel,
 		});
 		const label = create("TextLabel")({
-			Size: UDim2.fromOffset(320, 60),
+			// Автоширина по тексту: фиксированные 320 px обрезали длинные суммы
+			Size: UDim2.fromOffset(0, 60),
+			AutomaticSize: Enum.AutomaticSize.X,
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
@@ -54,6 +64,7 @@ export const Effects = {
 			TextSize: textSize,
 			FontFace: Theme.fonts.display,
 			TextColor3: color,
+			TextXAlignment: Enum.TextXAlignment.Center,
 			[0]: stroke,
 		});
 		label.Parent = layer;

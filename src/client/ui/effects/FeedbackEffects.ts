@@ -70,7 +70,8 @@ export function connectFeedback() {
 		}
 	});
 
-	// Крит-клик: большая красная надпись над кнопкой
+	// Крит-клик: большая красная надпись над кнопкой.
+	// priority=true, чтобы она не терялась в потоке обычных «+N» при быстрых кликах.
 	const disconnectCrit = EventsController.onCrit.connect((amount) => {
 		const shift = clickAreaShift();
 		Effects.floatText(
@@ -78,6 +79,7 @@ export function connectFeedback() {
 			new UDim2(0.5, shift.X, 1, -370 + shift.Y),
 			Color3.fromRGB(255, 90, 90),
 			60,
+			true,
 		);
 	});
 

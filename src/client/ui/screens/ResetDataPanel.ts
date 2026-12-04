@@ -2,6 +2,7 @@ import { ReplicatedStorage } from "@rbxts/services";
 import { create, source } from "@rbxts/vide";
 import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
+import { showConfirm } from "client/ui/modals/Modals";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import { Network } from "shared/network/Network";
@@ -14,18 +15,28 @@ export function ResetDataPanel() {
 
 	const reset = () => {
 		if (busy) return;
-		busy = true;
 
-		status("Resetting...");
-		statusColor(Color3.fromRGB(255, 200, 80));
+		// Необратимое действие — только через явное подтверждение
+		showConfirm(
+			"RESET EVERYTHING?",
+			"This permanently deletes all your progress: clicks, gems, rebirths and upgrades. There is no undo.",
+			(accepted) => {
+				if (!accepted || busy) return;
+				busy = true;
 
-		Network.fireServer("ResetData");
+				status("Resetting...");
+				statusColor(Color3.fromRGB(255, 200, 80));
 
-		task.delay(0.6, () => {
-			status("Data has been reset");
-			statusColor(Color3.fromRGB(110, 235, 130));
-			busy = false;
-		});
+				Network.fireServer("ResetData");
+
+				task.delay(0.6, () => {
+					status("Data has been reset");
+					statusColor(Color3.fromRGB(110, 235, 130));
+					busy = false;
+				});
+			},
+			"YES, RESET",
+		);
 	};
 
 	return Window({

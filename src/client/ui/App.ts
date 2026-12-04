@@ -8,6 +8,7 @@ import { CodesPanel } from "client/ui/screens/CodesPanel";
 import { EventBanner } from "client/ui/screens/EventBanner";
 import { Hud } from "client/ui/screens/Hud";
 import { RebirthPanel } from "client/ui/screens/RebirthPanel";
+import { ModalLayer } from "client/ui/modals/ModalLayer";
 import { NotificationLayer } from "client/ui/notifications/Notifications";
 import { DailyPanel } from "client/ui/screens/DailyPanel";
 import { SpinPanel } from "client/ui/screens/SpinPanel";
@@ -44,6 +45,7 @@ export function App() {
 		[12]: DailyPanel(),
 		[13]: NotificationLayer(),
 		[14]: ResetDataPanel(),
+		[15]: ModalLayer(),
 	});
 }
 
