@@ -115,6 +115,12 @@ export const ClicksService: ServiceModule & {
 		if (gained && gemFind > 0) changes.push([["Gems"], gemFind]);
 		PlayerDataService.incrementMany(player, changes);
 
+		// Крит-эффект на клиенте. Отдельным событием, потому что сумма уже пришла
+		// обычным DataUpdate: клиенту нужно только показать «CRIT! +N».
+		if (gained && crit) {
+			Network.fireClient("CritClick", player, total);
+		}
+
 		AchievementService.check(player);
 		return total;
 	},
