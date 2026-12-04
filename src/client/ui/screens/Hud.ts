@@ -128,6 +128,13 @@ export function Hud() {
 				badge: dailyReady,
 				onClick: () => UiStore.toggle("daily"),
 			}),
+			IconButton({
+				name: "ResetDataButton",
+				image: Assets.lock,
+				label: "Reset",
+				layoutOrder: 5,
+				onClick: () => UiStore.toggle("resetdata"),
+			}),
 		]),
 	});
 }

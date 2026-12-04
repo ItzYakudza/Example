@@ -16,6 +16,7 @@ import { TopBar } from "client/ui/screens/TopBar";
 import { UpgradesPanel } from "client/ui/screens/UpgradesPanel";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { createUiScale } from "client/ui/utils/UiScale";
+import { ResetDataPanel } from "./screens/ResetDataPanel";
 
 export function App() {
 	PlayerDataStore.init();
@@ -38,8 +39,9 @@ export function App() {
 		[9]: EffectsLayer(),
 		[10]: EventBanner(),
 		[11]: SpinPanel(),
-		[13]: DailyPanel(),
-		[12]: NotificationLayer(),
+		[12]: DailyPanel(),
+		[13]: NotificationLayer(),
+		[14]: ResetDataPanel(),
 	});
 }
 

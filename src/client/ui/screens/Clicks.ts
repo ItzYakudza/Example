@@ -302,31 +302,30 @@ export function Clicks() {
 						BorderSizePixel: 0,
 					}),
 
-					// ===== OFF =====
+					// OFF
 					[4]: create("TextLabel")({
 						Name: "LabelOff",
-						Size: new UDim2(1 / 3, 0, 0, 22),
-						Position: new UDim2(0, 0, 0, 5),          // выше круга
+						Size: UDim2.fromScale(1 / 3, 1),
+						Position: UDim2.fromScale(0, 0),
 						BackgroundTransparency: 1,
 						Text: "OFF",
-						TextSize: 17,
+						TextSize: 18,
 						FontFace: Theme.fonts.display,
 						TextColor3: () =>
 							mode() === "Off"
 								? Color3.fromRGB(255, 255, 255)
 								: Color3.fromRGB(145, 150, 175),
-						TextYAlignment: Enum.TextYAlignment.Center,
 						ZIndex: 2,
 					}),
 
-					// ===== BASE =====
+					// BASE + замок справа
 					[5]: create("TextLabel")({
 						Name: "LabelBase",
-						Size: new UDim2(1 / 3, 0, 0, 22),
-						Position: new UDim2(1 / 3, 0, 0, 5),       // выше круга
+						Size: UDim2.fromScale(1 / 3, 1),
+						Position: UDim2.fromScale(1 / 3, 0),
 						BackgroundTransparency: 1,
 						Text: "BASE",
-						TextSize: 17,
+						TextSize: 18,
 						FontFace: Theme.fonts.display,
 						TextColor3: () => {
 							if (!hasBase()) return Color3.fromRGB(90, 95, 120);
@@ -334,16 +333,13 @@ export function Clicks() {
 								? Color3.fromRGB(255, 255, 255)
 								: Color3.fromRGB(145, 150, 175);
 						},
-						TextYAlignment: Enum.TextYAlignment.Center,
 						ZIndex: 2,
 					}),
-
-					// Замок BASE (тоже выше)
 					[6]: create("ImageLabel")({
 						Name: "LockBase",
-						Size: UDim2.fromOffset(15, 15),
-						Position: new UDim2(0.5, 30, 0, 8),        // справа от текста, выше
-						AnchorPoint: new Vector2(0, 0),
+						Size: UDim2.fromOffset(16, 16),
+						Position: new UDim2(0.5, 32, 0.5, 0), // справа от текста
+						AnchorPoint: new Vector2(0, 0.5),
 						BackgroundTransparency: 1,
 						Image: Assets.lock,
 						ImageTransparency: 0.1,
@@ -352,14 +348,14 @@ export function Clicks() {
 						ZIndex: 3,
 					}),
 
-					// ===== FAST =====
+					// FAST + замок справа
 					[7]: create("TextLabel")({
 						Name: "LabelFast",
-						Size: new UDim2(1 / 3, 0, 0, 22),
-						Position: new UDim2(2 / 3, 0, 0, 5),       // выше круга
+						Size: UDim2.fromScale(1 / 3, 1),
+						Position: UDim2.fromScale(2 / 3, 0),
 						BackgroundTransparency: 1,
 						Text: "FAST",
-						TextSize: 17,
+						TextSize: 18,
 						FontFace: Theme.fonts.display,
 						TextColor3: () => {
 							if (!hasFast()) return Color3.fromRGB(90, 95, 120);
@@ -367,16 +363,13 @@ export function Clicks() {
 								? Color3.fromRGB(255, 255, 255)
 								: Color3.fromRGB(145, 150, 175);
 						},
-						TextYAlignment: Enum.TextYAlignment.Center,
 						ZIndex: 2,
 					}),
-
-					// Замок FAST (тоже выше)
 					[8]: create("ImageLabel")({
 						Name: "LockFast",
-						Size: UDim2.fromOffset(15, 15),
-						Position: new UDim2(5 / 6, 30, 0, 8),       // справа от текста, выше
-						AnchorPoint: new Vector2(0, 0),
+						Size: UDim2.fromOffset(16, 16),
+						Position: new UDim2(5 / 6, 32, 0.5, 0), // справа от текста
+						AnchorPoint: new Vector2(0, 0.5),
 						BackgroundTransparency: 1,
 						Image: Assets.lock,
 						ImageTransparency: 0.1,

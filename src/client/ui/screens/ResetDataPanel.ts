@@ -32,7 +32,7 @@ export function ResetDataPanel() {
 		name: "ResetDataPanel",
 		title: "RESET DATA",
 		size: UDim2.fromOffset(520, 280),
-		visible: UiStore.isOpen("codes"),
+		visible: UiStore.isOpen("resetdata"),
 		onClose: () => UiStore.close(),
 		children: [
 			create("TextLabel")({
