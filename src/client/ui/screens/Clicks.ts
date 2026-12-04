@@ -338,7 +338,7 @@ export function Clicks() {
 					[6]: create("ImageLabel")({
 						Name: "LockBase",
 						Size: UDim2.fromOffset(16, 16),
-						Position: new UDim2(0.5, 32, 0.5, 0), // справа от текста
+						Position: new UDim2(0.5, 25, 0.5, 0), // справа от текста
 						AnchorPoint: new Vector2(0, 0.5),
 						BackgroundTransparency: 1,
 						Image: Assets.lock,
@@ -368,7 +368,7 @@ export function Clicks() {
 					[8]: create("ImageLabel")({
 						Name: "LockFast",
 						Size: UDim2.fromOffset(16, 16),
-						Position: new UDim2(5 / 6, 32, 0.5, 0), // справа от текста
+						Position: new UDim2(5 / 6, 25, 0.5, 0), // справа от текста
 						AnchorPoint: new Vector2(0, 0.5),
 						BackgroundTransparency: 1,
 						Image: Assets.lock,
