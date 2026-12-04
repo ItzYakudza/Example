@@ -15,11 +15,13 @@ import { StatsPanel } from "client/ui/screens/StatsPanel";
 import { TopBar } from "client/ui/screens/TopBar";
 import { UpgradesPanel } from "client/ui/screens/UpgradesPanel";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
+import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { createUiScale } from "client/ui/utils/UiScale";
 import { ResetDataPanel } from "./screens/ResetDataPanel";
 
 export function App() {
 	PlayerDataStore.init();
+	PlayerStateStore.init();
 	connectFeedback();
 
 	return create("ScreenGui")({

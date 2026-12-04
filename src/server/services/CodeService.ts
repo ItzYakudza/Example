@@ -2,7 +2,6 @@
 import { Network } from "shared/network/Network";
 import { RedeemResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
-import { FLOAT_GUARD } from "shared/config/Economy";
 import { AchievementService } from "server/services/AchievementService";
 import { CODES, CodeReward } from "server/config/Codes";
 import { PlayerDataService } from "server/services/PlayerDataService";
@@ -52,9 +51,8 @@ export const CodeService: ServiceModule & {
 			parts.push(`+${formatCompact(reward.Gems)} gems`);
 		}
 		if (reward.Clicks !== undefined && reward.Clicks > 0) {
-			const amount = math.min(reward.Clicks, FLOAT_GUARD - data.Clicks);
-			if (amount > 0) {
-				PlayerDataService.increment(player, ["Clicks"], amount);
+			if (reward.Clicks > 0) {
+				PlayerDataService.increment(player, ["Clicks"], reward.Clicks);
 				parts.push(`+${formatCompact(reward.Clicks)} clicks`);
 			}
 		}

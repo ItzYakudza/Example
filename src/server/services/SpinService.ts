@@ -3,7 +3,7 @@ import { AchievementService } from "server/services/AchievementService";
 import { Network } from "shared/network/Network";
 import { SpinResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
-import { FLOAT_GUARD, clickAmount } from "shared/config/Economy";
+import { clickAmount } from "shared/config/Economy";
 import { SPIN_COST, SPIN_DURATION, SPIN_FREE_COOLDOWN, SPIN_PRIZES, rollPrize } from "shared/config/Spin";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { PlayerDataService } from "server/services/PlayerDataService";
@@ -65,7 +65,7 @@ export const SpinService: ServiceModule & {
 			}
 			if (prize.ClickBurst !== undefined) {
 				const perClick = clickAmount(current.Rebirths, getUpgradeLevel(current, "ClickPower"));
-				const amount = math.min(perClick * prize.ClickBurst, FLOAT_GUARD - current.Clicks);
+				const amount = perClick * prize.ClickBurst;
 				if (amount > 0) PlayerDataService.increment(player, ["Clicks"], amount);
 			}
 		};

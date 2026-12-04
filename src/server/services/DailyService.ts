@@ -2,7 +2,7 @@
 import { Network } from "shared/network/Network";
 import { DailyResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
-import { FLOAT_GUARD, clickAmount } from "shared/config/Economy";
+import { clickAmount } from "shared/config/Economy";
 import { DAILY_REWARDS, dailyState } from "shared/config/Daily";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { PlayerDataService } from "server/services/PlayerDataService";
@@ -35,7 +35,7 @@ export const DailyService: ServiceModule & {
 		let clicks = 0;
 		if (reward.ClickBurst !== undefined) {
 			const perClick = clickAmount(data.Rebirths, getUpgradeLevel(data, "ClickPower"));
-			clicks = math.min(perClick * reward.ClickBurst * state.Bonus, FLOAT_GUARD - data.Clicks);
+			clicks = perClick * reward.ClickBurst * state.Bonus;
 		}
 
 		// Стрик мог сгореть: записываем уже пересчитанное значение + 1
