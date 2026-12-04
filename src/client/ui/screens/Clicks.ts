@@ -9,11 +9,15 @@ import {
 	beginClickAreaDrag,
 	CLICK_AREA_WIDTH,
 	clickAreaPosition,
+	clickAreaStart,
 	endClickAreaDrag,
 	updateClickAreaDrag,
 } from "client/ui/utils/ClickAreaPosition";
 import { advanceCombo, comboBonus, comboCap, comboMultiplier, comboWindow } from "shared/config/ClickBonuses";
 import { formatSecMs } from "shared/utils/FormatTime";
+
+/** Дальше этого движения (в пикселях) нажатие считается перетаскиванием, а не кликом. */
+const DRAG_THRESHOLD = 8;
 
 /** Нижняя часть: большая кнопка клика по центру, счётчик комбо слева и переключатель автокликера справа. */
 export function Clicks() {
@@ -96,6 +100,14 @@ export function Clicks() {
 			) {
 				return;
 			}
+			// Дрожание руки в пару пикселей — это ещё клик: тащим только после порога,
+			// иначе обычные нажатия переставали бы засчитываться
+			const start = clickAreaStart();
+			if (start !== undefined) {
+				const dx = changed.Position.X - start.X;
+				const dy = changed.Position.Y - start.Y;
+				if (dx * dx + dy * dy < DRAG_THRESHOLD * DRAG_THRESHOLD) return;
+			}
 			movedWhilePressed(true);
 			updateClickAreaDrag(changed, uiScale());
 		});
@@ -131,9 +143,9 @@ export function Clicks() {
 		Position: () => clickAreaPosition(),
 		AnchorPoint: new Vector2(0.5, 1),
 		BackgroundTransparency: 1,
-		// Прозрачный контейнер мышь не ловит: иначе невидимые 220×220
-		// перекрывали бы слайдер Auto CLICK снизу экрана.
-		Interactable: false,
+		// ВАЖНО: здесь нельзя ставить Interactable: false — свойство каскадное
+		// и глушит ввод у всех потомков, включая саму кнопку клика.
+		// Прозрачный Frame и так не ловит мышь: у него Active = false по умолчанию.
 
 		[0]: create("UIScale")({
 			Scale: buttonScale,
