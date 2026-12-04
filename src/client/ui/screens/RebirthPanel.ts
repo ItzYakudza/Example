@@ -110,7 +110,7 @@ function RebirthCard(
 				Size: new UDim2(1, 0, 0, 52),
 				Position: UDim2.fromOffset(0, 8),
 				BackgroundTransparency: 1,
-				Text: `x${count}`,
+				Text: `x${formatCompact(count)}`,
 				TextSize: 48,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
