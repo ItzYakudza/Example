@@ -49,13 +49,13 @@ export function StatsPanel() {
 		}),
 		[5]: StatRow({
 			label: "Crits",
-			icon: "",
+			icon: Assets.crit,
 			layoutOrder: 5,
 			value: () => formatCompact(crits() ?? 0),
 		}),
 		[6]: StatRow({
 			label: "Spins",
-			icon: "",
+			icon: Assets.dice,
 			layoutOrder: 6,
 			value: () => formatCompact(spins() ?? 0),
 		}),
