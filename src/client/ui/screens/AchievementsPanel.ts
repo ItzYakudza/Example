@@ -1,12 +1,11 @@
 import { create } from "@rbxts/vide";
-import { PlayerData } from "shared/data/PlayerData";
 import { ProgressBar } from "client/ui/components/ProgressBar";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
-import { ACHIEVEMENTS, AchievementDef, readStat } from "shared/config/Achievements";
+import { ACHIEVEMENTS, AchievementDef, pathForStat, readStat } from "shared/config/Achievements";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
 
@@ -15,13 +14,22 @@ function formatValue(def: AchievementDef, value: number): string {
 	return formatCompact(value);
 }
 
-function AchievementRow(def: AchievementDef, order: number, data: () => PlayerData | undefined, open: () => boolean) {
-	const progressValue = () => {
-		const current = data();
-		return current !== undefined ? readStat(current, def.Stat) : 0;
-	};
-	const unlocked = () => data()?.Achievements[def.Id] === true;
-	const fraction = () => (unlocked() ? 1 : math.clamp(progressValue() / def.Target, 0, 1));
+function AchievementRow(def: AchievementDef, order: number, open: () => boolean) {
+	// Подписка только на свою статистику и свой флаг: правка чужой ачивки или гемов
+	// не заставляет строку пересчитываться
+	const progressValue = PlayerDataStore.pickFrom<number>(
+		pathForStat(def.Stat),
+		(data) => readStat(data, def.Stat),
+		open,
+	);
+	const unlockedFlag = PlayerDataStore.pickFrom<boolean>(
+		["Achievements", def.Id],
+		(data) => data.Achievements[def.Id],
+		open,
+	);
+	const unlocked = () => unlockedFlag() === true;
+	const progress = () => progressValue() ?? 0;
+	const fraction = () => (unlocked() ? 1 : math.clamp(progress() / def.Target, 0, 1));
 
 	return create("Frame")({
 		Name: def.Id,
@@ -71,7 +79,7 @@ function AchievementRow(def: AchievementDef, order: number, data: () => PlayerDa
 			text: () =>
 				unlocked()
 					? "DONE"
-					: `${formatValue(def, math.min(progressValue(), def.Target))} / ${formatValue(def, def.Target)}`,
+					: `${formatValue(def, math.min(progress(), def.Target))} / ${formatValue(def, def.Target)}`,
 			textSize: 22,
 			active: open,
 		}),
@@ -111,7 +119,9 @@ function AchievementRow(def: AchievementDef, order: number, data: () => PlayerDa
 export function AchievementsPanel() {
 	// Закрытое окно не обновляется, открытое обновляется мгновенно
 	const open = UiStore.isOpen("achievements");
-	const data = PlayerDataStore.dataWhen(open);
+	// Раньше здесь копировался весь профиль на каждое изменение (а клики летят 25 раз в секунду).
+	// Достаточно флагов достижений — они и решают, что показывать.
+	const unlockedFlags = PlayerDataStore.getWhen<Record<string, boolean>>(open, ["Achievements"]);
 	const rows: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
 			Padding: new UDim(0, 10),
@@ -120,13 +130,13 @@ export function AchievementsPanel() {
 	};
 	let order = 1;
 	for (const def of ACHIEVEMENTS) {
-		rows[order] = AchievementRow(def, order, data, open);
+		rows[order] = AchievementRow(def, order, open);
 		order++;
 	}
 
 	const total = ACHIEVEMENTS.size();
 	const unlockedCount = () => {
-		const unlocked = data()?.Achievements;
+		const unlocked = unlockedFlags();
 		if (unlocked === undefined) return 0;
 		let count = 0;
 		for (const def of ACHIEVEMENTS) {

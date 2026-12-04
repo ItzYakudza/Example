@@ -1,8 +1,9 @@
-import { cleanup, create, source, spring } from "@rbxts/vide";
-import { UserInputService } from "@rbxts/services";
+import { cleanup, create, effect, source, spring } from "@rbxts/vide";
+import { UserInputService, Workspace } from "@rbxts/services";
 import { ClicksController } from "client/controllers/ClicksController";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
+import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import {
@@ -13,7 +14,7 @@ import {
 	endClickAreaDrag,
 	updateClickAreaDrag,
 } from "client/ui/utils/ClickAreaPosition";
-import { advanceCombo, comboBonus, comboCap, comboMultiplier, comboWindow } from "shared/config/ClickBonuses";
+import { comboBonus, comboCap, comboMultiplier, comboWindow } from "shared/config/ClickBonuses";
 import { formatSecMs } from "shared/utils/FormatTime";
 
 /** Дальше этого движения (в пикселях) нажатие считается перетаскиванием, а не кликом. */
@@ -25,10 +26,13 @@ export function Clicks() {
 	const buttonTarget = source(1);
 	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
 
-	// Комбо: считаем так же, как сервер (клики чаще раза в COMBO_WINDOW секунд), для показа на экране.
-	// Реальный прирост всё равно считает сервер, он приходит как «+N» над кнопкой.
-	const combo = source(0);
-	// Окно, потолок и прибавка комбо зависят от апгрейдов (те же формулы, что на сервере)
+	// Комбо рисуем строго по состоянию сервера: он считает серию и присылает
+	// ComboCount + ComboExpiresAt. Локального счёта больше нет, поэтому экран
+	// не может разойтись с тем, что сервер реально платит.
+	const combo = PlayerStateStore.get<number>("ComboCount");
+	const comboExpiresAt = PlayerStateStore.get<number>("ComboExpiresAt");
+
+	// Окно, потолок и прибавка зависят от апгрейдов — только для подписи множителя
 	const keeperLevel = PlayerDataStore.get<number>(["Upgrades", "ComboKeeper"]);
 	const speedLevel = PlayerDataStore.get<number>(["Upgrades", "ComboSpeed"]);
 	const powerLevel = PlayerDataStore.get<number>(["Upgrades", "ComboPower"]);
@@ -36,41 +40,50 @@ export function Clicks() {
 	const cap = () => comboCap(speedLevel() ?? 0);
 	const bonus = () => comboBonus(powerLevel() ?? 0);
 	const multiplier = (count: number) => comboMultiplier(count, bonus(), cap());
-	const comboTimeLeft = source(0);
-	const comboTarget = source(1);
-	const [comboScale] = spring(comboTarget, 0.1, 0.5);
-	let lastClick = 0;
-	let timerId = 0;
 
-	const registerClick = () => {
-		const now = os.clock();
+	// Локальный «тик» раз в 0.1 с: по нему пересчитывается оставшееся время,
+	// сами данные приходят с сервера
+	const tick = source(0);
+	task.spawn(() => {
+		while (true) {
+			task.wait(0.1);
+			tick(tick() + 1);
+		}
+	});
 
-		const [newCombo, newLast] = advanceCombo(combo(), lastClick, now, window());
-		combo(newCombo);
-		lastClick = newLast;
-
-		comboTarget(1.18);
-		task.delay(0.07, () => comboTarget(1));
-
-		timerId++;
-		const currentTimer = timerId;
-
-		task.spawn(() => {
-			while (currentTimer === timerId) {
-				const remaining = math.max(0, window() - (os.clock() - lastClick));
-				comboTimeLeft(remaining);
-
-				if (remaining <= 0) {
-					combo(0);
-					break;
-				}
-
-				task.wait(0.05);
-			}
-		});
+	/**
+	 * Сколько секунд осталось серии. Дедлайн приходит с сервера в серверном времени,
+	 * а GetServerTimeNow() синхронизирован между сервером и клиентом — поэтому
+	 * обратный отсчёт плавный и совпадает с тем, что реально считает сервер.
+	 */
+	const comboTimeLeft = () => {
+		tick();
+		const expiresAt = comboExpiresAt() ?? 0;
+		if (expiresAt <= 0) return 0;
+		return math.max(0, expiresAt - Workspace.GetServerTimeNow());
 	};
 
-	const comboFraction = () => math.clamp(combo() / cap(), 0, 1);
+	/**
+	 * Живое комбо: сервер шлёт Count и дедлайн, но сам сбрасывает серию только при
+	 * следующем клике. Если дедлайн прошёл, комбо для игрока уже нет — показываем ноль,
+	 * не дожидаясь подтверждения с сервера.
+	 */
+	const liveCombo = () => (comboTimeLeft() > 0 ? (combo() ?? 0) : 0);
+
+	// Анимация всплеска на каждом новом клике серии
+	const comboTarget = source(1);
+	const [comboScale] = spring(comboTarget, 0.1, 0.5);
+	let lastSeenCombo = 0;
+	effect(() => {
+		const count = liveCombo();
+		if (count > lastSeenCombo) {
+			comboTarget(1.18);
+			task.delay(0.07, () => comboTarget(1));
+		}
+		lastSeenCombo = count;
+	});
+
+	const comboFraction = () => math.clamp(liveCombo() / cap(), 0, 1);
 
 	// --- Перетаскивание кнопки клика ---
 	// Кнопку можно утащить в сторону: сама кнопка и «+N»/«CRIT!» летят из одной точки.
@@ -191,7 +204,6 @@ export function Clicks() {
 				// Если кнопку тащили, отпускание не должно засчитываться как клик
 				if (movedWhilePressed()) return;
 				ClicksController.fireClick();
-				registerClick();
 			},
 			MouseEnter: () => buttonTarget(1.08),
 			MouseLeave: () => buttonTarget(1),
@@ -210,13 +222,13 @@ export function Clicks() {
 		Position: new UDim2(0.5, -150, 1, -110),
 		AnchorPoint: new Vector2(1, 0.5),
 		BackgroundTransparency: 1,
-		Visible: () => combo() >= 2,
+		Visible: () => liveCombo() >= 2,
 
 		[0]: create("UIScale")({ Scale: comboScale }),
 		[1]: create("TextLabel")({
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
-			Text: () => `COMBO x${string.format("%.2f", multiplier(combo()))}`,
+			Text: () => `COMBO x${string.format("%.2f", multiplier(liveCombo()))}`,
 			TextSize: 40,
 			FontFace: Theme.fonts.display,
 			TextColor3: () =>

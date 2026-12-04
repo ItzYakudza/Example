@@ -1,11 +1,12 @@
 // server/services/ClicksService.ts
+import { Workspace } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerStateService } from "server/services/PlayerStateService";
 import { AchievementService } from "server/services/AchievementService";
 import { GlobalEvent } from "server/state/GlobalEvent";
-import { FLOAT_GUARD, clickAmount } from "shared/config/Economy";
+import { clickAmount } from "shared/config/Economy";
 import {
 	advanceCombo,
 	comboMultiplier,
@@ -55,26 +56,34 @@ export const ClicksService: ServiceModule & {
 		const data = PlayerDataService.getData(player);
 		if (!data || count <= 0) return 0;
 
-		let perClick =
-			clickAmount(data.Rebirths, getUpgradeLevel(data, "ClickPower")) * GlobalEvent.getMultiplier();
+		let perClick = clickAmount(data.Rebirths, getUpgradeLevel(data, "ClickPower")) * GlobalEvent.getMultiplier();
 
 		let crit = false;
 		let gemFind = 0;
 
 		if (manual) {
-			// Комбо
-			const now = os.clock();
+			// Комбо. Время берём серверное и синхронизированное с клиентом:
+			// по нему же клиент считает, сколько серии осталось.
+			const now = Workspace.GetServerTimeNow();
 			const state = combos.get(player) ?? { Count: 0, Last: 0 };
 
 			const window = comboWindow(getUpgradeLevel(data, "ComboKeeper"));
 			const [newCount, newLast] = advanceCombo(state.Count, state.Last, now, window);
-			state.Count = newCount;
 
-			if (newLast !== state.Last) {
-				state.Last = newLast;
+			// Клиент рисует комбо только из состояния сервера. Шлём, когда серия реально изменилась:
+			// либо выросло число кликов, либо серия сбросилась/перезапустилась.
+			const changed = newCount !== state.Count || newLast !== state.Last;
+			state.Count = newCount;
+			state.Last = newLast;
+
+			// Всегда держим состояние в map: иначе клик, не нарастивший комбо (слишком частый),
+			// обнулял бы серию на следующем клике
+			combos.set(player, state);
+
+			if (changed) {
+				PlayerStateService.set(player, ["ComboCount"], newCount);
 				PlayerStateService.set(player, ["ComboExpiresAt"], newLast + window);
 			}
-			combos.set(player, state);
 
 			const bonus = comboBonus(getUpgradeLevel(data, "ComboPower"));
 			const cap = comboCap(getUpgradeLevel(data, "ComboSpeed"));
@@ -95,17 +104,16 @@ export const ClicksService: ServiceModule & {
 			perClick *= autoPowerMultiplier(getUpgradeLevel(data, "AutoPower"));
 		}
 
-		const total = math.min(perClick * count, FLOAT_GUARD - data.Clicks);
+		const total = perClick * count;
+
+		// Крит и находка гемов считаются только когда клик реально что-то принёс
+		const gained = total > 0;
 
 		const changes: Array<[Path, number]> = [[["ClickCount"], count]];
-		if (total > 0) changes.push([["Clicks"], total]);
-		if (crit) changes.push([["CritCount"], 1]);
-		if (gemFind > 0) changes.push([["Gems"], gemFind]);
+		if (gained) changes.push([["Clicks"], total]);
+		if (gained && crit) changes.push([["CritCount"], 1]);
+		if (gained && gemFind > 0) changes.push([["Gems"], gemFind]);
 		PlayerDataService.incrementMany(player, changes);
-
-		if (total > 0 && crit) {
-			Network.fireClient("CritClick", player, total);
-		}
 
 		AchievementService.check(player);
 		return total;

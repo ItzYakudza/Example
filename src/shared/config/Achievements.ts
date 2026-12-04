@@ -84,6 +84,17 @@ function countEntries(record: Record<string, unknown>): number {
 	return total;
 }
 
+/**
+ * Путь в данных, от которого зависит статистика.
+ * Нужен UI, чтобы подписаться на конкретное поле и не пересчитывать строку
+ * достижения при любом другом изменении профиля.
+ */
+export function pathForStat(stat: AchievementStat): (string | number)[] {
+	if (stat === "UpgradeLevels") return ["Upgrades"];
+	if (stat === "CodesRedeemed") return ["RedeemedCodes"];
+	return [stat];
+}
+
 /** Текущее значение статистики игрока для ачивок. */
 export function readStat(data: PlayerData, stat: AchievementStat): number {
 	if (stat === "ClickCount") return data.ClickCount;
