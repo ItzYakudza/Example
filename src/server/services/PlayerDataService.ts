@@ -61,8 +61,8 @@ export const PlayerDataService: ServiceModule & {
 	usingMock: useMock,
 
 	Init() {
-		// Аргументы уже проверены валидатором из Events.ts
 		Network.onServerInvoke("GetPlayerData", (_player, userId) => this.getPlayerData(userId));
+		Network.onServer("ResetData", (_player) => this.resetData(_player));
 	},
 
 	PlayerAdded(player: Player) {

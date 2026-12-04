@@ -2,7 +2,6 @@
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { Path } from "shared/utils/Path";
 
 /**
  * Client-side clicks API.

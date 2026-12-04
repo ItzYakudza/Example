@@ -21,6 +21,7 @@ export interface ClientEvents {
 
 /** Клиент -> сервер. Слушаем: Network.onServer, шлём: Network.fireServer. */
 export interface ServerEvents {
+	ResetData: [];
 	Click: [];
 	/** Просьба сделать count ребертов подряд (count из REBIRTH_OPTIONS). Условия проверяет сервер, ответ приходит обычным DataUpdate. */
 	Rebirth: [count: number];
@@ -76,6 +77,7 @@ export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = {
 };
 
 export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = {
+	ResetData: true,
 	Click: true,
 	Rebirth: true,
 	BuyUpgrade: true,
@@ -95,6 +97,7 @@ export const FUNCTIONS: { readonly [K in keyof Functions]: true } = {
 type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
 
 export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Validator<ServerEvents[K]> } = {
+	ResetData: (args): args is [] => args.size() === 0,
 	Click: (args): args is [] => args.size() === 0,
 	BuyUpgrade: (args): args is [string] => args.size() === 1 && typeIs(args[0], "string") && isUpgradeId(args[0]),
 	SetAuto: (args): args is [string, boolean] => args.size() === 2 && (args[0] === "Base" || args[0] === "Fast") && typeIs(args[1], "boolean"),
