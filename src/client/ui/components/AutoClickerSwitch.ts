@@ -293,14 +293,15 @@ export function AutoClickerSwitch() {
 		MouseButton1Down: () => switchTarget(0.94),
 		MouseButton1Up: () => switchTarget(1.05),
 
-		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		[1]: create("UIStroke")({
+		[0]: create("UIScale")({ Scale: switchScale }),
+		[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+		[2]: create("UIStroke")({
 			Color: Color3.fromRGB(48, 52, 78),
 			Thickness: 2.5,
 		}),
 
 		// Нейтральная подсветка сегмента под курсором — без акцентных цветов
-		[2]: create("Frame")({
+		[3]: create("Frame")({
 			Name: "HoverHighlight",
 			Size: UDim2.fromScale(1 / 3, 1),
 			Position: () => new UDim2(hoverIndex() / 3, 0, 0, 0),
@@ -313,7 +314,7 @@ export function AutoClickerSwitch() {
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
 		}),
 
-		[3]: create("Frame")({
+		[4]: create("Frame")({
 			Name: "Divider1",
 			Size: new UDim2(0, 2, 0.55, 0),
 			Position: UDim2.fromScale(1 / 3, 0.5),
@@ -323,7 +324,7 @@ export function AutoClickerSwitch() {
 			BorderSizePixel: 0,
 			ZIndex: 1,
 		}),
-		[4]: create("Frame")({
+		[5]: create("Frame")({
 			Name: "Divider2",
 			Size: new UDim2(0, 2, 0.55, 0),
 			Position: UDim2.fromScale(2 / 3, 0.5),
@@ -334,12 +335,12 @@ export function AutoClickerSwitch() {
 			ZIndex: 1,
 		}),
 
-		[5]: segment("Off", 0),
-		[6]: segment("Base", 1),
-		[7]: segment("Fast", 2),
+		[6]: segment("Off", 0),
+		[7]: segment("Base", 1),
+		[8]: segment("Fast", 2),
 
 		// Кружок с тенью и глянцем
-		[8]: create("Frame")({
+		[9]: create("Frame")({
 			Name: "Knob",
 			Size: UDim2.fromOffset(40, 40),
 			Position: () => new UDim2(knobX(), shakeX() * 2, 0.5, 0),
@@ -394,17 +395,18 @@ export function AutoClickerSwitch() {
 
 	return create("Frame")({
 		Name: "AutoClickerSwitch",
-		Size: new UDim2(0, 0, 0, 68),
-		AutomaticSize: Enum.AutomaticSize.X,
+		// Явная ширина по треку: AutomaticSize.X вместе с Title шириной (1, 0) давал
+		// циклическую зависимость, из-за которой контейнер раздувался на весь экран
+		// и его прозрачная область перекрывала кнопку клика.
+		Size: UDim2.fromOffset(TRACK_WIDTH, 68),
 		Position: new UDim2(0.5, 0, 1, -10),
 		AnchorPoint: new Vector2(0.5, 1),
 		BackgroundTransparency: 1,
-		// Слайдер всегда поверх соседей (кнопки клика, комбо) — они не должны его перекрывать
+		// Ловит ввод только трек: прозрачный контейнер иначе съедал бы клики
+		Active: false,
 		ZIndex: 10,
 
-		[0]: create("UIScale")({ Scale: switchScale }),
-
-		[1]: create("TextLabel")({
+		[0]: create("TextLabel")({
 			Name: "Title",
 			Size: new UDim2(1, 0, 0, 16),
 			BackgroundTransparency: 1,

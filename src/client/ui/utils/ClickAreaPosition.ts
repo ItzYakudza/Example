@@ -18,6 +18,11 @@ const MAX_SHIFT_Y = 140;
 
 let dragStart: { readonly x: number; readonly y: number; readonly shift: Vector2 } | undefined;
 
+/** Точка, с которой начали тянуть: по ней отличаем клик от перетаскивания. */
+export function clickAreaStart(): Vector2 | undefined {
+	return dragStart === undefined ? undefined : new Vector2(dragStart.x, dragStart.y);
+}
+
 /** Запомнить точку, с которой начали тянуть. */
 export function beginClickAreaDrag(input: InputObject) {
 	dragStart = { x: input.Position.X, y: input.Position.Y, shift: clickAreaShift() };
