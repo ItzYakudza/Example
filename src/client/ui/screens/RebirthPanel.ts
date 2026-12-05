@@ -1,4 +1,4 @@
-import { cleanup, create, source, spring, effect } from "@rbxts/vide";
+import { create, source, spring, effect } from "@rbxts/vide";
 import { RebirthController } from "client/controllers/RebirthController";
 import { ProgressBar } from "client/ui/components/ProgressBar";
 import { Window } from "client/ui/components/Window";
@@ -34,45 +34,39 @@ function RebirthCard(
 	gemLevel: () => number,
 	slots: () => number,
 	open: () => boolean,
-	firstVisibleRow: () => number,
 ) {
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
 
-	// Появление рассчитывается относительно верхней видимой строки скролла.
+	// индекс карточки в сетке (0, 1, 2, …) — для каскада
 	const index = order - 2;
-	const row = math.floor(index / 3);
-	const column = index % 3;
 
+	// появление при открытии окна
 	const appearTarget = source(0);
 	const [appearScale] = spring(appearTarget, 0.17, 0.5);
+
+	const offsetTarget = source(18);
+	const [offsetY] = spring(offsetTarget, 0.17, 0.55);
 
 	// hover / press
 	const hoverTarget = source(1);
 	const [hoverScale] = spring(hoverTarget, 0.1, 0.6);
 
 	const scale = () => appearScale() * hoverScale();
-	let animationId = 0;
 
 	effect(() => {
-		const isOpen = open();
-		const firstRow = firstVisibleRow();
-		const isInView = row >= firstRow && row <= firstRow + 2;
-
-		if (isOpen && isInView) {
-			const currentAnimation = ++animationId;
+		if (open()) {
 			appearTarget(0);
-
-			task.delay((row - firstRow) * 0.035 + column * 0.015, () => {
-				if (currentAnimation !== animationId) return;
-				if (!open() || firstVisibleRow() !== firstRow) return;
-
+			offsetTarget(18);
+			task.delay(index * 0.035, () => {
+				if (!open()) return;
 				appearTarget(1);
+				offsetTarget(0);
 			});
 		} else {
-			animationId++;
 			appearTarget(0);
+			offsetTarget(18);
 			hoverTarget(1);
 		}
 	});
@@ -191,7 +185,6 @@ export function RebirthPanel() {
 	const gemLevel = () => gemLevelSource() ?? 0;
 	const rebirths = () => rebirthsSource() ?? 0;
 	const slots = () => rebirthSlots(slotsSource() ?? 0);
-	const firstVisibleRow = source(0);
 
 	const cards: Record<number, Instance> = {
 		[0]: create("UIGridLayout")({
@@ -209,7 +202,7 @@ export function RebirthPanel() {
 	};
 	let order = 2;
 	for (const count of REBIRTH_OPTIONS) {
-		cards[order] = RebirthCard(count, order, rebirths, clicks, gemLevel, slots, open, firstVisibleRow);
+		cards[order] = RebirthCard(count, order, rebirths, clicks, gemLevel, slots, open);
 		order++;
 	}
 
@@ -238,26 +231,7 @@ export function RebirthPanel() {
 		}),
 	});
 
-	const list = create("ScrollingFrame")({
-		Name: "List",
-		Size: new UDim2(1, 0, 1, -48),
-		LayoutOrder: 2,
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		ScrollBarThickness: 8,
-		ScrollBarImageColor3: Color3.fromRGB(120, 130, 180),
-		CanvasSize: UDim2.fromScale(0, 0),
-		AutomaticCanvasSize: Enum.AutomaticSize.Y,
-		ScrollingDirection: Enum.ScrollingDirection.Y,
-		VerticalScrollBarInset: Enum.ScrollBarInset.Always,
-		...cards,
-	});
 
-	firstVisibleRow(math.floor(list.CanvasPosition.Y / (CARD_HEIGHT + GAP)));
-	const scrollConnection = list.GetPropertyChangedSignal("CanvasPosition").Connect(() => {
-		firstVisibleRow(math.floor(list.CanvasPosition.Y / (CARD_HEIGHT + GAP)));
-	});
-	cleanup(() => scrollConnection.Disconnect());
 
 	return Window({
 		name: "RebirthPanel",
@@ -285,7 +259,20 @@ export function RebirthPanel() {
 				}),
 			}),
 
-			list,
+			create("ScrollingFrame")({
+				Name: "List",
+				Size: new UDim2(1, 0, 1, -48),
+				LayoutOrder: 2,
+				BackgroundTransparency: 1,
+				BorderSizePixel: 0,
+				ScrollBarThickness: 8,
+				ScrollBarImageColor3: Color3.fromRGB(120, 130, 180),
+				CanvasSize: UDim2.fromScale(0, 0),
+				AutomaticCanvasSize: Enum.AutomaticSize.Y,
+				ScrollingDirection: Enum.ScrollingDirection.Y,
+				VerticalScrollBarInset: Enum.ScrollBarInset.Always,
+				...cards,
+			}),
 		],
 	});
 }
