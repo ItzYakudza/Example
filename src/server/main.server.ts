@@ -9,5 +9,3 @@ Network.initialize();
 // out/server -> ServerScriptService.TS
 const servicesFolder = script.Parent!.WaitForChild("services") as Folder;
 const loadTime = Bootstrap.load(servicesFolder);
-
-print(`[Server] Bootstrap complete in ${string.format("%.2f", loadTime)}ms`);

@@ -248,7 +248,7 @@ export const Bootstrap = {
 		}
 
 		const total = (os.clock() - startTime) * 1000;
-		print(`[Bootstrap] Complete in ${formatTime(total)}`);
+		print(`[Bootstrap] [Server] Complete in ${formatTime(total)}`);
 		return total;
 	},
 
