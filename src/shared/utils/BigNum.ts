@@ -162,7 +162,8 @@ export class BigNum {
 	}
 
 	public toString(): string {
-		if (this.mantissa !== this.mantissa) return "NaN";\n\t\tif (this.mantissa === 0) return "0";
+		if (this.mantissa !== this.mantissa) return "NaN";
+		if (this.mantissa === 0) return "0";
 		if (this.mantissa === math.huge) return "Inf";
 		if (this.mantissa === -math.huge) return "-Inf";
 		return `${this.mantissa}e${this.exponent}`;
