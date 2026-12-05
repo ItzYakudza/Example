@@ -777,7 +777,8 @@ export const PetController: ServiceModule & {
     syncPlayerFollowers(player, pets);
    });
   });
-  PlayerDataController.onChanged.connect((data) => {
+  PlayerDataController.onChanged.connect((data, action) => {
+   if (action.Type !== "Init" && !(action.Type === "Set" && action.Path[0] === "Pets")) return;
    visualSnapshots.set(Players.LocalPlayer.UserId, data.Pets ?? []);
    syncPlayerFollowers(Players.LocalPlayer, data.Pets ?? []);
   });
