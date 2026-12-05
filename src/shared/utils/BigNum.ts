@@ -8,7 +8,12 @@ export class BigNum {
 
 	private constructor(mantissa: number, exponent: number) {
 		if (mantissa === 0 || mantissa !== mantissa) {
-			this.mantissa = mantissa === 0 ? 0 : 0;
+			this.mantissa = 0;
+			this.exponent = 0;
+			return;
+		}
+		if (mantissa === math.huge || mantissa === -math.huge) {
+			this.mantissa = mantissa;
 			this.exponent = 0;
 			return;
 		}
