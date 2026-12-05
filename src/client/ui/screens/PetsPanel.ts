@@ -83,10 +83,12 @@ export function PetsPanel() {
     const tags = (record.Variant !== "Normal" ? record.Variant + " " : "") +
      (record.Shiny ? "SHINY " : "") + (record.Locked ? "🔒" : "");
     const status = record.Equipped ? "EQUIPPED" : def.Rarity;
-    return def.Emoji + "\n" + tags + def.Name + "\nx" + string.format("%.2f", getPetMultiplier(record)) + "\n" + status;
+    return def.Emoji + "\n" + def.Name + "\n" + string.upper(def.Rarity) + "  •  x" + string.format("%.2f", getPetMultiplier(record)) + "\n" + tags + status;
    },
-   TextSize: 17,
+   TextSize: 16,
    TextWrapped: true,
+   TextStrokeColor3: Color3.fromRGB(12, 16, 30),
+   TextStrokeTransparency: 0.55,
    TextYAlignment: Enum.TextYAlignment.Center,
    FontFace: Theme.fonts.bold,
    TextColor3: () => {
