@@ -1,6 +1,6 @@
 import { create, source } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
-import { Window } from "client/ui/components/Window";
+import { Window } from "client/ui/components/Window";\nimport { SimButton } from "client/ui/components/SimButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
@@ -98,7 +98,7 @@ export function PetsPanel() {
   }));
  }
 
- const inventory = create("ScrollingFrame")({
+ const teamActions = create("Frame")({\n  Name: "TeamActions",\n  Size: new UDim2(1, 0, 0, 48),\n  LayoutOrder: 3,\n  BackgroundTransparency: 1,\n  [0]: SimButton({ name: "EquipBest", text: "EQUIP BEST", size: UDim2.fromOffset(190, 44), position: UDim2.fromOffset(0, 2), textSize: 22, color: Color3.fromRGB(65, 190, 110), onClick: () => PetController.equipBest() }),\n  [1]: SimButton({ name: "UnequipAll", text: "UNEQUIP ALL", size: UDim2.fromOffset(190, 44), position: UDim2.fromOffset(202, 2), textSize: 22, color: Color3.fromRGB(210, 95, 95), onClick: () => PetController.unequipAll() }),\n });\n\n const inventory = create("ScrollingFrame")({
   Name: "PetInventory",
   Size: new UDim2(1, 0, 1, -104),
   LayoutOrder: 3,
@@ -173,6 +173,6 @@ export function PetsPanel() {
   size: UDim2.fromOffset(940, 760),
   visible: open,
   onClose: () => UiStore.close(),
-  children: [header, summary, inventory],
+  children: [header, summary, teamActions, inventory],
  });
 }
