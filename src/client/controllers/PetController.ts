@@ -462,7 +462,7 @@ function revealPets(eggId: string, records: PetRecord[]) {
   const shake = math.sin(elapsed * 38) * (1 - progress) * 0.18;
   const rotation = math.sin(elapsed * 31) * (1 - progress) * 0.42;
   egg.Size = originalSize.mul(0.58 + progress * 0.42);
-  egg.CFrame = currentCamera.CFrame.mul(CFrame.new(shake, -0.15, -8))
+  egg.CFrame = currentCamera.CFrame.mul(new CFrame(shake, -0.15, -8))
    .mul(CFrame.Angles(rotation, elapsed * 1.4, math.sin(elapsed * 27) * (1 - progress) * 0.3));
   RunService.RenderStepped.Wait();
  }
@@ -505,7 +505,7 @@ function revealPets(eggId: string, records: PetRecord[]) {
    const offsetX = (i - (revealed.size() - 1) / 2) * 2.65;
    const bob = math.sin(elapsed * 4 + i * 1.3) * 0.22;
    const turn = elapsed * 0.85 + i * 0.7;
-   const target = currentCamera.CFrame.mul(CFrame.new(offsetX, -0.25 + bob, -8))
+   const target = currentCamera.CFrame.mul(new CFrame(offsetX, -0.25 + bob, -8))
     .mul(CFrame.Angles(0, turn, 0));
    setPivot(pet, target);
   }
