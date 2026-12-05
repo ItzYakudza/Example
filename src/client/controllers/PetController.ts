@@ -1,4 +1,4 @@
-import { Debris, Players, ReplicatedStorage, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { Players, ReplicatedStorage, RunService, UserInputService, Workspace } from "@rbxts/services";
 import { source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
@@ -27,7 +27,11 @@ const HATCH_BUTTON_COLORS = [
 ];
 const NEAR_DISTANCE = 22;
 const followerPool = new Map<string, Instance[]>();
-const activeFollowers: Array<{ Key: string; Instance: Instance; RecordId: string }> = [];
+interface ActiveFollower { Key: string; Instance: Instance; RecordId: string; }
+interface PlayerFollowerState { Player: Player; Folder: Folder; Followers: ActiveFollower[]; }
+const playerFollowers = new Map<number, PlayerFollowerState>();
+const visualSnapshots = new Map<number, PetRecord[]>();
+let localPetsFolder: Folder | undefined;
 let requestId = 0;
 let autoLoopId = 0;
 let lastFollowerSync = 0;
@@ -435,49 +439,81 @@ function setupEggBillboards() {
 }
 
 function revealPets(eggId: string, records: PetRecord[]) {
- const egg = findEggPart(eggId);
- const character = Players.LocalPlayer.Character;
- const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
- const origin = egg?.Position ?? root?.Position ?? Vector3.zero;
+ const camera = Workspace.CurrentCamera;
+ const eggTemplate = findEggPart(eggId);
+ if (!camera || !eggTemplate || records.size() === 0) return;
+
+ const egg = eggTemplate.Clone();
+ egg.Name = "LocalEggOpening";
+ egg.Anchored = true;
+ egg.CanCollide = false;
+ egg.CanTouch = false;
+ egg.CanQuery = false;
+ egg.Parent = camera;
+ const originalSize = eggTemplate.Size;
+ egg.Size = originalSize.mul(0.58);
+ egg.LocalTransparencyModifier = 0;
+
+ const openingStarted = os.clock();
+ while (os.clock() - openingStarted < 0.95 && egg.Parent) {
+  const elapsed = os.clock() - openingStarted;
+  const progress = math.clamp(elapsed / 0.95, 0, 1);
+  const currentCamera = Workspace.CurrentCamera;
+  if (!currentCamera) break;
+  const shake = math.sin(elapsed * 38) * (1 - progress) * 0.18;
+  const rotation = math.sin(elapsed * 31) * (1 - progress) * 0.42;
+  egg.Size = originalSize.mul(0.58 + progress * 0.42);
+  egg.CFrame = currentCamera.CFrame.mul(CFrame.new(shake, -0.15, -8))
+   .mul(CFrame.Angles(rotation, elapsed * 1.4, math.sin(elapsed * 27) * (1 - progress) * 0.3));
+  RunService.RenderStepped.Wait();
+ }
+ egg.Destroy();
+
+ const modelsFolder = ReplicatedStorage.FindFirstChild("PetModels");
+ const revealed: Instance[] = [];
  for (let i = 0; i < records.size(); i++) {
   const record = records[i];
-  const def = getPet(record.PetId);
-  if (!def) continue;
-  const orb = new Instance("Part");
-  orb.Name = "LocalPetReveal";
-  orb.Shape = Enum.PartType.Ball;
-  orb.Size = new Vector3(1.7, 1.7, 1.7);
-  orb.Anchored = true;
-  orb.CanCollide = false;
-  orb.Material = Enum.Material.Neon;
-  orb.Color = record.Variant === "Rainbow" ? Color3.fromRGB(185, 110, 255)
-   : record.Variant === "Gold" ? Color3.fromRGB(255, 195, 65) : RARITY_COLORS[def.Rarity];
-  orb.Position = origin.add(new Vector3((i - (records.size() - 1) / 2) * 2.4, 1.5, 0));
-  orb.Parent = Workspace;
+  const definition = getPet(record.PetId);
+  const template = modelsFolder?.FindFirstChild(record.PetId);
+  if (!definition || !template || (!template.IsA("Model") && !template.IsA("BasePart"))) continue;
 
-  const billboard = new Instance("BillboardGui");
-  billboard.Size = new UDim2(0, 190, 0, 76);
-  billboard.StudsOffset = new Vector3(0, 1.8, 0);
-  billboard.AlwaysOnTop = true;
-  billboard.Parent = orb;
-  const text = new Instance("TextLabel");
-  text.Size = UDim2.fromScale(1, 1);
-  text.BackgroundTransparency = 1;
-  text.Text = def.Emoji + "\n" + (record.Variant !== "Normal" ? record.Variant + " " : "") +
-   (record.Shiny ? "SHINY " : "") + def.Name + "  x" + getPetMultiplier(record);
-  text.TextColor3 = Color3.fromRGB(255, 255, 255);
-  text.TextStrokeTransparency = 0;
-  text.TextScaled = true;
-  text.Font = Enum.Font.GothamBold;
-  text.Parent = billboard;
+  const pet = template.Clone();
+  pet.Name = "Hatched_" + record.PetId;
+  preparePet(pet);
+  if (pet.IsA("Model")) pet.ScaleTo(0.72);
+  else pet.Size = pet.Size.mul(0.72);
 
-  const tween = TweenService.Create(orb, new TweenInfo(1.1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-   Position: orb.Position.add(new Vector3(0, 4, 0)),
-   Transparency: 1,
-  });
-  tween.Play();
-  Debris.AddItem(orb, 2.5);
+  const highlight = new Instance("Highlight");
+  highlight.Name = "HatchRevealHighlight";
+  highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop;
+  highlight.FillTransparency = 0.72;
+  highlight.OutlineTransparency = 0;
+  highlight.FillColor = record.Variant === "Rainbow" ? Color3.fromRGB(190, 115, 255)
+   : record.Variant === "Gold" ? Color3.fromRGB(255, 205, 75) : RARITY_COLORS[definition.Rarity];
+  highlight.OutlineColor = highlight.FillColor;
+  highlight.Parent = pet;
+  pet.Parent = camera;
+  revealed.push(pet);
  }
+
+ const revealStarted = os.clock();
+ while (os.clock() - revealStarted < 2.25 && revealed.size() > 0) {
+  const elapsed = os.clock() - revealStarted;
+  const currentCamera = Workspace.CurrentCamera;
+  if (!currentCamera) break;
+  for (let i = 0; i < revealed.size(); i++) {
+   const pet = revealed[i];
+   const offsetX = (i - (revealed.size() - 1) / 2) * 2.65;
+   const bob = math.sin(elapsed * 4 + i * 1.3) * 0.22;
+   const turn = elapsed * 0.85 + i * 0.7;
+   const target = currentCamera.CFrame.mul(CFrame.new(offsetX, -0.25 + bob, -8))
+    .mul(CFrame.Angles(0, turn, 0));
+   setPivot(pet, target);
+  }
+  RunService.RenderStepped.Wait();
+ }
+
+ for (const pet of revealed) pet.Destroy();
 }
 
 function followerKey(record: PetRecord): string {
@@ -508,7 +544,30 @@ function preparePet(instance: Instance) {
  }
 }
 
-function acquirePet(record: PetRecord): Instance | undefined {
+function ensureLocalPetsFolder(): Folder {
+ if (localPetsFolder && localPetsFolder.Parent) return localPetsFolder;
+ const existing = Workspace.FindFirstChild("LocalPets");
+ if (existing && existing.IsA("Folder")) localPetsFolder = existing;
+ else {
+  const folder = new Instance("Folder");
+  folder.Name = "LocalPets";
+  folder.Parent = Workspace;
+  localPetsFolder = folder;
+ }
+ return localPetsFolder;
+}
+
+function ensurePlayerPetFolder(player: Player): Folder {
+ const root = ensureLocalPetsFolder();
+ const existing = root.FindFirstChild(player.Name);
+ if (existing && existing.IsA("Folder")) return existing;
+ const folder = new Instance("Folder");
+ folder.Name = player.Name;
+ folder.Parent = root;
+ return folder;
+}
+
+function acquirePet(record: PetRecord, parent: Folder): Instance | undefined {
  const key = followerKey(record);
  const pool = followerPool.get(key);
  let pet = pool?.pop();
@@ -519,7 +578,7 @@ function acquirePet(record: PetRecord): Instance | undefined {
   pet = template.Clone();
  }
  preparePet(pet);
- pet.Name = "LocalPet_" + record.PetId;
+ pet.Name = record.PetId + "_" + record.Id;
  pet.FindFirstChild("PetVariantHighlight")?.Destroy();
  const highlight = new Instance("Highlight");
  highlight.Name = "PetVariantHighlight";
@@ -530,11 +589,11 @@ function acquirePet(record: PetRecord): Instance | undefined {
   : record.Variant === "Gold" ? Color3.fromRGB(255, 195, 65) : Color3.fromRGB(110, 220, 255);
  highlight.OutlineColor = highlight.FillColor;
  highlight.Parent = pet;
- pet.Parent = Workspace;
+ pet.Parent = parent;
  return pet;
 }
 
-function releasePet(item: { Key: string; Instance: Instance; RecordId: string }) {
+function releasePet(item: ActiveFollower) {
  item.Instance.Parent = undefined;
  const pool = followerPool.get(item.Key) ?? [];
  if (pool.size() < 8) {
@@ -545,64 +604,91 @@ function releasePet(item: { Key: string; Instance: Instance; RecordId: string })
  }
 }
 
-function syncFollowers() {
- const data = PlayerDataController.getData();
- const pets: PetRecord[] = data ? data.Pets : [];
- const equipped: PetRecord[] = [];
- for (const record of pets) {
-  if (record.Equipped && equipped.size() < 3) equipped.push(record);
+function syncPlayerFollowers(player: Player, pets: PetRecord[]) {
+ const folder = ensurePlayerPetFolder(player);
+ let state = playerFollowers.get(player.UserId);
+ if (!state) {
+  state = { Player: player, Folder: folder, Followers: [] };
+  playerFollowers.set(player.UserId, state);
+ } else {
+  state.Folder = folder;
  }
- for (let i = activeFollowers.size() - 1; i >= 0; i--) {
-  const current = activeFollowers[i];
+
+ const equipped: PetRecord[] = [];
+ for (const record of pets) if (record.Equipped && equipped.size() < 3) equipped.push(record);
+
+ for (let i = state.Followers.size() - 1; i >= 0; i--) {
+  const current = state.Followers[i];
   const stillEquipped = equipped.find(record => record.Id === current.RecordId && followerKey(record) === current.Key);
   if (!stillEquipped) {
    releasePet(current);
-   for (let j = i; j < activeFollowers.size() - 1; j++) activeFollowers[j] = activeFollowers[j + 1];
-   activeFollowers.pop();
+   for (let j = i; j < state.Followers.size() - 1; j++) state.Followers[j] = state.Followers[j + 1];
+   state.Followers.pop();
   }
  }
+
  for (const record of equipped) {
-  if (activeFollowers.some(item => item.RecordId === record.Id)) continue;
-  const instance = acquirePet(record);
-  if (instance) activeFollowers.push({ Key: followerKey(record), Instance: instance, RecordId: record.Id });
+  if (state.Followers.some(item => item.RecordId === record.Id)) continue;
+  const instance = acquirePet(record, folder);
+  if (instance) state.Followers.push({ Key: followerKey(record), Instance: instance, RecordId: record.Id });
+ }
+}
+
+function syncFollowers() {
+ for (const player of Players.GetPlayers()) {
+  let pets = visualSnapshots.get(player.UserId) ?? [];
+  if (player === Players.LocalPlayer) {
+   const data = PlayerDataController.getData();
+   pets = data?.Pets ?? [];
+   visualSnapshots.set(player.UserId, pets);
+  }
+  syncPlayerFollowers(player, pets);
  }
 }
 
 function updateFollowers(deltaTime: number) {
- const character = Players.LocalPlayer.Character;
- const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
- if (!character || !root) return;
  const camera = Workspace.CurrentCamera;
- const distance = camera ? root.Position.sub(camera.CFrame.Position).Magnitude : 0;
- if (distance > 160) {
-  for (const item of activeFollowers) {
-   if (item.Instance.IsA("Model")) {
-    for (const part of item.Instance.GetDescendants()) if (part.IsA("BasePart")) part.LocalTransparencyModifier = 1;
-   } else if (item.Instance.IsA("BasePart")) item.Instance.LocalTransparencyModifier = 1;
-  }
-  return;
- }
+ if (!camera) return;
+ for (const [userId, state] of playerFollowers) {
+  const player = state.Player;
+  const character = player.Character;
+  const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+  if (!character || !root) continue;
 
- if (distance > 70 && os.clock() - lastFollowerUpdate < 0.2) return;
- lastFollowerUpdate = os.clock();
- const params = new RaycastParams();
- params.FilterType = Enum.RaycastFilterType.Exclude;
- params.FilterDescendantsInstances = [character, ...activeFollowers.map(item => item.Instance)];
- const alpha = math.clamp(deltaTime * (distance > 70 ? 4 : 9), 0, 1);
- for (let i = 0; i < activeFollowers.size(); i++) {
-  const instance = activeFollowers[i].Instance;
-  const x = (i - (activeFollowers.size() - 1) / 2) * 3.2;
-  const z = 4 + math.floor(i / 3) * 2.8;
-  const flat = root.Position.add(root.CFrame.RightVector.mul(x)).sub(root.CFrame.LookVector.mul(z));
-  const hit = Workspace.Raycast(flat.add(new Vector3(0, 12, 0)), new Vector3(0, -40, 0), params);
-  const groundY = hit?.Position.Y ?? root.Position.Y - 3;
-  const bob = math.sin(os.clock() * 3 + i * 1.7) * 0.22;
-  const position = new Vector3(flat.X, groundY + 1.4 + bob, flat.Z);
-  const target = CFrame.lookAt(position, root.Position);
-  setPivot(instance, getPivot(instance).Lerp(target, alpha));
-  if (instance.IsA("Model")) {
-   for (const part of instance.GetDescendants()) if (part.IsA("BasePart")) part.LocalTransparencyModifier = 0;
-  } else if (instance.IsA("BasePart")) instance.LocalTransparencyModifier = 0;
+  const distance = root.Position.sub(camera.CFrame.Position).Magnitude;
+  if (distance > 160) {
+   for (const item of state.Followers) {
+    if (item.Instance.IsA("Model")) {
+     for (const part of item.Instance.GetDescendants()) if (part.IsA("BasePart")) part.LocalTransparencyModifier = 1;
+    } else if (item.Instance.IsA("BasePart")) item.Instance.LocalTransparencyModifier = 1;
+   }
+   continue;
+  }
+  if (distance > 70 && os.clock() - lastFollowerUpdate < 0.2) continue;
+  lastFollowerUpdate = os.clock();
+
+  const params = new RaycastParams();
+  params.FilterType = Enum.RaycastFilterType.Exclude;
+  const exclusions: Instance[] = [character];
+  for (const item of state.Followers) exclusions.push(item.Instance);
+  params.FilterDescendantsInstances = exclusions;
+  const alpha = math.clamp(deltaTime * (distance > 70 ? 4 : 9), 0, 1);
+
+  for (let i = 0; i < state.Followers.size(); i++) {
+   const instance = state.Followers[i].Instance;
+   const x = (i - (state.Followers.size() - 1) / 2) * 3.2;
+   const z = 4 + math.floor(i / 3) * 2.8;
+   const flat = root.Position.add(root.CFrame.RightVector.mul(x)).sub(root.CFrame.LookVector.mul(z));
+   const hit = Workspace.Raycast(flat.add(new Vector3(0, 12, 0)), new Vector3(0, -40, 0), params);
+   const groundY = hit?.Position.Y ?? root.Position.Y - 3;
+   const bob = math.sin(os.clock() * 3 + i * 1.7) * 0.22;
+   const position = new Vector3(flat.X, groundY + 1.4 + bob, flat.Z);
+   const target = CFrame.lookAt(position, root.Position);
+   setPivot(instance, getPivot(instance).Lerp(target, alpha));
+   if (instance.IsA("Model")) {
+    for (const part of instance.GetDescendants()) if (part.IsA("BasePart")) part.LocalTransparencyModifier = 0;
+   } else if (instance.IsA("BasePart")) instance.LocalTransparencyModifier = 0;
+  }
  }
 }
 
@@ -663,6 +749,39 @@ export const PetController: ServiceModule & {
   });
 
   setupEggBillboards();
+  ensureLocalPetsFolder();
+  Network.onClient("PetVisualsUpdate", (userId, username, pets) => {
+   visualSnapshots.set(userId, pets);
+   const player = Players.GetPlayerByUserId(userId);
+   if (!player) return;
+   if (player.Name !== username) return;
+   syncPlayerFollowers(player, pets);
+  });
+  const initialSnapshots = Network.invokeServer("RequestPetVisuals");
+  for (const snapshot of initialSnapshots) {
+   visualSnapshots.set(snapshot.UserId, snapshot.Pets);
+   const player = Players.GetPlayerByUserId(snapshot.UserId);
+   if (player) syncPlayerFollowers(player, snapshot.Pets);
+  }
+  Players.PlayerRemoving.Connect(player => {
+   const state = playerFollowers.get(player.UserId);
+   if (state) {
+    for (const item of state.Followers) item.Instance.Destroy();
+    state.Folder.Destroy();
+    playerFollowers.delete(player.UserId);
+   }
+   visualSnapshots.delete(player.UserId);
+  });
+  Players.PlayerAdded.Connect(player => {
+   task.delay(0.5, () => {
+    const pets = visualSnapshots.get(player.UserId) ?? [];
+    syncPlayerFollowers(player, pets);
+   });
+  });
+  PlayerDataController.onChanged.connect((data) => {
+   visualSnapshots.set(Players.LocalPlayer.UserId, data.Pets ?? []);
+   syncPlayerFollowers(Players.LocalPlayer, data.Pets ?? []);
+  });
   RunService.RenderStepped.Connect(deltaTime => {
    if (os.clock() - lastFollowerSync >= 0.5) {
     lastFollowerSync = os.clock();
