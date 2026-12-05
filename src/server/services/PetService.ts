@@ -48,15 +48,17 @@ function animateEgg(id: string) {
 
 function createEggs() {
  let folder = Workspace.FindFirstChild(EGG_FOLDER) as Folder | undefined;
- if (folder) return;
- folder = new Instance("Folder");
- folder.Name = EGG_FOLDER;
- folder.Parent = Workspace;
+ if (!folder) {
+  folder = new Instance("Folder");
+  folder.Name = EGG_FOLDER;
+  folder.Parent = Workspace;
+ }
  const spawn = Workspace.FindFirstChildWhichIsA("SpawnLocation", true) as SpawnLocation | undefined;
  const origin = spawn?.Position ?? Vector3.zero;
 
  for (let i = 0; i < EGGS.size(); i++) {
   const definition = EGGS[i];
+  if (folder.FindFirstChild(definition.Id + "Egg")) continue;
   const part = new Instance("Part");
   part.Name = definition.Id + "Egg";
   part.Shape = Enum.PartType.Ball;
