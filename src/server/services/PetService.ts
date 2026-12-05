@@ -4,7 +4,7 @@ import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
 import {
  EGGS, getEgg, rollPet, rollVariant, MAX_EQUIPPED_PETS, MAX_PET_INVENTORY,
- HATCH_COUNTS, getPetMultiplier,
+ HATCH_COUNTS, getPetMultiplier, SHINY_CHANCE,
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 
@@ -140,7 +140,7 @@ export const PetService: ServiceModule & {
     AcquiredAt: os.time(),
     Equipped: false,
     Variant: rollVariant(),
-    Shiny: math.random() * 100 < 5,
+    Shiny: math.random() * 100 < SHINY_CHANCE,
     Locked: false,
    };
    inventory.push(record);
