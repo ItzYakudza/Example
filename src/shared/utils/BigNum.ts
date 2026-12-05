@@ -146,7 +146,10 @@ export class BigNum {
 	}
 
 	public pow(power: number): BigNum {
-		if (this.isZero()) return power === 0 ? BigNum.one() : BigNum.zero();
+		if (this.isZero()) {
+			if (power === 0) return BigNum.one();
+			return power < 0 ? new BigNum(math.huge, 0) : BigNum.zero();
+		}
 		const scaled = this.exponent * power;
 		const whole = math.floor(scaled);
 		return new BigNum(this.mantissa ** power * 10 ** (scaled - whole), whole);
