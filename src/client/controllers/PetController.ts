@@ -188,6 +188,19 @@ function createEggBillboard(part: BasePart) {
  subtitle.Font = Enum.Font.GothamBold;
  subtitle.Parent = panel;
 
+ const chances = new Instance("TextLabel");
+ chances.Name = "PetChances";
+ chances.Size = new UDim2(1, -24, 0, 56);
+ chances.Position = new UDim2(0, 12, 0, 76);
+ chances.BackgroundTransparency = 1;
+ chances.Text = egg.Pets.map(pet => pet.Name + " " + string.format("%.1f", getPetChance(egg, pet.Id)) + "%").join("  •  ") +
+  "\nGold 8%  •  Rainbow 2%  •  Shiny 5%";
+ chances.TextColor3 = Color3.fromRGB(235, 239, 255);
+ chances.TextSize = 12;
+ chances.TextWrapped = true;
+ chances.Font = Enum.Font.GothamBold;
+ chances.Parent = panel;
+
  for (let i = 0; i < HATCH_COUNTS.size(); i++) {
   const count = HATCH_COUNTS[i];
   makeEggButton(panel, eggId, count, i, egg.Price * count);
