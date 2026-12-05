@@ -23,5 +23,8 @@
 		"baseUrl": "src",
 		"incremental": true,
 		"tsBuildInfoFile": "out/tsconfig.tsbuildinfo"
-	}
+	},
+	// Только исходники. Без этого TypeScript подхватывает всё, что найдёт,
+	// и удалённый файл продолжает висеть в инкрементальном кеше как ошибка TS6053.
+	"include": ["src/**/*"]
 }
