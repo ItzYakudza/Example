@@ -208,7 +208,9 @@ function createHatchButton(parent: Instance, count: number, index: number) {
 
  button.Activated.Connect(() => {
   const id = activeEggId;
-  if (id && !busy()) {
+  const egg = id ? getEgg(id) : undefined;
+  const clicks = PlayerDataController.getData()?.Clicks ?? 0;
+  if (id && egg && !busy() && clicks >= egg.Price * count) {
    selectedEgg(id);
    PetController.hatch(count);
   }
@@ -603,20 +605,10 @@ function updateFollowers(deltaTime: number) {
  }
 }
 
-function refreshAutoButtons() {
- for (const [, billboard] of billboards) {
-  const panel = billboard.FindFirstChild("Container");
-  const button = panel?.FindFirstChild("AutoHatch");
-  if (!button || !button.IsA("TextButton")) continue;
-  button.Text = autoHatch() ? "AUTO: ON" : "AUTO: OFF";
-  button.BackgroundColor3 = autoHatch() ? Color3.fromRGB(80, 220, 125) : Color3.fromRGB(235, 165, 65);
- }
-}
-
 function startAutoHatch() {
  if (autoHatch()) return;
  autoHatch(true);
- refreshAutoButtons();
+ updateBillboardState();
  const loopId = ++autoLoopId;
  task.spawn(() => {
   while (autoHatch() && loopId === autoLoopId) {
@@ -629,7 +621,7 @@ function startAutoHatch() {
 function stopAutoHatch() {
  autoHatch(false);
  autoLoopId++;
- refreshAutoButtons();
+ updateBillboardState();
 }
 
 export const PetController: ServiceModule & {
@@ -666,6 +658,7 @@ export const PetController: ServiceModule & {
    resultVersion(resultVersion() + 1);
    if (success) revealPets(selectedEgg(), pets);
    else if (autoHatch()) stopAutoHatch();
+   updateBillboardState();
   });
 
   setupEggBillboards();
