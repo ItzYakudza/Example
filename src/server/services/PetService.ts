@@ -45,7 +45,7 @@ export const PetService:ServiceModule&{hatch(player:Player,eggId:string,count:nu
   if(!data||!egg)return;
   if(count!==1&&count!==3&&count!==8)return;
   const cost=egg.Price*count;
-  if(data.Clicks<cost){sendResult(player,false,"Not enough clicks. Need "+cost.toString()+" clicks.");return;}
+  if(data.Clicks<cost){sendResult(player,false,`Not enough clicks. Need ${cost} clicks.`);return;}
   const inventory:PetRecord[]=[];
   for(const pet of data.Pets??[])inventory.push({Id:pet.Id,PetId:pet.PetId,AcquiredAt:pet.AcquiredAt,Equipped:pet.Equipped});
   if(inventory.size()+count>200){sendResult(player,false,"Pet inventory is full (200 pets).");return;}
@@ -57,7 +57,7 @@ export const PetService:ServiceModule&{hatch(player:Player,eggId:string,count:nu
    inventory.push(record);added.push(record);
   }
   PlayerDataService.set(player,["Pets"],inventory);
-  sendResult(player,true,"Hatched "+count.toString()+" pet(s)!",added);
+  sendResult(player,true,`Hatched ${count} pet(s)!`,added);
  },
  setEquipped(player:Player,instanceId:string,equipped:boolean){
   const data=PlayerDataService.getData(player);if(!data)return;
