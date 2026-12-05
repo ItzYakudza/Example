@@ -23,7 +23,7 @@ function runLoop(player: Player) {
 		const freePart = data.Auto.Free && upgradeRate > 0 ? upgradeRate : 0;
 
 		const hasFast = ownsPass(data, "AutoClicker");
-		const fastPart = data.Auto.Fast && hasFast ? math.max(FAST_AUTO_RATE, upgradeRate) : 0;
+		const fastPart = data.Auto.Fast && hasFast ? FAST_AUTO_RATE : 0;
 
 		const rate = freePart + fastPart;
 		if (rate <= 0) {
