@@ -7,7 +7,12 @@ export class BigNum {
 	public readonly exponent: number;
 
 	private constructor(mantissa: number, exponent: number) {
-		if (mantissa === 0 || mantissa !== mantissa) {
+		if (mantissa !== mantissa) {
+			this.mantissa = mantissa;
+			this.exponent = 0;
+			return;
+		}
+		if (mantissa === 0) {
 			this.mantissa = 0;
 			this.exponent = 0;
 			return;
@@ -28,7 +33,7 @@ export class BigNum {
 	public static from(value: BigNum | number | string): BigNum {
 		if (value instanceof BigNum) return value;
 		if (typeIs(value, "number")) {
-			if (value !== value) return new BigNum(0, 0);
+			if (value !== value) return new BigNum(value, 0);
 			if (value === math.huge || value === -math.huge) return new BigNum(value, 0);
 			if (value === 0) return BigNum.zero();
 			const exponent = math.floor(math.log10(math.abs(value)));
@@ -40,7 +45,7 @@ export class BigNum {
 		const lower = string.lower(trimmed);
 		const special = lower === "nan" || lower === "inf" || lower === "+inf" || lower === "-inf";
 		if (special) {
-			if (lower === "nan") return BigNum.zero();
+			if (lower === "nan") return new BigNum(math.huge - math.huge, 0);
 			return new BigNum(lower === "-inf" ? -math.huge : math.huge, 0);
 		}
 
@@ -157,7 +162,7 @@ export class BigNum {
 	}
 
 	public toString(): string {
-		if (this.mantissa === 0) return "0";
+		if (this.mantissa !== this.mantissa) return "NaN";\n\t\tif (this.mantissa === 0) return "0";
 		if (this.mantissa === math.huge) return "Inf";
 		if (this.mantissa === -math.huge) return "-Inf";
 		return `${this.mantissa}e${this.exponent}`;
