@@ -106,10 +106,10 @@ export const PetController: ServiceModule & {
    if (success) revealPets(selectedEgg(), pets);
   });
  },
- openEgg(id: string) {
-  if (busy() || !getEgg(id)) return;
+ openEgg(id: string, count: number) {
+  if (busy() || !getEgg(id) || (count !== 1 && count !== 3 && count !== 8)) return;
   selectedEgg(id);
-  this.hatch(1);
+  this.hatch(count);
  },
  hatch(count: number) {
   if (busy()) return;
@@ -128,7 +128,13 @@ export const PetController: ServiceModule & {
   });
  },
  setEquipped(id: string, equipped: boolean) {
-  Network.fireServer("SetPetEquipped", id, equipped);\n },\n equipBest() {\n  Network.fireServer("EquipBestPets");\n },\n unequipAll() {\n  Network.fireServer("UnequipAllPets");
+  Network.fireServer("SetPetEquipped", id, equipped);
+ },
+ equipBest() {
+  Network.fireServer("EquipBestPets");
+ },
+ unequipAll() {
+  Network.fireServer("UnequipAllPets");
  },
  setMessage(message: string) {
   resultMessage(message);
