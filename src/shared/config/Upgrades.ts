@@ -50,8 +50,11 @@ export function autoClickRate(level: number): number {
 	return (level * (level + 1)) / 2;
 }
 
-/** Минимальная скорость FAST-режима автокликера (game pass): реальная = max(FAST_AUTO_RATE, autoClickRate(level)). */
-export const FAST_AUTO_RATE = 20;
+/** Maximum BASE upgrade level; keep this as the single source of truth. */
+export const AUTO_CLICKER_MAX_LEVEL = 8;
+
+/** FAST game-pass mode is twice the maximum BASE speed. */
+export const FAST_AUTO_RATE = autoClickRate(AUTO_CLICKER_MAX_LEVEL) * 2;
 
 /** Множитель гемов за реберт: x1.00, x1.15, x1.30, … */
 export function gemMultiplier(level: number): number {
@@ -84,7 +87,7 @@ export const UPGRADES: readonly UpgradeDef[] = [
 	{
 		Id: "AutoClicker",
 		Name: "Auto Clicker",
-		MaxLevel: 8,
+		MaxLevel: AUTO_CLICKER_MAX_LEVEL,
 		BaseCost: 15,
 		CostGrowth: 1.8,
 		RequiredRebirths: 0,
