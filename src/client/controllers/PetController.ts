@@ -270,7 +270,7 @@ export const PetController: ServiceModule & {
   setupEggBillboards();
   UserInputService.InputBegan.Connect((input, processed) => {
    if (processed || busy()) return;
-   const index = HATCH_KEYS.indexOf(input.KeyCode);
+   const index = HATCH_KEYS.findIndex(key => key === input.KeyCode);
    if (index < 0) return;
    for (const [id, billboard] of billboards) {
     if (billboard.Enabled) {
