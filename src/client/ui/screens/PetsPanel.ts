@@ -103,7 +103,7 @@ export function PetsPanel() {
     if (multiSelect()) {
      const next = [...selectedIds()];
      const indexOf = next.indexOf(record.Id);
-     if (indexOf >= 0) next.remove(indexOf);
+     if (indexOf >= 0) next.splice(indexOf, 1);
      else next.push(record.Id);
      selectedIds(next);
     } else {
