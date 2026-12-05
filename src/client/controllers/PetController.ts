@@ -1,15 +1,15 @@
-import { Debris, Players, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { Debris, Players, ReplicatedStorage, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
-import { PetRecord } from "shared/data/PlayerData";
-import { getPet, getEgg, PetRarity, HATCH_COUNTS } from "shared/config/Pets";
+import { PetRecord } from "shared/data/PlayerData";\nimport { PlayerDataController } from "client/controllers/PlayerDataController";
+import { getPet, getEgg, getPetMultiplier, PetRarity, HATCH_COUNTS } from "shared/config/Pets";
 
 const selectedEgg = source("Forest");
 const busy = source(false);
 const resultPets = source<PetRecord[]>([]);
 const resultMessage = source("");
-const resultVersion = source(0);
+const resultVersion = source(0);\nconst autoHatch = source(false);
 const RARITY_COLORS: Record<PetRarity, Color3> = {
  Common: Color3.fromRGB(155, 165, 185), Uncommon: Color3.fromRGB(80, 205, 120),
  Rare: Color3.fromRGB(75, 160, 245), Epic: Color3.fromRGB(185, 100, 245),
@@ -255,10 +255,10 @@ export const PetController: ServiceModule & {
  resultMessage: typeof resultMessage; resultVersion: typeof resultVersion;
  openEgg(id: string, count: number): void; hatch(count: number): void;
  setEquipped(id: string, equipped: boolean): void; setMessage(message: string): void;
- equipBest(): void; unequipAll(): void;
+ equipBest(): void; unequipAll(): void; setPetLocked(id: string, locked: boolean): void; deletePets(ids: string[]): void;\n startAutoHatch(): void; stopAutoHatch(): void;
 } = {
  Id: "PetController",
- selectedEgg, busy, resultPets, resultMessage, resultVersion,
+ selectedEgg, busy, resultPets, resultMessage, resultVersion, autoHatch,
  Init() {
   Network.onClient("PetHatchResult", (success, message, pets) => {
    busy(false);
@@ -270,7 +270,9 @@ export const PetController: ServiceModule & {
   setupEggBillboards();
   UserInputService.InputBegan.Connect((input, processed) => {
    if (processed || busy()) return;
-   const index = HATCH_KEYS.findIndex(key => key === input.KeyCode);
+   const index = input.KeyCode === Enum.KeyCode.E ? 0
+    : input.KeyCode === Enum.KeyCode.F ? 1
+    : input.KeyCode === Enum.KeyCode.G ? 2 : -1;
    if (index < 0) return;
    for (const [id, billboard] of billboards) {
     if (billboard.Enabled) {
@@ -282,7 +284,7 @@ export const PetController: ServiceModule & {
   });
  },
  openEgg(id: string, count: number) {
-  if (busy() || !getEgg(id) || (count !== 1 && count !== 3 && count !== 8)) return;
+  if (busy() || !getEgg(id) || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
   selectedEgg(id);
   this.hatch(count);
  },
@@ -310,7 +312,7 @@ export const PetController: ServiceModule & {
  unequipAll() {
   Network.fireServer("UnequipAllPets");
  },
- setMessage(message: string) {
+ startAutoHatch() { startAutoHatch(); },\n stopAutoHatch() { stopAutoHatch(); },\n setMessage(message: string) {
   resultMessage(message);
   resultVersion(resultVersion() + 1);
  },
