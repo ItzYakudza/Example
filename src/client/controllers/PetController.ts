@@ -23,27 +23,6 @@ function findEggPart(id: string): BasePart | undefined {
  return part?.IsA("BasePart") ? part : undefined;
 }
 
-function shakeEgg(id: string) {
- const egg = findEggPart(id);
- if (!egg) return;
- const original = egg.CFrame;
- task.spawn(() => {
-  for (let i = 0; i < 6; i++) {
-   if (!egg.Parent) return;
-   const angle = math.rad(i % 2 === 0 ? 17 : -17);
-   const tween = TweenService.Create(egg, new TweenInfo(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-    CFrame: original.ToWorldSpace(CFrame.Angles(0, 0, angle)),
-   });
-   tween.Play();
-   tween.Completed.Wait();
-  }
-  if (egg.Parent) {
-   const finish = TweenService.Create(egg, new TweenInfo(0.18, Enum.EasingStyle.Elastic), { CFrame: original });
-   finish.Play();
-  }
- });
-}
-
 function revealPets(eggId: string, records: PetRecord[]) {
  const egg = findEggPart(eggId);
  const character = Players.LocalPlayer.Character;
@@ -119,7 +98,6 @@ export const PetController: ServiceModule & {
   resultPets([]);
   const eggId = selectedEgg();
   const currentRequest = ++requestId;
-  shakeEgg(eggId);
   Network.fireServer("HatchPets", eggId, count);
   task.delay(5, () => {
    if (!busy() || currentRequest !== requestId) return;
