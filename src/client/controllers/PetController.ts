@@ -4,7 +4,7 @@ import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PetRecord } from "shared/data/PlayerData";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { getPet, getEgg, getPetChance, getPetMultiplier, PetRarity, HATCH_COUNTS } from "shared/config/Pets";
+import { getPet, getEgg, getPetChance, getPetMultiplier, PetRarity, HATCH_COUNTS, VARIANT_CHANCES, SHINY_CHANCE } from "shared/config/Pets";
 
 const selectedEgg = source("Forest");
 const busy = source(false);
@@ -290,7 +290,7 @@ function createEggBillboard() {
  variantInfo.Size = new UDim2(1, -24, 0, 22);
  variantInfo.Position = UDim2.fromOffset(12, 250);
  variantInfo.BackgroundTransparency = 1;
- variantInfo.Text = "GOLD 8%   •   RAINBOW 2%   •   SHINY 5%";
+ variantInfo.Text = "NORMAL " + VARIANT_CHANCES.Normal + "%   •   GOLD " + VARIANT_CHANCES.Gold + "%   •   RAINBOW " + VARIANT_CHANCES.Rainbow + "%   •   SHINY " + SHINY_CHANCE + "%";
  variantInfo.TextColor3 = Color3.fromRGB(205, 214, 240);
  variantInfo.TextSize = 13;
  variantInfo.Font = Enum.Font.GothamBold;
