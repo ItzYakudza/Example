@@ -92,7 +92,8 @@ export const PetController: ServiceModule & {
  selectedEgg: typeof selectedEgg; busy: typeof busy; resultPets: typeof resultPets;
  resultMessage: typeof resultMessage; resultVersion: typeof resultVersion;
  openEgg(id: string, count: number): void; hatch(count: number): void;
- setEquipped(id: string, equipped: boolean): void; setMessage(message: string): void;\n equipBest(): void; unequipAll(): void;
+ setEquipped(id: string, equipped: boolean): void; setMessage(message: string): void;
+ equipBest(): void; unequipAll(): void;
 } = {
  Id: "PetController",
  selectedEgg, busy, resultPets, resultMessage, resultVersion,
