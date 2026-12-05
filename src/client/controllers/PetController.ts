@@ -32,7 +32,7 @@ function shakeEgg(id: string) {
    if (!egg.Parent) return;
    const angle = math.rad(i % 2 === 0 ? 17 : -17);
    const tween = TweenService.Create(egg, new TweenInfo(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-    CFrame: original * CFrame.Angles(0, 0, angle),
+    CFrame: original.ToWorldSpace(CFrame.Angles(0, 0, angle)),
    });
    tween.Play();
    tween.Completed.Wait();
@@ -61,7 +61,7 @@ function revealPets(eggId: string, records: PetRecord[]) {
   orb.CanCollide = false;
   orb.Material = Enum.Material.Neon;
   orb.Color = RARITY_COLORS[def.Rarity];
-  orb.Position = origin + new Vector3((i - (records.size() - 1) / 2) * 2.4, 1.5, 0);
+  orb.Position = origin.add(new Vector3((i - (records.size() - 1) / 2) * 2.4, 1.5, 0));
   orb.Parent = Workspace;
 
   const billboard = new Instance("BillboardGui");
