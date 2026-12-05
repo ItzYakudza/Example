@@ -189,7 +189,7 @@ export const PetService: ServiceModule & {
 
  deletePets(player: Player, instanceIds: string[]) {
   const data = PlayerDataService.getData(player);
-  if (!data || instanceIds.size() === 0 || instanceIds.size() > 100) return;
+  if (!data || instanceIds.size() === 0 || instanceIds.size() > MAX_PET_INVENTORY) return;
   const selected = new Set<string>();
   for (const id of instanceIds) selected.add(id);
   const inventory = copyInventory(data.Pets ?? []);
