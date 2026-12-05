@@ -371,14 +371,14 @@ function syncFollowers() {
  const equipped = (data?.Pets ?? []).filter(record => record.Equipped).slice(0, 3);
  for (let i = activeFollowers.size() - 1; i >= 0; i--) {
   const current = activeFollowers[i];
-  const wanted = equipped[i];
-  if (!wanted || current.RecordId !== wanted.Id || current.Key !== followerKey(wanted)) {
+  const stillEquipped = equipped.find(record => record.Id === current.RecordId && followerKey(record) === current.Key);
+  if (!stillEquipped) {
    releasePet(current);
    activeFollowers.remove(i);
   }
  }
- for (let i = activeFollowers.size(); i < equipped.size(); i++) {
-  const record = equipped[i];
+ for (const record of equipped) {
+  if (activeFollowers.some(item => item.RecordId === record.Id)) continue;
   const instance = acquirePet(record);
   if (instance) activeFollowers.push({ Key: followerKey(record), Instance: instance, RecordId: record.Id });
  }
