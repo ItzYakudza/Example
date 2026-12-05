@@ -378,7 +378,8 @@ function syncFollowers() {
   const stillEquipped = equipped.find(record => record.Id === current.RecordId && followerKey(record) === current.Key);
   if (!stillEquipped) {
    releasePet(current);
-   activeFollowers.splice(i, 1);
+   for (let j = i; j < activeFollowers.size() - 1; j++) activeFollowers[j] = activeFollowers[j + 1];
+   activeFollowers.pop();
   }
  }
  for (const record of equipped) {
