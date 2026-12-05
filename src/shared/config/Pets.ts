@@ -32,6 +32,13 @@ export const VARIANT_MULTIPLIERS: Record<PetVariant, number> = {
  Rainbow: 5,
 };
 export const SHINY_MULTIPLIER = 2;
+export const RARITY_MULTIPLIERS: Record<PetRarity, number> = {
+ Common: 1,
+ Uncommon: 1.15,
+ Rare: 1.3,
+ Epic: 1.6,
+ Legendary: 2,
+};
 export const VARIANT_CHANCES: Record<PetVariant, number> = {
  Normal: 90,
  Gold: 8,
@@ -95,7 +102,7 @@ export function getPetMultiplier(pet: PetLike): number {
  const definition = getPet(pet.PetId);
  if (!definition) return 1;
  const variant = pet.Variant ?? "Normal";
- return definition.Multiplier * (VARIANT_MULTIPLIERS[variant] ?? 1) * (pet.Shiny ? SHINY_MULTIPLIER : 1);
+ return definition.Multiplier * RARITY_MULTIPLIERS[definition.Rarity] * (VARIANT_MULTIPLIERS[variant] ?? 1) * (pet.Shiny ? SHINY_MULTIPLIER : 1);
 }
 
 export function getPetChance(egg: EggDefinition, petId: string): number {
