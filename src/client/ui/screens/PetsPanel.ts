@@ -1,4 +1,5 @@
-import { create, source } from "@rbxts/vide";
+import { create, effect, source } from "@rbxts/vide";
+import { ReplicatedStorage } from "@rbxts/services";
 import { PetController } from "client/controllers/PetController";
 import { Window } from "client/ui/components/Window";
 import { SimButton } from "client/ui/components/SimButton";
@@ -160,15 +161,57 @@ export function PetsPanel() {
   }),
  });
 
- const selectedInfo = create("TextLabel")({
-  Name: "SelectedPetPreview",
-  Size: new UDim2(1, -470, 0, 62),
+ const previewViewport = create("ViewportFrame")({
+  Name: "PetPreviewViewport",
+  Size: UDim2.fromOffset(76, 62),
   Position: UDim2.fromOffset(0, 0),
+  BackgroundColor3: Color3.fromRGB(28, 34, 65),
+  BorderSizePixel: 0,
+  [0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
+ }) as ViewportFrame;
+ const previewWorld = new Instance("WorldModel");
+ previewWorld.Parent = previewViewport;
+ const previewCamera = new Instance("Camera");
+ previewCamera.Parent = previewViewport;
+ previewViewport.CurrentCamera = previewCamera;
+
+ effect(() => {
+  const id = selectedId();
+  const record = pets()?.find(pet => pet.Id === id);
+  previewWorld.ClearAllChildren();
+  if (!record) return;
+  const folder = ReplicatedStorage.FindFirstChild("PetModels");
+  const template = folder?.FindFirstChild(record.PetId);
+  if (!template || (!template.IsA("Model") && !template.IsA("BasePart"))) return;
+  const clone = template.Clone();
+  if (clone.IsA("Model")) {
+   clone.PivotTo(CFrame.identity);
+   for (const part of clone.GetDescendants()) {
+    if (part.IsA("BasePart")) {
+     part.Anchored = true;
+     part.CanCollide = false;
+   }
+   }
+  } else {
+   clone.CFrame = CFrame.identity;
+   clone.Anchored = true;
+   clone.CanCollide = false;
+  }
+  clone.Parent = previewWorld;
+  const size = clone.IsA("Model") ? clone.GetExtentsSize() : clone.Size;
+  const distance = math.max(3, size.Magnitude * 1.35);
+  previewCamera.CFrame = CFrame.lookAt(new Vector3(0, size.Y * 0.12, distance), Vector3.zero);
+ });
+
+ const selectedText = create("TextLabel")({
+  Name: "SelectedPetDetails",
+  Size: new UDim2(1, -88, 1, 0),
+  Position: UDim2.fromOffset(88, 0),
   BackgroundTransparency: 1,
   TextXAlignment: Enum.TextXAlignment.Left,
   TextYAlignment: Enum.TextYAlignment.Center,
   TextWrapped: true,
-  TextSize: 18,
+  TextSize: 17,
   FontFace: Theme.fonts.bold,
   TextColor3: Color3.fromRGB(55, 65, 110),
   Text: () => {
@@ -181,6 +224,14 @@ export function PetsPanel() {
     string.format("%.2f", getPetMultiplier(record)) + " • " +
     (record.Equipped ? "Equipped" : "Not equipped") + " • " + (record.Locked ? "Locked" : "Unlocked");
   },
+ });
+
+ const selectedInfo = create("Frame")({
+  Name: "SelectedPetPreview",
+  Size: new UDim2(1, -470, 0, 62),
+  BackgroundTransparency: 1,
+  [0]: previewViewport,
+  [1]: selectedText,
  });
 
  const selectedActions = create("Frame")({
