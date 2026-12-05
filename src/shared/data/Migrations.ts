@@ -1,39 +1,43 @@
 import { RunService } from "@rbxts/services";
-import { DATA_VERSION, PlayerData } from "./PlayerData";
+import { DATA_VERSION, PetRecord, PlayerData } from "./PlayerData";
 
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
-	[1]: (data) => {
-		(data as unknown as Record<string, unknown>).Pets = [];
-	},
+ [1]: (data) => {
+  (data as unknown as Record<string, unknown>).Pets = [];
+ },
+ [2]: (data) => {
+  for (const pet of data.Pets ?? []) {
+   const record = pet as PetRecord & { Variant?: string; Shiny?: boolean; Locked?: boolean };
+   record.Variant = record.Variant === "Gold" || record.Variant === "Rainbow" ? record.Variant : "Normal";
+   record.Shiny = record.Shiny === true;
+   record.Locked = record.Locked === true;
+  }
+ },
 };
 
 const studioTestMigrations: Record<number, (data: PlayerData) => void> = {
-	[0]: (_data) => {},
+ [0]: (_data) => {},
 };
 
 function isEmpty(value: object): boolean {
-	for (const [_key] of pairs(value)) return false;
-	return true;
+ for (const [_key] of pairs(value)) return false;
+ return true;
 }
 
 export function migrateData(data: PlayerData): void {
-	const record = data as unknown as Record<string, unknown>;
-	const isNewProfile = !typeIs(record.Version, "number") && isEmpty(data);
-
-	if (RunService.IsStudio()) studioTestMigrations[0](data);
-	if (isNewProfile) return;
-
-	if (!typeIs(record.Version, "number")) record.Version = 1;
-	let version = data.Version;
-	if (version > DATA_VERSION) return;
-
-	while (version < DATA_VERSION) {
-		const step = migrations[version];
-		assert(step !== undefined, `[Migrations] No migration from v${version} to v${version + 1}`);
-		step(data);
-		version += 1;
-	}
-
-	data.Version = DATA_VERSION;
+ const record = data as unknown as Record<string, unknown>;
+ const isNewProfile = !typeIs(record.Version, "number") && isEmpty(data);
+ if (RunService.IsStudio()) studioTestMigrations[0](data);
+ if (isNewProfile) return;
+ if (!typeIs(record.Version, "number")) record.Version = 1;
+ let version = data.Version;
+ if (version > DATA_VERSION) return;
+ while (version < DATA_VERSION) {
+  const step = migrations[version];
+  assert(step !== undefined, `[Migrations] No migration from v${version} to v${version + 1}`);
+  step(data);
+  version += 1;
+ }
+ data.Version = DATA_VERSION;
 }
