@@ -25,7 +25,7 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 
 	return create("Frame")({
 		Name: name,
-		Size: UDim2.fromOffset(120, 440),
+		Size: UDim2.fromOffset(120, 720),
 		Position: position,
 		AnchorPoint: anchor,
 		BackgroundTransparency: 1,
@@ -87,10 +87,19 @@ export function Hud() {
 				onClick: () => UiStore.toggle("upgrades"),
 			}),
 			IconButton({
+				name: "PetsButton",
+				image: "",
+				glyph: "PETS",
+				tint: Color3.fromRGB(150, 100, 220),
+				label: "Pets",
+				layoutOrder: 3,
+				onClick: () => UiStore.toggle("pets"),
+			}),
+			IconButton({
 				name: "StatsButton",
 				image: Assets.stats,
 				label: "Stats",
-				layoutOrder: 3,
+				layoutOrder: 4,
 				onClick: () => UiStore.toggle("stats"),
 			}),
 		]),

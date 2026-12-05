@@ -18,6 +18,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { createUiScale } from "client/ui/utils/UiScale";
 import { ResetDataPanel } from "./screens/ResetDataPanel";
+import { PetsPanel } from "client/ui/screens/PetsPanel";
 
 export function App() {
 	PlayerDataStore.init();
@@ -44,6 +45,7 @@ export function App() {
 		[12]: DailyPanel(),
 		[13]: NotificationLayer(),
 		[14]: ResetDataPanel(),
+		[15]: PetsPanel(),
 	});
 }
 

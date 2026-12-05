@@ -1,12 +1,19 @@
 // shared/data/PlayerData.ts
 
 /** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 
 export interface PassRecord {
 	Owned: boolean;
 	GiftedBy: number;
 	AcquiredAt: number;
+}
+
+export interface PetRecord {
+	Id: string;
+	PetId: string;
+	AcquiredAt: number;
+	Equipped: boolean;
 }
 
 export interface PlayerData {
@@ -28,6 +35,7 @@ export interface PlayerData {
 	SpinCount: number;
 	DailyStreak: number;
 	LastDaily: number;
+	Pets: PetRecord[];
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
@@ -40,7 +48,7 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	ClickCount: 0,
 	Auto: {
 		"Free": false,
-		 "Fast": false
+		"Fast": false,
 	},
 	GamePasses: {},
 	Receipts: {},
@@ -52,4 +60,5 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	SpinCount: 0,
 	DailyStreak: 0,
 	LastDaily: 0,
+	Pets: [],
 };
