@@ -422,6 +422,16 @@ function updateFollowers(deltaTime: number) {
  }
 }
 
+function refreshAutoButtons() {
+ for (const [, billboard] of billboards) {
+  const panel = billboard.FindFirstChild("Container");
+  const button = panel?.FindFirstChild("AutoHatch");
+  if (!button || !button.IsA("TextButton")) continue;
+  button.Text = autoHatch() ? "AUTO: ON" : "AUTO: OFF";
+  button.BackgroundColor3 = autoHatch() ? Color3.fromRGB(80, 220, 125) : Color3.fromRGB(235, 165, 65);
+ }
+}
+
 function startAutoHatch() {
  if (autoHatch()) return;
  autoHatch(true);
