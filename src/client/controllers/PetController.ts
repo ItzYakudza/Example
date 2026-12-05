@@ -1,10 +1,9 @@
-import { Debris, TweenService, Workspace } from "@rbxts/services";
+import { Debris, Players, TweenService, Workspace } from "@rbxts/services";
 import { source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PetRecord } from "shared/data/PlayerData";
 import { getPet, getEgg, PetRarity } from "shared/config/Pets";
-import { UiStore } from "client/ui/stores/UiStore";
 
 const selectedEgg = source("Forest");
 const busy = source(false);
@@ -47,7 +46,7 @@ function shakeEgg(id: string) {
 
 function revealPets(eggId: string, records: PetRecord[]) {
  const egg = findEggPart(eggId);
- const character = game.GetService("Players").LocalPlayer.Character;
+ const character = Players.LocalPlayer.Character;
  const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
  const origin = egg?.Position ?? root?.Position ?? Vector3.zero;
  for (let i = 0; i < records.size(); i++) {
