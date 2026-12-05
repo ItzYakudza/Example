@@ -28,14 +28,13 @@ const HATCH_BUTTON_COLORS = [
 const NEAR_DISTANCE = 22;
 const followerPool = new Map<string, Instance[]>();
 interface ActiveFollower { Key: string; Instance: Instance; RecordId: string; }
-interface PlayerFollowerState { Player: Player; Folder: Folder; Followers: ActiveFollower[]; }
+interface PlayerFollowerState { Player: Player; Folder: Folder; Followers: ActiveFollower[]; LastUpdate: number; }
 const playerFollowers = new Map<number, PlayerFollowerState>();
 const visualSnapshots = new Map<number, PetRecord[]>();
 let localPetsFolder: Folder | undefined;
 let requestId = 0;
 let autoLoopId = 0;
 let lastFollowerSync = 0;
-let lastFollowerUpdate = 0;
 let activeEggId: string | undefined;
 let pendingEggId = "Forest";
 let eggBillboard: BillboardGui | undefined;
@@ -608,7 +607,7 @@ function syncPlayerFollowers(player: Player, pets: PetRecord[]) {
  const folder = ensurePlayerPetFolder(player);
  let state = playerFollowers.get(player.UserId);
  if (!state) {
-  state = { Player: player, Folder: folder, Followers: [] };
+  state = { Player: player, Folder: folder, Followers: [], LastUpdate: 0 };
   playerFollowers.set(player.UserId, state);
  } else {
   state.Folder = folder;
@@ -664,8 +663,8 @@ function updateFollowers(deltaTime: number) {
    }
    continue;
   }
-  if (distance > 70 && os.clock() - lastFollowerUpdate < 0.2) continue;
-  lastFollowerUpdate = os.clock();
+  if (distance > 70 && os.clock() - state.LastUpdate < 0.2) continue;
+  state.LastUpdate = os.clock();
 
   const params = new RaycastParams();
   params.FilterType = Enum.RaycastFilterType.Exclude;
