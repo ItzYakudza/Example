@@ -245,7 +245,7 @@ export function PetsPanel() {
 
  const inventory = create("ScrollingFrame")({
   Name: "PetInventory",
-  Size: new UDim2(1, 0, 1, -226),
+  Size: new UDim2(1, 0, 1, -250),
   LayoutOrder: 5,
   BackgroundColor3: Color3.fromRGB(31, 35, 70),
   BorderSizePixel: 0,
