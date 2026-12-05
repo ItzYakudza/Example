@@ -34,7 +34,13 @@ export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validat
  HatchPets:(a):a is [string,number]=>a.size()===2&&typeIs(a[0],"string")&&getEgg(a[0])!==undefined&&typeIs(a[1],"number")&&HATCH_COUNTS.includes(a[1] as (typeof HATCH_COUNTS)[number]),
  SetPetEquipped:(a):a is [string,boolean]=>a.size()===2&&typeIs(a[0],"string")&&a[0].size()<=64&&typeIs(a[1],"boolean"),
  SetPetLocked:(a):a is [string,boolean]=>a.size()===2&&typeIs(a[0],"string")&&a[0].size()<=64&&typeIs(a[1],"boolean"),
- DeletePets:(a):a is [string[]]=>a.size()===1&&typeIs(a[0],"table")&&(a[0] as string[]).size()>0&&(a[0] as string[]).size()<=200&&(a[0] as unknown[]).every(id=>typeIs(id,"string")&&(id as string).size()<=64),
+ DeletePets:(a):a is [string[]]=>{
+  if(a.size()!==1||!typeIs(a[0],"table")) return false;
+  const ids=a[0] as unknown[];
+  if(ids.size()===0||ids.size()>200) return false;
+  for(const id of ids) if(!typeIs(id,"string")||(id as string).size()>64) return false;
+  return true;
+ },
  EquipBestPets:(a):a is []=>a.size()===0, UnequipAllPets:(a):a is []=>a.size()===0,
 };
 export const FUNCTION_VALIDATORS:{readonly [K in keyof Functions]:Validator<Functions[K]["Args"]>}={
