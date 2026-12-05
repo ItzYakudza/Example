@@ -8,7 +8,6 @@ import { PetRecord } from "shared/data/PlayerData";
 const EGG_FOLDER = "PetEggs";
 const INVENTORY_LIMIT = 200;
 const PROMPT_DISTANCE = 12;
-const HATCH_KEYS = [Enum.KeyCode.E, Enum.KeyCode.F, Enum.KeyCode.G];
 
 function getEggPart(id: string): BasePart | undefined {
  const folder = Workspace.FindFirstChild(EGG_FOLDER);
@@ -67,36 +66,7 @@ function createEggs() {
   part.Color = egg.Color;
   part.Parent = folder;
 
-  for (let index = 0; index < HATCH_COUNTS.size(); index++) {
-   const count = HATCH_COUNTS[index];
-   const prompt = new Instance("ProximityPrompt");
-   prompt.Name = "Hatch" + count;
-   prompt.ActionText = "Open x" + count;
-   prompt.ObjectText = egg.Name + " • " + egg.Price * count + " clicks";
-   prompt.KeyboardKeyCode = HATCH_KEYS[index];
-   prompt.HoldDuration = 0;
-   prompt.MaxActivationDistance = PROMPT_DISTANCE;
-   prompt.RequiresLineOfSight = false;
-   prompt.Parent = part;
-   prompt.Triggered.Connect(player => {
-    Network.fireClient("PetEggOpened", player, egg.Id, count);
-   });
-  }
 
-  const billboard = new Instance("BillboardGui");
-  billboard.Size = new UDim2(0, 240, 0, 52);
-  billboard.StudsOffset = new Vector3(0, 3.2, 0);
-  billboard.AlwaysOnTop = true;
-  billboard.Parent = part;
-  const label = new Instance("TextLabel");
-  label.Size = UDim2.fromScale(1, 1);
-  label.BackgroundTransparency = 1;
-  label.Text = egg.Name + "\n" + egg.Price + " clicks";
-  label.TextColor3 = Color3.fromRGB(255, 255, 255);
-  label.TextStrokeTransparency = 0.2;
-  label.TextScaled = true;
-  label.Font = Enum.Font.GothamBold;
-  label.Parent = billboard;
  }
 }
 
