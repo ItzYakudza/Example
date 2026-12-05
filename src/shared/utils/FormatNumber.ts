@@ -67,8 +67,7 @@ function splitDecimal(value: string, decimalSep: string): LuaTuple<[string, stri
 function formatGroupedBig(value: BigNum, separator: string): string {
 	if (value.exponent > 1000) return value.toString();
 	if (value.exponent < 0) return "0";
-	const digits = formatFixed(value.mantissa * 10 ** math.min(value.exponent, 15), 0, ".", false);
-	if (value.exponent <= 15) return groupThousands(tostring(math.floor(value.toNumber())), separator);
+	if (value.exponent < 15) return groupThousands(tostring(math.floor(value.toNumber())), separator);
 
 	const significant = tostring(math.floor(value.mantissa * 10 ** 14));
 	const zeroCount = value.exponent - 14;
