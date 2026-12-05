@@ -33,6 +33,7 @@ let autoLoopId = 0;
 let lastFollowerSync = 0;
 let lastFollowerUpdate = 0;
 let activeEggId: string | undefined;
+let pendingEggId = "Forest";
 let eggBillboard: BillboardGui | undefined;
 let eggPanel: Frame | undefined;
 let petCards: Frame | undefined;
@@ -71,7 +72,7 @@ function addGradient(parent: Instance, top: Color3, bottom: Color3, rotation = 9
 function createPetViewport(parent: Instance, petId: string, fallbackEmoji: string) {
  const viewport = new Instance("ViewportFrame");
  viewport.Name = petId + "Preview";
- viewport.Size = UDim2.fromOffset(92, 82);
+ viewport.Size = UDim2.fromOffset(86, 82);
  viewport.Position = new UDim2(0.5, 0, 0, 5);
  viewport.AnchorPoint = new Vector2(0.5, 0);
  viewport.BackgroundColor3 = Color3.fromRGB(28, 34, 57);
@@ -125,7 +126,7 @@ function createPetCard(parent: Instance, eggId: string, petIndex: number) {
  if (!egg || !pet) return;
  const card = new Instance("Frame");
  card.Name = pet.Id + "Card";
- card.Size = UDim2.fromOffset(108, 158);
+ card.Size = UDim2.fromOffset(100, 158);
  card.BackgroundColor3 = Color3.fromRGB(37, 45, 72);
  card.BorderSizePixel = 0;
  card.LayoutOrder = petIndex;
@@ -656,7 +657,7 @@ export const PetController: ServiceModule & {
    resultMessage(message);
    resultPets(pets);
    resultVersion(resultVersion() + 1);
-   if (success) revealPets(selectedEgg(), pets);
+   if (success) revealPets(pendingEggId, pets);
    else if (autoHatch()) stopAutoHatch();
    updateBillboardState();
   });
@@ -694,6 +695,7 @@ export const PetController: ServiceModule & {
   resultMessage("Opening...");
   resultPets([]);
   const eggId = selectedEgg();
+  pendingEggId = eggId;
   const currentRequest = ++requestId;
   Network.fireServer("HatchPets", eggId, count);
   updateBillboardState();
