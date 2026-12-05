@@ -2,17 +2,22 @@ import { Debris, Players, ReplicatedStorage, RunService, TweenService, UserInput
 import { source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
-import { PetRecord } from "shared/data/PlayerData";\nimport { PlayerDataController } from "client/controllers/PlayerDataController";
+import { PetRecord } from "shared/data/PlayerData";
+import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { getPet, getEgg, getPetMultiplier, PetRarity, HATCH_COUNTS } from "shared/config/Pets";
 
 const selectedEgg = source("Forest");
 const busy = source(false);
 const resultPets = source<PetRecord[]>([]);
 const resultMessage = source("");
-const resultVersion = source(0);\nconst autoHatch = source(false);
+const resultVersion = source(0);
+const autoHatch = source(false);
+
 const RARITY_COLORS: Record<PetRarity, Color3> = {
- Common: Color3.fromRGB(155, 165, 185), Uncommon: Color3.fromRGB(80, 205, 120),
- Rare: Color3.fromRGB(75, 160, 245), Epic: Color3.fromRGB(185, 100, 245),
+ Common: Color3.fromRGB(155, 165, 185),
+ Uncommon: Color3.fromRGB(80, 205, 120),
+ Rare: Color3.fromRGB(75, 160, 245),
+ Epic: Color3.fromRGB(185, 100, 245),
  Legendary: Color3.fromRGB(255, 190, 65),
 };
 const HATCH_KEYS = [Enum.KeyCode.E, Enum.KeyCode.F, Enum.KeyCode.G];
@@ -23,7 +28,11 @@ const HATCH_BUTTON_COLORS = [
 ];
 const NEAR_DISTANCE = 22;
 const billboards = new Map<string, BillboardGui>();
+const followerPool = new Map<string, Instance[]>();
+const activeFollowers: Array<{ Key: string; Instance: Instance; RecordId: string }> = [];
 let requestId = 0;
+let autoLoopId = 0;
+let lastFollowerSync = 0;
 
 function findEggPart(id: string): BasePart | undefined {
  const folder = Workspace.FindFirstChild("PetEggs");
@@ -98,10 +107,16 @@ function makeEggButton(parent: Instance, eggId: string, count: number, index: nu
  label.Parent = button;
 
  button.MouseEnter.Connect(() => {
-  TweenService.Create(button, new TweenInfo(0.12), { Size: new UDim2(0, 116, 0, 73), Position: new UDim2(0, 10 + index * 120, 0, 89) }).Play();
+  TweenService.Create(button, new TweenInfo(0.12), {
+   Size: new UDim2(0, 116, 0, 73),
+   Position: new UDim2(0, 10 + index * 120, 0, 89),
+  }).Play();
  });
  button.MouseLeave.Connect(() => {
-  TweenService.Create(button, new TweenInfo(0.12), { Size: new UDim2(0, 112, 0, 70), Position: new UDim2(0, 12 + index * 120, 0, 91) }).Play();
+  TweenService.Create(button, new TweenInfo(0.12), {
+   Size: new UDim2(0, 112, 0, 70),
+   Position: new UDim2(0, 12 + index * 120, 0, 91),
+  }).Play();
  });
  button.Activated.Connect(() => {
   if (!busy()) {
@@ -177,6 +192,28 @@ function createEggBillboard(part: BasePart) {
   const count = HATCH_COUNTS[i];
   makeEggButton(panel, eggId, count, i, egg.Price * count);
  }
+
+ const autoButton = new Instance("TextButton");
+ autoButton.Name = "AutoHatch";
+ autoButton.Size = new UDim2(0, 92, 0, 24);
+ autoButton.Position = new UDim2(1, -104, 0, 49);
+ autoButton.BackgroundColor3 = Color3.fromRGB(235, 165, 65);
+ autoButton.BorderSizePixel = 0;
+ autoButton.Text = "AUTO: OFF";
+ autoButton.TextColor3 = Color3.fromRGB(35, 35, 50);
+ autoButton.TextSize = 13;
+ autoButton.Font = Enum.Font.GothamBlack;
+ autoButton.Parent = panel;
+ addCorner(autoButton, 7);
+ autoButton.Activated.Connect(() => {
+  if (autoHatch()) PetController.stopAutoHatch();
+  else {
+   selectedEgg(eggId);
+   PetController.startAutoHatch();
+  }
+  autoButton.Text = autoHatch() ? "AUTO: ON" : "AUTO: OFF";
+  autoButton.BackgroundColor3 = autoHatch() ? Color3.fromRGB(80, 220, 125) : Color3.fromRGB(235, 165, 65);
+ });
 }
 
 function updateEggBillboards() {
@@ -193,9 +230,7 @@ function setupEggBillboards() {
  task.spawn(() => {
   const folder = Workspace.WaitForChild("PetEggs", 30);
   if (!folder || !folder.IsA("Folder")) return;
-  for (const child of folder.GetChildren()) {
-   if (child.IsA("BasePart")) createEggBillboard(child);
-  }
+  for (const child of folder.GetChildren()) if (child.IsA("BasePart")) createEggBillboard(child);
   folder.ChildAdded.Connect(child => {
    if (child.IsA("BasePart")) createEggBillboard(child);
   });
@@ -222,19 +257,21 @@ function revealPets(eggId: string, records: PetRecord[]) {
   orb.Anchored = true;
   orb.CanCollide = false;
   orb.Material = Enum.Material.Neon;
-  orb.Color = RARITY_COLORS[def.Rarity];
+  orb.Color = record.Variant === "Rainbow" ? Color3.fromRGB(185, 110, 255)
+   : record.Variant === "Gold" ? Color3.fromRGB(255, 195, 65) : RARITY_COLORS[def.Rarity];
   orb.Position = origin.add(new Vector3((i - (records.size() - 1) / 2) * 2.4, 1.5, 0));
   orb.Parent = Workspace;
 
   const billboard = new Instance("BillboardGui");
-  billboard.Size = new UDim2(0, 180, 0, 72);
+  billboard.Size = new UDim2(0, 190, 0, 76);
   billboard.StudsOffset = new Vector3(0, 1.8, 0);
   billboard.AlwaysOnTop = true;
   billboard.Parent = orb;
   const text = new Instance("TextLabel");
   text.Size = UDim2.fromScale(1, 1);
   text.BackgroundTransparency = 1;
-  text.Text = def.Emoji + "\n" + def.Name + "  x" + def.Multiplier;
+  text.Text = def.Emoji + "\n" + (record.Variant !== "Normal" ? record.Variant + " " : "") +
+   (record.Shiny ? "SHINY " : "") + def.Name + "  x" + getPetMultiplier(record);
   text.TextColor3 = Color3.fromRGB(255, 255, 255);
   text.TextStrokeTransparency = 0;
   text.TextScaled = true;
@@ -250,15 +287,167 @@ function revealPets(eggId: string, records: PetRecord[]) {
  }
 }
 
+function followerKey(record: PetRecord): string {
+ return record.PetId + ":" + (record.Variant ?? "Normal") + ":" + (record.Shiny ? "S" : "N");
+}
+
+function getPivot(instance: Instance): CFrame {
+ if (instance.IsA("Model")) return instance.GetPivot();
+ if (instance.IsA("BasePart")) return instance.CFrame;
+ return CFrame.identity;
+}
+
+function setPivot(instance: Instance, pivot: CFrame) {
+ if (instance.IsA("Model")) instance.PivotTo(pivot);
+ else if (instance.IsA("BasePart")) instance.CFrame = pivot;
+}
+
+function preparePet(instance: Instance) {
+ const parts: BasePart[] = [];
+ if (instance.IsA("BasePart")) parts.push(instance);
+ for (const child of instance.GetDescendants()) if (child.IsA("BasePart")) parts.push(child);
+ for (const part of parts) {
+  part.Anchored = true;
+  part.CanCollide = false;
+  part.CanTouch = false;
+  part.CanQuery = false;
+  part.Massless = true;
+ }
+}
+
+function acquirePet(record: PetRecord): Instance | undefined {
+ const key = followerKey(record);
+ const pool = followerPool.get(key);
+ let pet = pool?.pop();
+ if (!pet) {
+  const folder = ReplicatedStorage.FindFirstChild("PetModels");
+  const template = folder?.FindFirstChild(record.PetId);
+  if (!template || (!template.IsA("Model") && !template.IsA("BasePart"))) return undefined;
+  pet = template.Clone();
+ }
+ preparePet(pet);
+ pet.Name = "LocalPet_" + record.PetId;
+ const highlight = new Instance("Highlight");
+ highlight.Name = "PetVariantHighlight";
+ highlight.DepthMode = Enum.HighlightDepthMode.Occluded;
+ highlight.FillTransparency = record.Variant === "Normal" && !record.Shiny ? 1 : 0.68;
+ highlight.OutlineTransparency = 0.08;
+ highlight.FillColor = record.Variant === "Rainbow" ? Color3.fromRGB(185, 110, 255)
+  : record.Variant === "Gold" ? Color3.fromRGB(255, 195, 65) : Color3.fromRGB(110, 220, 255);
+ highlight.OutlineColor = highlight.FillColor;
+ highlight.Parent = pet;
+ pet.Parent = Workspace;
+ return pet;
+}
+
+function releasePet(item: { Key: string; Instance: Instance; RecordId: string }) {
+ item.Instance.Parent = undefined;
+ const pool = followerPool.get(item.Key) ?? [];
+ if (pool.size() < 8) {
+  pool.push(item.Instance);
+  followerPool.set(item.Key, pool);
+ } else {
+  item.Instance.Destroy();
+ }
+}
+
+function syncFollowers() {
+ const data = PlayerDataController.getData();
+ const equipped = (data?.Pets ?? []).filter(record => record.Equipped).slice(0, 3);
+ for (let i = activeFollowers.size() - 1; i >= 0; i--) {
+  const current = activeFollowers[i];
+  const wanted = equipped[i];
+  if (!wanted || current.RecordId !== wanted.Id || current.Key !== followerKey(wanted)) {
+   releasePet(current);
+   activeFollowers.remove(i);
+  }
+ }
+ for (let i = activeFollowers.size(); i < equipped.size(); i++) {
+  const record = equipped[i];
+  const instance = acquirePet(record);
+  if (instance) activeFollowers.push({ Key: followerKey(record), Instance: instance, RecordId: record.Id });
+ }
+}
+
+function updateFollowers(deltaTime: number) {
+ const character = Players.LocalPlayer.Character;
+ const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+ if (!root) return;
+ const camera = Workspace.CurrentCamera;
+ const distance = camera ? root.Position.sub(camera.CFrame.Position).Magnitude : 0;
+ if (distance > 160) {
+  for (const item of activeFollowers) {
+   if (item.Instance.IsA("Model")) {
+    for (const part of item.Instance.GetDescendants()) if (part.IsA("BasePart")) part.LocalTransparencyModifier = 1;
+   } else if (item.Instance.IsA("BasePart")) item.Instance.LocalTransparencyModifier = 1;
+  }
+  return;
+ }
+
+ const params = new RaycastParams();
+ params.FilterType = Enum.RaycastFilterType.Exclude;
+ params.FilterDescendantsInstances = [character, ...activeFollowers.map(item => item.Instance)];
+ const alpha = math.clamp(deltaTime * (distance > 70 ? 4 : 9), 0, 1);
+ for (let i = 0; i < activeFollowers.size(); i++) {
+  const instance = activeFollowers[i].Instance;
+  const x = (i - (activeFollowers.size() - 1) / 2) * 3.2;
+  const z = 4 + math.floor(i / 3) * 2.8;
+  const flat = root.Position.add(root.CFrame.RightVector.mul(x)).sub(root.CFrame.LookVector.mul(z));
+  const hit = Workspace.Raycast(flat.add(new Vector3(0, 12, 0)), new Vector3(0, -40, 0), params);
+  const groundY = hit?.Position.Y ?? root.Position.Y - 3;
+  const bob = math.sin(os.clock() * 3 + i * 1.7) * 0.22;
+  const position = new Vector3(flat.X, groundY + 1.4 + bob, flat.Z);
+  const target = CFrame.lookAt(position, root.Position);
+  setPivot(instance, getPivot(instance).Lerp(target, alpha));
+  if (instance.IsA("Model")) {
+   for (const part of instance.GetDescendants()) if (part.IsA("BasePart")) part.LocalTransparencyModifier = 0;
+  } else if (instance.IsA("BasePart")) instance.LocalTransparencyModifier = 0;
+ }
+}
+
+function startAutoHatch() {
+ if (autoHatch()) return;
+ autoHatch(true);
+ const loopId = ++autoLoopId;
+ task.spawn(() => {
+  while (autoHatch() && loopId === autoLoopId) {
+   if (!busy()) PetController.hatch(1);
+   task.wait(1.15);
+  }
+ });
+}
+
+function stopAutoHatch() {
+ autoHatch(false);
+ autoLoopId++;
+}
+
 export const PetController: ServiceModule & {
- selectedEgg: typeof selectedEgg; busy: typeof busy; resultPets: typeof resultPets;
- resultMessage: typeof resultMessage; resultVersion: typeof resultVersion;
- openEgg(id: string, count: number): void; hatch(count: number): void;
- setEquipped(id: string, equipped: boolean): void; setMessage(message: string): void;
- equipBest(): void; unequipAll(): void; setPetLocked(id: string, locked: boolean): void; deletePets(ids: string[]): void;\n startAutoHatch(): void; stopAutoHatch(): void;
+ selectedEgg: typeof selectedEgg;
+ busy: typeof busy;
+ resultPets: typeof resultPets;
+ resultMessage: typeof resultMessage;
+ resultVersion: typeof resultVersion;
+ autoHatch: typeof autoHatch;
+ openEgg(id: string, count: number): void;
+ hatch(count: number): void;
+ setEquipped(id: string, equipped: boolean): void;
+ setPetLocked(id: string, locked: boolean): void;
+ deletePets(ids: string[]): void;
+ setMessage(message: string): void;
+ equipBest(): void;
+ unequipAll(): void;
+ startAutoHatch(): void;
+ stopAutoHatch(): void;
 } = {
  Id: "PetController",
- selectedEgg, busy, resultPets, resultMessage, resultVersion, autoHatch,
+ selectedEgg,
+ busy,
+ resultPets,
+ resultMessage,
+ resultVersion,
+ autoHatch,
+
  Init() {
   Network.onClient("PetHatchResult", (success, message, pets) => {
    busy(false);
@@ -266,8 +455,18 @@ export const PetController: ServiceModule & {
    resultPets(pets);
    resultVersion(resultVersion() + 1);
    if (success) revealPets(selectedEgg(), pets);
+   else if (autoHatch()) stopAutoHatch();
   });
+
   setupEggBillboards();
+  RunService.RenderStepped.Connect(deltaTime => {
+   if (os.clock() - lastFollowerSync >= 0.5) {
+    lastFollowerSync = os.clock();
+    syncFollowers();
+   }
+   updateFollowers(deltaTime);
+  });
+
   UserInputService.InputBegan.Connect((input, processed) => {
    if (processed || busy()) return;
    const index = input.KeyCode === Enum.KeyCode.E ? 0
@@ -283,11 +482,13 @@ export const PetController: ServiceModule & {
    }
   });
  },
+
  openEgg(id: string, count: number) {
   if (busy() || !getEgg(id) || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
   selectedEgg(id);
   this.hatch(count);
  },
+
  hatch(count: number) {
   if (busy()) return;
   busy(true);
@@ -301,18 +502,39 @@ export const PetController: ServiceModule & {
    busy(false);
    resultMessage("Request timed out. Please try again.");
    resultVersion(resultVersion() + 1);
+   if (autoHatch()) stopAutoHatch();
   });
  },
+
  setEquipped(id: string, equipped: boolean) {
   Network.fireServer("SetPetEquipped", id, equipped);
  },
+
+ setPetLocked(id: string, locked: boolean) {
+  Network.fireServer("SetPetLocked", id, locked);
+ },
+
+ deletePets(ids: string[]) {
+  if (ids.size() > 0) Network.fireServer("DeletePets", ids);
+ },
+
  equipBest() {
   Network.fireServer("EquipBestPets");
  },
+
  unequipAll() {
   Network.fireServer("UnequipAllPets");
  },
- startAutoHatch() { startAutoHatch(); },\n stopAutoHatch() { stopAutoHatch(); },\n setMessage(message: string) {
+
+ startAutoHatch() {
+  startAutoHatch();
+ },
+
+ stopAutoHatch() {
+  stopAutoHatch();
+ },
+
+ setMessage(message: string) {
   resultMessage(message);
   resultVersion(resultVersion() + 1);
  },
