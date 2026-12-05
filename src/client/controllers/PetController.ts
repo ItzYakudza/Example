@@ -648,7 +648,7 @@ function syncFollowers() {
 function updateFollowers(deltaTime: number) {
  const camera = Workspace.CurrentCamera;
  if (!camera) return;
- for (const [userId, state] of playerFollowers) {
+ for (const [, state] of playerFollowers) {
   const player = state.Player;
   const character = player.Character;
   const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
