@@ -1,3 +1,5 @@
+import { NUMBER_SUFFIXES, NUMBER_SUFFIX_EXPONENTS } from "./NumberSuffixes";
+
 /**
  * Arbitrary-range decimal number.
  * Stored as mantissa * 10^exponent, with |mantissa| in [1, 10).
@@ -49,21 +51,30 @@ export class BigNum {
 			return new BigNum(lower === "-inf" ? -math.huge : math.huge, 0);
 		}
 
-		const numeric = lower;
+		let numeric = lower;
+		let suffixExponent = 0;
+		for (let index = NUMBER_SUFFIXES.size() - 1; index >= 1; index--) {
+			const suffix = NUMBER_SUFFIXES[index];
+			if (lower.size() >= suffix.size() && string.sub(lower, lower.size() - suffix.size() + 1) === suffix) {
+				suffixExponent = NUMBER_SUFFIX_EXPONENTS[suffix] ?? 0;
+				numeric = string.sub(lower, 1, lower.size() - suffix.size());
+				break;
+			}
+		}
 		const scientific = string.match(numeric, "^([%+%-]?[%d%.]+)[eE]([%+%-]?%d+)$");
 		const mantissaText = scientific[0];
 		const exponentText = scientific[1];
 		if (mantissaText !== undefined && exponentText !== undefined) {
 			const mantissa = tonumber(mantissaText) ?? 0;
 			const exponent = tonumber(exponentText) ?? 0;
-			return new BigNum(mantissa, exponent);
+			return new BigNum(mantissa, exponent + suffixExponent);
 		}
 
 		const parsed = tonumber(numeric);
 		if (parsed === undefined) return BigNum.zero();
 		if (parsed === 0) return BigNum.zero();
 		const exponent = math.floor(math.log10(math.abs(parsed)));
-		return new BigNum(parsed / 10 ** exponent, exponent);
+		return new BigNum(parsed / 10 ** exponent, exponent + suffixExponent);
 	}
 
 	public static zero(): BigNum {
