@@ -85,7 +85,7 @@ export function PetsPanel(){
     Size:new UDim2(1,-8,0,46),Position:UDim2.fromOffset(4,3),BackgroundTransparency:1,
     Text:()=>{
      const record=pets()?.[cardIndex];if(!record)return "";
-     const def=getPet(record.PetId);return def?def.Emoji+" "+def.Name+`  x${def.Multiplier}:"Unknown Pet";
+     const def=getPet(record.PetId);return def?`${def.Emoji} ${def.Name}  x${def.Multiplier}`:"Unknown Pet";
     },
     TextSize:18,TextWrapped:true,FontFace:Theme.fonts.bold,TextColor3:()=>{
      const record=pets()?.[cardIndex];const def=record?getPet(record.PetId):undefined;
