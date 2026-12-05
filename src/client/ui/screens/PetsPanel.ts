@@ -101,14 +101,14 @@ export function PetsPanel() {
     const record = pets()?.[cardIndex];
     if (!record) return;
     if (multiSelect()) {
-     const next = [...selectedIds()];
-     const indexOf = next.indexOf(record.Id);
+     const selectedCopy = [...selectedIds()];
+     const indexOf = selectedCopy.indexOf(record.Id);
      if (indexOf >= 0) {
-      const filtered = next.filter(id => id !== record.Id);
+      const filtered = selectedCopy.filter(id => id !== record.Id);
       selectedIds(filtered);
       return;
-     } else next.push(record.Id);
-     selectedIds(next);
+     } else selectedCopy.push(record.Id);
+     selectedIds(selectedCopy);
     } else {
      selectedId(record.Id);
     }
