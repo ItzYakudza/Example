@@ -18,7 +18,7 @@ function createEggs() {
   part.Name=egg.Id+"Egg";part.Shape=Enum.PartType.Ball;part.Size=new Vector3(3.2,4,3.2);
   part.Position=new Vector3(origin.X+(i-1)*7,origin.Y+3,origin.Z+8);part.Anchored=true;part.CanCollide=true;
   part.Material=Enum.Material.SmoothPlastic;part.Color=egg.Color;part.Parent=folder;
-  const prompt=new Instance("ProximityPrompt");prompt.ActionText="Open";prompt.ObjectText=egg.Name;
+  const prompt=new Instance("ProximityPrompt");prompt.ActionText="Hatch";prompt.ObjectText=egg.Name;
   prompt.HoldDuration=0;prompt.MaxActivationDistance=12;prompt.RequiresLineOfSight=false;prompt.Parent=part;
   prompt.Triggered.Connect(player=>Network.fireClient("PetEggOpened",player,egg.Id));
   const billboard=new Instance("BillboardGui");billboard.Size=new UDim2(0,220,0,48);
