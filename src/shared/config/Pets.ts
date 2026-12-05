@@ -1,8 +1,44 @@
 export type PetRarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
-export interface PetDefinition { Id: string; Name: string; Rarity: PetRarity; Multiplier: number; Emoji: string; Weight: number; }
-export interface EggDefinition { Id: string; Name: string; Price: number; Color: Color3; Pets: PetDefinition[]; }
+export type PetVariant = "Normal" | "Gold" | "Rainbow";
+
+export interface PetDefinition {
+ Id: string;
+ Name: string;
+ Rarity: PetRarity;
+ Multiplier: number;
+ Emoji: string;
+ Weight: number;
+}
+export interface EggDefinition {
+ Id: string;
+ Name: string;
+ Price: number;
+ Color: Color3;
+ Pets: PetDefinition[];
+}
+export interface PetLike {
+ PetId: string;
+ Equipped: boolean;
+ Variant?: PetVariant;
+ Shiny?: boolean;
+}
+
 export const MAX_EQUIPPED_PETS = 3;
+export const MAX_PET_INVENTORY = 200;
 export const HATCH_COUNTS = [1, 3, 8] as const;
+export const VARIANT_MULTIPLIERS: Record<PetVariant, number> = {
+ Normal: 1,
+ Gold: 2,
+ Rainbow: 5,
+};
+export const SHINY_MULTIPLIER = 2;
+export const VARIANT_CHANCES: Record<PetVariant, number> = {
+ Normal: 90,
+ Gold: 8,
+ Rainbow: 2,
+};
+export const SHINY_CHANCE = 5;
+
 export const EGGS: EggDefinition[] = [
  { Id:"Forest", Name:"Forest Egg", Price:250, Color:Color3.fromRGB(90,190,110), Pets:[
   {Id:"Bunny",Name:"Bunny",Rarity:"Common",Multiplier:1.10,Emoji:"🐰",Weight:45},
@@ -26,16 +62,54 @@ export const EGGS: EggDefinition[] = [
   {Id:"GalaxyDragon",Name:"Galaxy Dragon",Rarity:"Legendary",Multiplier:5,Emoji:"🐉",Weight:1},
  ]},
 ];
-export function getEgg(id:string): EggDefinition | undefined { for(const egg of EGGS) if(egg.Id===id) return egg; return undefined; }
-export function getPet(id:string): PetDefinition | undefined { for(const egg of EGGS) for(const pet of egg.Pets) if(pet.Id===id) return pet; return undefined; }
-export function rollPet(egg:EggDefinition): PetDefinition {
- let total=0; for(const pet of egg.Pets) total+=pet.Weight;
- let roll=math.random()*total;
- for(const pet of egg.Pets){ roll-=pet.Weight; if(roll<=0) return pet; }
- return egg.Pets[egg.Pets.size()-1];
+
+export function getEgg(id: string): EggDefinition | undefined {
+ for (const egg of EGGS) if (egg.Id === id) return egg;
+ return undefined;
 }
-export function equippedPetMultiplier(pets:Array<{PetId:string;Equipped:boolean}>):number {
- let multiplier=1;
- for(const pet of pets){ if(!pet.Equipped) continue; const definition=getPet(pet.PetId); if(definition) multiplier*=definition.Multiplier; }
+
+export function getPet(id: string): PetDefinition | undefined {
+ for (const egg of EGGS) for (const pet of egg.Pets) if (pet.Id === id) return pet;
+ return undefined;
+}
+
+export function rollPet(egg: EggDefinition): PetDefinition {
+ let total = 0;
+ for (const pet of egg.Pets) total += pet.Weight;
+ let roll = math.random() * total;
+ for (const pet of egg.Pets) {
+  roll -= pet.Weight;
+  if (roll <= 0) return pet;
+ }
+ return egg.Pets[egg.Pets.size() - 1];
+}
+
+export function rollVariant(): PetVariant {
+ const roll = math.random() * 100;
+ if (roll < VARIANT_CHANCES.Rainbow) return "Rainbow";
+ if (roll < VARIANT_CHANCES.Rainbow + VARIANT_CHANCES.Gold) return "Gold";
+ return "Normal";
+}
+
+export function getPetMultiplier(pet: PetLike): number {
+ const definition = getPet(pet.PetId);
+ if (!definition) return 1;
+ const variant = pet.Variant ?? "Normal";
+ return definition.Multiplier * (VARIANT_MULTIPLIERS[variant] ?? 1) * (pet.Shiny ? SHINY_MULTIPLIER : 1);
+}
+
+export function getPetChance(egg: EggDefinition, petId: string): number {
+ let total = 0;
+ let weight = 0;
+ for (const pet of egg.Pets) {
+  total += pet.Weight;
+  if (pet.Id === petId) weight = pet.Weight;
+ }
+ return total > 0 ? weight / total * 100 : 0;
+}
+
+export function equippedPetMultiplier(pets: PetLike[]): number {
+ let multiplier = 1;
+ for (const pet of pets) if (pet.Equipped) multiplier *= getPetMultiplier(pet);
  return multiplier;
 }
