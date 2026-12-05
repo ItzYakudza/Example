@@ -1,4 +1,5 @@
 import { BigNum } from "./BigNum";
+import { NUMBER_SUFFIXES } from "./NumberSuffixes";
 
 /**
  * Universal number formatter.
@@ -19,7 +20,7 @@ export interface FormatNumberOptions {
 	floor?: boolean;
 }
 
-const SUFFIXES = ["", "k", "m", "b", "t", "qa", "qi", "sx", "sp", "oc", "no", "dc"] as const;
+const SUFFIXES = NUMBER_SUFFIXES;
 
 function trimFraction(frac: string): string {
 	let last = frac.size();
