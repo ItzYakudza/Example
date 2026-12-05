@@ -3,7 +3,7 @@ import { source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PetRecord } from "shared/data/PlayerData";
-import { getPet, getEgg, PetRarity, EGGS, HATCH_COUNTS } from "shared/config/Pets";
+import { getPet, getEgg, PetRarity, HATCH_COUNTS } from "shared/config/Pets";
 
 const selectedEgg = source("Forest");
 const busy = source(false);
