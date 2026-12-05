@@ -13,10 +13,9 @@ const REBIRTH_BASE_CLICKS = 400;
 export const MILESTONE_EVERY = 25;
 const MILESTONE_BONUS = 1.2;
 
-/** Сколько кликов нужно, чтобы сделать следующий реберт (rebirths = сколько уже сделано). */
+/** Цена одного следующего реберта. Растёт линейно и не зависит от множителя силы клика. */
 export function rebirthCost(rebirths: number): number {
-	const clicksPerRebirth = REBIRTH_BASE_CLICKS * (1 + rebirths / 4);
-	return math.floor(clicksPerRebirth * clickMultiplier(rebirths));
+	return math.floor(REBIRTH_BASE_CLICKS + 150 * rebirths);
 }
 
 /** Гемы за реберт (rebirths = сколько ребертов было ДО этого). */
@@ -26,37 +25,13 @@ export function rebirthGems(rebirths: number): number {
 
 export { REBIRTH_OPTIONS, isRebirthOption } from "shared/config/RebirthOptions";
 
-function sumLin(a: number, b: number): number {
-	return (b * (b + 1) - (a - 1) * a) / 2;
-}
-function sumPoly(a: number, b: number): number {
-	// Более плавный линейный рост вместо квадратичного.
-	// Первый реберт остаётся 400 кликов.
-	if (b < a) return 0;
-	const n = b - a + 1;
-	return 3 * sumLin(a, b) + 8 * n;
-}
-
 export function rebirthBatchCost(rebirths: number, count: number): number {
 	if (count <= 0) return 0;
 
-	let total = 0;
-	let i = 0;
-	while (i < count) {
-		const r = rebirths + i;
-		const m = math.floor(r / 25);
-		const nextBound = (m + 1) * 25;
-		const run = math.min(count - i, nextBound - r);
-		const a = r;
-		const b = r + run - 1;
-
-		const mult = 50 * 1.2 ** m;
-		total += mult * sumPoly(a, b);
-
-		i += run;
-	}
-
-	return math.floor(total);
+	// Сумма цен 400 + 150r для r = rebirths .. rebirths + count - 1.
+	const n = count;
+	const sumRebirths = (n * (2 * rebirths + n - 1)) / 2;
+	return math.floor(REBIRTH_BASE_CLICKS * n + 150 * sumRebirths);
 }
 
 function sumFloorDiv25(start: number, n: number): number {
