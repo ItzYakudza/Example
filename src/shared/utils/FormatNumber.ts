@@ -89,9 +89,9 @@ export function formatNumber(value: FormattableNumber, options: FormatNumberOpti
 	const maxSuffixIndex = math.clamp(math.floor(options.maxSuffixIndex ?? SUFFIXES.size() - 1), 0, SUFFIXES.size() - 1);
 	const decimalSep = options.decimalSeparator ?? ".";
 	const thousandSep = options.thousandSeparator ?? ",";
-	const negative = input.mantissa < 0;
-	let abs = input.abs();
-	if (options.floor) abs = abs.floor();
+	const processed = options.floor ? input.floor() : input;
+	const negative = processed.mantissa < 0;
+	const abs = processed.abs();
 
 	if (abs.isZero()) return "0";
 
