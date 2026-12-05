@@ -1,4 +1,4 @@
-import { HttpService, Players, Workspace } from "@rbxts/services";
+import { HttpService, TweenService, Workspace } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
@@ -22,6 +22,27 @@ function isNearEgg(player: Player, eggId: string): boolean {
  const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
  if (!part || !root || !part.IsDescendantOf(Workspace)) return false;
  return root.Position.sub(part.Position).Magnitude <= PROMPT_DISTANCE + 2;
+}
+
+function animateEgg(id: string) {
+ const egg = getEggPart(id);
+ if (!egg) return;
+ const original = egg.CFrame;
+ task.spawn(() => {
+  for (let i = 0; i < 8; i++) {
+   if (!egg.Parent) return;
+   const angle = math.rad(i % 2 === 0 ? 13 : -13);
+   const tween = TweenService.Create(egg, new TweenInfo(0.1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+    CFrame: original.ToWorldSpace(CFrame.Angles(0, 0, angle)),
+   });
+   tween.Play();
+   tween.Completed.Wait();
+  }
+  if (egg.Parent) {
+   const finish = TweenService.Create(egg, new TweenInfo(0.2, Enum.EasingStyle.Elastic), { CFrame: original });
+   finish.Play();
+  }
+ });
 }
 
 function createEggs() {
@@ -128,6 +149,7 @@ export const PetService: ServiceModule & {
    return;
   }
 
+  animateEgg(eggId);
   const added: PetRecord[] = [];
   for (let i = 0; i < count; i++) {
    const definition = rollPet(egg);
