@@ -49,32 +49,21 @@ export class BigNum {
 			return new BigNum(lower === "-inf" ? -math.huge : math.huge, 0);
 		}
 
-		const suffixes: Record<string, number> = {
-			k: 3, m: 6, b: 9, t: 12, qa: 15, qi: 18, sx: 21,
-			sp: 24, oc: 27, no: 30, dc: 33,
-		};
-		const suffixMatch = string.match(lower, "([a-z]+)$");
-		let suffixExponent = 0;
-		let numeric = lower;
-		if (suffixMatch[0] !== undefined) {
-			suffixExponent = suffixes[suffixMatch[0]] ?? 0;
-			numeric = string.sub(lower, 1, lower.size() - suffixMatch[0].size());
-		}
-
+		const numeric = lower;
 		const scientific = string.match(numeric, "^([%+%-]?[%d%.]+)[eE]([%+%-]?%d+)$");
 		const mantissaText = scientific[0];
 		const exponentText = scientific[1];
 		if (mantissaText !== undefined && exponentText !== undefined) {
 			const mantissa = tonumber(mantissaText) ?? 0;
 			const exponent = tonumber(exponentText) ?? 0;
-			return new BigNum(mantissa, exponent + suffixExponent);
+			return new BigNum(mantissa, exponent);
 		}
 
 		const parsed = tonumber(numeric);
 		if (parsed === undefined) return BigNum.zero();
 		if (parsed === 0) return BigNum.zero();
 		const exponent = math.floor(math.log10(math.abs(parsed)));
-		return new BigNum(parsed / 10 ** exponent, exponent + suffixExponent);
+		return new BigNum(parsed / 10 ** exponent, exponent);
 	}
 
 	public static zero(): BigNum {
