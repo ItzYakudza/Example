@@ -54,12 +54,12 @@ export function PetsPanel() {
   const cardIndex = index;
   cards.push(create("TextButton")({
    Name: "PetSlot" + index,
-   Size: UDim2.fromOffset(128, 132),
+   Size: UDim2.fromOffset(146, 154),
    BackgroundColor3: () => {
     const record = pets()?.[cardIndex];
     if (!record) return Color3.fromRGB(45, 50, 80);
     if (selectedIds().includes(record.Id) || selectedId() === record.Id) return Color3.fromRGB(92, 100, 165);
-    return record.Equipped ? Color3.fromRGB(70, 125, 100) : Color3.fromRGB(55, 62, 105);
+    return record.Equipped ? Color3.fromRGB(48, 91, 77) : Color3.fromRGB(37, 45, 70);
    },
    BorderSizePixel: 0,
    AutoButtonColor: false,
@@ -166,7 +166,7 @@ export function PetsPanel() {
 
  const previewViewport = create("ViewportFrame")({
   Name: "PetPreviewViewport",
-  Size: UDim2.fromOffset(76, 62),
+  Size: UDim2.fromOffset(96, 82),
   Position: UDim2.fromOffset(0, 0),
   BackgroundColor3: Color3.fromRGB(28, 34, 65),
   BorderSizePixel: 0,
@@ -314,7 +314,7 @@ export function PetsPanel() {
    PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12),
   }),
   [2]: create("UIGridLayout")({
-   CellSize: UDim2.fromOffset(128, 132),
+   CellSize: UDim2.fromOffset(146, 154),
    CellPadding: UDim2.fromOffset(10, 10),
    SortOrder: Enum.SortOrder.LayoutOrder,
   }),
@@ -376,7 +376,7 @@ export function PetsPanel() {
  return Window({
   name: "PetsPanel",
   title: "PET INVENTORY",
-  size: UDim2.fromOffset(940, 760),
+  size: UDim2.fromOffset(1040, 780),
   visible: open,
   onClose: () => UiStore.close(),
   children: [header, summary, teamActions, detailRow, inventory],
