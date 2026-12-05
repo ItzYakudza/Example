@@ -360,7 +360,8 @@ export function PetsPanel() {
    return "PETS  " + records.size() + "/" + MAX_PET_INVENTORY +
     "   •   LOCKED " + locked +
     "   •   CLICK BONUS x" + string.format("%.2f", equippedPetMultiplier(records)) +
-    "   •   " + formatCompact(clicks() ?? 0) + " CLICKS";
+    "   •   " + formatCompact(clicks() ?? 0) + " CLICKS" +
+    (PetController.resultMessage() !== "" ? "   •   " + PetController.resultMessage() : "");
   },
   TextSize: 18,
   FontFace: Theme.fonts.bold,
