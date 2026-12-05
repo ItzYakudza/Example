@@ -368,7 +368,11 @@ function releasePet(item: { Key: string; Instance: Instance; RecordId: string })
 
 function syncFollowers() {
  const data = PlayerDataController.getData();
- const equipped = (data?.Pets ?? []).filter(record => record.Equipped).slice(0, 3);
+ const pets: PetRecord[] = data ? data.Pets : [];
+ const equipped: PetRecord[] = [];
+ for (const record of pets) {
+  if (record.Equipped && equipped.size() < 3) equipped.push(record);
+ }
  for (let i = activeFollowers.size() - 1; i >= 0; i--) {
   const current = activeFollowers[i];
   const stillEquipped = equipped.find(record => record.Id === current.RecordId && followerKey(record) === current.Key);
@@ -505,7 +509,8 @@ export const PetController: ServiceModule & {
    for (const [id, billboard] of billboards) {
     if (billboard.Enabled) {
      selectedEgg(id);
-     this.hatch(HATCH_COUNTS[index]);
+     const count = index === 0 ? HATCH_COUNTS[0] : index === 1 ? HATCH_COUNTS[1] : HATCH_COUNTS[2];
+     this.hatch(count);
      return;
     }
    }
