@@ -1,70 +1,46 @@
+import { BigNum } from "./BigNum";
+
 /**
  * Universal number formatter.
- *
- * - compact: 999.99k, 1.5m, 2.3b, 1.2t …
- * - grouped: 999,999,999
- * - grouped + forceSuffix: 1,500.25k
+ * Existing number-based calls remain fully compatible; BigNum is also accepted.
  */
-
 export type NumberFormatStyle = "compact" | "grouped";
+export type FormattableNumber = number | BigNum | string;
 
 export interface FormatNumberOptions {
-	/** compact (default) | grouped */
 	style?: NumberFormatStyle;
-	/** Fraction digits for compact / forceSuffix (default 2). */
 	decimals?: number;
-	/** Strip trailing zeros (default true). */
 	trimZeros?: boolean;
-	/** k/m/b lowercase (default true). */
 	lowercase?: boolean;
-	/**
-	 * grouped only: append compact suffix after thousand-separated mantissa.
-	 * Example: 1,234.5k
-	 */
 	forceSuffix?: boolean;
-	/** Highest suffix tier (default: last). 1=k … */
 	maxSuffixIndex?: number;
 	decimalSeparator?: string;
 	thousandSeparator?: string;
-	/** math.floor absolute value first (default false). */
 	floor?: boolean;
 }
 
 const SUFFIXES = ["", "k", "m", "b", "t", "qa", "qi", "sx", "sp", "oc", "no", "dc"] as const;
 
 function trimFraction(frac: string): string {
-    let last = frac.size();
-    while (last > 0 && string.sub(frac, last, last) === "0") {
-        last -= 1;
-    }
-    return last > 0 ? string.sub(frac, 1, last) : "";
+	let last = frac.size();
+	while (last > 0 && string.sub(frac, last, last) === "0") last -= 1;
+	return last > 0 ? string.sub(frac, 1, last) : "";
 }
 
-function formatFixed(
-	absValue: number,
-	decimals: number,
-	decimalSep: string,
-	trimZeros: boolean,
-): string {
-	const factor = 10 ** decimals;
-	const rounded = math.floor(absValue * factor + 0.5) / factor;
+function formatFixed(value: number, decimals: number, decimalSep: string, trimZeros: boolean): string {
+	const safeDecimals = math.clamp(math.floor(decimals), 0, 10);
+	const factor = 10 ** safeDecimals;
+	const rounded = math.floor(value * factor + 0.5) / factor;
 	const intPart = math.floor(rounded);
 	let result = tostring(intPart);
 
-	if (decimals > 0) {
+	if (safeDecimals > 0) {
 		const fracNum = math.floor((rounded - intPart) * factor + 0.5);
 		let frac = tostring(fracNum);
-		while (frac.size() < decimals) {
-			frac = "0" + frac;
-		}
-		if (trimZeros) {
-			frac = trimFraction(frac);
-		}
-		if (frac.size() > 0) {
-			result = result + decimalSep + frac;
-		}
+		while (frac.size() < safeDecimals) frac = "0" + frac;
+		if (trimZeros) frac = trimFraction(frac);
+		if (frac.size() > 0) result += decimalSep + frac;
 	}
-
 	return result;
 }
 
@@ -79,77 +55,81 @@ function groupThousands(intStr: string, sep: string): string {
 	return parts.join(sep);
 }
 
-function splitDecimal(numStr: string, decimalSep: string): LuaTuple<[string, string]> {
-	for (let i = 1; i <= numStr.size(); i++) {
-		if (string.sub(numStr, i, i) === decimalSep) {
-			return $tuple(string.sub(numStr, 1, i - 1), string.sub(numStr, i));
+function splitDecimal(value: string, decimalSep: string): LuaTuple<[string, string]> {
+	for (let i = 1; i <= value.size(); i++) {
+		if (string.sub(value, i, i) === decimalSep) {
+			return $tuple(string.sub(value, 1, i - 1), string.sub(value, i));
 		}
 	}
-	return $tuple(numStr, "");
+	return $tuple(value, "");
 }
 
-/**
- * Format number. Defaults → compact with 2 decimals (1.5k).
- */
-export function formatNumber(value: number, options: FormatNumberOptions = {}): string {
-	if (value !== value) return "NaN";
-	if (value === math.huge) return "Inf";
-	if (value === -math.huge) return "-Inf";
+function formatGroupedBig(value: BigNum, separator: string): string {
+	if (value.exponent > 1000) return value.toString();
+	if (value.exponent < 0) return "0";
+	const digits = formatFixed(value.mantissa * 10 ** math.min(value.exponent, 15), 0, ".", false);
+	if (value.exponent <= 15) return groupThousands(tostring(math.floor(value.toNumber())), separator);
+
+	const significant = tostring(math.floor(value.mantissa * 10 ** 14));
+	const zeroCount = value.exponent - 14;
+	return groupThousands(significant + string.rep("0", zeroCount), separator);
+}
+
+/** Format number. Defaults to compact with 2 decimals (1.5k). */
+export function formatNumber(value: FormattableNumber, options: FormatNumberOptions = {}): string {
+	const input = typeof value === "string" ? BigNum.from(value) : BigNum.from(value);
+	if (input.mantissa !== input.mantissa) return "NaN";
+	if (input.mantissa === math.huge) return "Inf";
+	if (input.mantissa === -math.huge) return "-Inf";
 
 	const style = options.style ?? "compact";
-	const decimals = options.decimals ?? 2;
+	const decimals = math.clamp(math.floor(options.decimals ?? 2), 0, 10);
 	const trimZeros = options.trimZeros ?? true;
 	const lowercase = options.lowercase ?? true;
 	const forceSuffix = options.forceSuffix ?? false;
-	const maxSuffixIndex = options.maxSuffixIndex ?? SUFFIXES.size() - 1;
+	const maxSuffixIndex = math.clamp(math.floor(options.maxSuffixIndex ?? SUFFIXES.size() - 1), 0, SUFFIXES.size() - 1);
 	const decimalSep = options.decimalSeparator ?? ".";
 	const thousandSep = options.thousandSeparator ?? ",";
-	const doFloor = options.floor ?? false;
+	const negative = input.mantissa < 0;
+	let abs = input.abs();
+	if (options.floor) abs = abs.floor();
 
-	const negative = value < 0;
-	let abs = math.abs(doFloor ? math.floor(value) : value);
+	if (abs.isZero()) return "0";
 
-	// grouped without suffix: 1,234,567
 	if (style === "grouped" && !forceSuffix) {
-		const grouped = groupThousands(tostring(math.floor(abs + 1e-9)), thousandSep);
+		const grouped = formatGroupedBig(abs, thousandSep);
 		return negative ? `-${grouped}` : grouped;
 	}
 
-	// Числа больше последнего суффикса: научная запись 1.23e45
-	if (abs >= 10 ** (3 * (maxSuffixIndex + 1))) {
-		const exponent = math.floor(math.log10(abs));
-		const mantissa = abs / 10 ** exponent;
-		const scientific = `${formatFixed(mantissa, decimals, decimalSep, trimZeros)}e${exponent}`;
+	let tier = math.max(0, math.floor(abs.exponent / 3));
+	if (tier > maxSuffixIndex) {
+		const scientific = `${formatFixed(abs.mantissa, decimals, decimalSep, trimZeros)}e${abs.exponent}`;
 		return negative ? `-${scientific}` : scientific;
 	}
 
-	// compact (and grouped+forceSuffix)
-	let tier = 0;
-	while (abs >= 1000 && tier < maxSuffixIndex) {
-		abs /= 1000;
+	let scaled = abs.mantissa * 10 ** (abs.exponent - tier * 3);
+	let rounded = math.floor(scaled * 10 ** decimals + 0.5) / 10 ** decimals;
+	if (rounded >= 1000 && tier < maxSuffixIndex) {
 		tier += 1;
+		scaled /= 1000;
 	}
-
 	const suffixRaw = SUFFIXES[tier] ?? "";
-	const suffix = lowercase ? suffixRaw : suffixRaw.upper();
-
-	let numStr = formatFixed(abs, decimals, decimalSep, trimZeros);
+	const suffix = lowercase ? suffixRaw : string.upper(suffixRaw);
+	let formatted = formatFixed(scaled, decimals, decimalSep, trimZeros);
 
 	if (style === "grouped" && forceSuffix) {
-		const [head, tail] = splitDecimal(numStr, decimalSep);
-		numStr = groupThousands(head, thousandSep) + tail;
+		const [head, tail] = splitDecimal(formatted, decimalSep);
+		formatted = groupThousands(head, thousandSep) + tail;
 	}
 
-	const body = `${numStr}${suffix}`;
-	return negative ? `-${body}` : body;
+	const result = formatted + suffix;
+	return negative ? `-${result}` : result;
 }
 
-/** Preset: 1.5k / 2.3m */
-export function formatCompact(value: number, decimals = 2): string {
+export function formatCompact(value: FormattableNumber, decimals = 2): string {
 	return formatNumber(value, { style: "compact", decimals });
 }
 
-/** Preset: 1,234,567 */
-export function formatGrouped(value: number): string {
+export function formatGrouped(value: FormattableNumber): string {
 	return formatNumber(value, { style: "grouped" });
 }
