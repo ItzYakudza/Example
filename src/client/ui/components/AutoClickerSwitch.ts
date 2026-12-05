@@ -186,7 +186,7 @@ export function AutoClickerSwitch() {
 		if (m === "Off") return "0/s";
 		const level = autoLevel() ?? 0;
 		if (m === "Base") return `${autoClickRate(level)}/s`;
-		return `${math.max(FAST_AUTO_RATE, autoClickRate(level))}/s`;
+		return `${FAST_AUTO_RATE}/s`;
 	};
 
 	const nameColor = (m: AutoMode) => {
