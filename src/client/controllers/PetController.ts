@@ -91,13 +91,13 @@ function revealPets(eggId: string, records: PetRecord[]) {
 export const PetController: ServiceModule & {
  selectedEgg: typeof selectedEgg; busy: typeof busy; resultPets: typeof resultPets;
  resultMessage: typeof resultMessage; resultVersion: typeof resultVersion;
- openEgg(id: string): void; hatch(count: number): void;
+ openEgg(id: string, count: number): void; hatch(count: number): void;
  setEquipped(id: string, equipped: boolean): void; setMessage(message: string): void;
 } = {
  Id: "PetController",
  selectedEgg, busy, resultPets, resultMessage, resultVersion,
  Init() {
-  Network.onClient("PetEggOpened", id => this.openEgg(id));
+  Network.onClient("PetEggOpened", (id, count) => this.openEgg(id, count));
   Network.onClient("PetHatchResult", (success, message, pets) => {
    busy(false);
    resultMessage(message);
@@ -128,7 +128,7 @@ export const PetController: ServiceModule & {
   });
  },
  setEquipped(id: string, equipped: boolean) {
-  Network.fireServer("SetPetEquipped", id, equipped);
+  Network.fireServer("SetPetEquipped", id, equipped);\n },\n equipBest() {\n  Network.fireServer("EquipBestPets");\n },\n unequipAll() {\n  Network.fireServer("UnequipAllPets");
  },
  setMessage(message: string) {
   resultMessage(message);
