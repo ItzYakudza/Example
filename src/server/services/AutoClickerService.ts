@@ -20,12 +20,12 @@ function runLoop(player: Player) {
 		if (!data) continue;
 
 		const upgradeRate = autoClickRate(getUpgradeLevel(data, "AutoClicker"));
-		const basePart = data.Auto.Base && upgradeRate > 0 ? upgradeRate : 0;
+		const freePart = data.Auto.Free && upgradeRate > 0 ? upgradeRate : 0;
 
 		const hasFast = ownsPass(data, "AutoClicker");
 		const fastPart = data.Auto.Fast && hasFast ? math.max(FAST_AUTO_RATE, upgradeRate) : 0;
 
-		const rate = basePart + fastPart;
+		const rate = freePart + fastPart;
 		if (rate <= 0) {
 			accumulated = 0;
 			continue;

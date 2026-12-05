@@ -8,13 +8,13 @@ import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import { autoClickRate, FAST_AUTO_RATE } from "shared/config/Upgrades";
 
-type AutoMode = "Off" | "Base" | "Fast";
+type AutoMode = "Off" | "Free" | "Fast";
 
 /** Три сегмента слайдера слева направо. */
-const MODES: readonly AutoMode[] = ["Off", "Base", "Fast"];
+const MODES: readonly AutoMode[] = ["Off", "Free", "Fast"];
 
 /** Подписи сегментов. */
-const MODE_LABELS: Record<AutoMode, string> = { Off: "OFF", Base: "BASE", Fast: "FAST" };
+const MODE_LABELS: Record<AutoMode, string> = { Off: "OFF", Free: "FREE", Fast: "FAST" };
 
 /**
  * Прежний градиент кружка: красный в OFF, «симуляторный» зелёный в остальных режимах.
@@ -28,17 +28,17 @@ const TRACK_WIDTH = 300;
 const TRACK_HEIGHT = 48;
 
 /**
- * Слайдер автокликера: OFF / BASE / FAST.
+ * Слайдер автокликера: OFF / FREE / FAST.
  *
  * Режим выбирается кликом по сегменту или перетаскиванием кружка (с привязкой к ближайшему),
  * кружок едет за пружиной. Сервер — источник правды: выбор сразу уходит в SetAuto, а кружок
  * оптимистично показывает выбранный режим, пока сервер не подтвердит.
- * Закрытый FAST открывает покупку геймпасса, закрытый BASE — панель апгрейдов.
+ * Закрытый FAST открывает покупку геймпасса, закрытый FREE — панель апгрейдов.
  */
 export function AutoClickerSwitch() {
 	// --- Состояние из данных игрока ---
 	const autoLevel = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
-	const autoBase = PlayerDataStore.get<boolean>(["Auto", "Base"]);
+	const autoBase = PlayerDataStore.get<boolean>(["Auto", "Free"]);
 	const autoFast = PlayerDataStore.get<boolean>(["Auto", "Fast"]);
 	const gamePasses = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
 
@@ -46,8 +46,8 @@ export function AutoClickerSwitch() {
 	const hasFast = () => gamePasses()?.["AutoClicker"]?.Owned === true;
 	const isBaseOn = () => autoBase() === true;
 	const isFastOn = () => autoFast() === true;
-	const isOwned = (m: AutoMode) => m === "Off" || (m === "Base" ? hasBase() : hasFast());
-	const serverMode = (): AutoMode => (isFastOn() ? "Fast" : isBaseOn() ? "Base" : "Off");
+	const isOwned = (m: AutoMode) => m === "Off" || (m === "Free" ? hasBase() : hasFast());
+	const serverMode = (): AutoMode => (isFastOn() ? "Fast" : isBaseOn() ? "Free" : "Off");
 
 	// Оптимистичный режим: пока сервер не прислал подтверждение, показываем выбор игрока
 	const pending = source<AutoMode | undefined>(undefined);
@@ -56,7 +56,7 @@ export function AutoClickerSwitch() {
 		if (p !== undefined && p === serverMode()) pending(undefined);
 	});
 	const mode = (): AutoMode => pending() ?? serverMode();
-	const indexOfMode = (m: AutoMode) => (m === "Off" ? 0 : m === "Base" ? 1 : 2);
+	const indexOfMode = (m: AutoMode) => (m === "Off" ? 0 : m === "Free" ? 1 : 2);
 	const centerOf = (index: number) => 1 / 6 + index / 3;
 	const indexFromFraction = (f: number) => math.clamp(math.floor(f * 3), 0, 2);
 
@@ -99,8 +99,8 @@ export function AutoClickerSwitch() {
 		if (!PlayerDataStore.isReady()) return;
 		if (target === "Fast") {
 			PurchaseController.promptGamePass("AutoClicker");
-		} else if (target === "Base") {
-			// BASE покупается апгрейдом — открываем панель апгрейдов
+		} else if (target === "Free") {
+			// FREE покупается апгрейдом — открываем панель апгрейдов
 			if (UiStore.active() !== "upgrades") UiStore.toggle("upgrades");
 		}
 		// Тряска кружка: режим недоступен
@@ -126,9 +126,9 @@ export function AutoClickerSwitch() {
 		task.delay(2, () => {
 			if (pending() === target) pending(undefined);
 		});
-		if (target !== "Base" && isBaseOn()) UpgradeController.setAuto("Base", false);
+		if (target !== "Free" && isBaseOn()) UpgradeController.setAuto("Free", false);
 		if (target !== "Fast" && isFastOn()) UpgradeController.setAuto("Fast", false);
-		if (target === "Base") UpgradeController.setAuto("Base", true);
+		if (target === "Free") UpgradeController.setAuto("Free", true);
 		else if (target === "Fast") UpgradeController.setAuto("Fast", true);
 	};
 
@@ -183,10 +183,12 @@ export function AutoClickerSwitch() {
 
 	// --- Подписи сегментов ---
 	const rateText = (m: AutoMode) => {
-		if (m === "Off") return "0/s";
 		const level = autoLevel() ?? 0;
-		if (m === "Base") return `${autoClickRate(level)}/s`;
-		return `${math.max(FAST_AUTO_RATE, autoClickRate(level))}/s`;
+
+		if (m === "Free") return `${autoClickRate(level)}/s`;
+		if (m === "Fast") return `${math.max(FAST_AUTO_RATE, autoClickRate(level))}/s`;
+
+		return "0/s";
 	};
 
 	const nameColor = (m: AutoMode) => {
@@ -252,7 +254,8 @@ export function AutoClickerSwitch() {
 	track = create("TextButton")({
 		Name: "Track",
 		Size: UDim2.fromOffset(TRACK_WIDTH, TRACK_HEIGHT),
-		Position: new UDim2(0, 0, 0, 20),
+		Position: new UDim2(0.5, 0, 0, 20),
+		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundColor3: Color3.fromRGB(18, 20, 32),
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
@@ -336,7 +339,7 @@ export function AutoClickerSwitch() {
 		}),
 
 		[6]: segment("Off", 0),
-		[7]: segment("Base", 1),
+		[7]: segment("Free", 1),
 		[8]: segment("Fast", 2),
 
 		// Кружок с тенью и глянцем
@@ -408,10 +411,10 @@ export function AutoClickerSwitch() {
 
 		[0]: create("TextLabel")({
 			Name: "Title",
-			Size: new UDim2(1, 0, 0, 16),
+			Size: new UDim2(1, 0, 0, 22),
 			BackgroundTransparency: 1,
 			Text: "AUTO CLICK",
-			TextSize: 15,
+			TextSize: 20,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			ZIndex: 2,

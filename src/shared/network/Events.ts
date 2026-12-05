@@ -100,7 +100,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 	ResetData: (args): args is [] => args.size() === 0,
 	Click: (args): args is [] => args.size() === 0,
 	BuyUpgrade: (args): args is [string] => args.size() === 1 && typeIs(args[0], "string") && isUpgradeId(args[0]),
-	SetAuto: (args): args is [string, boolean] => args.size() === 2 && (args[0] === "Base" || args[0] === "Fast") && typeIs(args[1], "boolean"),
+	SetAuto: (args): args is [string, boolean] => args.size() === 2 && (args[0] === "Free" || args[0] === "Fast") && typeIs(args[1], "boolean"),
 	Rebirth: (args): args is [number] => args.size() === 1 && typeIs(args[0], "number") && isRebirthOption(args[0]),
 };
 

@@ -39,7 +39,7 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	FirstJoin: 0,
 	ClickCount: 0,
 	Auto: {
-		"Base": false,
+		"Free": false,
 		 "Fast": false
 	},
 	GamePasses: {},
