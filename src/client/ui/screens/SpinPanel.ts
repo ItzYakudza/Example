@@ -8,9 +8,16 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import { useClock } from "client/ui/utils/clock";
-import { showNotEnough, showReward } from "client/ui/modals/Modals";
+import { Notifications } from "client/ui/notifications/Notifications";
 import { Effects } from "client/ui/effects/Effects";
-import { Rarity, SPIN_COST, SPIN_DURATION, SPIN_PRIZES, SpinPrize, rollPrize } from "shared/config/Spin";
+import {
+	Rarity,
+	SPIN_COST,
+	SPIN_DURATION,
+	SPIN_PRIZES,
+	SpinPrize,
+	rollPrize,
+} from "shared/config/Spin";
 import { formatTime } from "shared/utils/FormatTime";
 import { formatCompact } from "shared/utils/FormatNumber";
 
@@ -31,8 +38,7 @@ const RARITY_COLOR: Record<Rarity, Color3> = {
 
 function makeCard(prize: SpinPrize, order: number): Frame {
 	const isGems = prize.Gems !== undefined;
-	const amountText =
-		prize.Gems !== undefined ? `+${formatCompact(prize.Gems)}` : `x${formatCompact(prize.ClickBurst ?? 0)}`;
+	const amountText = prize.Gems !== undefined ? `+${formatCompact(prize.Gems)}` : `x${formatCompact(prize.ClickBurst ?? 0)}`;
 
 	return create("Frame")({
 		Name: "Card",
@@ -148,8 +154,6 @@ export function SpinPanel() {
 			const result = SpinController.spin();
 			if (!result.Success) {
 				status(result.Message);
-				// Отказ сервера (нет гемов, слишком часто) — заметной плашкой
-				showNotEnough("SPIN FAILED", result.Message);
 				busy(false);
 				return;
 			}
@@ -173,7 +177,12 @@ export function SpinPanel() {
 
 			const prize = SPIN_PRIZES[result.PrizeIndex];
 			status(result.Message);
-			showReward("LUCKY SPIN!", `You won ${prize.Label}!`);
+			Notifications.push({
+				Title: "LUCKY SPIN",
+				Text: `You won ${prize.Label}!`,
+				Icon: prize.Gems !== undefined ? Assets.gem : Assets.baseCurrency,
+				Color: RARITY_COLOR[prize.Rarity],
+			});
 			if (prize.Rarity === "Epic" || prize.Rarity === "Legendary") Effects.flash();
 			if (prize.Gems !== undefined) Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, 0), 12);
 
