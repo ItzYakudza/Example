@@ -210,15 +210,15 @@ export function PetsPanel() {
 
  const selectedText = create("TextLabel")({
   Name: "SelectedPetDetails",
-  Size: new UDim2(1, -88, 1, 0),
-  Position: UDim2.fromOffset(88, 0),
+  Size: new UDim2(1, -108, 1, 0),
+  Position: UDim2.fromOffset(108, 0),
   BackgroundTransparency: 1,
   TextXAlignment: Enum.TextXAlignment.Left,
   TextYAlignment: Enum.TextYAlignment.Center,
   TextWrapped: true,
   TextSize: 17,
   FontFace: Theme.fonts.bold,
-  TextColor3: Color3.fromRGB(55, 65, 110),
+  TextColor3: Color3.fromRGB(240, 243, 255),
   Text: () => {
    const record = pets()?.find(pet => pet.Id === selectedId());
    if (!record) return multiSelect() ? "Select pets to delete multiple at once." : "Select a pet to preview it.";
@@ -233,7 +233,7 @@ export function PetsPanel() {
 
  const selectedInfo = create("Frame")({
   Name: "SelectedPetPreview",
-  Size: new UDim2(1, -470, 0, 62),
+  Size: new UDim2(1, -470, 0, 82),
   BackgroundTransparency: 1,
   [0]: previewViewport,
   [1]: selectedText,
@@ -241,7 +241,7 @@ export function PetsPanel() {
 
  const selectedActions = create("Frame")({
   Name: "SelectedActions",
-  Size: new UDim2(0, 455, 0, 62),
+  Size: new UDim2(0, 455, 0, 82),
   Position: new UDim2(1, 0, 0, 0),
   AnchorPoint: new Vector2(1, 0),
   BackgroundTransparency: 1,
@@ -292,7 +292,7 @@ export function PetsPanel() {
 
  const detailRow = create("Frame")({
   Name: "PetDetails",
-  Size: new UDim2(1, 0, 0, 62),
+  Size: new UDim2(1, 0, 0, 82),
   LayoutOrder: 4,
   BackgroundTransparency: 1,
   [0]: selectedInfo,
@@ -301,7 +301,7 @@ export function PetsPanel() {
 
  const inventory = create("ScrollingFrame")({
   Name: "PetInventory",
-  Size: new UDim2(1, 0, 1, -250),
+  Size: new UDim2(1, 0, 1, -270),
   LayoutOrder: 5,
   BackgroundColor3: Color3.fromRGB(31, 35, 70),
   BorderSizePixel: 0,
