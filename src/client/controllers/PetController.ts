@@ -266,7 +266,7 @@ function createEggBillboard() {
 
  const price = new Instance("TextLabel");
  price.Name = "EggPrice";
- price.Size = UDim2.new(1, -24, 0, 23);
+ price.Size = new UDim2(1, -24, 0, 23);
  price.Position = UDim2.fromOffset(12, 51);
  price.BackgroundTransparency = 1;
  price.Text = "";
