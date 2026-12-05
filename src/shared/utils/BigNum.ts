@@ -62,9 +62,11 @@ export class BigNum {
 		}
 
 		const scientific = string.match(numeric, "^([%+%-]?[%d%.]+)[eE]([%+%-]?%d+)$");
-		if (scientific[0] !== undefined && scientific[1] !== undefined && scientific[2] !== undefined) {
-			const mantissa = tonumber(scientific[1]) ?? 0;
-			const exponent = tonumber(scientific[2]) ?? 0;
+		const mantissaText = scientific[0];
+		const exponentText = scientific[1];
+		if (mantissaText !== undefined && exponentText !== undefined) {
+			const mantissa = tonumber(mantissaText) ?? 0;
+			const exponent = tonumber(exponentText) ?? 0;
 			return new BigNum(mantissa, exponent + suffixExponent);
 		}
 
