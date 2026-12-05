@@ -2,11 +2,13 @@ import { HttpService, TweenService, Workspace } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
-import { EGGS, getEgg, rollPet, MAX_EQUIPPED_PETS, HATCH_COUNTS, getPet } from "shared/config/Pets";
+import {
+ EGGS, getEgg, rollPet, rollVariant, MAX_EQUIPPED_PETS, MAX_PET_INVENTORY,
+ HATCH_COUNTS, getPetMultiplier,
+} from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 
 const EGG_FOLDER = "PetEggs";
-const INVENTORY_LIMIT = 200;
 const PROMPT_DISTANCE = 20;
 
 function getEggPart(id: string): BasePart | undefined {
@@ -19,8 +21,8 @@ function isNearEgg(player: Player, eggId: string): boolean {
  const part = getEggPart(eggId);
  const character = player.Character;
  const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
- if (!part || !root || !part.IsDescendantOf(Workspace)) return false;
- return root.Position.sub(part.Position).Magnitude <= PROMPT_DISTANCE + 2;
+ return part !== undefined && root !== undefined && part.IsDescendantOf(Workspace) &&
+  root.Position.sub(part.Position).Magnitude <= PROMPT_DISTANCE + 2;
 }
 
 function animateEgg(id: string) {
@@ -54,19 +56,17 @@ function createEggs() {
  const origin = spawn?.Position ?? Vector3.zero;
 
  for (let i = 0; i < EGGS.size(); i++) {
-  const egg = EGGS[i];
+  const definition = EGGS[i];
   const part = new Instance("Part");
-  part.Name = egg.Id + "Egg";
+  part.Name = definition.Id + "Egg";
   part.Shape = Enum.PartType.Ball;
   part.Size = new Vector3(3.2, 4, 3.2);
   part.Position = new Vector3(origin.X + (i - 1) * 7, origin.Y + 3, origin.Z + 8);
   part.Anchored = true;
   part.CanCollide = true;
   part.Material = Enum.Material.SmoothPlastic;
-  part.Color = egg.Color;
+  part.Color = definition.Color;
   part.Parent = folder;
-
-
  }
 }
 
@@ -74,10 +74,18 @@ function sendResult(player: Player, success: boolean, message: string, pets: Pet
  Network.fireClient("PetHatchResult", player, success, message, pets);
 }
 
-function copyInventory(dataPets: PetRecord[]): PetRecord[] {
+function copyInventory(pets: PetRecord[]): PetRecord[] {
  const result: PetRecord[] = [];
- for (const pet of dataPets) {
-  result.push({ Id: pet.Id, PetId: pet.PetId, AcquiredAt: pet.AcquiredAt, Equipped: pet.Equipped });
+ for (const pet of pets) {
+  result.push({
+   Id: pet.Id,
+   PetId: pet.PetId,
+   AcquiredAt: pet.AcquiredAt,
+   Equipped: pet.Equipped,
+   Variant: pet.Variant ?? "Normal",
+   Shiny: pet.Shiny === true,
+   Locked: pet.Locked === true,
+  });
  }
  return result;
 }
@@ -85,6 +93,8 @@ function copyInventory(dataPets: PetRecord[]): PetRecord[] {
 export const PetService: ServiceModule & {
  hatch(player: Player, eggId: string, count: number): void;
  setEquipped(player: Player, instanceId: string, equipped: boolean): void;
+ setLocked(player: Player, instanceId: string, locked: boolean): void;
+ deletePets(player: Player, instanceIds: string[]): void;
  equipBest(player: Player): void;
  unequipAll(player: Player): void;
 } = {
@@ -93,23 +103,25 @@ export const PetService: ServiceModule & {
  Init() {
   createEggs();
   Network.onServer("HatchPets", (player, eggId, count) => this.hatch(player, eggId, count));
-  Network.onServer("SetPetEquipped", (player, instanceId, equipped) => this.setEquipped(player, instanceId, equipped));
+  Network.onServer("SetPetEquipped", (player, id, equipped) => this.setEquipped(player, id, equipped));
+  Network.onServer("SetPetLocked", (player, id, locked) => this.setLocked(player, id, locked));
+  Network.onServer("DeletePets", (player, ids) => this.deletePets(player, ids));
   Network.onServer("EquipBestPets", player => this.equipBest(player));
   Network.onServer("UnequipAllPets", player => this.unequipAll(player));
  },
+
  hatch(player: Player, eggId: string, count: number) {
   const data = PlayerDataService.getData(player);
   const egg = getEgg(eggId);
-  if (!data || !egg) return;
-  if (!HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
+  if (!data || !egg || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
   if (!isNearEgg(player, eggId)) {
    sendResult(player, false, "Move closer to the egg.");
    return;
   }
 
   const inventory = copyInventory(data.Pets ?? []);
-  if (inventory.size() + count > INVENTORY_LIMIT) {
-   sendResult(player, false, "Pet inventory is full (200 pets).");
+  if (inventory.size() + count > MAX_PET_INVENTORY) {
+   sendResult(player, false, "Pet inventory is full.");
    return;
   }
 
@@ -119,7 +131,6 @@ export const PetService: ServiceModule & {
    return;
   }
 
-  animateEgg(eggId);
   const added: PetRecord[] = [];
   for (let i = 0; i < count; i++) {
    const definition = rollPet(egg);
@@ -128,18 +139,28 @@ export const PetService: ServiceModule & {
     PetId: definition.Id,
     AcquiredAt: os.time(),
     Equipped: false,
+    Variant: rollVariant(),
+    Shiny: math.random() * 100 < 5,
+    Locked: false,
    };
    inventory.push(record);
    added.push(record);
   }
 
-  if (!PlayerDataService.set(player, ["Clicks"], data.Clicks - cost)) return;
-  if (!PlayerDataService.set(player, ["Pets"], inventory)) {
-   PlayerDataService.set(player, ["Clicks"], data.Clicks);
+  if (!PlayerDataService.set(player, ["Clicks"], data.Clicks - cost)) {
+   sendResult(player, false, "Purchase failed. Try again.");
    return;
   }
+  if (!PlayerDataService.set(player, ["Pets"], inventory)) {
+   PlayerDataService.set(player, ["Clicks"], data.Clicks);
+   sendResult(player, false, "Purchase failed. Try again.");
+   return;
+  }
+
+  animateEgg(eggId);
   sendResult(player, true, "Hatched " + count + " pet(s)!", added);
  },
+
  setEquipped(player: Player, instanceId: string, equipped: boolean) {
   const data = PlayerDataService.getData(player);
   if (!data) return;
@@ -155,18 +176,44 @@ export const PetService: ServiceModule & {
   target.Equipped = equipped;
   PlayerDataService.set(player, ["Pets"], inventory);
  },
+
+ setLocked(player: Player, instanceId: string, locked: boolean) {
+  const data = PlayerDataService.getData(player);
+  if (!data) return;
+  const inventory = copyInventory(data.Pets ?? []);
+  const target = inventory.find(pet => pet.Id === instanceId);
+  if (!target || target.Locked === locked) return;
+  target.Locked = locked;
+  PlayerDataService.set(player, ["Pets"], inventory);
+ },
+
+ deletePets(player: Player, instanceIds: string[]) {
+  const data = PlayerDataService.getData(player);
+  if (!data || instanceIds.size() === 0 || instanceIds.size() > 100) return;
+  const selected = new Set<string>();
+  for (const id of instanceIds) selected.add(id);
+  const inventory = copyInventory(data.Pets ?? []);
+  const kept: PetRecord[] = [];
+  let removed = 0;
+  for (const pet of inventory) {
+   if (selected.has(pet.Id) && !pet.Locked && !pet.Equipped) {
+    removed++;
+   } else {
+    kept.push(pet);
+   }
+  }
+  if (removed > 0) PlayerDataService.set(player, ["Pets"], kept);
+ },
+
  equipBest(player: Player) {
   const data = PlayerDataService.getData(player);
   if (!data) return;
   const inventory = copyInventory(data.Pets ?? []);
-  inventory.sort((a, b) => {
-   const aDef = getPet(a.PetId);
-   const bDef = getPet(b.PetId);
-   return (aDef?.Multiplier ?? 0) > (bDef?.Multiplier ?? 0);
-  });
+  inventory.sort((a, b) => getPetMultiplier(a) > getPetMultiplier(b));
   for (let i = 0; i < inventory.size(); i++) inventory[i].Equipped = i < MAX_EQUIPPED_PETS;
   PlayerDataService.set(player, ["Pets"], inventory);
  },
+
  unequipAll(player: Player) {
   const data = PlayerDataService.getData(player);
   if (!data) return;
