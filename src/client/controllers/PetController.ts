@@ -435,6 +435,7 @@ function refreshAutoButtons() {
 function startAutoHatch() {
  if (autoHatch()) return;
  autoHatch(true);
+ refreshAutoButtons();
  const loopId = ++autoLoopId;
  task.spawn(() => {
   while (autoHatch() && loopId === autoLoopId) {
@@ -447,6 +448,7 @@ function startAutoHatch() {
 function stopAutoHatch() {
  autoHatch(false);
  autoLoopId++;
+ refreshAutoButtons();
 }
 
 export const PetController: ServiceModule & {
