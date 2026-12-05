@@ -4,7 +4,7 @@ import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PetRecord } from "shared/data/PlayerData";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { getPet, getEgg, getPetChance, getPetMultiplier, PetRarity, HATCH_COUNTS } from "shared/config/Pets";
+import { getPet, getEgg, getPetChance, getPetMultiplier, PetRarity, HATCH_COUNTS, VARIANT_CHANCES, SHINY_CHANCE } from "shared/config/Pets";
 
 const selectedEgg = source("Forest");
 const busy = source(false);
