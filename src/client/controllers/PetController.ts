@@ -32,7 +32,8 @@ const followerPool = new Map<string, Instance[]>();
 const activeFollowers: Array<{ Key: string; Instance: Instance; RecordId: string }> = [];
 let requestId = 0;
 let autoLoopId = 0;
-let lastFollowerSync = 0;\nlet lastFollowerUpdate = 0;
+let lastFollowerSync = 0;
+let lastFollowerUpdate = 0;
 
 function findEggPart(id: string): BasePart | undefined {
  const folder = Workspace.FindFirstChild("PetEggs");
@@ -340,6 +341,7 @@ function acquirePet(record: PetRecord): Instance | undefined {
  }
  preparePet(pet);
  pet.Name = "LocalPet_" + record.PetId;
+ pet.FindFirstChild("PetVariantHighlight")?.Destroy();
  const highlight = new Instance("Highlight");
  highlight.Name = "PetVariantHighlight";
  highlight.DepthMode = Enum.HighlightDepthMode.Occluded;
@@ -397,7 +399,9 @@ function updateFollowers(deltaTime: number) {
   return;
  }
 
- if (distance > 70 && os.clock() - lastFollowerUpdate < 0.2) return;\n lastFollowerUpdate = os.clock();\n const params = new RaycastParams();
+ if (distance > 70 && os.clock() - lastFollowerUpdate < 0.2) return;
+ lastFollowerUpdate = os.clock();
+ const params = new RaycastParams();
  params.FilterType = Enum.RaycastFilterType.Exclude;
  params.FilterDescendantsInstances = [character, ...activeFollowers.map(item => item.Instance)];
  const alpha = math.clamp(deltaTime * (distance > 70 ? 4 : 9), 0, 1);
