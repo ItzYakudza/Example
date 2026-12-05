@@ -26,18 +26,15 @@ export function rebirthGems(rebirths: number): number {
 
 export { REBIRTH_OPTIONS, isRebirthOption } from "shared/config/RebirthOptions";
 
-function sumSq(a: number, b: number): number {
-	// sum_{r=a}^{b} r^2
-	return (b * (b + 1) * (2 * b + 1) - (a - 1) * a * (2 * a - 1)) / 6;
-}
 function sumLin(a: number, b: number): number {
 	return (b * (b + 1) - (a - 1) * a) / 2;
 }
 function sumPoly(a: number, b: number): number {
-	// sum (r^2 + 6r + 8)
+	// Более плавный линейный рост вместо квадратичного.
+	// Первый реберт остаётся 400 кликов.
 	if (b < a) return 0;
 	const n = b - a + 1;
-	return sumSq(a, b) + 6 * sumLin(a, b) + 8 * n;
+	return 3 * sumLin(a, b) + 8 * n;
 }
 
 export function rebirthBatchCost(rebirths: number, count: number): number {
