@@ -1,4 +1,4 @@
-import { HttpService, TweenService, Workspace } from "@rbxts/services";
+import { HttpService, Players, TweenService, Workspace } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
@@ -7,6 +7,7 @@ import {
  HATCH_COUNTS, getPetMultiplier, SHINY_CHANCE,
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
+import { PetVisualSnapshot } from "shared/network/Events";
 
 const EGG_FOLDER = "PetEggs";
 const PROMPT_DISTANCE = 20;
@@ -72,6 +73,31 @@ function createEggs() {
  }
 }
 
+function getVisualSnapshot(player: Player): PetVisualSnapshot {
+ const data = PlayerDataService.getData(player);
+ const pets: PetRecord[] = [];
+ if (data) {
+  for (const pet of data.Pets ?? []) {
+   if (pet.Equipped) pets.push({
+    Id: pet.Id, PetId: pet.PetId, AcquiredAt: pet.AcquiredAt, Equipped: true,
+    Variant: pet.Variant ?? "Normal", Shiny: pet.Shiny === true, Locked: pet.Locked === true,
+   });
+  }
+ }
+ return { UserId: player.UserId, Username: player.Name, Pets: pets };
+}
+
+function broadcastPlayerPets(player: Player) {
+ const snapshot = getVisualSnapshot(player);
+ Network.fireAllClients("PetVisualsUpdate", snapshot.UserId, snapshot.Username, snapshot.Pets);
+}
+
+function getAllVisualSnapshots(): PetVisualSnapshot[] {
+ const snapshots: PetVisualSnapshot[] = [];
+ for (const player of Players.GetPlayers()) snapshots.push(getVisualSnapshot(player));
+ return snapshots;
+}
+
 function sendResult(player: Player, success: boolean, message: string, pets: PetRecord[] = []) {
  Network.fireClient("PetHatchResult", player, success, message, pets);
 }
@@ -110,6 +136,18 @@ export const PetService: ServiceModule & {
   Network.onServer("DeletePets", (player, ids) => this.deletePets(player, ids));
   Network.onServer("EquipBestPets", player => this.equipBest(player));
   Network.onServer("UnequipAllPets", player => this.unequipAll(player));
+  Network.onServerInvoke("RequestPetVisuals", () => getAllVisualSnapshots());
+ },
+
+ PlayerAdded(player: Player) {
+  task.defer(() => {
+   if (!player.IsDescendantOf(Players)) return;
+   for (const current of Players.GetPlayers()) broadcastPlayerPets(current);
+  });
+ },
+
+ PlayerRemoving(player: Player) {
+  Network.fireAllClients("PetVisualsUpdate", player.UserId, player.Name, []);
  },
 
  hatch(player: Player, eggId: string, count: number) {
@@ -160,6 +198,7 @@ export const PetService: ServiceModule & {
   }
 
   animateEgg(eggId);
+  broadcastPlayerPets(player);
   sendResult(player, true, "Hatched " + count + " pet(s)!", added);
  },
 
@@ -176,7 +215,7 @@ export const PetService: ServiceModule & {
   if (!target || target.Equipped === equipped) return;
   if (equipped && equippedCount >= MAX_EQUIPPED_PETS) return;
   target.Equipped = equipped;
-  PlayerDataService.set(player, ["Pets"], inventory);
+  if (PlayerDataService.set(player, ["Pets"], inventory)) broadcastPlayerPets(player);
  },
 
  setLocked(player: Player, instanceId: string, locked: boolean) {
@@ -186,7 +225,7 @@ export const PetService: ServiceModule & {
   const target = inventory.find(pet => pet.Id === instanceId);
   if (!target || target.Locked === locked) return;
   target.Locked = locked;
-  PlayerDataService.set(player, ["Pets"], inventory);
+  if (PlayerDataService.set(player, ["Pets"], inventory)) broadcastPlayerPets(player);
  },
 
  deletePets(player: Player, instanceIds: string[]) {
@@ -204,7 +243,7 @@ export const PetService: ServiceModule & {
     kept.push(pet);
    }
   }
-  if (removed > 0) PlayerDataService.set(player, ["Pets"], kept);
+  if (removed > 0 && PlayerDataService.set(player, ["Pets"], kept)) broadcastPlayerPets(player);
  },
 
  equipBest(player: Player) {
@@ -213,7 +252,7 @@ export const PetService: ServiceModule & {
   const inventory = copyInventory(data.Pets ?? []);
   inventory.sort((a, b) => getPetMultiplier(a) > getPetMultiplier(b));
   for (let i = 0; i < inventory.size(); i++) inventory[i].Equipped = i < MAX_EQUIPPED_PETS;
-  PlayerDataService.set(player, ["Pets"], inventory);
+  if (PlayerDataService.set(player, ["Pets"], inventory)) broadcastPlayerPets(player);
  },
 
  unequipAll(player: Player) {
@@ -221,6 +260,6 @@ export const PetService: ServiceModule & {
   if (!data) return;
   const inventory = copyInventory(data.Pets ?? []);
   for (const pet of inventory) pet.Equipped = false;
-  PlayerDataService.set(player, ["Pets"], inventory);
+  if (PlayerDataService.set(player, ["Pets"], inventory)) broadcastPlayerPets(player);
  },
 };
