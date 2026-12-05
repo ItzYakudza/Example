@@ -195,7 +195,7 @@ function createEggBillboard(part: BasePart) {
  chances.Position = new UDim2(0, 12, 0, 76);
  chances.BackgroundTransparency = 1;
  chances.Text = egg.Pets.map(pet => pet.Name + " " + string.format("%.1f", getPetChance(egg, pet.Id)) + "%").join("  •  ") +
-  "\nGold 8%  •  Rainbow 2%  •  Shiny 5%";
+  "\nGold " + VARIANT_CHANCES.Gold + "%  •  Rainbow " + VARIANT_CHANCES.Rainbow + "%  •  Shiny " + SHINY_CHANCE + "%";
  chances.TextColor3 = Color3.fromRGB(235, 239, 255);
  chances.TextSize = 12;
  chances.TextWrapped = true;
