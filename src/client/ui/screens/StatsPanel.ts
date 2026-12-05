@@ -53,12 +53,6 @@ export function StatsPanel() {
 			layoutOrder: 5,
 			value: () => formatCompact(crits() ?? 0),
 		}),
-		[6]: StatRow({
-			label: "Spins",
-			icon: Assets.dice,
-			layoutOrder: 6,
-			value: () => formatCompact(spins() ?? 0),
-		}),
 		[10]: StatRow({
 			label: "First join",
 			icon: Assets.hearth,
