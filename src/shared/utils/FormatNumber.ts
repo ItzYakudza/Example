@@ -76,7 +76,7 @@ function formatGroupedBig(value: BigNum, separator: string): string {
 
 /** Format number. Defaults to compact with 2 decimals (1.5k). */
 export function formatNumber(value: FormattableNumber, options: FormatNumberOptions = {}): string {
-	const input = typeof value === "string" ? BigNum.from(value) : BigNum.from(value);
+	const input = BigNum.from(value);
 	if (input.mantissa !== input.mantissa) return "NaN";
 	if (input.mantissa === math.huge) return "Inf";
 	if (input.mantissa === -math.huge) return "-Inf";
