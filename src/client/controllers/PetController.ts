@@ -4,7 +4,7 @@ import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PetRecord } from "shared/data/PlayerData";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { getPet, getEgg, getPetMultiplier, PetRarity, HATCH_COUNTS } from "shared/config/Pets";
+import { getPet, getEgg, getPetChance, getPetMultiplier, PetRarity, HATCH_COUNTS } from "shared/config/Pets";
 
 const selectedEgg = source("Forest");
 const busy = source(false);
@@ -32,7 +32,7 @@ const followerPool = new Map<string, Instance[]>();
 const activeFollowers: Array<{ Key: string; Instance: Instance; RecordId: string }> = [];
 let requestId = 0;
 let autoLoopId = 0;
-let lastFollowerSync = 0;
+let lastFollowerSync = 0;\nlet lastFollowerUpdate = 0;
 
 function findEggPart(id: string): BasePart | undefined {
  const folder = Workspace.FindFirstChild("PetEggs");
@@ -65,7 +65,7 @@ function makeEggButton(parent: Instance, eggId: string, count: number, index: nu
  const button = new Instance("TextButton");
  button.Name = "HatchX" + count;
  button.Size = new UDim2(0, 112, 0, 70);
- button.Position = new UDim2(0, 12 + index * 120, 0, 91);
+ button.Position = new UDim2(0, 12 + index * 120, 0, 158);
  button.BackgroundColor3 = HATCH_BUTTON_COLORS[index][0];
  button.BorderSizePixel = 0;
  button.AutoButtonColor = false;
@@ -109,13 +109,13 @@ function makeEggButton(parent: Instance, eggId: string, count: number, index: nu
  button.MouseEnter.Connect(() => {
   TweenService.Create(button, new TweenInfo(0.12), {
    Size: new UDim2(0, 116, 0, 73),
-   Position: new UDim2(0, 10 + index * 120, 0, 89),
+   Position: new UDim2(0, 10 + index * 120, 0, 156),
   }).Play();
  });
  button.MouseLeave.Connect(() => {
   TweenService.Create(button, new TweenInfo(0.12), {
    Size: new UDim2(0, 112, 0, 70),
-   Position: new UDim2(0, 12 + index * 120, 0, 91),
+   Position: new UDim2(0, 12 + index * 120, 0, 158),
   }).Play();
  });
  button.Activated.Connect(() => {
@@ -134,7 +134,7 @@ function createEggBillboard(part: BasePart) {
  const billboard = new Instance("BillboardGui");
  billboard.Name = eggId + "HatchBillboard";
  billboard.Adornee = part;
- billboard.Size = new UDim2(0, 384, 0, 174);
+ billboard.Size = new UDim2(0, 384, 0, 242);
  billboard.StudsOffsetWorldSpace = new Vector3(0, 5.2, 0);
  billboard.AlwaysOnTop = true;
  billboard.LightInfluence = 0;
@@ -179,12 +179,12 @@ function createEggBillboard(part: BasePart) {
 
  const subtitle = new Instance("TextLabel");
  subtitle.Name = "PriceHint";
- subtitle.Size = new UDim2(1, -24, 0, 22);
+ subtitle.Size = new UDim2(1, -124, 0, 22);
  subtitle.Position = new UDim2(0, 12, 0, 49);
  subtitle.BackgroundTransparency = 1;
- subtitle.Text = "CHOOSE HOW MANY TO HATCH";
+ subtitle.Text = egg.Price + " CLICKS / HATCH";
  subtitle.TextColor3 = Color3.fromRGB(225, 233, 255);
- subtitle.TextSize = 14;
+ subtitle.TextSize = 13;
  subtitle.Font = Enum.Font.GothamBold;
  subtitle.Parent = panel;
 
@@ -384,7 +384,7 @@ function updateFollowers(deltaTime: number) {
   return;
  }
 
- const params = new RaycastParams();
+ if (distance > 70 && os.clock() - lastFollowerUpdate < 0.2) return;\n lastFollowerUpdate = os.clock();\n const params = new RaycastParams();
  params.FilterType = Enum.RaycastFilterType.Exclude;
  params.FilterDescendantsInstances = [character, ...activeFollowers.map(item => item.Instance)];
  const alpha = math.clamp(deltaTime * (distance > 70 ? 4 : 9), 0, 1);
