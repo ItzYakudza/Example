@@ -1,6 +1,5 @@
 import { create, source } from "@rbxts/vide";
 import { CodesController } from "client/controllers/CodesController";
-import { showError, showSuccess } from "client/ui/modals/Modals";
 import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -50,15 +49,7 @@ export function CodesPanel() {
 			const result = CodesController.redeem(box.Text);
 			status(result.Message);
 			statusColor(result.Success ? COLOR_OK : COLOR_ERROR);
-
-			// Неудачу показываем заметно: пустая строка под полем легко теряется
-			if (result.Success) {
-				box.Text = "";
-				showSuccess("CODE REDEEMED", result.Message);
-			} else {
-				showError("CODE FAILED", result.Message);
-			}
-
+			if (result.Success) box.Text = "";
 			busy = false;
 		});
 	};
