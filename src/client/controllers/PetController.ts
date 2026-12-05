@@ -387,7 +387,7 @@ function syncFollowers() {
 function updateFollowers(deltaTime: number) {
  const character = Players.LocalPlayer.Character;
  const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
- if (!root) return;
+ if (!character || !root) return;
  const camera = Workspace.CurrentCamera;
  const distance = camera ? root.Position.sub(camera.CFrame.Position).Magnitude : 0;
  if (distance > 160) {
