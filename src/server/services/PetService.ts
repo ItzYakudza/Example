@@ -7,7 +7,7 @@ import { PetRecord } from "shared/data/PlayerData";
 
 const EGG_FOLDER = "PetEggs";
 const INVENTORY_LIMIT = 200;
-const PROMPT_DISTANCE = 12;
+const PROMPT_DISTANCE = 20;
 
 function getEggPart(id: string): BasePart | undefined {
  const folder = Workspace.FindFirstChild(EGG_FOLDER);
