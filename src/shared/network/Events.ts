@@ -4,8 +4,10 @@ import { isUpgradeId } from "shared/config/Upgrades";
 import { HATCH_COUNTS, getEgg } from "shared/config/Pets";
 import { RateLimit } from "shared/utils/RateLimiter";
 import { DataAction, StateAction } from "./Actions";
+export interface PetVisualSnapshot { UserId:number; Username:string; Pets:PetRecord[]; }
 export interface ClientEvents {
  DataUpdate:[action:DataAction]; StateUpdate:[action:StateAction]; CritClick:[amount:number];
+ PetVisualsUpdate:[userId:number,username:string,pets:PetRecord[]];
  GlobalEvent:[name:string,secondsLeft:number,multiplier:number];
  PetEggOpened:[eggId:string,count:number]; PetHatchResult:[success:boolean,message:string,pets:PetRecord[]];
 }
@@ -19,12 +21,13 @@ export interface DailyResult {Success:boolean;Message:string;}
 export interface FunctionDef<A extends unknown[],R>{Args:A;Return:R;}
 export interface Functions {
  RequestDataSnapshot:FunctionDef<[],boolean>; GetPlayerData:FunctionDef<[userId:number],PlayerData|undefined>;
+ RequestPetVisuals:FunctionDef<[],PetVisualSnapshot[]>;
  RedeemCode:FunctionDef<[code:string],RedeemResult|undefined>; Spin:FunctionDef<[],SpinResult|undefined>;
  ClaimDaily:FunctionDef<[],DailyResult|undefined>;
 }
-export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,GlobalEvent:true,PetEggOpened:true,PetHatchResult:true};
+export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,GlobalEvent:true,PetEggOpened:true,PetHatchResult:true,PetVisualsUpdate:true};
 export const SERVER_EVENTS:{readonly [K in keyof ServerEvents]:true}={ResetData:true,Click:true,Rebirth:true,BuyUpgrade:true,SetAuto:true,HatchPets:true,SetPetEquipped:true,SetPetLocked:true,DeletePets:true,EquipBestPets:true,UnequipAllPets:true};
-export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RedeemCode:true,Spin:true,ClaimDaily:true};
+export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RequestPetVisuals:true,RedeemCode:true,Spin:true,ClaimDaily:true};
 type Validator<A extends unknown[]>=(args:unknown[])=>args is A;
 export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validator<ServerEvents[K]>}={
  ResetData:(a):a is []=>a.size()===0, Click:(a):a is []=>a.size()===0,
@@ -44,7 +47,7 @@ export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validat
  EquipBestPets:(a):a is []=>a.size()===0, UnequipAllPets:(a):a is []=>a.size()===0,
 };
 export const FUNCTION_VALIDATORS:{readonly [K in keyof Functions]:Validator<Functions[K]["Args"]>}={
- RequestDataSnapshot:(a):a is []=>a.size()===0, Spin:(a):a is []=>a.size()===0, ClaimDaily:(a):a is []=>a.size()===0,
+ RequestDataSnapshot:(a):a is []=>a.size()===0, RequestPetVisuals:(a):a is []=>a.size()===0, Spin:(a):a is []=>a.size()===0, ClaimDaily:(a):a is []=>a.size()===0,
  RedeemCode:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&a[0].size()<=40,
  GetPlayerData:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&a[0]>0&&a[0]<2**53&&math.floor(a[0])===a[0],
 };
@@ -52,6 +55,6 @@ export const DEFAULT_RATE_LIMIT:RateLimit={PerSecond:20,Burst:40};
 export const RATE_LIMITS:{readonly [K in keyof ServerEvents|keyof Functions]?:RateLimit}={
  Click:{PerSecond:25,Burst:40},Rebirth:{PerSecond:5,Burst:10},BuyUpgrade:{PerSecond:5,Burst:10},SetAuto:{PerSecond:2,Burst:5},
  RedeemCode:{PerSecond:1,Burst:3},Spin:{PerSecond:1,Burst:2},ClaimDaily:{PerSecond:1,Burst:2},
- RequestDataSnapshot:{PerSecond:1,Burst:5},GetPlayerData:{PerSecond:1,Burst:4},
+ RequestDataSnapshot:{PerSecond:1,Burst:5},GetPlayerData:{PerSecond:1,Burst:4},RequestPetVisuals:{PerSecond:1,Burst:3},
  HatchPets:{PerSecond:1,Burst:2},SetPetEquipped:{PerSecond:5,Burst:10},SetPetLocked:{PerSecond:5,Burst:10},DeletePets:{PerSecond:2,Burst:4},EquipBestPets:{PerSecond:1,Burst:2},UnequipAllPets:{PerSecond:1,Burst:2},
 };
