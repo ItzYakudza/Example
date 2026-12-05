@@ -11,7 +11,7 @@ export interface ClientEvents {
 }
 export interface ServerEvents {
  ResetData:[]; Click:[]; Rebirth:[count:number]; BuyUpgrade:[id:string]; SetAuto:[which:string,enabled:boolean];
- HatchPets:[eggId:string,count:number]; SetPetEquipped:[petInstanceId:string,equipped:boolean]; EquipBestPets:[]; UnequipAllPets:[];
+ HatchPets:[eggId:string,count:number]; SetPetEquipped:[petInstanceId:string,equipped:boolean]; SetPetLocked:[petInstanceId:string,locked:boolean]; DeletePets:[petInstanceIds:string[]]; EquipBestPets:[]; UnequipAllPets:[];
 }
 export interface RedeemResult {Success:boolean;Message:string;}
 export interface SpinResult {Success:boolean;Message:string;PrizeIndex:number;}
@@ -23,7 +23,7 @@ export interface Functions {
  ClaimDaily:FunctionDef<[],DailyResult|undefined>;
 }
 export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,GlobalEvent:true,PetEggOpened:true,PetHatchResult:true};
-export const SERVER_EVENTS:{readonly [K in keyof ServerEvents]:true}={ResetData:true,Click:true,Rebirth:true,BuyUpgrade:true,SetAuto:true,HatchPets:true,SetPetEquipped:true,EquipBestPets:true,UnequipAllPets:true};
+export const SERVER_EVENTS:{readonly [K in keyof ServerEvents]:true}={ResetData:true,Click:true,Rebirth:true,BuyUpgrade:true,SetAuto:true,HatchPets:true,SetPetEquipped:true,SetPetLocked:true,DeletePets:true,EquipBestPets:true,UnequipAllPets:true};
 export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RedeemCode:true,Spin:true,ClaimDaily:true};
 type Validator<A extends unknown[]>=(args:unknown[])=>args is A;
 export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validator<ServerEvents[K]>}={
@@ -45,5 +45,5 @@ export const RATE_LIMITS:{readonly [K in keyof ServerEvents|keyof Functions]?:Ra
  Click:{PerSecond:25,Burst:40},Rebirth:{PerSecond:5,Burst:10},BuyUpgrade:{PerSecond:5,Burst:10},SetAuto:{PerSecond:2,Burst:5},
  RedeemCode:{PerSecond:1,Burst:3},Spin:{PerSecond:1,Burst:2},ClaimDaily:{PerSecond:1,Burst:2},
  RequestDataSnapshot:{PerSecond:1,Burst:5},GetPlayerData:{PerSecond:1,Burst:4},
- HatchPets:{PerSecond:1,Burst:2},SetPetEquipped:{PerSecond:5,Burst:10},EquipBestPets:{PerSecond:1,Burst:2},UnequipAllPets:{PerSecond:1,Burst:2},
+ HatchPets:{PerSecond:1,Burst:2},SetPetEquipped:{PerSecond:5,Burst:10},SetPetLocked:{PerSecond:5,Burst:10},DeletePets:{PerSecond:2,Burst:4},EquipBestPets:{PerSecond:1,Burst:2},UnequipAllPets:{PerSecond:1,Burst:2},
 };
