@@ -32,7 +32,8 @@ export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validat
  SetAuto:(a):a is [string,boolean]=>a.size()===2&&(a[0]==="Free"||a[0]==="Fast")&&typeIs(a[1],"boolean"),
  Rebirth:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&isRebirthOption(a[0]),
  HatchPets:(a):a is [string,number]=>a.size()===2&&typeIs(a[0],"string")&&getEgg(a[0])!==undefined&&typeIs(a[1],"number")&&HATCH_COUNTS.includes(a[1] as (typeof HATCH_COUNTS)[number]),
- SetPetEquipped:(a):a is [string,boolean]=>a.size()===2&&typeIs(a[0],"string")&&a[0].size()<=64&&typeIs(a[1],"boolean"),\n EquipBestPets:(a):a is []=>a.size()===0, UnequipAllPets:(a):a is []=>a.size()===0,
+ SetPetEquipped:(a):a is [string,boolean]=>a.size()===2&&typeIs(a[0],"string")&&a[0].size()<=64&&typeIs(a[1],"boolean"),
+ EquipBestPets:(a):a is []=>a.size()===0, UnequipAllPets:(a):a is []=>a.size()===0,
 };
 export const FUNCTION_VALIDATORS:{readonly [K in keyof Functions]:Validator<Functions[K]["Args"]>}={
  RequestDataSnapshot:(a):a is []=>a.size()===0, Spin:(a):a is []=>a.size()===0, ClaimDaily:(a):a is []=>a.size()===0,
