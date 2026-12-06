@@ -50,8 +50,8 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			TextXAlignment: Enum.TextXAlignment.Left,
 
 			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(20, 20, 30),
-				Thickness: 3,
+				Color: Theme.colors.textOutline,
+				Thickness: Theme.sizes.textStroke,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
@@ -73,7 +73,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			}),
 			[1]: create("UIStroke")({
 				Color: props.strokeColor,
-				Thickness: 6,
+				Thickness: Theme.sizes.strokeStrong,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 			[2]: create("UIScale")({ Scale: props.scale }),

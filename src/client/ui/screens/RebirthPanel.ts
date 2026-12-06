@@ -20,8 +20,8 @@ const CARD_WIDTH = 220;
 const CARD_HEIGHT = 170;
 const GAP = 20;
 
-const COLOR_READY = Color3.fromRGB(70, 200, 100);
-const COLOR_WAIT = Color3.fromRGB(72, 78, 138);
+const COLOR_READY = Theme.colors.success;
+const COLOR_WAIT = Theme.colors.rebirthWait;
 
 function multiplierText(rebirths: number): string {
 	return `x${formatCompact(clickMultiplier(rebirths))}`;
