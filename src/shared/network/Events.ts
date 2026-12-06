@@ -55,7 +55,7 @@ export const FUNCTION_VALIDATORS:{readonly [K in keyof Functions]:Validator<Func
 };
 export const DEFAULT_RATE_LIMIT:RateLimit={PerSecond:20,Burst:40};
 export const RATE_LIMITS:{readonly [K in keyof ServerEvents|keyof Functions]?:RateLimit}={
- Click:{PerSecond:25,Burst:40},Rebirth:{PerSecond:5,Burst:10},BuyUpgrade:{PerSecond:5,Burst:10},SetAuto:{PerSecond:2,Burst:5},SetAutoRebirth:{PerSecond:2,Burst:5},SetAutoRebirthCount:{PerSecond:2,Burst:5},
+ Click:{PerSecond:30,Burst:100},Rebirth:{PerSecond:8,Burst:20},BuyUpgrade:{PerSecond:8,Burst:20},SetAuto:{PerSecond:4,Burst:10},SetAutoRebirth:{PerSecond:4,Burst:10},SetAutoRebirthCount:{PerSecond:4,Burst:10},
  RedeemCode:{PerSecond:1,Burst:3},Spin:{PerSecond:1,Burst:2},ClaimDaily:{PerSecond:1,Burst:2},
  RequestDataSnapshot:{PerSecond:1,Burst:5},GetPlayerData:{PerSecond:1,Burst:4},RequestPetVisuals:{PerSecond:1,Burst:3},
  HatchPets:{PerSecond:1,Burst:2},SetPetEquipped:{PerSecond:5,Burst:10},SetPetLocked:{PerSecond:5,Burst:10},DeletePets:{PerSecond:2,Burst:4},EquipBestPets:{PerSecond:1,Burst:2},UnequipAllPets:{PerSecond:1,Burst:2},

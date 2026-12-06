@@ -201,7 +201,10 @@ test("theme exposes reusable color gradients and rebirth uses them", () => {
  assert.match(rebirth, /Theme\.gradients\.red/);
  assert.match(rebirth, /Theme\.gradients\.blue/);
  assert.match(rebirth, /COLOR_WAIT\.Lerp\(Color3\.fromRGB\(255, 143, 143\), insufficientPulse\(\)\)/);
- assert.match(rebirth, /insufficientPulseTarget\(1\)/);
+ assert.match(rebirth, /task\.delay\(0\.45/);
+ assert.match(rebirth, /insufficientPulseGeneration/);
+ assert.match(events, /Click:\{PerSecond:30,Burst:100\}/);
+ assert.match(events, /Rebirth:\{PerSecond:8,Burst:20\}/);
  assert.match(window, /strokeColor: Theme\.colors\.outline/);
 });
 

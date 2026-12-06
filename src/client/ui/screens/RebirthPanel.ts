@@ -45,6 +45,7 @@ function RebirthCard(
 	const selectionAnimation = useButtonAnimation(1.12, 0.86);
 	const insufficientPulseTarget = source(0);
 	const [insufficientPulse] = spring(insufficientPulseTarget, 0.08, 0.55);
+	let insufficientPulseGeneration = 0;
 
 	// Индекс фактической позиции карточки сверху вниз — для каскадной анимации.
 	const animationIndex = () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex);
