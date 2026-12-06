@@ -225,7 +225,7 @@ export function RebirthPanel() {
 	const gamePassesSource = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
 	const autoRebirth = () => autoRebirthSource() === true;
 	const descending = () => descendingSource() === true;
-	const selectedRebirth = () => selectedRebirthSource() ?? 1;
+	const selectedRebirth = () => selectedRebirthSource() ?? 0;
 	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
 
 	const cards: Record<number, Instance> = {

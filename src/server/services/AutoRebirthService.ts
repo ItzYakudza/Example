@@ -17,11 +17,19 @@ function runLoop(player: Player) {
 		const data = PlayerDataService.getData(player);
 		if (!data || !data.Auto.Rebirth || !ownsPass(data, "AutoRebirth")) continue;
 
-		const count = data.Auto.RebirthCount;
-		const index = rebirthOptionIndex(count);
 		const slots = math.min(rebirthSlots(getUpgradeLevel(data, "RebirthSlots")), REBIRTH_OPTIONS.size());
-		if (index < 0 || index >= slots) continue;
-		RebirthService.tryRebirth(player, count);
+		const count = data.Auto.RebirthCount;
+
+		if (count > 0) {
+			const index = rebirthOptionIndex(count);
+			if (index >= 0 && index < slots) RebirthService.tryRebirth(player, count);
+			continue;
+		}
+
+		for (let i = slots - 1; i >= 0; i--) {
+			const candidate = REBIRTH_OPTIONS[i];
+			if (candidate !== undefined && RebirthService.tryRebirth(player, candidate)) break;
+		}
 	}
 }
 
@@ -32,13 +40,17 @@ export const AutoRebirthService: ServiceModule = {
 	Init() {
 		Network.onServer("SetAutoRebirth", (player, enabled) => {
 			const data = PlayerDataService.getData(player);
-			if (!data || (enabled && !ownsPass(data, "AutoRebirth"))) return;
+			if (!data || !typeIs(enabled, "boolean") || (enabled && !ownsPass(data, "AutoRebirth"))) return;
 			PlayerDataService.set(player, ["Auto", "Rebirth"], enabled);
 		});
 
 		Network.onServer("SetAutoRebirthCount", (player, count) => {
 			const data = PlayerDataService.getData(player);
 			if (!data || !typeIs(count, "number")) return;
+			if (count === 0) {
+				PlayerDataService.set(player, ["Auto", "RebirthCount"], 0);
+				return;
+			}
 			const index = rebirthOptionIndex(count);
 			const slots = math.min(rebirthSlots(getUpgradeLevel(data, "RebirthSlots")), REBIRTH_OPTIONS.size());
 			if (index < 0 || index >= slots) return;
