@@ -5,7 +5,7 @@ import { PetRecord } from "shared/data/PlayerData";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import {
  getPet, getEgg, getPetChance, HATCH_COUNTS, VARIANT_CHANCES, SHINY_CHANCE,
- PET_RARITY_COLORS, EGG_INTERACTION_DISTANCE,
+ EGG_INTERACTION_DISTANCE,
 } from "shared/config/Pets";
 import { preparePet, setPivot } from "./PetVisuals";
 
@@ -15,6 +15,13 @@ const resultPets = source<PetRecord[]>([]);
 const resultMessage = source("");
 const resultVersion = source(0);
 const autoHatch = source(false);
+const PET_RARITY_COLORS = {
+ Common: Color3.fromRGB(155, 165, 185),
+ Uncommon: Color3.fromRGB(80, 205, 120),
+ Rare: Color3.fromRGB(75, 160, 245),
+ Epic: Color3.fromRGB(185, 100, 245),
+ Legendary: Color3.fromRGB(255, 190, 65),
+} as const;
 const HATCH_BUTTON_COLORS = [
  [Color3.fromRGB(74, 205, 116), Color3.fromRGB(35, 145, 78)],
  [Color3.fromRGB(70, 165, 245), Color3.fromRGB(42, 105, 205)],

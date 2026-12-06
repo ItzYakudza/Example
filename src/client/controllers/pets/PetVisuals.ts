@@ -1,6 +1,5 @@
 import { PetRecord } from "shared/data/PlayerData";
 
-export { PET_RARITY_COLORS } from "shared/config/Pets";
 
 export function followerKey(record: PetRecord): string {
  return record.PetId + ":" + (record.Variant ?? "Normal") + ":" + (record.Shiny ? "S" : "N");
