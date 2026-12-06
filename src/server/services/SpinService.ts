@@ -2,9 +2,8 @@
 import { Network } from "shared/network/Network";
 import { SpinResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
-import { clickAmount } from "shared/config/Economy";
+import { rewardClickAmount } from "shared/config/Economy";
 import { SPIN_COST, SPIN_DURATION, SPIN_FREE_COOLDOWN, SPIN_PRIZES, rollPrize } from "shared/config/Spin";
-import { getUpgradeLevel } from "shared/config/Upgrades";
 import { PlayerDataService } from "server/services/PlayerDataService";
 
 /** Выдача приза отложена до конца анимации; если игрок выйдет раньше, приз выдаётся при выходе. */
@@ -62,7 +61,7 @@ export const SpinService: ServiceModule & {
 				PlayerDataService.increment(player, ["Gems"], prize.Gems);
 			}
 			if (prize.ClickBurst !== undefined) {
-				const perClick = clickAmount(current.Rebirths, getUpgradeLevel(current, "ClickPower"));
+				const perClick = rewardClickAmount(current.Rebirths, current.Upgrades.ClickPower ?? 0, current.Pets ?? []);
 				const amount = perClick * prize.ClickBurst;
 				if (amount > 0) PlayerDataService.increment(player, ["Clicks"], amount);
 			}

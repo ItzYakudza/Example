@@ -7,13 +7,20 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import {
- getPet, getPetMultiplier, equippedPetMultiplier, PET_RARITY_COLORS,
+ getPet, getPetMultiplier, equippedPetMultiplier,
  MAX_EQUIPPED_PETS, MAX_PET_INVENTORY,
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 
+const PET_RARITY_COLORS = {
+ Common: Color3.fromRGB(155, 165, 185),
+ Uncommon: Color3.fromRGB(80, 205, 120),
+ Rare: Color3.fromRGB(75, 160, 245),
+ Epic: Color3.fromRGB(185, 100, 245),
+ Legendary: Color3.fromRGB(255, 190, 65),
+} as const;
 
 export function PetsPanel() {
  const open = UiStore.isOpen("pets");

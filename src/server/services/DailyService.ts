@@ -2,9 +2,8 @@
 import { Network } from "shared/network/Network";
 import { DailyResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
-import { clickAmount } from "shared/config/Economy";
+import { rewardClickAmount } from "shared/config/Economy";
 import { DAILY_REWARDS, dailyState } from "shared/config/Daily";
-import { getUpgradeLevel } from "shared/config/Upgrades";
 import { PlayerDataService } from "server/services/PlayerDataService";
 
 function fail(message: string): DailyResult {
@@ -34,7 +33,7 @@ export const DailyService: ServiceModule & {
 		const gems = reward.Gems !== undefined ? math.floor(reward.Gems * state.Bonus) : 0;
 		let clicks = 0;
 		if (reward.ClickBurst !== undefined) {
-			const perClick = clickAmount(data.Rebirths, getUpgradeLevel(data, "ClickPower"));
+			const perClick = rewardClickAmount(data.Rebirths, data.Upgrades.ClickPower ?? 0, data.Pets ?? []);
 			clicks = perClick * reward.ClickBurst * state.Bonus;
 		}
 

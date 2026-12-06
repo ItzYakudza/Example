@@ -1,4 +1,5 @@
 import { create, source, spring, effect } from "@rbxts/vide";
+import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { RebirthController } from "client/controllers/RebirthController";
 import { PurchaseController } from "client/controllers/PurchaseController";
 import { ProgressBar } from "client/ui/components/ProgressBar";
@@ -41,6 +42,7 @@ function RebirthCard(
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
+	const selectionAnimation = useButtonAnimation(1.12, 0.86);
 
 	// Индекс фактической позиции карточки сверху вниз — для каскадной анимации.
 	const animationIndex = () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex);
@@ -115,7 +117,7 @@ function RebirthCard(
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			[2]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 175, 190)),
+				Color: Assets.gradients.gloss,
 				Rotation: 90,
 			}),
 
@@ -195,9 +197,14 @@ function RebirthCard(
 			Image: "",
 			ZIndex: 20,
 			Activated: () => RebirthController.setAutoRebirthCount(count),
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
-			[2]: create("UIGradient")({
+			MouseEnter: selectionAnimation.hover,
+			MouseLeave: selectionAnimation.idle,
+			MouseButton1Down: selectionAnimation.press,
+			MouseButton1Up: selectionAnimation.hover,
+			[0]: create("UIScale")({ Scale: selectionAnimation.scale }),
+			[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[2]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
+			[3]: create("UIGradient")({
 				Color: () => selectedCount() === count
 					? new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45))
 					: new ColorSequence(Color3.fromRGB(255, 125, 125), Color3.fromRGB(205, 35, 45)),
@@ -227,6 +234,11 @@ export function RebirthPanel() {
 	const descending = () => descendingSource() === true;
 	const selectedRebirth = () => selectedRebirthSource() ?? 0;
 	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
+	const autoRebirthAnimation = useButtonAnimation(1.06, 0.94);
+	const orderAnimation = useButtonAnimation(1.12, 0.9);
+	const orderRotationTarget = source(0);
+	const [orderRotation] = spring(orderRotationTarget, 0.14, 0.55);
+	effect(() => orderRotationTarget(descending() ? 180 : 0));
 
 	const cards: Record<number, Instance> = {
 		[0]: create("UIGridLayout")({
@@ -319,6 +331,10 @@ export function RebirthPanel() {
 						if (!ownsAutoRebirth()) PurchaseController.promptGamePass("AutoRebirth");
 						else RebirthController.setAutoRebirth(!autoRebirth());
 					},
+					MouseEnter: autoRebirthAnimation.hover,
+					MouseLeave: autoRebirthAnimation.idle,
+					MouseButton1Down: autoRebirthAnimation.press,
+					MouseButton1Up: autoRebirthAnimation.hover,
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
 					[1]: create("UIStroke")({
 						Color: Color3.fromRGB(25, 35, 25),
@@ -373,6 +389,7 @@ export function RebirthPanel() {
 						[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 						[1]: create("UIStroke")({ Color: Color3.fromRGB(25, 35, 25), Thickness: 1 }),
 					}),
+					[6]: create("UIScale")({ Scale: autoRebirthAnimation.scale }),
 				}),
 
 				[1]: create("ImageButton")({
@@ -382,11 +399,17 @@ export function RebirthPanel() {
 					AnchorPoint: new Vector2(1, 0),
 					BackgroundColor3: Color3.fromRGB(45, 52, 88),
 					BorderSizePixel: 0,
-					AutoButtonColor: true,
-					Image: () => (descending() ? Assets.rebirthDescending : Assets.rebirthAscending),
+					AutoButtonColor: false,
+					Image: Assets.rebirthAscending,
+					Rotation: orderRotation,
 					ScaleType: Enum.ScaleType.Fit,
 					Activated: () => descendingSource(!descending()),
+					MouseEnter: orderAnimation.hover,
+					MouseLeave: orderAnimation.idle,
+					MouseButton1Down: orderAnimation.press,
+					MouseButton1Up: orderAnimation.hover,
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+					[1]: create("UIScale")({ Scale: orderAnimation.scale }),
 				}),
 			}),
 

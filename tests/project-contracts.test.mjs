@@ -19,7 +19,7 @@ function keysFromInterface(source, name, endMarker) {
 
 function assertKeysRegistered(names, source, label) {
 	for (const name of names) {
-		assert.match(source, new RegExp(`\\b${name}\\s*:`), `${label} is missing ${name}`);
+		assert.match(source, new RegExp(`\\b${name}\s*:`), `${label} is missing ${name}`);
 	}
 }
 
@@ -75,8 +75,8 @@ test("pet limits, colors and egg placement are defined centrally", () => {
 	assert.match(config, /export const MAX_EQUIPPED_PETS\s*=\s*\d+/);
 	assert.match(follower, /MAX_EQUIPPED_PETS/);
 	assert.doesNotMatch(follower, /equipped\.size\(\)\s*<\s*\d+/);
-	assert.match(config, /export const PET_RARITY_COLORS/);
-	assert.match(panel, /PET_RARITY_COLORS/);
+	assert.doesNotMatch(config, /PET_RARITY_COLORS/);
+	assert.match(panel, /const PET_RARITY_COLORS/);
 	assert.doesNotMatch(panel, /const RARITY_COLORS/);
 	assert.match(config, /export const EGG_INTERACTION_DISTANCE/);
 	assert.match(hatch, /EGG_INTERACTION_DISTANCE/);
@@ -94,7 +94,7 @@ test("PetController remains a stable facade over independent pet systems", () =>
 		"openEgg", "hatch", "setEquipped", "setPetLocked", "deletePets",
 		"setMessage", "equipBest", "unequipAll", "startAutoHatch", "stopAutoHatch",
 	]) {
-		assert.match(facade, new RegExp(`\\b${method}\\s*\\(`), `PetController lost public method ${method}`);
+		assert.match(facade, new RegExp(`\\b${method}\s*\\(`), `PetController lost public method ${method}`);
 	}
 	assert.match(facade, /DependsOn:\s*\["PlayerDataController"\]/);
 	assert.match(hatch, /function revealPets/);
@@ -143,4 +143,25 @@ test("Bootstrap lifecycle ordering and DI responsibilities are explicit", () => 
 	assert.match(bootstrap, /DI\.bind\(id, object\)/);
 	assert.match(bootstrap, /Явные зависимости для порядка lifecycle-хуков/);
 	assert.match(di, /Service locator для динамического доступа/);
+});
+
+
+test("rebirth batch cost matches the progressive single-rebirth curve", () => {
+ const economy = read("src/shared/config/Economy.ts");
+ assert.match(economy, /REBIRTH_QUADRATIC_COST\s*=\s*0\.025/);
+ assert.match(economy, /sumSquaredRebirths/);
+ assert.match(economy, /REBIRTH_LINEAR_COST\s*\\*\s*sumRebirths/);
+ assert.match(economy, /REBIRTH_QUADRATIC_COST\s*\\*\s*sumSquaredRebirths/);
+ assert.match(economy, /rewardClickAmount/);
+});
+
+test("equipped pet bonuses are additive and reward bursts include pets", () => {
+ const pets = read("src/shared/config/Pets.ts");
+ const economy = read("src/shared/config/Economy.ts");
+ const daily = read("src/server/services/DailyService.ts");
+ const spin = read("src/server/services/SpinService.ts");
+ assert.match(pets, /multiplier\s*\\+=\s*math\.max\\(0,\s*getPetMultiplier\\(pet\\)\s*-\s*1\\)/);
+ assert.match(economy, /equippedPetMultiplier\\(pets\\)/);
+ assert.match(daily, /rewardClickAmount\\(/);
+ assert.match(spin, /rewardClickAmount\\(/);
 });

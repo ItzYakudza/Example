@@ -3,6 +3,9 @@
  * Пустая строка у кнопок меню: вместо иконки рисуется цветная плитка с надписью (пока нет картинки).
  */
 export const Assets = {
+	gradients: {
+		gloss: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 175, 190)),
+	},
 	clickButton: "rbxassetid://140686348457525",
 	baseCurrency: "rbxassetid://99095763364140",
 	gem: "rbxassetid://77796281893632",

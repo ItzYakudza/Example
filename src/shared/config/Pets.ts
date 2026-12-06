@@ -31,13 +31,6 @@ export const EGG_WORLD_LAYOUT = {
  HeightOffset: 3,
  ForwardOffset: 8,
 } as const;
-export const PET_RARITY_COLORS: Record<PetRarity, Color3> = {
- Common: Color3.fromRGB(155, 165, 185),
- Uncommon: Color3.fromRGB(80, 205, 120),
- Rare: Color3.fromRGB(75, 160, 245),
- Epic: Color3.fromRGB(185, 100, 245),
- Legendary: Color3.fromRGB(255, 190, 65),
-};
 export const MAX_PET_INVENTORY = 200;
 export const HATCH_COUNTS = [1, 3, 8] as const;
 export const VARIANT_MULTIPLIERS: Record<PetVariant, number> = {
@@ -129,8 +122,11 @@ export function getPetChance(egg: EggDefinition, petId: string): number {
  return total > 0 ? weight / total * 100 : 0;
 }
 
+/** Equipped pets add their bonuses instead of multiplying each other exponentially. */
 export function equippedPetMultiplier(pets: PetLike[]): number {
  let multiplier = 1;
- for (const pet of pets) if (pet.Equipped) multiplier *= getPetMultiplier(pet);
+ for (const pet of pets) {
+  if (pet.Equipped) multiplier += math.max(0, getPetMultiplier(pet) - 1);
+ }
  return multiplier;
 }
