@@ -1,4 +1,4 @@
-import { GuiService, Players, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { GuiService, Players, TextService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
 
@@ -66,10 +66,10 @@ function getPointerPosition(): Vector2 {
 	return pointerPosition.sub(new Vector2(inset.X, inset.Y));
 }
 
-function makeBlock(name: string, text: string, options?: OverlayBlockOptions): Frame {
+function makeBlock(name: string, text: string, options?: OverlayBlockOptions, layoutOrder = 0): Frame {
 	const isTitle = name === "Title";
 	const isDescription = name === "Description" || (!isTitle && name !== "Div");
-	const height = isTitle ? 20 : isDescription ? 32 : 15;
+	const textSize = options?.textSize ?? (isTitle ? 35 : 30);\n\tconst width = options?.maxWidth ?? 270;\n\tconst measured = isDescription || isTitle ? TextService.GetTextSize(text, textSize, options?.font ?? Enum.Font.SourceSansBold, new Vector2(width, 10000)) : Vector2.zero;\n\tconst height = name === "Div" ? 15 : math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6));
 
 	const block = create("Frame")({
 		Name: name,
@@ -113,7 +113,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions): F
 		RichText: true,
 		TextWrapped: true,
 		Text: text,
-		TextSize: options?.textSize ?? (isTitle ? 35 : 30),
+		TextSize: textSize,
 		Font: options?.font ?? Enum.Font.SourceSansBold,
 		TextColor3: options?.textColor ?? (isTitle ? Color3.fromRGB(42, 43, 49) : Color3.fromRGB(130, 130, 130)),
 		TextTransparency: 0,
@@ -357,7 +357,7 @@ export class OverlayObject {
 				this.UpdatePosition();
 			}
 		}));
-		this.visibleConnections.push(template.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.UpdatePosition()));
+		this.visibleConnections.push(template.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.UpdatePosition()));\n\t\tif (scale?.IsA("UIScale")) this.visibleConnections.push(scale.GetPropertyChangedSignal("Scale").Connect(() => this.UpdatePosition(true)));
 		return this;
 	}
 
@@ -417,7 +417,7 @@ export class OverlayObject {
 		x = math.clamp(x, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.X - size.X - CONFIG.ScreenPadding));
 		y = math.clamp(y, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.Y - size.Y - CONFIG.ScreenPadding));
 
-		const target = UDim2.fromOffset(x, y);
+		const uiScale = template.FindFirstChildOfClass("UIScale");\n\t\tconst scale = uiScale?.IsA("UIScale") ? math.max(uiScale.Scale, 0.01) : 1;\n\t\tconst target = UDim2.fromOffset(x / scale, y / scale);
 		if (instant) template.Position = target;
 		this.moveTween?.Cancel();
 		this.moveTween = TweenService.Create(template, new TweenInfo(CONFIG.MoveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
