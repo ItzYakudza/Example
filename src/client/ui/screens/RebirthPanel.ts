@@ -347,7 +347,7 @@ export function RebirthPanel() {
 					AutoButtonColor: true,
 					Image: () => (descending() ? Assets.rebirthDescending : Assets.rebirthAscending),
 					ScaleType: Enum.ScaleType.Fit,
-					Activated: () => descending(!descending()),
+					Activated: () => descendingSource(!descending()),
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 				}),
 			}),
