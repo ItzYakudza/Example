@@ -142,7 +142,7 @@ function TreeNode(
    anchorPoint: new Vector2(0.5, 1),
    textSize: 23,
    disabled: () => categoryDef ? !purchasedCategory() && !canBuy() : !canBuy(),
-   strokeColor: () => maxed() ? Color3.fromRGB(105, 110, 130) : Color3.fromRGB(15, 40, 20),
+   strokeColor: () => (maxed() ? Color3.fromRGB(105, 110, 130) : Color3.fromRGB(15, 40, 20)),
    onClick: () => {
     if (categoryDef) {
      if (purchasedCategory()) openCategory(categoryDef.Id);
