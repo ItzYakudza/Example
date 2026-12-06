@@ -85,7 +85,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 			Name: "Frame",
 			AnchorPoint: new Vector2(0, 0.5),
 			Position: UDim2.fromScale(0, 0.5),
-			Size: new UDim2(1, 0, 0, 1),
+			Size: new UDim2(1, 0, 0, 5),
 			BackgroundColor3: Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency: 0.9,
 			BorderSizePixel: 0,
@@ -222,6 +222,16 @@ function createHolder(): Frame {
 		[1]: shadow,
 		[2]: surface,
 	});
+
+	const layout = blocks.FindFirstChildOfClass("UIListLayout");
+	if (layout) {
+		const updateHolderHeight = () => {
+			holder.Size = new UDim2(0, 302, 0, math.max(263, layout.AbsoluteContentSize.Y + 12));
+		};
+		layout.GetPropertyChangedSignal("AbsoluteContentSize").Connect(updateHolderHeight);
+		updateHolderHeight();
+	}
+
 	return holder;
 }
 
