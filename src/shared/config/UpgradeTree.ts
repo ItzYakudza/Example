@@ -1,5 +1,5 @@
 import { PlayerData } from "shared/data/PlayerData";
-import { getUpgradeLevel, UpgradeId } from "shared/config/Upgrades";
+import { UPGRADES, getUpgradeLevel, UpgradeId } from "shared/config/Upgrades";
 
 export type UpgradeCategoryId = "Precision" | "Combo" | "Fortune";
 
@@ -7,13 +7,16 @@ export interface UpgradeCategoryDef {
  Id: UpgradeCategoryId;
  Name: string;
  Description: string;
- Parent: UpgradeId;
+ Parent: string;
  BaseCost: number;
 }
 
 export interface UpgradeTreeNode {
  Type: "Upgrade" | "Category";
+ /** Unique node ID. Upgrade nodes use <UpgradeId>_<RomanLevel>. */
  Id: string;
+ UpgradeId?: UpgradeId;
+ Level?: number;
  Parent?: string;
  X: number;
  Y: number;
@@ -24,34 +27,81 @@ export interface UpgradeNodeLocation {
  Category?: UpgradeCategoryId;
 }
 
+export function toRomanNumeral(value: number): string {
+ if (!Number.isInteger(value) || value <= 0 || value > 3999) return tostring(value);
+ const values = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+ const symbols = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"];
+ let remaining = value;
+ let result = "";
+ for (let i = 0; i < values.size(); i++) {
+  while (remaining >= values[i]) {
+   result += symbols[i];
+   remaining -= values[i];
+  }
+ }
+ return result;
+}
+
+function upgradeNodeId(id: UpgradeId, level: number): string {
+ return `${id}_${toRomanNumeral(level)}`;
+}
+
+function upgradeChain(
+ id: UpgradeId,
+ x: number,
+ y: number,
+ parent?: string,
+ direction: "Vertical" | "Horizontal" = "Vertical",
+): UpgradeTreeNode[] {
+ const def = UPGRADES.find((upgrade) => upgrade.Id === id);
+ if (!def) return [];
+ const nodes: UpgradeTreeNode[] = [];
+ for (let level = 1; level <= def.MaxLevel; level++) {
+  nodes.push({
+   Type: "Upgrade",
+   Id: upgradeNodeId(id, level),
+   UpgradeId: id,
+   Level: level,
+   Parent: level === 1 ? parent : upgradeNodeId(id, level - 1),
+   X: direction === "Vertical" ? x : x + (level - 1) * 310,
+   Y: direction === "Vertical" ? y + (level - 1) * 250 : y,
+  });
+ }
+ return nodes;
+}
+
 export const UPGRADE_CATEGORIES: readonly UpgradeCategoryDef[] = [
- { Id: "Precision", Name: "PRECISION", Description: "Critical hit upgrades", Parent: "ClickPower", BaseCost: 100 },
- { Id: "Combo", Name: "COMBO", Description: "Build and maintain powerful combos", Parent: "AutoClicker", BaseCost: 250 },
- { Id: "Fortune", Name: "FORTUNE", Description: "Find extra gems while clicking", Parent: "GemBoost", BaseCost: 500 },
+ { Id: "Precision", Name: "PRECISION", Description: "Critical hit upgrades", Parent: "ClickPower_I", BaseCost: 100 },
+ { Id: "Combo", Name: "COMBO", Description: "Build and maintain powerful combos", Parent: "AutoClicker_I", BaseCost: 250 },
+ { Id: "Fortune", Name: "FORTUNE", Description: "Find extra gems while clicking", Parent: "GemBoost_I", BaseCost: 500 },
 ];
 
+function categoryNode(id: UpgradeCategoryId, x: number, y: number): UpgradeTreeNode {
+ return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: x, Y: y };
+}
+
 export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
- { Type: "Upgrade", Id: "ClickPower", X: 650, Y: 80 },
- { Type: "Upgrade", Id: "AutoClicker", Parent: "ClickPower", X: 230, Y: 360 },
- { Type: "Upgrade", Id: "GemBoost", Parent: "ClickPower", X: 1070, Y: 360 },
- { Type: "Category", Id: "Precision", Parent: "ClickPower", X: 650, Y: 360 },
- { Type: "Upgrade", Id: "RebirthSlots", Parent: "AutoClicker", X: 230, Y: 650 },
- { Type: "Category", Id: "Combo", Parent: "AutoClicker", X: 230, Y: 940 },
- { Type: "Category", Id: "Fortune", Parent: "GemBoost", X: 1070, Y: 650 },
+ ...upgradeChain("ClickPower", 950, 80),
+ ...upgradeChain("AutoClicker", 250, 80, "ClickPower_I"),
+ ...upgradeChain("GemBoost", 1650, 80, "ClickPower_I"),
+ ...upgradeChain("RebirthSlots", 600, 650, "AutoClicker_I"),
+ categoryNode("Precision", 1300, 350),
+ categoryNode("Combo", 600, 350),
+ categoryNode("Fortune", 2000, 350),
 ];
 
 export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeTreeNode[]> = {
  Precision: [
-  { Type: "Upgrade", Id: "CritChance", X: 650, Y: 100 },
-  { Type: "Upgrade", Id: "CritPower", Parent: "CritChance", X: 650, Y: 440 },
+  ...upgradeChain("CritChance", 650, 100),
+  ...upgradeChain("CritPower", 1070, 440, "CritChance_I"),
  ],
  Combo: [
-  { Type: "Upgrade", Id: "ComboPower", X: 650, Y: 100 },
-  { Type: "Upgrade", Id: "ComboKeeper", Parent: "ComboPower", X: 230, Y: 440 },
-  { Type: "Upgrade", Id: "ComboSpeed", Parent: "ComboPower", X: 1070, Y: 440 },
+  ...upgradeChain("ComboPower", 650, 100),
+  ...upgradeChain("ComboKeeper", 230, 440, "ComboPower_I"),
+  ...upgradeChain("ComboSpeed", 1070, 440, "ComboPower_I"),
  ],
  Fortune: [
-  { Type: "Upgrade", Id: "GemFinder", X: 650, Y: 100 },
+  ...upgradeChain("GemFinder", 650, 100),
  ],
 };
 
@@ -68,8 +118,12 @@ export function categoryUpgradeKey(id: UpgradeCategoryId): string {
  return `Category_${id}`;
 }
 
-export function isCategoryPurchased(data: PlayerData, id: UpgradeCategoryId): boolean {
- return ((data.Upgrades as Record<string, number | undefined>)[categoryUpgradeKey(id)] ?? 0) > 0;
+export function getUpgradeNode(id: string): UpgradeTreeNode | undefined {
+ for (const node of MAIN_UPGRADE_TREE) if (node.Id === id) return node;
+ for (const category of UPGRADE_CATEGORIES) {
+  for (const node of CATEGORY_UPGRADE_TREES[category.Id]) if (node.Id === id) return node;
+ }
+ return undefined;
 }
 
 export function getUpgradeNodeLocation(id: string): UpgradeNodeLocation | undefined {
@@ -82,12 +136,29 @@ export function getUpgradeNodeLocation(id: string): UpgradeNodeLocation | undefi
  return undefined;
 }
 
-/** Tree progression unlocks a child after the parent has at least one purchased level. */
-export function canAccessUpgrade(data: PlayerData, id: string): boolean {
+export function isCategoryPurchased(data: PlayerData, id: UpgradeCategoryId): boolean {
+ return ((data.Upgrades as Record<string, number | undefined>)[categoryUpgradeKey(id)] ?? 0) > 0;
+}
+
+export function isUpgradeNodePurchased(data: PlayerData, node: UpgradeTreeNode): boolean {
+ if (node.Type === "Category") return isCategoryPurchased(data, node.Id as UpgradeCategoryId);
+ if (!node.UpgradeId || !node.Level) return false;
+ return getUpgradeLevel(data, node.UpgradeId) >= node.Level;
+}
+
+export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
  const location = getUpgradeNodeLocation(id);
  if (!location) return false;
+ const node = location.Node;
  if (location.Category && !isCategoryPurchased(data, location.Category)) return false;
- const parent = location.Node.Parent;
- if (parent && getUpgradeLevel(data, parent as UpgradeId) < 1) return false;
- return true;
+ if (node.Type === "Category") {
+  const parent = getUpgradeNode(node.Parent!);
+  return parent !== undefined && isUpgradeNodePurchased(data, parent);
+ }
+ if (!node.UpgradeId || !node.Level) return false;
+ if (node.Parent) {
+  const parent = getUpgradeNode(node.Parent);
+  if (!parent || !isUpgradeNodePurchased(data, parent)) return false;
+ }
+ return getUpgradeLevel(data, node.UpgradeId) === node.Level - 1;
 }

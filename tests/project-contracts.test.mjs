@@ -227,7 +227,7 @@ test("max-level upgrade buttons use a neutral outline instead of the default gre
  const upgrades = read("src/client/ui/screens/UpgradesPanel.ts");
  assert.match(simButton, /strokeColor\?: Color3 \| \(\(\) => Color3\)/);
  assert.match(simButton, /typeIs\(props\.strokeColor, "function"\)/);
- assert.match(upgrades, /strokeColor: \(\) => \(maxed\(\) \? Color3\.fromRGB\(105, 110, 130\)/);
+ assert.match(upgrades, /strokeColor: \(\) => \(purchased\(\) \? Color3\.fromRGB\(105, 110, 130\)/);
 });
 
 
