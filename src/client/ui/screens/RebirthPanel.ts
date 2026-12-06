@@ -15,6 +15,7 @@ import {
 } from "shared/config/Economy";
 import { rebirthSlots } from "shared/config/Upgrades";
 import { formatCompact } from "shared/utils/FormatNumber";
+import { createUiScale } from "client/ui/utils/UiScale";
 
 const CARD_WIDTH = 220;
 const CARD_HEIGHT = 170;
@@ -187,17 +188,18 @@ function RebirthCard(
 		[2]: create("ImageButton")({
 			Name: "AutoRebirthSelected",
 			Size: UDim2.fromOffset(30, 30),
-			Position: UDim2.fromScale(1, 0),
-			AnchorPoint: new Vector2(0.25, 0.75),
+			Position: new UDim2(1, -5, 0, 5),
+			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
 			AutoButtonColor: false,
 			Image: "",
 			ZIndex: 20,
 			Activated: () => RebirthController.setAutoRebirthCount(count),
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
-			[2]: create("UIGradient")({
+			[0]: createUiScale(),
+			[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[2]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
+			[3]: create("UIGradient")({
 				Color: () => selectedCount() === count
 					? new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45))
 					: new ColorSequence(Color3.fromRGB(255, 125, 125), Color3.fromRGB(205, 35, 45)),
@@ -321,20 +323,21 @@ export function RebirthPanel() {
 						if (!ownsAutoRebirth()) PurchaseController.promptGamePass("AutoRebirth");
 						else RebirthController.setAutoRebirth(!autoRebirth());
 					},
-					[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-					[1]: create("UIStroke")({
+					[0]: createUiScale(),
+					[1]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
+					[2]: create("UIStroke")({
 						Color: Color3.fromRGB(25, 35, 25),
 						Thickness: 3,
 						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 					}),
-					[2]: create("UIGradient")({
+					[3]: create("UIGradient")({
 						Color: new ColorSequence(
 							Color3.fromRGB(175, 255, 75),
 							Color3.fromRGB(65, 205, 20),
 						),
 						Rotation: 90,
 					}),
-					[3]: create("ImageLabel")({
+					[4]: create("ImageLabel")({
 						Name: "Icon",
 						Size: UDim2.fromOffset(28, 28),
 						Position: UDim2.fromOffset(8, 6),
@@ -343,7 +346,7 @@ export function RebirthPanel() {
 						ScaleType: Enum.ScaleType.Fit,
 						ZIndex: 2,
 					}),
-					[4]: create("TextLabel")({
+					[5]: create("TextLabel")({
 						Name: "Label",
 						Size: new UDim2(1, -48, 0, 20),
 						Position: UDim2.fromOffset(42, 2),
@@ -360,7 +363,7 @@ export function RebirthPanel() {
 							LineJoinMode: Enum.LineJoinMode.Bevel,
 						}),
 					}),
-					[5]: create("TextLabel")({
+					[6]: create("TextLabel")({
 						Name: "Status",
 						Size: new UDim2(1, -48, 0, 14),
 						Position: UDim2.fromOffset(42, 22),
@@ -376,7 +379,7 @@ export function RebirthPanel() {
 							Thickness: 1,
 						}),
 					}),
-					[6]: create("Frame")({
+					[7]: create("Frame")({
 						Name: "State",
 						Size: UDim2.fromOffset(10, 10),
 						Position: new UDim2(1, -16, 0.5, 0),
@@ -404,7 +407,8 @@ export function RebirthPanel() {
 					Image: () => (descending() ? Assets.rebirthDescending : Assets.rebirthAscending),
 					ScaleType: Enum.ScaleType.Fit,
 					Activated: () => descendingSource(!descending()),
-					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+					[0]: createUiScale(),
+					[1]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 				}),
 			}),
 

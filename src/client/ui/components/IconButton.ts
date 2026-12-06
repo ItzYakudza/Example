@@ -129,6 +129,11 @@ export function IconButton(props: IconButtonProps) {
 				TextSize: 24,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
+				[0]: create("UIStroke")({
+					Color: Color3.fromRGB(20, 20, 30),
+					Thickness: 3,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
+				}),
 			}),
 		});
 	}
