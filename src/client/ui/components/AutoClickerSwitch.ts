@@ -38,8 +38,8 @@ const TRACK_HEIGHT = 48;
 export function AutoClickerSwitch() {
 	// --- Состояние из данных игрока ---
 	const autoLevel = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
-	const autoBase = PlayerDataStore.get<boolean>(["Auto", "Free"]);
-	const autoFast = PlayerDataStore.get<boolean>(["Auto", "Fast"]);
+	const autoBase = PlayerDataStore.get<boolean>(["AutoClick", "Free"]);
+	const autoFast = PlayerDataStore.get<boolean>(["AutoClick", "Fast"]);
 	const gamePasses = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
 
 	const hasBase = () => (autoLevel() ?? 0) > 0;

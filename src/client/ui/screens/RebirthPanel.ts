@@ -219,9 +219,9 @@ export function RebirthPanel() {
 	const gemLevel = () => gemLevelSource() ?? 0;
 	const rebirths = () => rebirthsSource() ?? 0;
 	const slots = () => rebirthSlots(slotsSource() ?? 0);
-	const autoRebirthSource = PlayerDataStore.get<boolean>(["Auto", "Rebirth"]);
-	const descendingSource = PlayerDataStore.get<boolean>(["Auto", "RebirthDescending"]);
-	const selectedRebirthSource = PlayerDataStore.get<number>(["Auto", "RebirthCount"]);
+	const autoRebirthSource = PlayerDataStore.get<boolean>(["AutoRebirth", "Enabled"]);
+	const descendingSource = source(false);
+	const selectedRebirthSource = PlayerDataStore.get<number>(["AutoRebirth", "RebirthCount"]);
 	const gamePassesSource = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
 	const autoRebirth = () => autoRebirthSource() === true;
 	const descending = () => descendingSource() === true;
@@ -347,7 +347,7 @@ export function RebirthPanel() {
 					AutoButtonColor: true,
 					Image: () => (descending() ? Assets.rebirthDescending : Assets.rebirthAscending),
 					ScaleType: Enum.ScaleType.Fit,
-					Activated: () => RebirthController.setAutoRebirthOrder(!descending()),
+					Activated: () => descending(!descending()),
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 				}),
 			}),

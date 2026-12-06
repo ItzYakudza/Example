@@ -1,7 +1,7 @@
 // shared/data/PlayerData.ts
 
 /** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 6;
+export const DATA_VERSION = 7;
 
 export interface PassRecord {
  Owned: boolean;
@@ -29,7 +29,8 @@ export interface PlayerData {
  Rebirths: number;
  FirstJoin: number;
  ClickCount: number;
- Auto: { Free: boolean; Fast: boolean; Rebirth: boolean; RebirthDescending: boolean; RebirthCount: number };
+ AutoClick: { Free: boolean; Fast: boolean };
+ AutoRebirth: { Enabled: boolean; RebirthCount: number };
  GamePasses: Record<string, PassRecord>;
  Receipts: Record<string, boolean>;
  Upgrades: Record<string, number>;
@@ -50,7 +51,8 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
  Rebirths: 0,
  FirstJoin: 0,
  ClickCount: 0,
- Auto: { Free: false, Fast: false, Rebirth: false, RebirthDescending: false, RebirthCount: 0 },
+ AutoClick: { Free: false, Fast: false },
+ AutoRebirth: { Enabled: false, RebirthCount: 0 },
  GamePasses: {},
  Receipts: {},
  Upgrades: {},

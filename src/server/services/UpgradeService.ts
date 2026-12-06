@@ -51,8 +51,8 @@ export const UpgradeService: ServiceModule & {
 			if (enabled && !ownsPass(data, "AutoClicker")) return false;
 		}
 
-		if (data.Auto[which] === enabled) return true;
-		PlayerDataService.set(player, ["Auto", which], enabled);
+		if (data.AutoClick[which] === enabled) return true;
+		PlayerDataService.set(player, ["AutoClick", which], enabled);
 		return true;
 	}
 };

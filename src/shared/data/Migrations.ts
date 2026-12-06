@@ -3,6 +3,19 @@ import { DATA_VERSION, PetRecord, PlayerData } from "./PlayerData";
 
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+ [6]: (data) => {
+  const record = data as unknown as Record<string, unknown>;
+  const oldAuto = (record.Auto ?? {}) as Record<string, unknown>;
+  data.AutoClick = {
+   Free: oldAuto.Free === true,
+   Fast: oldAuto.Fast === true,
+  };
+  data.AutoRebirth = {
+   Enabled: oldAuto.Rebirth === true,
+   RebirthCount: typeIs(oldAuto.RebirthCount, "number") && oldAuto.RebirthCount >= 0 ? oldAuto.RebirthCount : 0,
+  };
+  delete record.Auto;
+ },
  [5]: (data) => {
   if (!typeIs(data.Auto.Rebirth, "boolean")) data.Auto.Rebirth = false;
   if (!typeIs(data.Auto.RebirthCount, "number") || data.Auto.RebirthCount < 0) data.Auto.RebirthCount = 0;
