@@ -103,7 +103,7 @@ function RebirthCard(
 			BackgroundColor3: () =>
 				affordable()
 					? COLOR_READY
-					: COLOR_WAIT.Lerp(Color3.fromRGB(255, 205, 205), insufficientPulse()),
+					: COLOR_WAIT.Lerp(Color3.fromRGB(255, 143, 143), insufficientPulse()),
 			Text: "",
 			AutoButtonColor: false,
 
