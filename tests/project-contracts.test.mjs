@@ -166,3 +166,16 @@ test("equipped pet bonuses are additive and reward bursts include pets", () => {
  assert.ok(daily.includes("rewardClickAmount("));
  assert.ok(spin.includes("rewardClickAmount("));
 });
+
+
+test("reusable gradients belong to Theme and feature colors stay local", () => {
+ const theme = read("src/client/ui/theme/Theme.ts");
+ const assets = read("src/client/ui/theme/Assets.ts");
+ const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
+ assert.match(theme, /gradients:\s*\{/);
+ assert.match(theme, /gloss:\s*new ColorSequence/);
+ assert.doesNotMatch(assets, /gradients:/);
+ assert.match(rebirth, /Color: Theme\.gradients\.gloss/);
+ assert.match(rebirth, /const COLOR_READY = Color3\.fromRGB\(70, 200, 100\)/);
+ assert.match(rebirth, /const COLOR_WAIT = Color3\.fromRGB\(72, 78, 138\)/);
+});

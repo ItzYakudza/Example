@@ -26,6 +26,9 @@ export const Theme = {
 		windowTop: Color3.fromRGB(86, 74, 170),
 		windowBottom: Color3.fromRGB(36, 40, 86),
 	},
+	gradients: {
+		gloss: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 175, 190)),
+	},
 	fonts: {
 		regular: Font.fromEnum(Enum.Font.GothamMedium),
 		bold: Font.fromEnum(Enum.Font.GothamBold),
