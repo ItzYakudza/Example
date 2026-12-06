@@ -282,10 +282,11 @@ export function RebirthPanel() {
 					BackgroundColor3: () => (autoRebirth() ? Color3.fromRGB(45, 155, 95) : Color3.fromRGB(45, 52, 88)),
 					BorderSizePixel: 0,
 					AutoButtonColor: false,
-					Text: () => ownsAutoRebirth() ? (autoRebirth() ? "AUTO REBIRTH: ON" : "AUTO REBIRTH: OFF") : "AUTO REBIRTH",
-					TextSize: 20,
+					Text: () => ownsAutoRebirth() ? (autoRebirth() ? "AUTO: ON" : "AUTO: OFF") : "AUTO REBIRTH",
+					TextSize: 18,
 					FontFace: Theme.fonts.display,
 					TextColor3: Color3.fromRGB(255, 255, 255),
+					TextXAlignment: Enum.TextXAlignment.Right,
 					Activated: () => {
 						if (!ownsAutoRebirth()) PurchaseController.promptGamePass("AutoRebirth");
 						else RebirthController.setAutoRebirth(!autoRebirth());

@@ -3,6 +3,15 @@ import { DATA_VERSION, PetRecord, PlayerData } from "./PlayerData";
 
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+ [3]: (data) => {
+  const autoPowerLevel = data.Upgrades?.["AutoPower"] ?? 0;
+  let refund = 0;
+  for (let level = 0; level < autoPowerLevel; level++) {
+   refund += math.floor(100 * 1.5 ** level);
+  }
+  data.Gems += refund;
+  delete data.Upgrades.AutoPower;
+ },
  [1]: (data) => {
   (data as unknown as Record<string, unknown>).Pets = [];
  },
