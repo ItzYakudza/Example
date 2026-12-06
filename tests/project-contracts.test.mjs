@@ -112,6 +112,11 @@ test("leaderstats update from data change notifications instead of polling", () 
 	assert.equal((dataService.match(/this\.onChanged\.fire\(player, action\)/g) ?? []).length, 4);
 	assert.match(dataService, /for \(const action of actions\) this\.onChanged\.fire\(player, action\)/);
 	assert.match(leaderstats, /PlayerDataService\.onChanged\.connect/);
+	assert.match(leaderstats, /new Instance\("StringValue"\)/);
+	assert.match(leaderstats, /formatCompact\(data\[key\]\)/);
+	assert.match(leaderstats, /new Instance\("IntValue"\)/);
+	assert.match(leaderstats, /priority\.Name = "Priority"/);
+	assert.match(leaderstats, /STAT_KEYS\.includes\(key as StatKey\)/);
 	assert.doesNotMatch(leaderstats, /task\.wait\(0\.25\)/);
 });
 
