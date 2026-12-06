@@ -8,7 +8,7 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import { UPGRADES, UpgradeDef, upgradeCost } from "shared/config/Upgrades";
-import { formatCompact } from "shared/utils/FormatNumber";
+import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
 /** Строка апгрейда: название, эффект сейчас и после покупки, полоска уровней и кнопка покупки. */
 function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
@@ -62,7 +62,7 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 			Position: UDim2.fromOffset(20, 48),
 			BackgroundTransparency: 1,
 			Text: () => {
-				if (locked()) return `Requires ${def.RequiredRebirths} rebirths`;
+				if (locked()) return `Requires ${formatGrouped(def.RequiredRebirths)} rebirths`;
 				return maxed() ? def.Describe(level()) : `${def.Describe(level())}  >  ${def.Describe(level() + 1)}`;
 			},
 			TextSize: 20,

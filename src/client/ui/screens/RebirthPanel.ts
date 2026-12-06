@@ -15,7 +15,7 @@ import {
 	rebirthBatchGems,
 } from "shared/config/Economy";
 import { rebirthSlots } from "shared/config/Upgrades";
-import { formatCompact } from "shared/utils/FormatNumber";
+import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
 const CARD_WIDTH = 220;
 const CARD_HEIGHT = 170;
@@ -25,7 +25,7 @@ const COLOR_READY = Color3.fromRGB(70, 200, 100);
 const COLOR_WAIT = Color3.fromRGB(72, 78, 138);
 
 function multiplierText(rebirths: number): string {
-	return `x${formatCompact(clickMultiplier(rebirths))}`;
+	return `x${formatGrouped(clickMultiplier(rebirths))}`;
 }
 
 function RebirthCard(
@@ -141,7 +141,7 @@ function RebirthCard(
 				Size: new UDim2(1, 0, 0, 52),
 				Position: UDim2.fromOffset(0, 8),
 				BackgroundTransparency: 1,
-				Text: `x${formatCompact(count)}`,
+				Text: `x${formatGrouped(count)}`,
 				TextSize: 48,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
@@ -316,7 +316,7 @@ export function RebirthPanel() {
 				BackgroundTransparency: 1,
 				RichText: true,
 				Text: () =>
-					`Rebirths <font color="#ffdc5a">${formatCompact(rebirths())}</font>    Click power <font color="#78f0ff">${multiplierText(rebirths())}</font>`,
+					`Rebirths <font color="#ffdc5a">${formatGrouped(rebirths())}</font>    Click power <font color="#78f0ff">${multiplierText(rebirths())}</font>`,
 				TextSize: 28,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
