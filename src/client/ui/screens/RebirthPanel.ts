@@ -57,9 +57,19 @@ function RebirthCard(
 
 	const scale = () => appearScale() * hoverScale();
 
+	let wasOpen = false;
+	let previousDescending = descending();
+
 	effect(() => {
-		const delayIndex = animationIndex();
-		if (open()) {
+		const isOpen = open();
+		const isDescending = descending();
+		const shouldAnimate = isOpen && (!wasOpen || isDescending !== previousDescending);
+
+		wasOpen = isOpen;
+		previousDescending = isDescending;
+
+		if (shouldAnimate) {
+			const delayIndex = animationIndex();
 			appearTarget(0);
 			offsetTarget(18);
 			task.delay(delayIndex * 0.035, () => {
@@ -67,7 +77,7 @@ function RebirthCard(
 				appearTarget(1);
 				offsetTarget(0);
 			});
-		} else {
+		} else if (!isOpen) {
 			appearTarget(0);
 			offsetTarget(18);
 			hoverTarget(1);
@@ -278,13 +288,14 @@ export function RebirthPanel() {
 
 				[0]: create("TextButton")({
 					Name: "AutoRebirth",
-					Size: UDim2.fromOffset(190, 40),
+					Size: UDim2.fromOffset(220, 40),
 					Position: UDim2.fromOffset(8, 2),
 					BackgroundColor3: () => (autoRebirth() ? Color3.fromRGB(45, 155, 95) : Color3.fromRGB(45, 52, 88)),
 					BorderSizePixel: 0,
 					AutoButtonColor: false,
 					Text: () => ownsAutoRebirth() ? (autoRebirth() ? "AUTO: ON" : "AUTO: OFF") : "AUTO REBIRTH",
-					TextSize: 18,
+					TextSize: 14,
+					TextScaled: true,
 					FontFace: Theme.fonts.display,
 					TextColor3: Color3.fromRGB(255, 255, 255),
 					TextXAlignment: Enum.TextXAlignment.Right,
