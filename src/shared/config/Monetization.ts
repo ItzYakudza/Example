@@ -31,7 +31,7 @@ export const GAME_PASSES: { readonly [K in GamePassId]: GamePassDef } = {
 	},
 	AutoRebirth: {
 		Id: "AutoRebirth",
-		AssetId: 0,
+		AssetId: 2108397327,
 		Name: "Auto Rebirth",
 		Description: "Automatically rebirth using unlocked rebirth options",
 	},
