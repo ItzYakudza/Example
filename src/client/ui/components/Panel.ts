@@ -25,7 +25,7 @@ export function Panel(props: PanelProps) {
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		[1]: create("UIPadding")({
-			PaddingTop: new UDim(0, hasTitle ? 36 + Theme.sizes.padding : Theme.sizes.padding),
+			PaddingTop: new UDim(0, Theme.sizes.padding),
 			PaddingBottom: new UDim(0, Theme.sizes.padding),
 			PaddingLeft: new UDim(0, Theme.sizes.padding),
 			PaddingRight: new UDim(0, Theme.sizes.padding),
@@ -42,8 +42,8 @@ export function Panel(props: PanelProps) {
 
 	const content = create("Frame")({
 		Name: "Content",
-		Size: UDim2.fromScale(1, 1),
-		Position: UDim2.fromScale(0, 0),
+		Size: hasTitle ? new UDim2(1, 0, 1, -36) : UDim2.fromScale(1, 1),
+		Position: hasTitle ? UDim2.fromOffset(0, 36) : undefined,
 		BackgroundTransparency: 1,
 		...contentChildren,
 	});

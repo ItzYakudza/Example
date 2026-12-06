@@ -21,13 +21,7 @@ export function Window(props: WindowProps) {
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 		}),
 	};
-	contentKids[1] = create("UIPadding")({
-		PaddingTop: new UDim(0, 88),
-		PaddingBottom: new UDim(0, 12),
-		PaddingLeft: new UDim(0, 24),
-		PaddingRight: new UDim(0, 24),
-	});
-	let i = 2;
+	let i = 1;
 	for (const child of props.children) {
 		contentKids[i] = child;
 		i++;
@@ -80,7 +74,7 @@ export function Window(props: WindowProps) {
 			AnchorPoint: new Vector2(0.5, 0),
 			BackgroundTransparency: 1,
 			Text: props.title,
-			TextSize: 42,
+			TextSize: 50,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			Rotation: -1.5,
@@ -100,14 +94,14 @@ export function Window(props: WindowProps) {
 			anchorPoint: new Vector2(1, 0),
 			color: Color3.fromRGB(235, 70, 70),
 			strokeColor: Color3.fromRGB(60, 10, 10),
-			textSize: 25,
+			textSize: 30,
 			onClick: () => props.onClose(),
 		}),
 
 		[4]: create("Frame")({
 			Name: "Content",
-			Size: UDim2.fromScale(1, 1),
-			Position: UDim2.fromScale(0, 0),
+			Size: new UDim2(1, -48, 1, -100),
+			Position: UDim2.fromOffset(24, 88),
 			BackgroundTransparency: 1,
 			...contentKids,
 		}),

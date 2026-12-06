@@ -72,4 +72,3 @@ export function createUiScale(options: UiScaleOptions = {}) {
 		Scale: () => computeUiScale(viewport(), options),
 	});
 }
-

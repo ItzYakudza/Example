@@ -18,7 +18,6 @@ import { UpgradesPanel } from "client/ui/screens/UpgradesPanel";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { createUiScale } from "client/ui/utils/UiScale";
-import { applyTextScaling } from "client/ui/utils/TextScaling";
 import { ResetDataPanel } from "./screens/ResetDataPanel";
 import { PetsPanel } from "client/ui/screens/PetsPanel";
 
@@ -64,7 +63,7 @@ export function App() {
 	PlayerStateStore.init();
 	connectFeedback();
 
-	const gui = create("ScreenGui")({
+	return create("ScreenGui")({
 		Name: "App",
 		ResetOnSpawn: false,
 		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
@@ -87,9 +86,6 @@ export function App() {
 		[15]: PetsPanel(),
 		[16]: OverlayTest(),
 	});
-
-	applyTextScaling(gui);
-	return gui;
 }
 
 export function mountApp(): () => void {

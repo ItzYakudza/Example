@@ -134,7 +134,7 @@ export function ProgressBar(props: ProgressBarProps) {
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
 			Text: props.text ?? "",
-			TextSize: props.textSize ?? 17,
+			TextSize: props.textSize ?? 20,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			ZIndex: 3,

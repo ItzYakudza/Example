@@ -24,7 +24,7 @@ export function CodesPanel() {
 		PlaceholderText: "Enter code",
 		PlaceholderColor3: Color3.fromRGB(130, 135, 170),
 		TextColor3: Color3.fromRGB(255, 255, 255),
-		TextSize: 26,
+		TextSize: 32,
 		FontFace: Theme.fonts.display,
 		ClearTextOnFocus: false,
 
@@ -79,7 +79,7 @@ export function CodesPanel() {
 				LayoutOrder: 3,
 				BackgroundTransparency: 1,
 				Text: status,
-				TextSize: 20,
+				TextSize: 24,
 				TextWrapped: true,
 				FontFace: Theme.fonts.bold,
 				TextColor3: statusColor,

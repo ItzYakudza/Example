@@ -70,7 +70,7 @@ function makeCard(prize: SpinPrize, order: number): Frame {
 			Position: UDim2.fromOffset(0, 94),
 			BackgroundTransparency: 1,
 			Text: amountText,
-			TextSize: 32,
+			TextSize: 38,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -85,7 +85,7 @@ function makeCard(prize: SpinPrize, order: number): Frame {
 			Position: UDim2.fromOffset(0, 142),
 			BackgroundTransparency: 1,
 			Text: isGems ? "GEMS" : "CLICKS",
-			TextSize: 16,
+			TextSize: 18,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -235,7 +235,7 @@ export function SpinPanel() {
 					freeReady()
 						? "Free spin is ready!"
 						: `Free spin in ${formatTime((nextFreeSpin() ?? 0) - clock(), { style: "units", trimLeadingZeros: true })}`,
-				TextSize: 22,
+				TextSize: 26,
 				FontFace: Theme.fonts.display,
 				TextColor3: () => (freeReady() ? Color3.fromRGB(110, 235, 130) : Color3.fromRGB(215, 220, 245)),
 
@@ -252,7 +252,7 @@ export function SpinPanel() {
 				LayoutOrder: 3,
 				BackgroundTransparency: 1,
 				Text: status,
-				TextSize: 19,
+				TextSize: 22,
 				FontFace: Theme.fonts.bold,
 				TextColor3: Color3.fromRGB(255, 230, 140),
 			}),
