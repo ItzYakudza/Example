@@ -436,7 +436,9 @@ export class OverlayObject {
 		x = math.clamp(x, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.X - size.X - CONFIG.ScreenPadding));
 		y = math.clamp(y, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.Y - size.Y - CONFIG.ScreenPadding));
 
-		const target = UDim2.fromOffset(x, y);
+		const uiScale = template.FindFirstChildOfClass("UIScale");
+		const scale = uiScale?.Scale ?? 1;
+		const target = UDim2.fromOffset(x / scale, y / scale);
 		if (instant) template.Position = target;
 		this.moveTween?.Cancel();
 		this.moveTween = TweenService.Create(template, new TweenInfo(CONFIG.MoveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
