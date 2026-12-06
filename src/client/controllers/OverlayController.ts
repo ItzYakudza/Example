@@ -278,7 +278,7 @@ export class OverlayObject {
 
 	public Hide(): this {
 		for (const connection of this.visibleConnections) connection.Disconnect();
-		this.visibleConnections.length = 0;
+		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
 		this.moveTween?.Cancel();
 		this.rotationTween?.Cancel();
 		this.moveTween = undefined;
@@ -357,7 +357,7 @@ export class OverlayObject {
 		if (this.destroyed) return;
 		this.Hide();
 		for (const connection of this.bindingConnections) connection.Disconnect();
-		this.bindingConnections.length = 0;
+		while (this.bindingConnections.size() > 0) this.bindingConnections.pop();
 		this.destroyed = true;
 		this.holders.clear();
 		this.textSizes.clear();
@@ -367,7 +367,7 @@ export class OverlayObject {
 }
 
 export const OverlayController: ServiceModule & {
-	new(object: GuiObject, data?: Record<string, unknown>): OverlayObject;
+	Create(object: GuiObject, data?: Record<string, unknown>): OverlayObject;
 	Bind(object: GuiObject, builder?: OverlayBuilder, data?: Record<string, unknown>): OverlayObject;
 	HideAll(): void;
 	GetHoverGui(): ScreenGui;
@@ -384,7 +384,7 @@ export const OverlayController: ServiceModule & {
 		UserInputService.WindowFocusReleased.Connect(() => this.HideAll());
 	},
 
-	new(object, data) {
+	Create(object: GuiObject, data?: Record<string, unknown>) {
 		const existing = objects.get(object);
 		if (existing) {
 			if (data) existing.SetData(data);
@@ -396,7 +396,7 @@ export const OverlayController: ServiceModule & {
 	},
 
 	Bind(object, builder, data) {
-		const overlay = this.new(object, data);
+		const overlay = this.Create(object, data);
 		if (builder) overlay.SetBuilder(builder);
 		overlay.Bind();
 		return overlay;
