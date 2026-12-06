@@ -113,7 +113,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		BorderSizePixel: 0,
 		RichText: true,
 		TextWrapped: true,
-		AutomaticSize: Enum.AutomaticSize.None,
+		AutomaticSize: Enum.AutomaticSize.Y,
 		Text: text,
 		TextSize: textSize,
 		Font: options?.font ?? Enum.Font.SourceSansBold,
@@ -131,14 +131,6 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 	}
 
 	label.Parent = block;
-	const updateHeight = () => {
-		const minHeight = isTitle ? 42 : 32;
-		const padding = isTitle ? 8 : 6;
-		block.Size = new UDim2(1, 0, 0, math.max(minHeight, label.TextBounds.Y + padding));
-	};
-	label.GetPropertyChangedSignal("TextBounds").Connect(updateHeight);
-	label.GetPropertyChangedSignal("AbsoluteSize").Connect(updateHeight);
-	updateHeight();
 	return block;
 }
 
