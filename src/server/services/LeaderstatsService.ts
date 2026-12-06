@@ -3,12 +3,12 @@ import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "./PlayerDataService";
 import { PlayerService } from "./PlayerService";
 import { DataSet } from "shared/network/Actions";
+import { formatCompact } from "shared/utils/FormatNumber";
 
-interface LeaderstatValues {
-	Clicks: NumberValue;
-	Rebirths: NumberValue;
-	Gems: NumberValue;
-}
+const STAT_KEYS = ["Clicks", "Rebirths", "Gems"] as const;
+
+type StatKey = (typeof STAT_KEYS)[number];
+type LeaderstatValues = Record<StatKey, StringValue>;
 
 const stats = new Map<Player, LeaderstatValues>();
 
@@ -17,34 +17,38 @@ function createLeaderstats(player: Player): LeaderstatValues {
 	folder.Name = "leaderstats";
 	folder.Parent = player;
 
-	const clicks = new Instance("NumberValue");
-	clicks.Name = "Clicks";
-	clicks.Value = 0;
-	clicks.Parent = folder;
+	const values = {} as LeaderstatValues;
 
-	const rebirths = new Instance("NumberValue");
-	rebirths.Name = "Rebirths";
-	rebirths.Value = 0;
-	rebirths.Parent = folder;
+	STAT_KEYS.forEach((key, index) => {
+		const stat = new Instance("StringValue");
+		stat.Name = key;
+		stat.Value = "0";
+		stat.Parent = folder;
 
-	const gems = new Instance("NumberValue");
-	gems.Name = "Gems";
-	gems.Value = 0;
-	gems.Parent = folder;
+		const priority = new Instance("IntValue");
+		priority.Name = "Priority";
+		priority.Value = STAT_KEYS.size() - index;
+		priority.Parent = stat;
+		
+		values[key] = stat;
+	});
 
-	const values: LeaderstatValues = { Clicks: clicks, Rebirths: rebirths, Gems: gems };
 	stats.set(player, values);
 	return values;
 }
 
-function syncLeaderstats(player: Player) {
+function updateStat(player: Player, key: StatKey) {
 	const data = PlayerDataService.getData(player);
 	const values = stats.get(player);
 	if (!data || !values) return;
 
-	values.Clicks.Value = data.Clicks;
-	values.Rebirths.Value = data.Rebirths;
-	values.Gems.Value = data.Gems;
+	values[key].Value = formatCompact(data[key]);
+}
+
+function syncAllLeaderstats(player: Player) {
+	for (const key of STAT_KEYS) {
+		updateStat(player, key);
+	}
 }
 
 export const LeaderstatsService: ServiceModule = {
@@ -54,13 +58,13 @@ export const LeaderstatsService: ServiceModule = {
 	Init() {
 		PlayerService.SessionReady.connect((player: Player) => {
 			if (!stats.has(player)) createLeaderstats(player);
-			syncLeaderstats(player);
+			syncAllLeaderstats(player);
 		});
 
 		PlayerDataService.onChanged.connect((player: Player, action: DataSet) => {
-			const key = action.Path[0];
-			if (key === "Clicks" || key === "Rebirths" || key === "Gems") {
-				syncLeaderstats(player);
+			const key = action.Path[0] as StatKey;
+			if (STAT_KEYS.includes(key)) {
+				updateStat(player, key);
 			}
 		});
 	},
