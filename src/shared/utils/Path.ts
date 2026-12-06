@@ -50,3 +50,20 @@ export function pathParent(path: Path): Path {
 export function pathKey(path: Path): string | number {
 	return path[path.size() - 1];
 }
+
+
+/** Applies a path update and returns the value that was present before the write. */
+export function applyPathUpdate(
+	root: unknown,
+	path: Path,
+	value: unknown,
+	previousValue?: unknown,
+): { Applied: boolean; OldValue: unknown } {
+	if (root === undefined) return { Applied: false, OldValue: undefined };
+
+	const oldValue = previousValue !== undefined ? previousValue : getFromPath<unknown>(root, path);
+	return {
+		Applied: setFromPath(root, path, value),
+		OldValue: oldValue,
+	};
+}
