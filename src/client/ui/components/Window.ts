@@ -21,7 +21,13 @@ export function Window(props: WindowProps) {
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 		}),
 	};
-	let i = 1;
+	contentKids[1] = create("UIPadding")({
+		PaddingTop: new UDim(0, 88),
+		PaddingBottom: new UDim(0, 12),
+		PaddingLeft: new UDim(0, 24),
+		PaddingRight: new UDim(0, 24),
+	});
+	let i = 2;
 	for (const child of props.children) {
 		contentKids[i] = child;
 		i++;
@@ -100,8 +106,8 @@ export function Window(props: WindowProps) {
 
 		[4]: create("Frame")({
 			Name: "Content",
-			Size: new UDim2(1, -48, 1, -100),
-			Position: UDim2.fromOffset(24, 88),
+			Size: UDim2.fromScale(1, 1),
+			Position: UDim2.fromScale(0, 0),
 			BackgroundTransparency: 1,
 			...contentKids,
 		}),

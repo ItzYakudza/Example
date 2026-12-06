@@ -63,7 +63,7 @@ export function App() {
 	PlayerStateStore.init();
 	connectFeedback();
 
-	return create("ScreenGui")({
+	const gui = create("ScreenGui")({
 		Name: "App",
 		ResetOnSpawn: false,
 		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
@@ -86,6 +86,9 @@ export function App() {
 		[15]: PetsPanel(),
 		[16]: OverlayTest(),
 	});
+
+	applyTextScaling(gui);
+	return gui;
 }
 
 export function mountApp(): () => void {
