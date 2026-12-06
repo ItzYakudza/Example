@@ -87,6 +87,7 @@ export class OverlayObject {
 	private rotationTween?: Tween;
 	private lastPointerPosition?: Vector2;
 	private destroyed = false;
+	private bound = false;
 
 	public constructor(object: GuiObject, data?: Record<string, unknown>) {
 		this.Object = object;
@@ -277,7 +278,7 @@ export class OverlayObject {
 
 	public Hide(): this {
 		for (const connection of this.visibleConnections) connection.Disconnect();
-		this.visibleConnections.clear();
+		this.visibleConnections.length = 0;
 		this.moveTween?.Cancel();
 		this.rotationTween?.Cancel();
 		this.moveTween = undefined;
@@ -291,7 +292,8 @@ export class OverlayObject {
 	}
 
 	public Bind(): this {
-		if (this.destroyed) return this;
+		if (this.destroyed || this.bound) return this;
+		this.bound = true;
 		this.bindingConnections.push(this.Object.MouseEnter.Connect(() => {
 			pointerPosition = UserInputService.GetMouseLocation();
 			this.Show();
@@ -355,7 +357,7 @@ export class OverlayObject {
 		if (this.destroyed) return;
 		this.Hide();
 		for (const connection of this.bindingConnections) connection.Disconnect();
-		this.bindingConnections.clear();
+		this.bindingConnections.length = 0;
 		this.destroyed = true;
 		this.holders.clear();
 		this.textSizes.clear();
