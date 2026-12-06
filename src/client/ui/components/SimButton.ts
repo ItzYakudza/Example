@@ -1,5 +1,6 @@
-import { create, source, spring } from "@rbxts/vide";
+import { create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
+import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 
 export interface SimButtonProps {
 	name?: string;
@@ -18,8 +19,7 @@ export interface SimButtonProps {
 
 /** Кнопка в стиле симулятора: толстая обводка, пружинит при наведении и нажатии, серая когда disabled. */
 export function SimButton(props: SimButtonProps) {
-	const target = source(1);
-	const [scale] = spring(target, 0.1, 0.6);
+	const animation = useButtonAnimation();
 	const isDisabled = () => props.disabled?.() ?? false;
 
 	return create("Frame")({
@@ -31,33 +31,33 @@ export function SimButton(props: SimButtonProps) {
 		LayoutOrder: props.layoutOrder,
 		Visible: props.visible,
 
-		[0]: create("UIScale")({ Scale: scale }),
+		[0]: create("UIScale")({ Scale: animation.scale }),
 
 		[1]: create("TextButton")({
 			Name: "Button",
 			Size: UDim2.fromScale(1, 1),
 			BackgroundColor3: () =>
 				isDisabled()
-					? Color3.fromRGB(85, 88, 110)
+					? Theme.colors.successDisabled
 					: typeIs(props.color, "function")
 						? props.color()
-						: props.color ?? Color3.fromRGB(70, 200, 100),
+						: props.color ?? Theme.colors.success,
 			Text: "",
 			AutoButtonColor: false,
 
 			Activated: () => {
 				if (!isDisabled()) props.onClick();
 			},
-			MouseEnter: () => target(isDisabled() ? 1 : 1.07),
-			MouseLeave: () => target(1),
-			MouseButton1Down: () => target(isDisabled() ? 1 : 0.92),
-			MouseButton1Up: () => target(isDisabled() ? 1 : 1.07),
+			MouseEnter: () => (isDisabled() ? animation.idle() : animation.hover()),
+			MouseLeave: () => animation.idle(),
+			MouseButton1Down: () => (isDisabled() ? animation.idle() : animation.press()),
+			MouseButton1Up: () => (isDisabled() ? animation.idle() : animation.hover()),
 
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerButton) }),
 			// Рамка кнопки (не текст)
 			[1]: create("UIStroke")({
-				Color: props.strokeColor ?? Color3.fromRGB(15, 40, 20),
-				Thickness: 4,
+				Color: props.strokeColor ?? Theme.colors.successOutline,
+				Thickness: Theme.sizes.stroke,
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			[2]: create("UIGradient")({
@@ -76,8 +76,8 @@ export function SimButton(props: SimButtonProps) {
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
 				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(20, 20, 30),
-					Thickness: 3,
+					Color: Theme.colors.textOutline,
+					Thickness: Theme.sizes.textStroke,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
