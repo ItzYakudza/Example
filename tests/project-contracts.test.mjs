@@ -207,3 +207,12 @@ test("Auto Click selects a mode by click without drag, and Auto Rebirth label is
  assert.match(label, /Position: UDim2\.fromOffset\(0, 0\)/);
  assert.match(label, /TextXAlignment: Enum\.TextXAlignment\.Center/);
 });
+
+
+test("max-level upgrade buttons use a neutral outline instead of the default green", () => {
+ const simButton = read("src/client/ui/components/SimButton.ts");
+ const upgrades = read("src/client/ui/screens/UpgradesPanel.ts");
+ assert.match(simButton, /strokeColor\?: Color3 \| \(\(\) => Color3\)/);
+ assert.match(simButton, /typeIs\(props\.strokeColor, "function"\)/);
+ assert.match(upgrades, /strokeColor: \(\) => \(maxed\(\) \? Color3\.fromRGB\(105, 110, 130\)/);
+});

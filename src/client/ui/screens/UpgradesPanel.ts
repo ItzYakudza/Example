@@ -117,6 +117,7 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 			position: new UDim2(1, -20, 1, -16),
 			anchorPoint: new Vector2(1, 1),
 			disabled: () => !canBuy(),
+			strokeColor: () => (maxed() ? Color3.fromRGB(105, 110, 130) : Color3.fromRGB(15, 40, 20)),
 			textSize: 28,
 			onClick: () => UpgradeController.buy(def.Id),
 		}),

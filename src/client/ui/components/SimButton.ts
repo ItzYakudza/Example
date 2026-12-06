@@ -9,7 +9,7 @@ export interface SimButtonProps {
 	position?: UDim2;
 	anchorPoint?: Vector2;
 	color?: Color3 | (() => Color3);
-	strokeColor?: Color3;
+	strokeColor?: Color3 | (() => Color3);
 	textSize?: number;
 	layoutOrder?: number;
 	disabled?: () => boolean;
@@ -56,7 +56,10 @@ export function SimButton(props: SimButtonProps) {
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerButton) }),
 			// Рамка кнопки (не текст)
 			[1]: create("UIStroke")({
-				Color: props.strokeColor ?? Color3.fromRGB(15, 40, 20),
+				Color: () =>
+					typeIs(props.strokeColor, "function")
+						? props.strokeColor()
+						: props.strokeColor ?? Color3.fromRGB(15, 40, 20),
 				Thickness: Theme.sizes.stroke,
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
