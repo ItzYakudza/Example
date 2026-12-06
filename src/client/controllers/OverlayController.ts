@@ -299,11 +299,9 @@ export class OverlayObject {
 		template.Visible = true;
 		this.UpdatePosition(true);
 
-		let scale = template.FindFirstChildOfClass("UIScale");
-		if (!scale) {
-			scale = new Instance("UIScale");
-			scale.Parent = template;
-		}
+		const existingScale = template.FindFirstChildOfClass("UIScale");
+		const scale = existingScale?.IsA("UIScale") ? existingScale : new Instance("UIScale");
+		if (!existingScale) scale.Parent = template;
 		scale.Scale = CONFIG.OpenScale;
 		TweenService.Create(scale, new TweenInfo(CONFIG.OpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Scale: getViewportScale(),
