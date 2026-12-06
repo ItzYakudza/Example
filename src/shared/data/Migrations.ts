@@ -17,12 +17,18 @@ const migrations: Record<number, (data: PlayerData) => void> = {
   delete record.Auto;
  },
  [5]: (data) => {
-  if (!typeIs(data.Auto.Rebirth, "boolean")) data.Auto.Rebirth = false;
-  if (!typeIs(data.Auto.RebirthCount, "number") || data.Auto.RebirthCount < 0) data.Auto.RebirthCount = 0;
+  const record = data as unknown as Record<string, unknown>;
+  const auto = (record.Auto ?? {}) as Record<string, unknown>;
+  record.Auto = auto;
+  if (!typeIs(auto.Rebirth, "boolean")) auto.Rebirth = false;
+  if (!typeIs(auto.RebirthCount, "number") || auto.RebirthCount < 0) auto.RebirthCount = 0;
  },
  [4]: (data) => {
-  if (!typeIs(data.Auto.RebirthCount, "number")) data.Auto.RebirthCount = 1;
-  delete (data as unknown as Record<string, unknown>).Achievements;
+  const record = data as unknown as Record<string, unknown>;
+  const auto = (record.Auto ?? {}) as Record<string, unknown>;
+  record.Auto = auto;
+  if (!typeIs(auto.RebirthCount, "number")) auto.RebirthCount = 1;
+  delete record.Achievements;
  },
  [3]: (data) => {
   const autoPowerLevel = data.Upgrades?.["AutoPower"] ?? 0;
