@@ -188,6 +188,7 @@ function createHolder(): Frame {
 		}),
 		[1]: create("UICorner")({ CornerRadius: new UDim(0, 15) }),
 		[2]: rarityStroke,
+		[3]: blocks,
 	});
 
 	const shadow = create("ImageLabel")({
@@ -218,7 +219,6 @@ function createHolder(): Frame {
 		[0]: create("UIScale")({ Scale: 1 }),
 		[1]: shadow,
 		[2]: surface,
-		[3]: blocks,
 	});
 	return holder;
 }
