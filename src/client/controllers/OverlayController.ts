@@ -479,7 +479,6 @@ export const OverlayController: ServiceModule & {
 	Id: "OverlayController",
 
 	Init() {
-		getScreenGui();
 		UserInputService.InputChanged.Connect((input) => {
 			if (input.UserInputType === Enum.UserInputType.MouseMovement || input.UserInputType === Enum.UserInputType.Touch) {
 				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
