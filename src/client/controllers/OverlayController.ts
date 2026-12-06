@@ -69,10 +69,14 @@ function getPointerPosition(): Vector2 {
 function makeBlock(name: string, text: string, options?: OverlayBlockOptions, layoutOrder = 0): Frame {
 	const isTitle = name === "Title";
 	const isDescription = name === "Description" || (!isTitle && name !== "Div");
-	const textSize = options?.textSize ?? (isTitle ? 35 : 30);\n\tconst width = options?.maxWidth ?? 270;\n\tconst measured = isDescription || isTitle ? TextService.GetTextSize(text, textSize, options?.font ?? Enum.Font.SourceSansBold, new Vector2(width, 10000)) : Vector2.zero;\n\tconst height = name === "Div" ? 15 : math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6));
+	const textSize = options?.textSize ?? (isTitle ? 35 : 30);
+\tconst width = options?.maxWidth ?? 270;
+\tconst measured = isDescription || isTitle ? TextService.GetTextSize(text, textSize, options?.font ?? Enum.Font.SourceSansBold, new Vector2(width, 10000)) : Vector2.zero;
+\tconst height = name === "Div" ? 15 : math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6));
 
 	const block = create("Frame")({
 		Name: name,
+		LayoutOrder: layoutOrder,
 		Size: new UDim2(1, 0, 0, height),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
@@ -112,6 +116,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		BorderSizePixel: 0,
 		RichText: true,
 		TextWrapped: true,
+		AutomaticSize: Enum.AutomaticSize.Y,
 		Text: text,
 		TextSize: textSize,
 		Font: options?.font ?? Enum.Font.SourceSansBold,
@@ -275,8 +280,7 @@ export class OverlayObject {
 		const container = this.Template.FindFirstChild("Blocks", true);
 		if (!container?.IsA("Frame")) return makeBlock(name, text, options);
 
-		const block = makeBlock(name, text, options);
-		block.LayoutOrder = this.blocks.size();
+		const block = makeBlock(name, text, options, this.blocks.size());
 		block.Parent = container;
 		this.blocks.set(name, block);
 		if (options?.textSize !== undefined) this.textSizes.set(name, options.textSize);
@@ -294,7 +298,12 @@ export class OverlayObject {
 		let block = this.blocks.get(name);
 		if (!block && this.Template) block = this.AddBlock(name, text);
 		const label = block?.FindFirstChild("Title", true);
-		if (label?.IsA("TextLabel")) label.Text = text;
+		if (label?.IsA("TextLabel")) {
+			label.Text = text;
+			const isTitle = name === "Title";
+			const measured = TextService.GetTextSize(text, label.TextSize, label.Font, new Vector2(270, 10000));
+			block.Size = new UDim2(1, 0, 0, math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6)));
+		}
 		return this;
 	}
 
@@ -357,7 +366,8 @@ export class OverlayObject {
 				this.UpdatePosition();
 			}
 		}));
-		this.visibleConnections.push(template.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.UpdatePosition()));\n\t\tif (scale?.IsA("UIScale")) this.visibleConnections.push(scale.GetPropertyChangedSignal("Scale").Connect(() => this.UpdatePosition(true)));
+		this.visibleConnections.push(template.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.UpdatePosition()));
+\t\tif (scale?.IsA("UIScale")) this.visibleConnections.push(scale.GetPropertyChangedSignal("Scale").Connect(() => this.UpdatePosition(true)));
 		return this;
 	}
 
@@ -417,7 +427,9 @@ export class OverlayObject {
 		x = math.clamp(x, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.X - size.X - CONFIG.ScreenPadding));
 		y = math.clamp(y, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.Y - size.Y - CONFIG.ScreenPadding));
 
-		const uiScale = template.FindFirstChildOfClass("UIScale");\n\t\tconst scale = uiScale?.IsA("UIScale") ? math.max(uiScale.Scale, 0.01) : 1;\n\t\tconst target = UDim2.fromOffset(x / scale, y / scale);
+		const uiScale = template.FindFirstChildOfClass("UIScale");
+\t\tconst scale = uiScale?.IsA("UIScale") ? math.max(uiScale.Scale, 0.01) : 1;
+\t\tconst target = UDim2.fromOffset(x / scale, y / scale);
 		if (instant) template.Position = target;
 		this.moveTween?.Cancel();
 		this.moveTween = TweenService.Create(template, new TweenInfo(CONFIG.MoveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
