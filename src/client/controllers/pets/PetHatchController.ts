@@ -563,8 +563,8 @@ function init() {
    : input.KeyCode === Enum.KeyCode.G ? 2 : -1;
   if (index < 0) return;
   selectedEgg(activeEggId);
-  const count = HATCH_COUNTS[index];
-  if (count !== undefined) hatch(count);
+  const count = index === 0 ? HATCH_COUNTS[0] : index === 1 ? HATCH_COUNTS[1] : HATCH_COUNTS[2];
+  hatch(count);
  });
 }
 export const PetHatchController = {
