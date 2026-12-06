@@ -1,6 +1,6 @@
 /**
- * UI theme tokens.
- * Keep visual constants out of components.
+ * Shared visual tokens for the client UI.
+ * Keep reusable colors, dimensions and motion values here; feature-specific accents stay with their screens.
  */
 export const Theme = {
 	colors: {
@@ -13,13 +13,23 @@ export const Theme = {
 		textMuted: Color3.fromRGB(180, 180, 190),
 		textAccent: Color3.fromRGB(255, 220, 80),
 		title: Color3.fromRGB(240, 240, 245),
+		outline: Color3.fromRGB(15, 16, 32),
+		textOutline: Color3.fromRGB(20, 20, 30),
+		success: Color3.fromRGB(70, 200, 100),
+		successDisabled: Color3.fromRGB(85, 88, 110),
+		successOutline: Color3.fromRGB(15, 40, 20),
+		danger: Color3.fromRGB(235, 70, 70),
+		dangerDark: Color3.fromRGB(190, 40, 50),
+		rebirthWait: Color3.fromRGB(72, 78, 138),
+		progressTrack: Color3.fromRGB(14, 15, 32),
+		progressOutline: Color3.fromRGB(8, 9, 20),
+		windowTop: Color3.fromRGB(86, 74, 170),
+		windowBottom: Color3.fromRGB(36, 40, 86),
 	},
 	fonts: {
-		// FontFace вместо устаревшего свойства Font (Enum.Font)
 		regular: Font.fromEnum(Enum.Font.GothamMedium),
 		bold: Font.fromEnum(Enum.Font.GothamBold),
 		light: Font.fromEnum(Enum.Font.Gotham),
-		// Толстый «симуляторный» шрифт для счётчиков и заголовков
 		display: Font.fromEnum(Enum.Font.FredokaOne),
 	},
 	sizes: {
@@ -27,7 +37,24 @@ export const Theme = {
 		title: 16,
 		corner: 8,
 		cornerPanel: 12,
+		cornerButton: 16,
+		cornerWindow: 24,
+		cornerIcon: 26,
 		padding: 12,
 		buttonHeight: 40,
+		stroke: 4,
+		strokeStrong: 6,
+		textStroke: 3,
+		textStrokeStrong: 4,
+		iconStroke: 5,
+		windowTitleText: 50,
+	},
+	motion: {
+		buttonSpringSpeed: 0.1,
+		buttonSpringDamping: 0.6,
+		buttonHoverScale: 1.07,
+		buttonPressScale: 0.92,
+		iconHoverScale: 1.1,
+		iconPressScale: 0.9,
 	},
 } as const;

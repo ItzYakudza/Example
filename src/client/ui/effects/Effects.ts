@@ -10,7 +10,7 @@ const PRIORITY_HEADROOM = 4;
 let layer: Frame | undefined;
 let alive = 0;
 
-const OUTLINE = Color3.fromRGB(20, 20, 30);
+const OUTLINE = Theme.colors.textOutline;
 
 function track(instance: Instance, lifetime: number) {
 	alive++;

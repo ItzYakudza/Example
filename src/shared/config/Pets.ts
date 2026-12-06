@@ -24,6 +24,20 @@ export interface PetLike {
 }
 
 export const MAX_EQUIPPED_PETS = 3;
+export const EGG_INTERACTION_DISTANCE = 22;
+export const EGG_WORLD_LAYOUT = {
+ Size: new Vector3(3.2, 4, 3.2),
+ HorizontalSpacing: 7,
+ HeightOffset: 3,
+ ForwardOffset: 8,
+} as const;
+export const PET_RARITY_COLORS: Record<PetRarity, Color3> = {
+ Common: Color3.fromRGB(155, 165, 185),
+ Uncommon: Color3.fromRGB(80, 205, 120),
+ Rare: Color3.fromRGB(75, 160, 245),
+ Epic: Color3.fromRGB(185, 100, 245),
+ Legendary: Color3.fromRGB(255, 190, 65),
+};
 export const MAX_PET_INVENTORY = 200;
 export const HATCH_COUNTS = [1, 3, 8] as const;
 export const VARIANT_MULTIPLIERS: Record<PetVariant, number> = {

@@ -7,19 +7,13 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import {
- getPet, getPetMultiplier, PetRarity, equippedPetMultiplier,
+ getPet, getPetMultiplier, equippedPetMultiplier, PET_RARITY_COLORS,
  MAX_EQUIPPED_PETS, MAX_PET_INVENTORY,
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
 
-const RARITY_COLORS: Record<PetRarity, Color3> = {
- Common: Color3.fromRGB(155, 165, 185),
- Uncommon: Color3.fromRGB(80, 205, 120),
- Rare: Color3.fromRGB(75, 160, 245),
- Epic: Color3.fromRGB(185, 100, 245),
- Legendary: Color3.fromRGB(255, 190, 65),
-};
+
 
 export function PetsPanel() {
  const open = UiStore.isOpen("pets");
@@ -97,7 +91,7 @@ export function PetsPanel() {
     if (record?.Variant === "Rainbow") return Color3.fromRGB(215, 170, 255);
     if (record?.Variant === "Gold") return Color3.fromRGB(255, 215, 105);
     return record?.Equipped ? Color3.fromRGB(255, 255, 255)
-     : def ? RARITY_COLORS[def.Rarity] : Color3.fromRGB(255, 255, 255);
+     : def ? PET_RARITY_COLORS[def.Rarity] : Color3.fromRGB(255, 255, 255);
    },
    Activated: () => {
     const record = pets()?.[cardIndex];

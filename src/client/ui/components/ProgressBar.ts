@@ -67,14 +67,14 @@ export function ProgressBar(props: ProgressBarProps) {
 		Position: props.position,
 		AnchorPoint: props.anchorPoint,
 		LayoutOrder: props.layoutOrder,
-		BackgroundColor3: Color3.fromRGB(14, 15, 32),
+		BackgroundColor3: Theme.colors.progressTrack,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
 
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(8, 9, 20),
-			Thickness: 3,
+			Color: Theme.colors.progressOutline,
+			Thickness: Theme.sizes.textStroke,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		// Лёгкая внутренняя тень жёлоба

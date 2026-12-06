@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+
+function section(source, start, end) {
+	const startIndex = source.indexOf(start);
+	assert.notEqual(startIndex, -1, `Missing section start: ${start}`);
+	const endIndex = source.indexOf(end, startIndex + start.length);
+	assert.notEqual(endIndex, -1, `Missing section end: ${end}`);
+	return source.slice(startIndex + start.length, endIndex);
+}
+
+function keysFromInterface(source, name, endMarker) {
+	const body = section(source, `export interface ${name} {`, endMarker);
+	return [...body.matchAll(/\b([A-Z][A-Za-z0-9_]*)\s*:/g)].map((match) => match[1]);
+}
+
+function assertKeysRegistered(names, source, label) {
+	for (const name of names) {
+		assert.match(source, new RegExp(`\\b${name}\\s*:`), `${label} is missing ${name}`);
+	}
+}
+
+test("network event interfaces, remote maps and validators stay aligned", () => {
+	const events = read("src/shared/network/Events.ts");
+	const serverNames = keysFromInterface(events, "ServerEvents", "}\nexport interface RedeemResult");
+	const functionNames = keysFromInterface(events, "Functions", "}\nexport const CLIENT_EVENTS");
+
+	const remoteMap = section(events, "export const SERVER_EVENTS:", ";\ntype Validator");
+	const functionMap = section(events, "export const FUNCTIONS:", ";\ntype Validator");
+	const serverValidators = section(events, "export const SERVER_EVENT_VALIDATORS:", "export const FUNCTION_VALIDATORS:");
+	const functionValidators = section(events, "export const FUNCTION_VALIDATORS:", "export const DEFAULT_RATE_LIMIT:");
+
+	assertKeysRegistered(serverNames, remoteMap, "SERVER_EVENTS");
+	assertKeysRegistered(serverNames, serverValidators, "SERVER_EVENT_VALIDATORS");
+	assertKeysRegistered(functionNames, functionMap, "FUNCTIONS");
+	assertKeysRegistered(functionNames, functionValidators, "FUNCTION_VALIDATORS");
+	assert.equal(new Set(serverNames).size, serverNames.length, "Duplicate ServerEvents key");
+	assert.equal(new Set(functionNames).size, functionNames.length, "Duplicate Functions key");
+	assert.doesNotMatch(events, /SetAutoRebirthOrder/, "Removed local-only sort event must not return to the network contract");
+});
+
+test("Auto Rebirth zero mode remains accepted by the network validator", () => {
+	const events = read("src/shared/network/Events.ts");
+	const service = read("src/server/services/AutoRebirthService.ts");
+	assert.match(events, /SetAutoRebirthCount:[^\n]*a\[0\]===0\|\|isRebirthOption\(a\[0\]\)/);
+	assert.match(service, /if \(count === 0\)/);
+	assert.match(service, /PlayerDataService\.set\(player, \["AutoRebirth", "RebirthCount"\], 0\)/);
+});
+
+test("data schema migrations are contiguous up to DATA_VERSION", () => {
+	const playerData = read("src/shared/data/PlayerData.ts");
+	const migrations = read("src/shared/data/Migrations.ts");
+	const version = Number(playerData.match(/DATA_VERSION\s*=\s*(\d+)/)?.[1]);
+	assert.ok(Number.isInteger(version) && version > 0, "DATA_VERSION must be a positive integer");
+
+	const migrationBody = section(
+		migrations,
+		"const migrations: Record<number, (data: PlayerData) => void> = {",
+		"const studioTestMigrations:",
+	);
+	const versions = [...migrationBody.matchAll(/\[(\d+)\]\s*:/g)].map((match) => Number(match[1])).sort((a, b) => a - b);
+	assert.deepEqual(versions, Array.from({ length: version - 1 }, (_, index) => index + 1));
+});
+
+test("pet limits, colors and egg placement are defined centrally", () => {
+	const config = read("src/shared/config/Pets.ts");
+	const follower = read("src/client/controllers/pets/PetFollowerController.ts");
+	const hatch = read("src/client/controllers/pets/PetHatchController.ts");
+	const service = read("src/server/services/PetService.ts");
+	const panel = read("src/client/ui/screens/PetsPanel.ts");
+
+	assert.match(config, /export const MAX_EQUIPPED_PETS\s*=\s*\d+/);
+	assert.match(follower, /MAX_EQUIPPED_PETS/);
+	assert.doesNotMatch(follower, /equipped\.size\(\)\s*<\s*\d+/);
+	assert.match(config, /export const PET_RARITY_COLORS/);
+	assert.match(panel, /PET_RARITY_COLORS/);
+	assert.doesNotMatch(panel, /const RARITY_COLORS/);
+	assert.match(config, /export const EGG_INTERACTION_DISTANCE/);
+	assert.match(hatch, /EGG_INTERACTION_DISTANCE/);
+	assert.match(service, /EGG_INTERACTION_DISTANCE/);
+	assert.match(config, /export const EGG_WORLD_LAYOUT/);
+	assert.match(service, /EGG_WORLD_LAYOUT/);
+});
+
+test("PetController remains a stable facade over independent pet systems", () => {
+	const facade = read("src/client/controllers/PetController.ts");
+	const hatch = read("src/client/controllers/pets/PetHatchController.ts");
+	const followers = read("src/client/controllers/pets/PetFollowerController.ts");
+
+	for (const method of [
+		"openEgg", "hatch", "setEquipped", "setPetLocked", "deletePets",
+		"setMessage", "equipBest", "unequipAll", "startAutoHatch", "stopAutoHatch",
+	]) {
+		assert.match(facade, new RegExp(`\\b${method}\\s*\\(`), `PetController lost public method ${method}`);
+	}
+	assert.match(facade, /DependsOn:\s*\["PlayerDataController"\]/);
+	assert.match(hatch, /function revealPets/);
+	assert.match(followers, /followerPool/);
+	assert.match(followers, /function updateFollowers/);
+	assert.doesNotMatch(hatch, /PetController\./, "Hatch module must not depend back on the facade");
+	assert.doesNotMatch(followers, /PetController\./, "Follower module must not depend back on the facade");
+});
+
+test("leaderstats update from data change notifications instead of polling", () => {
+	const dataService = read("src/server/services/PlayerDataService.ts");
+	const leaderstats = read("src/server/services/LeaderstatsService.ts");
+
+	assert.match(dataService, /onChanged:\s*new Signal/);
+	assert.equal((dataService.match(/this\.onChanged\.fire\(player, action\)/g) ?? []).length, 4);
+	assert.match(dataService, /for \(const action of actions\) this\.onChanged\.fire\(player, action\)/);
+	assert.match(leaderstats, /PlayerDataService\.onChanged\.connect/);
+	assert.match(leaderstats, /new Instance\("StringValue"\)/);
+	assert.match(leaderstats, /formatCompact\(data\[key\]\)/);
+	assert.match(leaderstats, /new Instance\("IntValue"\)/);
+	assert.match(leaderstats, /priority\.Name = "Priority"/);
+	assert.match(leaderstats, /STAT_KEYS\.includes\(key as StatKey\)/);
+	assert.doesNotMatch(leaderstats, /task\.wait\(0\.25\)/);
+});
+
+test("shared UI tokens and button animation remain the common path", () => {
+	const theme = read("src/client/ui/theme/Theme.ts");
+	const animation = read("src/client/ui/utils/buttonAnimation.ts");
+	const simButton = read("src/client/ui/components/SimButton.ts");
+	const iconButton = read("src/client/ui/components/IconButton.ts");
+	const rebirthPanel = read("src/client/ui/screens/RebirthPanel.ts");
+
+	assert.match(theme, /textOutline:/);
+	assert.match(theme, /motion:/);
+	assert.match(animation, /spring\(target, Theme\.motion/);
+	assert.match(simButton, /useButtonAnimation/);
+	assert.match(iconButton, /useButtonAnimation/);
+	assert.doesNotMatch(rebirthPanel, /createUiScale/);
+});
+
+test("Bootstrap lifecycle ordering and DI responsibilities are explicit", () => {
+	const bootstrap = read("src/shared/Bootstrap.ts");
+	const di = read("src/shared/DI.ts");
+	assert.match(bootstrap, /folder\.GetDescendants\(\)/);
+	assert.match(bootstrap, /topoSort\(modules\)/);
+	assert.match(bootstrap, /DI\.bind\(id, object\)/);
+	assert.match(bootstrap, /Явные зависимости для порядка lifecycle-хуков/);
+	assert.match(di, /Service locator для динамического доступа/);
+});

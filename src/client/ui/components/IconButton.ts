@@ -1,5 +1,6 @@
-import { create, source, spring } from "@rbxts/vide";
+import { create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
+import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 
 export interface IconButtonProps {
 	name: string;
@@ -18,15 +19,14 @@ export interface IconButtonProps {
 
 /** Кнопка-иконка с подписью в стиле симулятора: пружинит при наведении и нажатии, бейдж «подпрыгивает». */
 export function IconButton(props: IconButtonProps) {
-	const target = source(1);
-	const [scale] = spring(target, 0.1, 0.6);
+	const animation = useButtonAnimation(Theme.motion.iconHoverScale, Theme.motion.iconPressScale);
 
 	const handlers = {
 		Activated: () => props.onClick(),
-		MouseEnter: () => target(1.1),
-		MouseLeave: () => target(1),
-		MouseButton1Down: () => target(0.9),
-		MouseButton1Up: () => target(1.1),
+		MouseEnter: animation.hover,
+		MouseLeave: animation.idle,
+		MouseButton1Down: animation.press,
+		MouseButton1Up: animation.hover,
 	};
 
 	const icon =
@@ -47,15 +47,15 @@ export function IconButton(props: IconButtonProps) {
 					Size: UDim2.fromOffset(96, 96),
 					Position: new UDim2(0.5, 0, 0, 0),
 					AnchorPoint: new Vector2(0.5, 0),
-					BackgroundColor3: props.tint ?? Color3.fromRGB(90, 110, 220),
+					BackgroundColor3: props.tint ?? Theme.colors.primary,
 					Text: "",
 					AutoButtonColor: false,
 					...handlers,
 
-					[0]: create("UICorner")({ CornerRadius: new UDim(0, 26) }),
+					[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerIcon) }),
 					[1]: create("UIStroke")({
-						Color: Color3.fromRGB(15, 16, 32),
-						Thickness: 5,
+						Color: Theme.colors.outline,
+						Thickness: Theme.sizes.iconStroke,
 						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 					}),
 					[2]: create("UIGradient")({
@@ -71,15 +71,15 @@ export function IconButton(props: IconButtonProps) {
 						TextColor3: Color3.fromRGB(255, 255, 255),
 
 						[0]: create("UIStroke")({
-							Color: Color3.fromRGB(20, 20, 30),
-							Thickness: 4,
+							Color: Theme.colors.textOutline,
+							Thickness: Theme.sizes.textStrokeStrong,
 							LineJoinMode: Enum.LineJoinMode.Bevel,
 						}),
 					}),
 				});
 
 	const kids: Record<number, Instance> = {
-		[0]: create("UIScale")({ Scale: scale }),
+		[0]: create("UIScale")({ Scale: animation.scale }),
 		[1]: icon,
 
 		[2]: create("TextLabel")({
@@ -93,8 +93,8 @@ export function IconButton(props: IconButtonProps) {
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
 			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(20, 20, 30),
-				Thickness: 3,
+				Color: Theme.colors.textOutline,
+				Thickness: Theme.sizes.textStroke,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
@@ -113,11 +113,11 @@ export function IconButton(props: IconButtonProps) {
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({
-				Color: Color3.fromRGB(15, 16, 32),
-				Thickness: 3,
+				Color: Theme.colors.outline,
+				Thickness: Theme.sizes.textStroke,
 			}),
 			[2]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
+				Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Theme.colors.dangerDark),
 				Rotation: 90,
 			}),
 
@@ -129,8 +129,8 @@ export function IconButton(props: IconButtonProps) {
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(20, 20, 30),
-					Thickness: 3,
+					Color: Theme.colors.textOutline,
+					Thickness: Theme.sizes.textStroke,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),

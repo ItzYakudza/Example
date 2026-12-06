@@ -29,7 +29,7 @@ function createLeaderstats(player: Player): LeaderstatValues {
 		priority.Name = "Priority";
 		priority.Value = STAT_KEYS.size() - index;
 		priority.Parent = stat;
-		
+
 		values[key] = stat;
 	});
 
@@ -51,6 +51,10 @@ function syncAllLeaderstats(player: Player) {
 	}
 }
 
+function isStatKey(key: string | number | undefined): key is StatKey {
+	return typeIs(key, "string") && STAT_KEYS.includes(key as StatKey);
+}
+
 export const LeaderstatsService: ServiceModule = {
 	Id: "LeaderstatsService",
 	DependsOn: ["PlayerDataService", "PlayerService"],
@@ -62,8 +66,8 @@ export const LeaderstatsService: ServiceModule = {
 		});
 
 		PlayerDataService.onChanged.connect((player: Player, action: DataSet) => {
-			const key = action.Path[0] as StatKey;
-			if (STAT_KEYS.includes(key)) {
+			const key = action.Path[0];
+			if (isStatKey(key)) {
 				updateStat(player, key);
 			}
 		});
