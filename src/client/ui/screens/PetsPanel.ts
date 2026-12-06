@@ -42,7 +42,7 @@ export function PetsPanel() {
   PlaceholderColor3: Color3.fromRGB(110, 115, 135),
   Text: "",
   TextColor3: Color3.fromRGB(35, 40, 60),
-  TextSize: 20,
+  TextSize: 17,
   FontFace: Theme.fonts.bold,
   [0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
   [1]: create("UIPadding")({ PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12) }),
@@ -85,7 +85,7 @@ export function PetsPanel() {
     const status = record.Equipped ? "EQUIPPED" : def.Rarity;
     return def.Emoji + "\n" + def.Name + "\n" + string.upper(def.Rarity) + "  •  x" + string.format("%.2f", getPetMultiplier(record)) + "\n" + tags + status;
    },
-   TextSize: 16,
+   TextSize: 14,
    TextWrapped: true,
    TextStrokeColor3: Color3.fromRGB(12, 16, 30),
    TextStrokeTransparency: 0.55,
@@ -216,7 +216,7 @@ export function PetsPanel() {
   TextXAlignment: Enum.TextXAlignment.Left,
   TextYAlignment: Enum.TextYAlignment.Center,
   TextWrapped: true,
-  TextSize: 17,
+  TextSize: 15,
   FontFace: Theme.fonts.bold,
   TextColor3: Color3.fromRGB(240, 243, 255),
   Text: () => {
@@ -341,7 +341,7 @@ export function PetsPanel() {
     return "YOUR TEAM  " + count + "/" + MAX_EQUIPPED_PETS;
    },
    TextXAlignment: Enum.TextXAlignment.Left,
-   TextSize: 28,
+   TextSize: 24,
    FontFace: Theme.fonts.display,
    TextColor3: Color3.fromRGB(55, 65, 110),
    [0]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Thickness: 2 }),
@@ -368,7 +368,7 @@ export function PetsPanel() {
     "   •   " + formatCompact(clicks() ?? 0) + " CLICKS" +
     (PetController.resultMessage() !== "" ? "   •   " + PetController.resultMessage() : "");
   },
-  TextSize: 18,
+  TextSize: 16,
   FontFace: Theme.fonts.bold,
   TextColor3: Color3.fromRGB(65, 75, 125),
   TextXAlignment: Enum.TextXAlignment.Left,

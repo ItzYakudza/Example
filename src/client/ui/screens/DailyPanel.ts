@@ -61,7 +61,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 			Position: UDim2.fromOffset(0, 8),
 			BackgroundTransparency: 1,
 			Text: jackpot ? "DAY 7!" : `DAY ${day + 1}`,
-			TextSize: 22,
+			TextSize: 19,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -87,7 +87,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 			AnchorPoint: new Vector2(0.5, 0),
 			BackgroundTransparency: 1,
 			Text: rewardLines(reward),
-			TextSize: 18,
+			TextSize: 16,
 			FontFace: Theme.fonts.bold,
 			TextColor3: Color3.fromRGB(255, 245, 210),
 
@@ -104,7 +104,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 			BackgroundTransparency: 0.35,
 			BackgroundColor3: Color3.fromRGB(20, 60, 40),
 			Text: "CLAIMED",
-			TextSize: 20,
+			TextSize: 17,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(150, 255, 170),
 			Visible: isDone,
@@ -203,7 +203,7 @@ export function DailyPanel() {
 					const bonus = s.Bonus > 1 ? `  |  Bonus x${string.format("%.2f", s.Bonus)}` : "";
 					return `${streak}${bonus}`;
 				},
-				TextSize: 26,
+				TextSize: 22,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 230, 140),
 
@@ -226,7 +226,7 @@ export function DailyPanel() {
 						? "Your reward is ready!"
 						: `Next reward in ${formatTime(s.WaitSeconds, { style: "units", trimLeadingZeros: true })}`;
 				},
-				TextSize: 22,
+				TextSize: 19,
 				FontFace: Theme.fonts.bold,
 				TextColor3: Color3.fromRGB(215, 220, 245),
 			}),

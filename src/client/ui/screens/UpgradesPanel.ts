@@ -43,7 +43,7 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 			Position: UDim2.fromOffset(20, 10),
 			BackgroundTransparency: 1,
 			Text: def.Name,
-			TextSize: 30,
+			TextSize: 25,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			TextXAlignment: Enum.TextXAlignment.Left,
@@ -65,7 +65,7 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 				if (locked()) return `Requires ${def.RequiredRebirths} rebirths`;
 				return maxed() ? def.Describe(level()) : `${def.Describe(level())}  >  ${def.Describe(level() + 1)}`;
 			},
-			TextSize: 20,
+			TextSize: 17,
 			FontFace: Theme.fonts.bold,
 			TextColor3: Color3.fromRGB(215, 220, 245),
 			TextXAlignment: Enum.TextXAlignment.Left,
@@ -99,7 +99,7 @@ function UpgradeRow(def: UpgradeDef, order: number, open: () => boolean) {
 			Position: new UDim2(1, -176, 0, 12),
 			BackgroundTransparency: 1,
 			Text: () => (maxed() || locked() ? "" : formatCompact(cost())),
-			TextSize: 28,
+			TextSize: 24,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(130, 240, 255),
 			TextXAlignment: Enum.TextXAlignment.Left,

@@ -1,8 +1,8 @@
 import { cleanup } from "@rbxts/vide";
 
 /**
- * Makes UI text fit its parent while preserving each label's authored TextSize
- * as the upper bound. Dynamically-created UI is handled through DescendantAdded.
+ * Enables responsive text sizing while keeping each element's authored TextSize
+ * as its own maximum. Dynamically-created UI is handled through DescendantAdded.
  */
 export function applyTextScaling(root: Instance) {
 	const apply = (instance: Instance) => {
@@ -11,12 +11,9 @@ export function applyTextScaling(root: Instance) {
 		instance.TextScaled = true;
 		if (instance.FindFirstChildOfClass("UITextSizeConstraint")) return;
 
-		const targetTextSize = math.max(8, math.floor(instance.TextSize * 0.75));
-		instance.TextSize = targetTextSize;
-
 		const constraint = new Instance("UITextSizeConstraint");
-		constraint.MinTextSize = math.max(8, math.floor(targetTextSize * 0.55));
-		constraint.MaxTextSize = targetTextSize;
+		constraint.MinTextSize = 8;
+		constraint.MaxTextSize = math.max(8, instance.TextSize);
 		constraint.Parent = instance;
 	};
 

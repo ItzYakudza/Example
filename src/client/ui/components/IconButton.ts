@@ -67,7 +67,7 @@ export function IconButton(props: IconButtonProps) {
 						Size: UDim2.fromScale(1, 1),
 						BackgroundTransparency: 1,
 						Text: props.glyph ?? "?",
-						TextSize: 30,
+						TextSize: 25,
 						FontFace: Theme.fonts.display,
 						TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -89,7 +89,7 @@ export function IconButton(props: IconButtonProps) {
 			Position: UDim2.fromOffset(0, 100),
 			BackgroundTransparency: 1,
 			Text: props.label,
-			TextSize: 28,
+			TextSize: 23,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -126,7 +126,7 @@ export function IconButton(props: IconButtonProps) {
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
 				Text: "!",
-				TextSize: 24,
+				TextSize: 20,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 			}),

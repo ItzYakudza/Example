@@ -80,7 +80,7 @@ export function Window(props: WindowProps) {
 			AnchorPoint: new Vector2(0.5, 0),
 			BackgroundTransparency: 1,
 			Text: props.title,
-			TextSize: 50,
+			TextSize: 42,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			Rotation: -1.5,
@@ -100,7 +100,7 @@ export function Window(props: WindowProps) {
 			anchorPoint: new Vector2(1, 0),
 			color: Color3.fromRGB(235, 70, 70),
 			strokeColor: Color3.fromRGB(60, 10, 10),
-			textSize: 30,
+			textSize: 25,
 			onClick: () => props.onClose(),
 		}),
 

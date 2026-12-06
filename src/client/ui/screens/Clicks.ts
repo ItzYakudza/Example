@@ -229,7 +229,7 @@ export function Clicks() {
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
 			Text: () => `COMBO x${string.format("%.2f", multiplier(liveCombo()))}`,
-			TextSize: 40,
+			TextSize: 34,
 			FontFace: Theme.fonts.display,
 			TextColor3: () =>
 				Color3.fromRGB(255, math.floor(240 - 170 * comboFraction()), math.floor(120 - 90 * comboFraction())),
@@ -249,7 +249,7 @@ export function Clicks() {
 			AnchorPoint: new Vector2(1, 1),
 			BackgroundTransparency: 1,
 			Text: () => `${formatSecMs(comboTimeLeft())}`,
-			TextSize: 22,
+			TextSize: 19,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			TextXAlignment: Enum.TextXAlignment.Right,

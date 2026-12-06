@@ -23,8 +23,8 @@ export const Theme = {
 		display: Font.fromEnum(Enum.Font.FredokaOne),
 	},
 	sizes: {
-		text: 16,
-		title: 16,
+		text: 14,
+		title: 14,
 		corner: 8,
 		cornerPanel: 12,
 		padding: 12,

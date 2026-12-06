@@ -43,7 +43,7 @@ export const Effects = {
 	 * priority: важная надпись (крит) — проходит даже когда слоты заняты
 	 * потоком обычных чисел от кликов.
 	 */
-	floatText(text: string, position: UDim2, color: Color3, textSize = 40, priority = false) {
+	floatText(text: string, position: UDim2, color: Color3, textSize = 34, priority = false) {
 		if (layer === undefined) return;
 		if (!priority && alive >= MAX_ALIVE) return;
 		if (priority && alive >= MAX_ALIVE + PRIORITY_HEADROOM) return;
@@ -159,7 +159,7 @@ export const Effects = {
 				Size: new UDim2(1, 0, 0, 100),
 				BackgroundTransparency: 1,
 				Text: title,
-				TextSize: 88,
+				TextSize: 34,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -179,7 +179,7 @@ export const Effects = {
 				Position: UDim2.fromOffset(0, 104),
 				BackgroundTransparency: 1,
 				Text: subtitle,
-				TextSize: 44,
+				TextSize: 72,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(130, 240, 255),
 

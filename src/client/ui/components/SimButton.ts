@@ -71,7 +71,7 @@ export function SimButton(props: SimButtonProps) {
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
 				Text: props.text,
-				TextSize: props.textSize ?? 30,
+				TextSize: props.textSize ?? 25,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 

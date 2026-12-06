@@ -66,7 +66,7 @@ export function EventBanner() {
 				const time = formatTime(remaining(), { style: "units", trimLeadingZeros: true });
 				return `${eventName()}  x${eventMultiplier()}   ${time}`;
 			},
-			TextSize: 30,
+			TextSize: 25,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
