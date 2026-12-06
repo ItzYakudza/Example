@@ -80,7 +80,8 @@ export class OverlayObject {
 	private readonly holders = new Map<string, string>();
 	private readonly textSizes = new Map<string, number>();
 	private readonly dynamicText = new Map<string, DynamicTextUpdater>();
-	private readonly connections: RBXScriptConnection[] = [];
+	private readonly bindingConnections: RBXScriptConnection[] = [];
+	private readonly visibleConnections: RBXScriptConnection[] = [];
 	private builder?: OverlayBuilder;
 	private moveTween?: Tween;
 	private rotationTween?: Tween;
@@ -264,19 +265,19 @@ export class OverlayObject {
 			Scale: getViewportScale(),
 		}).Play();
 
-		this.connections.push(UserInputService.InputChanged.Connect((input) => {
+		this.visibleConnections.push(UserInputService.InputChanged.Connect((input) => {
 			if (input.UserInputType === Enum.UserInputType.MouseMovement || input.UserInputType === Enum.UserInputType.Touch) {
 				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
 				this.UpdatePosition();
 			}
 		}));
-		this.connections.push(template.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.UpdatePosition()));
+		this.visibleConnections.push(template.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.UpdatePosition()));
 		return this;
 	}
 
 	public Hide(): this {
-		for (const connection of this.connections) connection.Disconnect();
-		this.connections.clear();
+		for (const connection of this.visibleConnections) connection.Disconnect();
+		this.visibleConnections.clear();
 		this.moveTween?.Cancel();
 		this.rotationTween?.Cancel();
 		this.moveTween = undefined;
@@ -291,23 +292,23 @@ export class OverlayObject {
 
 	public Bind(): this {
 		if (this.destroyed) return this;
-		this.connections.push(this.Object.MouseEnter.Connect(() => {
+		this.bindingConnections.push(this.Object.MouseEnter.Connect(() => {
 			pointerPosition = UserInputService.GetMouseLocation();
 			this.Show();
 		}));
-		this.connections.push(this.Object.MouseLeave.Connect(() => this.Hide()));
-		this.connections.push(this.Object.SelectionGained.Connect(() => {
-			const center = this.Object.AbsolutePosition.add(this.Object.AbsoluteSize.div(2));
+		this.bindingConnections.push(this.Object.MouseLeave.Connect(() => this.Hide()));
+		this.bindingConnections.push(this.Object.SelectionGained.Connect(() => {
+			const center = this.Object.AbsolutePosition.add(this.Object.AbsoluteSize.mul(0.5));
 			pointerPosition = center;
 			this.Show();
 		}));
-		this.connections.push(this.Object.SelectionLost.Connect(() => this.Hide()));
-		this.connections.push(this.Object.InputBegan.Connect((input) => {
+		this.bindingConnections.push(this.Object.SelectionLost.Connect(() => this.Hide()));
+		this.bindingConnections.push(this.Object.InputBegan.Connect((input) => {
 			if (input.UserInputType !== Enum.UserInputType.Touch) return;
 			pointerPosition = new Vector2(input.Position.X, input.Position.Y);
 			this.Show();
 		}));
-		this.connections.push(this.Object.InputEnded.Connect((input) => {
+		this.bindingConnections.push(this.Object.InputEnded.Connect((input) => {
 			if (input.UserInputType === Enum.UserInputType.Touch) this.Hide();
 		}));
 		return this;
@@ -353,6 +354,8 @@ export class OverlayObject {
 	public Destroy(): void {
 		if (this.destroyed) return;
 		this.Hide();
+		for (const connection of this.bindingConnections) connection.Disconnect();
+		this.bindingConnections.clear();
 		this.destroyed = true;
 		this.holders.clear();
 		this.textSizes.clear();
