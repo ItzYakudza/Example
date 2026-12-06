@@ -1,4 +1,4 @@
-import { source, cleanup, effect, Source } from "@rbxts/vide";
+import { source, cleanup, effect } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PlayerData } from "shared/data/PlayerData";
 import { deepCopy } from "shared/utils/DeepCopy";
@@ -26,13 +26,8 @@ export const PlayerDataStore = (() => {
 	const rootVersions = createVersionTracker();
 	// Версия на точный путь: {"Upgrades.AutoClicker"} — чтобы правка одного апгрейда
 	// не будила всех, кто читает весь блок Upgrades
-	const pathVersions = new Map<string, Source<number>>();
-	// Общая версия: для тех, кому нужны все данные сразу
+	// Версия на точный путь: правка одного апгрейда не будит читателей соседних полей.
 	const pathVersions = createVersionTracker();
-
-	function pathVersionOf(pathKey: string) {
-		return pathKey;
-	}
 
 	/** Ключ пути: "Upgrades/AutoClicker". Числовые индексы тоже подходят. */
 	function keyOfPath(path: Path): string {
@@ -42,7 +37,7 @@ export const PlayerDataStore = (() => {
 	}
 
 	function bumpPath(path: Path) {
-		pathVersions.bump(pathVersionOf(keyOfPath(path)));
+		pathVersions.bump(keyOfPath(path));
 	}
 
 	let disconnect: (() => void) | undefined;
@@ -77,7 +72,7 @@ export const PlayerDataStore = (() => {
 
 			if (path.size() === 1) {
 				// Блок заменили целиком: задеть могли любое поле
-				for (const [, v] of pathVersions) v(v() + 1);
+				pathVersions.bumpAll();
 			} else {
 				// Изменилось одно поле: точечные подписчики просыпаются только на него
 				bumpPath(path);

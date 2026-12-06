@@ -1,4 +1,4 @@
-import { cleanup, effect, source, Source } from "@rbxts/vide";
+import { cleanup, effect } from "@rbxts/vide";
 import { PlayerStateController } from "client/controllers/PlayerStateController";
 import { PlayerState } from "shared/data/PlayerState";
 import { StateAction } from "shared/network/Actions";
@@ -16,7 +16,6 @@ import { createVersionTracker } from "./VersionTracker";
 export const PlayerStateStore = (() => {
 	const versions = createVersionTracker();
 	let disconnect: (() => void) | undefined;
-
 
 	function init() {
 		if (disconnect) return;
