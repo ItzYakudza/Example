@@ -78,6 +78,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions): F
 			BackgroundColor3: Color3.fromRGB(100, 110, 145),
 			BackgroundTransparency: 0.45,
 			BorderSizePixel: 0,
+			ZIndex: 103,
 			LayoutOrder: 0,
 		});
 	}
@@ -87,6 +88,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions): F
 	const height = isTitle ? 42 : isDescription ? 32 : 0;
 	const label = create("TextLabel")({
 		Name: "Title",
+		ZIndex: 104,
 		Size: new UDim2(1, 0, isTitle || isDescription ? 1 : 0, 0),
 		AutomaticSize: isTitle || isDescription ? Enum.AutomaticSize.None : Enum.AutomaticSize.Y,
 		BackgroundTransparency: 1,
@@ -109,6 +111,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions): F
 
 	const block = create("Frame")({
 		Name: name,
+		ZIndex: 103,
 		Size: new UDim2(1, 0, 0, height),
 		AutomaticSize: height === 0 ? Enum.AutomaticSize.Y : Enum.AutomaticSize.None,
 		BackgroundColor3: options?.backgroundColor ?? Color3.fromRGB(39, 45, 68),
