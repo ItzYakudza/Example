@@ -17,7 +17,7 @@ import { ownsPass } from "shared/config/Monetization";
 /** Gem purchases, category unlocks and auto-clicker settings. All checks are server-side. */
 export const UpgradeService: ServiceModule & {
  buy(player: Player, nodeId: string): boolean;
- unlockCategory(player: Player, id: string): boolean;
+ unlockCategory(player: Player, id: UpgradeCategoryId): boolean;
  setAuto(player: Player, which: "Free" | "Fast", enabled: boolean): boolean;
 } = {
  Id: "UpgradeService",
@@ -55,7 +55,7 @@ export const UpgradeService: ServiceModule & {
   return true;
  },
 
- unlockCategory(player: Player, id: string): boolean {
+ unlockCategory(player: Player, id: UpgradeCategoryId): boolean {
   const def = getUpgradeCategory(id);
   const data = PlayerDataService.getData(player);
   const parent = def ? getUpgradeNode(def.Parent) : undefined;
