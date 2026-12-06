@@ -226,7 +226,7 @@ function createHolder(): Frame {
 	const layout = blocks.FindFirstChildOfClass("UIListLayout");
 	if (layout) {
 		const updateHolderHeight = () => {
-			holder.Size = new UDim2(0, 302, 0, math.max(263, layout.AbsoluteContentSize.Y + 12));
+			holder.Size = new UDim2(0, 302, 0, layout.AbsoluteContentSize.Y + 12);
 		};
 		layout.GetPropertyChangedSignal("AbsoluteContentSize").Connect(updateHolderHeight);
 		updateHolderHeight();
