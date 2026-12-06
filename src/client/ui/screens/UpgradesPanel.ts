@@ -232,6 +232,7 @@ export function UpgradesPanel() {
  const openCategory = (id: UpgradeCategoryId) => selectedCategory(id);
  const header = create("Frame")({
   Name: "TreeHeader",
+  LayoutOrder: 1,
   Size: UDim2.fromOffset(960, 48),
   BackgroundTransparency: 1,
   [0]: create("TextLabel")({
@@ -277,6 +278,7 @@ export function UpgradesPanel() {
    header,
    create("Frame")({
     Name: "MapHost",
+    LayoutOrder: 2,
     Size: UDim2.fromOffset(960, 580),
     BackgroundTransparency: 1,
     [0]: mainMap,
