@@ -8,9 +8,9 @@ export const REBIRTH_BASE_CLICKS = 250;
 export const REBIRTH_LINEAR_COST = 100;
 export const REBIRTH_QUADRATIC_COST = 0.025;
 
-/** Rebirth click scaling is intentionally front-loaded, then slows after the first 100 rebirths. */
-export const REBIRTH_FAST_GROWTH = 0.1;
-export const REBIRTH_SLOW_GROWTH = 0.01;
+/** Rebirth click scaling is front-loaded, then slows sharply after the first 100 rebirths. */
+export const REBIRTH_FAST_GROWTH = 0.045;
+export const REBIRTH_SLOW_GROWTH = 0.0015;
 export const REBIRTH_FAST_GROWTH_LIMIT = 100;
 
 export const MILESTONE_EVERY = 25;
@@ -21,7 +21,7 @@ export function rebirthCost(rebirths: number): number {
 
 /** Gem reward for the next single rebirth. Rewards grow logarithmically instead of linearly. */
 export function rebirthGems(rebirths: number): number {
- return 5 + math.floor(1.5 * math.log10(rebirths + 1));
+ return 7 + math.floor(1.5 * math.log10(rebirths + 1));
 }
 
 export { REBIRTH_OPTIONS, isRebirthOption } from "shared/config/RebirthOptions";
@@ -54,7 +54,7 @@ export function rebirthBatchGems(rebirths: number, count: number, gemBoostLevel 
   const tierEnd = math.ceil(10 ** ((tier + 1) / 1.5)) - 2;
   const overlapStart = math.max(first, tierStart);
   const overlapEnd = math.min(last, tierEnd);
-  if (overlapEnd >= overlapStart) baseGems += (5 + tier) * (overlapEnd - overlapStart + 1);
+  if (overlapEnd >= overlapStart) baseGems += (7 + tier) * (overlapEnd - overlapStart + 1);
   tier++;
  }
  return math.floor(baseGems * gemMultiplier(gemBoostLevel));
