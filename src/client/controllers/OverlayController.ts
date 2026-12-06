@@ -113,7 +113,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		BorderSizePixel: 0,
 		RichText: true,
 		TextWrapped: true,
-		AutomaticSize: Enum.AutomaticSize.Y,
+		AutomaticSize: Enum.AutomaticSize.None,
 		Text: text,
 		TextSize: textSize,
 		Font: options?.font ?? Enum.Font.SourceSansBold,
@@ -131,6 +131,14 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 	}
 
 	label.Parent = block;
+	const updateHeight = () => {
+		const minHeight = isTitle ? 42 : 32;
+		const padding = isTitle ? 8 : 6;
+		block.Size = new UDim2(1, 0, 0, math.max(minHeight, label.TextBounds.Y + padding));
+	};
+	label.GetPropertyChangedSignal("TextBounds").Connect(updateHeight);
+	label.GetPropertyChangedSignal("AbsoluteSize").Connect(updateHeight);
+	updateHeight();
 	return block;
 }
 
@@ -232,6 +240,7 @@ export class OverlayObject {
 
 	private readonly blocks = new Map<string, Frame>();
 	private readonly holders = new Map<string, string>();
+	private readonly blockOrder: string[] = [];
 	private readonly textSizes = new Map<string, number>();
 	private readonly dynamicText = new Map<string, DynamicTextUpdater>();
 	private readonly bindingConnections: RBXScriptConnection[] = [];
@@ -264,6 +273,8 @@ export class OverlayObject {
 	}
 
 	public AddBlock(name: string, text = name, options?: OverlayBlockOptions): Frame {
+		if (!this.holders.has(name)) this.blockOrder.push(name);
+		this.holders.set(name, text);
 		const existing = this.blocks.get(name);
 		if (existing) {
 			const label = existing.FindFirstChild("Title", true);
@@ -271,7 +282,6 @@ export class OverlayObject {
 			return existing;
 		}
 
-		this.holders.set(name, text);
 		if (!this.Template) return makeBlock(name, text, options);
 
 		const container = this.Template.FindFirstChild("Blocks", true);
@@ -338,7 +348,10 @@ export class OverlayObject {
 		template.Parent = getScreenGui();
 		this.Template = template;
 
-		for (const [name, text] of this.holders) this.AddBlock(name, text);
+		for (const name of this.blockOrder) {
+			const text = this.holders.get(name);
+			if (text !== undefined) this.AddBlock(name, text);
+		}
 		for (const [name, size] of this.textSizes) this.SetTextSize(name, size);
 		this.builder?.(this);
 		this.RefreshAll();
@@ -450,6 +463,7 @@ export class OverlayObject {
 		while (this.bindingConnections.size() > 0) this.bindingConnections.pop();
 		this.destroyed = true;
 		this.holders.clear();
+		this.blockOrder.clear();
 		this.textSizes.clear();
 		this.dynamicText.clear();
 		objects.delete(this.Object);
