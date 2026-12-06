@@ -46,7 +46,8 @@ test("Auto Rebirth zero mode remains accepted by the network validator", () => {
 	const events = read("src/shared/network/Events.ts");
 	const service = read("src/server/services/AutoRebirthService.ts");
 	assert.match(events, /SetAutoRebirthCount:[^\n]*a\[0\]===0\|\|isRebirthOption\(a\[0\]\)/);
-	assert.match(service, /RebirthCount\s*===\s*0/);
+	assert.match(service, /if \(count === 0\)/);
+	assert.match(service, /PlayerDataService\.set\(player, \["AutoRebirth", "RebirthCount"\], 0\)/);
 });
 
 test("data schema migrations are contiguous up to DATA_VERSION", () => {
@@ -55,7 +56,11 @@ test("data schema migrations are contiguous up to DATA_VERSION", () => {
 	const version = Number(playerData.match(/DATA_VERSION\s*=\s*(\d+)/)?.[1]);
 	assert.ok(Number.isInteger(version) && version > 0, "DATA_VERSION must be a positive integer");
 
-	const migrationBody = section(migrations, "const migrations: Record<number, (data: PlayerData) => void> = {", "};");
+	const migrationBody = section(
+		migrations,
+		"const migrations: Record<number, (data: PlayerData) => void> = {",
+		"const studioTestMigrations:",
+	);
 	const versions = [...migrationBody.matchAll(/\[(\d+)\]\s*:/g)].map((match) => Number(match[1])).sort((a, b) => a - b);
 	assert.deepEqual(versions, Array.from({ length: version - 1 }, (_, index) => index + 1));
 });
