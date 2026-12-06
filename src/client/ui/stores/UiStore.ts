@@ -1,6 +1,6 @@
 import { source } from "@rbxts/vide";
 
-export type PanelId = "rebirth" | "stats" | "upgrades" | "achievements" | "codes" | "spin" | "daily" | "resetdata" | "pets";
+export type PanelId = "rebirth" | "stats" | "upgrades" | "codes" | "spin" | "daily" | "resetdata" | "pets";
 
 const active = source<PanelId | undefined>(undefined);
 

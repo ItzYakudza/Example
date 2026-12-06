@@ -2,7 +2,6 @@
 import { Network } from "shared/network/Network";
 import { RedeemResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
-import { AchievementService } from "server/services/AchievementService";
 import { CODES, CodeReward } from "server/config/Codes";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -57,7 +56,6 @@ export const CodeService: ServiceModule & {
 			}
 		}
 
-		AchievementService.check(player);
 		return { Success: true, Message: `Redeemed! ${parts.join(", ")}` };
 	},
 };

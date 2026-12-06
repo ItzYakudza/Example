@@ -3,7 +3,6 @@ import { DailyController } from "client/controllers/DailyController";
 import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
 import { Effects } from "client/ui/effects/Effects";
-import { Notifications } from "client/ui/notifications/Notifications";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
@@ -149,12 +148,6 @@ export function DailyPanel() {
 			const result = DailyController.claim();
 			status(result.Message);
 			if (result.Success) {
-				Notifications.push({
-					Title: "DAILY REWARD",
-					Text: `Day ${day + 1}: ${string.gsub(rewardLines(DAILY_REWARDS[day]), "\n", ", ")[0]}`,
-					Icon: DAILY_REWARDS[day].Gems !== undefined ? Assets.gem : Assets.baseCurrency,
-					Color: Color3.fromRGB(255, 190, 60),
-				});
 				Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, 0), 14);
 				if (day === cycle - 1) Effects.flash();
 			}

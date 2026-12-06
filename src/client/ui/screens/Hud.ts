@@ -34,7 +34,7 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 }
 
 /**
- * Кнопки меню: слева Rebirth, Stats и Upgrades, справа Achievements и Codes.
+ * Кнопки меню: слева Rebirth, Stats и Upgrades, справа Spin, Codes, Daily и Reset.
  * Бейдж «!» горит, когда можно сделать реберт или купить апгрейд.
  */
 export function Hud() {
@@ -106,19 +106,12 @@ export function Hud() {
 
 		[1]: Column("RightButtons", new UDim2(1, -32, 0.5, 0), new Vector2(1, 0.5), [
 			IconButton({
-				name: "AchievementsButton",
-				image: Assets.achievements,
-				label: "Goals",
-				layoutOrder: 1,
-				onClick: () => UiStore.toggle("achievements"),
-			}),
-			IconButton({
 				name: "SpinButton",
 				image: Assets.dice,
 				glyph: "SPIN",
 				tint: Color3.fromRGB(235, 90, 170),
 				label: "Spin",
-				layoutOrder: 2,
+				layoutOrder: 1,
 				badge: freeSpinReady,
 				onClick: () => UiStore.toggle("spin"),
 			}),
@@ -126,14 +119,14 @@ export function Hud() {
 				name: "CodesButton",
 				image: Assets.codes,
 				label: "Codes",
-				layoutOrder: 3,
+				layoutOrder: 2,
 				onClick: () => UiStore.toggle("codes"),
 			}),
 			IconButton({
 				name: "DailyButton",
 				image: Assets.calendar,
 				label: "Daily",
-				layoutOrder: 4,
+				layoutOrder: 3,
 				badge: dailyReady,
 				onClick: () => UiStore.toggle("daily"),
 			}),
@@ -141,7 +134,7 @@ export function Hud() {
 				name: "ResetDataButton",
 				image: Assets.lock,
 				label: "Reset",
-				layoutOrder: 5,
+				layoutOrder: 4,
 				onClick: () => UiStore.toggle("resetdata"),
 			}),
 		]),

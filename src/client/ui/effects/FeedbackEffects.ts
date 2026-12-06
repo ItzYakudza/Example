@@ -2,13 +2,9 @@ import { cleanup } from "@rbxts/vide";
 import { EventsController } from "client/controllers/EventsController";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Effects } from "client/ui/effects/Effects";
-import { Notifications } from "client/ui/notifications/Notifications";
 import { TOP_BAR_ANCHORS } from "client/ui/screens/TopBar";
 import { Assets } from "client/ui/theme/Assets";
 import { clickAreaShift } from "client/ui/utils/ClickAreaPosition";
-import { ACHIEVEMENTS } from "shared/config/Achievements";
-import { rebirthBatchGems } from "shared/config/Economy";
-import { getUpgradeLevel } from "shared/config/Upgrades";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 /**
@@ -17,23 +13,8 @@ import { formatCompact } from "shared/utils/FormatNumber";
  * Вызывать один раз из App (внутри Vide-scope).
  */
 export function connectFeedback() {
-	const disconnect = PlayerDataController.onChanged.connect((data, action) => {
+	const disconnect = PlayerDataController.onChanged.connect((_data, action) => {
 		if (action.Type !== "Set") return;
-
-		// Новая ачивка: сервер ставит Achievements[id] = true
-		if (action.Path[0] === "Achievements" && action.Path.size() === 2 && action.Value === true) {
-			for (const def of ACHIEVEMENTS) {
-				if (def.Id === action.Path[1]) {
-					Notifications.push({
-						Title: "ACHIEVEMENT!",
-						Text: `${def.Name}  +${def.Gems} gems`,
-						Icon: Assets.gem,
-						Color: Color3.fromRGB(255, 215, 80),
-					});
-				}
-			}
-			return;
-		}
 
 		const delta = action.Delta;
 		if (delta === undefined || delta <= 0) return;
@@ -56,16 +37,7 @@ export function connectFeedback() {
 				36,
 			);
 		} else if (key === "Rebirths") {
-			const before = typeIs(action.OldValue, "number") ? action.OldValue : 0;
-			const gems = rebirthBatchGems(before, delta, getUpgradeLevel(data, "GemBoost"));
-
 			Effects.flash();
-			Notifications.push({
-				Title: `REBIRTH x${formatCompact(delta)}!`,
-				Text: `+${formatCompact(gems)} gems`,
-				Icon: Assets.gem,
-				Color: Color3.fromRGB(190, 120, 255),
-			});
 			Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, -60), 16);
 		}
 	});

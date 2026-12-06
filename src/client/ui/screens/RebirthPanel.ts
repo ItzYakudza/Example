@@ -34,6 +34,7 @@ function RebirthCard(
 	clicks: () => number,
 	gemLevel: () => number,
 	slots: () => number,
+	selectedCount: () => number,
 	descending: () => boolean,
 	open: () => boolean,
 ) {
@@ -183,6 +184,26 @@ function RebirthCard(
 				active: open,
 			}),
 		}),
+		[2]: create("ImageButton")({
+			Name: "AutoRebirthSelected",
+			Size: UDim2.fromOffset(26, 26),
+			Position: new UDim2(1, -8, 0, 8),
+			AnchorPoint: new Vector2(1, 0),
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BorderSizePixel: 0,
+			AutoButtonColor: false,
+			Image: "",
+			ZIndex: 10,
+			Activated: () => RebirthController.setAutoRebirthCount(count),
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[1]: create("UIStroke")({ Color: Color3.fromRGB(15, 16, 32), Thickness: 2 }),
+			[2]: create("UIGradient")({
+				Color: () => selectedCount() === count
+					? new ColorSequence(Color3.fromRGB(135, 255, 160), Color3.fromRGB(20, 135, 65))
+					: new ColorSequence(Color3.fromRGB(255, 145, 145), Color3.fromRGB(155, 25, 40)),
+				Rotation: 90,
+			}),
+		}),
 	});
 }
 
@@ -200,9 +221,11 @@ export function RebirthPanel() {
 	const slots = () => rebirthSlots(slotsSource() ?? 0);
 	const autoRebirthSource = PlayerDataStore.get<boolean>(["Auto", "Rebirth"]);
 	const descendingSource = PlayerDataStore.get<boolean>(["Auto", "RebirthDescending"]);
+	const selectedRebirthSource = PlayerDataStore.get<number>(["Auto", "RebirthCount"]);
 	const gamePassesSource = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
 	const autoRebirth = () => autoRebirthSource() === true;
 	const descending = () => descendingSource() === true;
+	const selectedRebirth = () => selectedRebirthSource() ?? 1;
 	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
 
 	const cards: Record<number, Instance> = {
@@ -222,7 +245,7 @@ export function RebirthPanel() {
 	let order = 2;
 	let optionIndex = 0;
 	for (const count of REBIRTH_OPTIONS) {
-		cards[order] = RebirthCard(count, optionIndex, rebirths, clicks, gemLevel, slots, descending, open);
+		cards[order] = RebirthCard(count, optionIndex, rebirths, clicks, gemLevel, slots, selectedRebirth, descending, open);
 		order++;
 		optionIndex++;
 	}

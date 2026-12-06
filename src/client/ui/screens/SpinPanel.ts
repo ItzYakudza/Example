@@ -8,7 +8,6 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import { useClock } from "client/ui/utils/clock";
-import { Notifications } from "client/ui/notifications/Notifications";
 import { Effects } from "client/ui/effects/Effects";
 import {
 	Rarity,
@@ -177,12 +176,6 @@ export function SpinPanel() {
 
 			const prize = SPIN_PRIZES[result.PrizeIndex];
 			status(result.Message);
-			Notifications.push({
-				Title: "LUCKY SPIN",
-				Text: `You won ${prize.Label}!`,
-				Icon: prize.Gems !== undefined ? Assets.gem : Assets.baseCurrency,
-				Color: RARITY_COLOR[prize.Rarity],
-			});
 			if (prize.Rarity === "Epic" || prize.Rarity === "Legendary") Effects.flash();
 			if (prize.Gems !== undefined) Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, 0), 12);
 

@@ -4,7 +4,6 @@ import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { rebirthOptionIndex } from "shared/config/RebirthOptions";
 import { getUpgradeLevel, rebirthSlots } from "shared/config/Upgrades";
-import { AchievementService } from "server/services/AchievementService";
 import { rebirthBatchCost, rebirthBatchGems } from "shared/config/Economy";
 
 /**
@@ -40,7 +39,6 @@ export const RebirthService: ServiceModule & {
 		PlayerDataService.set(player, ["Clicks"], 0);
 		PlayerDataService.increment(player, ["Rebirths"], count);
 		PlayerDataService.increment(player, ["Gems"], gems);
-		AchievementService.check(player);
 		return true;
 	},
 };

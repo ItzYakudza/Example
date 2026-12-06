@@ -4,12 +4,10 @@ import { OverlayController } from "client/controllers/OverlayController";
 import { Clicks } from "client/ui/screens/Clicks";
 import { EffectsLayer } from "client/ui/effects/Effects";
 import { connectFeedback } from "client/ui/effects/FeedbackEffects";
-import { AchievementsPanel } from "client/ui/screens/AchievementsPanel";
 import { CodesPanel } from "client/ui/screens/CodesPanel";
 import { EventBanner } from "client/ui/screens/EventBanner";
 import { Hud } from "client/ui/screens/Hud";
 import { RebirthPanel } from "client/ui/screens/RebirthPanel";
-import { NotificationLayer } from "client/ui/notifications/Notifications";
 import { DailyPanel } from "client/ui/screens/DailyPanel";
 import { SpinPanel } from "client/ui/screens/SpinPanel";
 import { StatsPanel } from "client/ui/screens/StatsPanel";
@@ -75,13 +73,11 @@ export function App() {
 		[3]: RebirthPanel(),
 		[4]: StatsPanel(),
 		[6]: UpgradesPanel(),
-		[7]: AchievementsPanel(),
 		[8]: CodesPanel(),
 		[9]: EffectsLayer(),
 		[10]: EventBanner(),
 		[11]: SpinPanel(),
 		[12]: DailyPanel(),
-		[13]: NotificationLayer(),
 		[14]: ResetDataPanel(),
 		[15]: PetsPanel(),
 		[16]: OverlayTest(),

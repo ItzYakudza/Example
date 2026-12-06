@@ -3,7 +3,6 @@ import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerStateService } from "server/services/PlayerStateService";
-import { AchievementService } from "server/services/AchievementService";
 import { GlobalEvent } from "server/state/GlobalEvent";
 import { clickAmount } from "shared/config/Economy";
 import { advanceCombo,comboMultiplier,comboWindow,comboBonus,comboCap,critChance,critMultiplier,gemFindChance,gemFindAmount } from "shared/config/ClickBonuses";
@@ -13,7 +12,7 @@ import { equippedPetMultiplier } from "shared/config/Pets";
 interface ComboState {Count:number;Last:number;}
 const combos=new Map<Player,ComboState>();
 export const ClicksService:ServiceModule&{performClicks(player:Player,count:number,manual?:boolean):number}={
- Id:"ClicksService",DependsOn:["PlayerDataService","AchievementService"],
+ Id:"ClicksService",DependsOn:["PlayerDataService"],
  Init(){Network.onServer("Click",player=>this.performClicks(player,1,true));},
  PlayerRemoving(player){combos.delete(player);},
  performClicks(player,count,manual=false){
@@ -33,6 +32,6 @@ export const ClicksService:ServiceModule&{performClicks(player:Player,count:numb
   if(gained)changes.push([["Clicks"],total]);if(gained&&crit)changes.push([["CritCount"],1]);if(gained&&gemFind>0)changes.push([["Gems"],gemFind]);
   PlayerDataService.incrementMany(player,changes);
   if(gained&&crit)Network.fireClient("CritClick",player,total);
-  AchievementService.check(player);return total;
+  return total;
  },
 };
