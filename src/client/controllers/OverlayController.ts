@@ -70,9 +70,9 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 	const isTitle = name === "Title";
 	const isDescription = name === "Description" || (!isTitle && name !== "Div");
 	const textSize = options?.textSize ?? (isTitle ? 35 : 30);
-\tconst width = options?.maxWidth ?? 270;
-\tconst measured = isDescription || isTitle ? TextService.GetTextSize(text, textSize, options?.font ?? Enum.Font.SourceSansBold, new Vector2(width, 10000)) : Vector2.zero;
-\tconst height = name === "Div" ? 15 : math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6));
+	const width = options?.maxWidth ?? 270;
+	const measured = isDescription || isTitle ? TextService.GetTextSize(text, textSize, options?.font ?? Enum.Font.SourceSansBold, new Vector2(width, 10000)) : Vector2.zero;
+	const height = name === "Div" ? 15 : math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6));
 
 	const block = create("Frame")({
 		Name: name,
@@ -302,7 +302,7 @@ export class OverlayObject {
 			label.Text = text;
 			const isTitle = name === "Title";
 			const measured = TextService.GetTextSize(text, label.TextSize, label.Font, new Vector2(270, 10000));
-			block.Size = new UDim2(1, 0, 0, math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6)));
+			if (block) block.Size = new UDim2(1, 0, 0, math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6)));
 		}
 		return this;
 	}
@@ -367,7 +367,7 @@ export class OverlayObject {
 			}
 		}));
 		this.visibleConnections.push(template.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.UpdatePosition()));
-\t\tif (scale?.IsA("UIScale")) this.visibleConnections.push(scale.GetPropertyChangedSignal("Scale").Connect(() => this.UpdatePosition(true)));
+		if (scale && scale.IsA("UIScale")) this.visibleConnections.push(scale.GetPropertyChangedSignal("Scale").Connect(() => this.UpdatePosition(true)));
 		return this;
 	}
 
@@ -428,8 +428,8 @@ export class OverlayObject {
 		y = math.clamp(y, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.Y - size.Y - CONFIG.ScreenPadding));
 
 		const uiScale = template.FindFirstChildOfClass("UIScale");
-\t\tconst scale = uiScale?.IsA("UIScale") ? math.max(uiScale.Scale, 0.01) : 1;
-\t\tconst target = UDim2.fromOffset(x / scale, y / scale);
+		const scale = uiScale && uiScale.IsA("UIScale") ? math.max(uiScale.Scale, 0.01) : 1;
+		const target = UDim2.fromOffset(x / scale, y / scale);
 		if (instant) template.Position = target;
 		this.moveTween?.Cancel();
 		this.moveTween = TweenService.Create(template, new TweenInfo(CONFIG.MoveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
