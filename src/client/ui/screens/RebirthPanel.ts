@@ -120,8 +120,8 @@ function RebirthCard(
 
 			[3]: create("TextLabel")({
 				Name: "Count",
-				Size: new UDim2(1, 0, 0, 52),
-				Position: UDim2.fromOffset(0, 8),
+				Size: new UDim2(1, 0, 0.31, 0),
+				Position: new UDim2(0, 0, 0.04, 0),
 				BackgroundTransparency: 1,
 				Text: `x${formatCompact(count)}`,
 				TextSize: 48,
@@ -136,8 +136,8 @@ function RebirthCard(
 			}),
 			[4]: create("TextLabel")({
 				Name: "Caption",
-				Size: new UDim2(1, 0, 0, 18),
-				Position: UDim2.fromOffset(0, 58),
+				Size: new UDim2(1, 0, 0.12, 0),
+				Position: new UDim2(0, 0, 0.35, 0),
 				BackgroundTransparency: 1,
 				Text: count === 1 ? "REBIRTH" : "REBIRTHS",
 				TextSize: 18,
@@ -147,16 +147,16 @@ function RebirthCard(
 
 			[5]: create("ImageLabel")({
 				Name: "GemIcon",
-				Size: UDim2.fromOffset(30, 30),
-				Position: new UDim2(0.5, -62, 0, 82),
+				Size: UDim2.fromScale(0.14, 0.18),
+				Position: new UDim2(0.24, 0, 0.52, 0),
 				BackgroundTransparency: 1,
 				Image: Assets.gem,
 				ScaleType: Enum.ScaleType.Fit,
 			}),
 			[6]: create("TextLabel")({
 				Name: "Gems",
-				Size: UDim2.fromOffset(110, 30),
-				Position: new UDim2(0.5, -28, 0, 82),
+				Size: UDim2.fromScale(0.5, 0.18),
+				Position: new UDim2(0.4, 0, 0.52, 0),
 				BackgroundTransparency: 1,
 				Text: () => `+${formatCompact(rebirthBatchGems(rebirths(), count, gemLevel()))}`,
 				TextSize: 28,
@@ -172,8 +172,8 @@ function RebirthCard(
 			}),
 
 			[7]: ProgressBar({
-				size: new UDim2(1, -28, 0, 28),
-				position: new UDim2(0.5, 0, 0, 124),
+				size: UDim2.fromScale(0.88, 0.16),
+				position: new UDim2(0.5, 0, 0.76, 0),
 				anchorPoint: new Vector2(0.5, 0),
 				fraction: progress,
 				top: () => (affordable() ? Color3.fromRGB(150, 255, 150) : Color3.fromRGB(255, 225, 100)),
@@ -263,7 +263,7 @@ export function RebirthPanel() {
 		children: [
 			create("TextLabel")({
 				Name: "Summary",
-				Size: new UDim2(1, 0, 0, 36),
+				Size: UDim2.fromScale(1, 0.08),
 				LayoutOrder: 1,
 				BackgroundTransparency: 1,
 				RichText: true,
@@ -282,14 +282,14 @@ export function RebirthPanel() {
 
 			create("Frame")({
 				Name: "RebirthControls",
-				Size: new UDim2(1, 0, 0, 44),
+				Size: UDim2.fromScale(1, 0.1),
 				LayoutOrder: 2,
 				BackgroundTransparency: 1,
 
 				[0]: create("TextButton")({
 					Name: "AutoRebirth",
-					Size: UDim2.fromOffset(220, 40),
-					Position: UDim2.fromOffset(8, 2),
+					Size: UDim2.fromScale(0.3, 0.9),
+					Position: UDim2.fromScale(0, 0.05),
 					BackgroundColor3: () => (autoRebirth() ? Color3.fromRGB(45, 155, 95) : Color3.fromRGB(45, 52, 88)),
 					BorderSizePixel: 0,
 					AutoButtonColor: false,
@@ -316,8 +316,8 @@ export function RebirthPanel() {
 
 				[1]: create("ImageButton")({
 					Name: "RebirthOrder",
-					Size: UDim2.fromOffset(40, 40),
-					Position: new UDim2(1, -8, 0, 2),
+					Size: UDim2.fromScale(0.08, 0.9),
+					Position: new UDim2(1, 0, 0.05, 0),
 					AnchorPoint: new Vector2(1, 0),
 					BackgroundColor3: Color3.fromRGB(45, 52, 88),
 					BorderSizePixel: 0,
