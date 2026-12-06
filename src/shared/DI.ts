@@ -1,5 +1,6 @@
 // shared/DI.ts
-// Простой service-locator / DI-контейнер для Bootstrap.
+// Service locator для динамического доступа к модулям, зарегистрированным Bootstrap.
+// Обычные compile-time зависимости предпочтительно импортировать напрямую.
 
 type Factory<T> = () => T;
 
