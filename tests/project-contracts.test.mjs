@@ -193,6 +193,7 @@ test("reusable gradients belong to Theme and feature colors stay local", () => {
 test("theme exposes reusable color gradients and rebirth uses them", () => {
  const theme = read("src/client/ui/theme/Theme.ts");
  const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
+ const events = read("src/shared/network/Events.ts");
  const window = read("src/client/ui/components/Window.ts");
  assert.match(theme, /red:\s*new ColorSequence/);
  assert.match(theme, /green:\s*new ColorSequence/);
