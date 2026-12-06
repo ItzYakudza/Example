@@ -217,7 +217,7 @@ export const PlayerDataService: ServiceModule & {
         const oldValue = getFromPath<unknown>(data, path);
         if (!setFromPath(data, path, value)) return false;
 
-        const action: DataAction = {
+        const action: DataSet = {
             Type: "Set",
             Path: path,
             Value: value,
@@ -249,7 +249,7 @@ export const PlayerDataService: ServiceModule & {
         const oldValue = parent[key];
         parent[key] += amount;
 
-        const action: DataAction = {
+        const action: DataSet = {
             Type: "Set",
             Path: path,
             Value: parent[key],
@@ -278,7 +278,7 @@ export const PlayerDataService: ServiceModule & {
         const oldValue = parent[key];
         parent[key] -= amount;
 
-        const action: DataAction = {
+        const action: DataSet = {
             Type: "Set",
             Path: path,
             Value: parent[key],
