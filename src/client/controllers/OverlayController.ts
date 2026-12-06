@@ -287,7 +287,7 @@ export class OverlayObject {
 	}
 
 	public RefreshAll(): this {
-		for ((const name) of this.dynamicText) this.RefreshHolder(name);
+		for (const [name] of this.dynamicText) this.RefreshHolder(name);
 		return this;
 	}
 
