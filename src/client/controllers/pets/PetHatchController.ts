@@ -20,7 +20,6 @@ const HATCH_BUTTON_COLORS = [
  [Color3.fromRGB(70, 165, 245), Color3.fromRGB(42, 105, 205)],
  [Color3.fromRGB(185, 115, 255), Color3.fromRGB(112, 65, 195)],
 ];
-const NEAR_DISTANCE = EGG_INTERACTION_DISTANCE;
 let requestId = 0;
 let autoLoopId = 0;
 let activeEggId: string | undefined;
@@ -380,7 +379,7 @@ function updateEggBillboard() {
  const folder = Workspace.FindFirstChild("PetEggs");
  let nearestId: string | undefined;
  let nearestPart: BasePart | undefined;
- let nearestDistance = NEAR_DISTANCE;
+ let nearestDistance = EGG_INTERACTION_DISTANCE;
  if (root && folder) {
   for (const child of folder.GetChildren()) {
    if (!child.IsA("BasePart")) continue;

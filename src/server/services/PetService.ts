@@ -4,13 +4,12 @@ import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
 import {
  EGGS, getEgg, rollPet, rollVariant, MAX_EQUIPPED_PETS, MAX_PET_INVENTORY,
- HATCH_COUNTS, getPetMultiplier, SHINY_CHANCE,
+ HATCH_COUNTS, getPetMultiplier, SHINY_CHANCE, EGG_INTERACTION_DISTANCE, EGG_WORLD_LAYOUT,
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { PetVisualSnapshot } from "shared/network/Events";
 
 const EGG_FOLDER = "PetEggs";
-const PROMPT_DISTANCE = 20;
 
 function getEggPart(id: string): BasePart | undefined {
  const folder = Workspace.FindFirstChild(EGG_FOLDER);
@@ -23,7 +22,7 @@ function isNearEgg(player: Player, eggId: string): boolean {
  const character = player.Character;
  const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
  return part !== undefined && root !== undefined && part.IsDescendantOf(Workspace) &&
-  root.Position.sub(part.Position).Magnitude <= PROMPT_DISTANCE + 2;
+  root.Position.sub(part.Position).Magnitude <= EGG_INTERACTION_DISTANCE;
 }
 
 function animateEgg(id: string) {
@@ -63,8 +62,13 @@ function createEggs() {
   const part = new Instance("Part");
   part.Name = definition.Id + "Egg";
   part.Shape = Enum.PartType.Ball;
-  part.Size = new Vector3(3.2, 4, 3.2);
-  part.Position = new Vector3(origin.X + (i - 1) * 7, origin.Y + 3, origin.Z + 8);
+  part.Size = EGG_WORLD_LAYOUT.Size;
+  const centeredIndex = i - (EGGS.size() - 1) / 2;
+  part.Position = new Vector3(
+   origin.X + centeredIndex * EGG_WORLD_LAYOUT.HorizontalSpacing,
+   origin.Y + EGG_WORLD_LAYOUT.HeightOffset,
+   origin.Z + EGG_WORLD_LAYOUT.ForwardOffset,
+  );
   part.Anchored = true;
   part.CanCollide = true;
   part.Material = Enum.Material.SmoothPlastic;
