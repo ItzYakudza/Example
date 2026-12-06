@@ -463,7 +463,7 @@ export class OverlayObject {
 		while (this.bindingConnections.size() > 0) this.bindingConnections.pop();
 		this.destroyed = true;
 		this.holders.clear();
-		this.blockOrder.clear();
+		this.blockOrder.length = 0;
 		this.textSizes.clear();
 		this.dynamicText.clear();
 		objects.delete(this.Object);
