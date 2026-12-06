@@ -236,7 +236,7 @@ export function RebirthPanel() {
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		[1]: create("UIPadding")({
-			PaddingTop: new UDim(0, 8),
+			PaddingTop: new UDim(0, 12),
 			PaddingBottom: new UDim(0, 12),
 			PaddingLeft: new UDim(0, 8),
 			PaddingRight: new UDim(0, 8),
@@ -275,8 +275,6 @@ export function RebirthPanel() {
 		}),
 	});
 
-
-
 	return Window({
 		name: "RebirthPanel",
 		title: "REBIRTH",
@@ -313,7 +311,7 @@ export function RebirthPanel() {
 					Name: "AutoRebirth",
 					Size: UDim2.fromOffset(220, 40),
 					Position: UDim2.fromOffset(8, 2),
-					BackgroundColor3: Color3.fromRGB(120, 255, 35),
+					BackgroundColor3: Color3.fromRGB(255, 255, 255),
 					BorderSizePixel: 0,
 					AutoButtonColor: false,
 					Text: "",
@@ -329,8 +327,8 @@ export function RebirthPanel() {
 					}),
 					[2]: create("UIGradient")({
 						Color: new ColorSequence(
-							Color3.fromRGB(175, 255, 75),
-							Color3.fromRGB(65, 205, 20),
+							Color3.fromRGB(74, 214, 255),
+							Color3.fromRGB(20, 153, 204),
 						),
 						Rotation: 90,
 					}),
@@ -360,25 +358,9 @@ export function RebirthPanel() {
 							LineJoinMode: Enum.LineJoinMode.Bevel,
 						}),
 					}),
-					[5]: create("TextLabel")({
-						Name: "Status",
-						Size: new UDim2(1, -48, 0, 14),
-						Position: UDim2.fromOffset(42, 22),
-						BackgroundTransparency: 1,
-						Text: () => !ownsAutoRebirth() ? "UNLOCK GAMEPASS" : (autoRebirth() ? "ENABLED" : "DISABLED"),
-						TextSize: 11,
-						FontFace: Theme.fonts.bold,
-						TextColor3: Color3.fromRGB(245, 255, 230),
-						TextXAlignment: Enum.TextXAlignment.Left,
-						ZIndex: 2,
-						[0]: create("UIStroke")({
-							Color: Color3.fromRGB(35, 65, 20),
-							Thickness: 1,
-						}),
-					}),
-					[6]: create("Frame")({
+					[5]: create("Frame")({
 						Name: "State",
-						Size: UDim2.fromOffset(10, 10),
+						Size: UDim2.fromOffset(20, 20),
 						Position: new UDim2(1, -16, 0.5, 0),
 						AnchorPoint: new Vector2(0.5, 0.5),
 						BackgroundColor3: () => !ownsAutoRebirth()
