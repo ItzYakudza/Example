@@ -93,7 +93,7 @@ function RebirthCard(
 	return create("Frame")({
 		Name: `Rebirth${count}`,
 		BackgroundTransparency: 1,
-		Visible: () => (descending() ? optionIndex >= REBIRTH_OPTIONS.size() - slots() : optionIndex < slots()),
+		Visible: () => optionIndex < slots(),
 		LayoutOrder: () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex) + 2,
 
 		[0]: create("UIScale")({ Scale: scale }),
