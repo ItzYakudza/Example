@@ -181,12 +181,6 @@ export function upgradeCost(def: UpgradeDef, level: number): number {
 	return math.floor(def.BaseCost * def.CostGrowth ** level);
 }
 
-/** Сумма максимальных уровней всех апгрейдов (цель ачивки «купи всё»). */
-export function totalMaxLevels(): number {
-	let total = 0;
-	for (const def of UPGRADES) total += def.MaxLevel;
-	return total;
-}
 
 /** Текущий уровень апгрейда в данных игрока (0, если не куплен). */
 export function getUpgradeLevel(data: PlayerData, id: UpgradeId): number {

@@ -4,7 +4,7 @@ import { DATA_VERSION, PetRecord, PlayerData } from "./PlayerData";
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
  [4]: (data) => {
-  data.Auto.RebirthCount = 1;
+  if (!typeIs(data.Auto.RebirthCount, "number")) data.Auto.RebirthCount = 1;
   delete (data as unknown as Record<string, unknown>).Achievements;
  },
  [3]: (data) => {
