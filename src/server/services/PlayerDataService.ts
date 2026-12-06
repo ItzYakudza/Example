@@ -8,6 +8,7 @@ import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/util
 import { deepCopy } from "shared/utils/DeepCopy";
 import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
+import { Signal } from "shared/utils/Signal";
 
 const PROFILE_STORE_NAME = RunService.IsStudio() ? "Studio" : "Production";
 const BaseStore = ProfileStore.New(PROFILE_STORE_NAME, DEFAULT_PLAYER_DATA);
@@ -44,6 +45,7 @@ const profileLoads = new Map<Player, ProfileLoadState>();
 
 export const PlayerDataService: ServiceModule & {
 	usingMock: boolean;
+	onChanged: Signal<[player: Player, action: DataSet]>;
 	createProfile(player: Player): ProfileStore.Profile<PlayerData> | undefined;
 	removeProfile(player: Player): void;
 	getProfile(player: Player): ProfileStore.Profile<PlayerData> | undefined;
@@ -59,6 +61,7 @@ export const PlayerDataService: ServiceModule & {
 } = {
 	Id: "PlayerDataService",
 	usingMock: useMock,
+	onChanged: new Signal<[player: Player, action: DataSet]>(),
 
 	Init() {
 		Network.onServerInvoke("GetPlayerData", (_player, userId) => this.getPlayerData(userId));
@@ -226,6 +229,7 @@ export const PlayerDataService: ServiceModule & {
         }
 
         Network.fireClient("DataUpdate", player, action);
+        this.onChanged.fire(player, action);
         return true;
     },
 
@@ -254,6 +258,7 @@ export const PlayerDataService: ServiceModule & {
         };
 
         Network.fireClient("DataUpdate", player, action);
+        this.onChanged.fire(player, action);
         return true;
     },
 
@@ -282,6 +287,7 @@ export const PlayerDataService: ServiceModule & {
         };
 
         Network.fireClient("DataUpdate", player, action);
+        this.onChanged.fire(player, action);
         return true;
     },
 
@@ -302,6 +308,7 @@ export const PlayerDataService: ServiceModule & {
 
 		if (actions.size() === 0) return false;
 		Network.fireClient("DataUpdate", player, { Type: "Batch", Actions: actions });
+		for (const action of actions) this.onChanged.fire(player, action);
 		return true;
 	},
 

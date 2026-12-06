@@ -1,8 +1,8 @@
 // server/services/LeaderstatsService.ts
-import { Players } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "./PlayerDataService";
 import { PlayerService } from "./PlayerService";
+import { DataSet } from "shared/network/Actions";
 
 interface LeaderstatValues {
 	Clicks: NumberValue;
@@ -53,26 +53,14 @@ export const LeaderstatsService: ServiceModule = {
 
 	Init() {
 		PlayerService.SessionReady.connect((player: Player) => {
-			if (!stats.has(player)) {
-				createLeaderstats(player);
-			}
+			if (!stats.has(player)) createLeaderstats(player);
 			syncLeaderstats(player);
 		});
-	},
 
-	Start() {
-		// Синк раз в 0.25 сек — для кликера нормально, без circular import
-		task.spawn(() => {
-			while (true) {
-				task.wait(0.25);
-				for (const player of Players.GetPlayers()) {
-					if (stats.has(player)) {
-						syncLeaderstats(player);
-					} else if (PlayerDataService.getData(player)) {
-						createLeaderstats(player);
-						syncLeaderstats(player);
-					}
-				}
+		PlayerDataService.onChanged.connect((player: Player, action: DataSet) => {
+			const key = action.Path[0];
+			if (key === "Clicks" || key === "Rebirths" || key === "Gems") {
+				syncLeaderstats(player);
 			}
 		});
 	},
