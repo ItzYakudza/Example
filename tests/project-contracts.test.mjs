@@ -149,7 +149,15 @@ test("Bootstrap lifecycle ordering and DI responsibilities are explicit", () => 
 
 test("rebirth batch cost matches the progressive single-rebirth curve", () => {
  const economy = read("src/shared/config/Economy.ts");
+ assert.ok(economy.includes("REBIRTH_BASE_CLICKS = 250"));
+ assert.ok(economy.includes("REBIRTH_LINEAR_COST = 100"));
  assert.ok(economy.includes("REBIRTH_QUADRATIC_COST = 0.025"));
+ assert.ok(economy.includes("REBIRTH_FAST_GROWTH = 0.1"));
+ assert.ok(economy.includes("REBIRTH_SLOW_GROWTH = 0.01"));
+ assert.ok(economy.includes("math.log10(rebirths + 1)"));
+ assert.ok(economy.includes("tierStart"));
+ const bonuses = read("src/shared/config/ClickBonuses.ts");
+ assert.ok(bonuses.includes("math.log10(rebirths + 1)"));
  assert.ok(economy.includes("sumSquaredRebirths"));
  assert.ok(economy.includes("REBIRTH_LINEAR_COST * sumRebirths"));
  assert.ok(economy.includes("REBIRTH_QUADRATIC_COST * sumSquaredRebirths"));
