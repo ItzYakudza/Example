@@ -15,13 +15,6 @@ const MODES: readonly AutoMode[] = ["Off", "Free", "Fast"];
 /** Подписи сегментов. */
 const MODE_LABELS: Record<AutoMode, string> = { Off: "OFF", Free: "FREE", Fast: "FAST" };
 
-/**
- * Прежний градиент кружка: красный в OFF, «симуляторный» зелёный в остальных режимах.
- * Режим читается по позиции кружка и подписям, отдельных цветных заливок под сегментами нет.
- */
-const KNOB_OFF = { top: Color3.fromRGB(255, 95, 95), bottom: Color3.fromRGB(190, 40, 50) };
-const KNOB_ON = { top: Color3.fromRGB(95, 255, 145), bottom: Color3.fromRGB(25, 175, 85) };
-
 const TRACK_WIDTH = 300;
 const TRACK_HEIGHT = 48;
 
@@ -68,7 +61,7 @@ export function AutoClickerSwitch() {
 	const switchTarget = source(1);
 	const [switchScale] = spring(switchTarget, 0.1, 0.6);
 
-	const knobColors = () => (mode() === "Off" ? KNOB_OFF : KNOB_ON);
+	const knobColors = () => (mode() === "Off" ? Theme.gradients.red : Theme.gradients.green);
 
 	/** Подпись сегмента плавно тает рядом с кружком и возвращается, когда он уезжает. */
 	const labelFade = (m: AutoMode) => {
@@ -293,7 +286,6 @@ export function AutoClickerSwitch() {
 			BackgroundTransparency: 1,
 			ZIndex: 5,
 
-			
 			[1]: create("Frame")({
 				Name: "Shadow",
 				Size: UDim2.fromScale(1, 1),
@@ -318,7 +310,7 @@ export function AutoClickerSwitch() {
 					Thickness: 3,
 				}),
 				[2]: create("UIGradient")({
-					Color: () => new ColorSequence(knobColors().top, knobColors().bottom),
+					Color: knobColors,
 					Rotation: 90,
 				}),
 			}),
