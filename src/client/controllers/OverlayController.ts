@@ -1,4 +1,4 @@
-import { GuiService, Players, TextService, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { GuiService, Players, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
 
@@ -70,14 +70,12 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 	const isTitle = name === "Title";
 	const isDescription = name === "Description" || (!isTitle && name !== "Div");
 	const textSize = options?.textSize ?? (isTitle ? 35 : 30);
-	const width = options?.maxWidth ?? 270;
-	const measured = isDescription || isTitle ? TextService.GetTextSize(text, textSize, options?.font ?? Enum.Font.SourceSansBold, new Vector2(width, 10000)) : Vector2.zero;
-	const height = name === "Div" ? 15 : math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6));
 
 	const block = create("Frame")({
 		Name: name,
 		LayoutOrder: layoutOrder,
-		Size: new UDim2(1, 0, 0, height),
+		Size: new UDim2(1, 0, 0, name === "Div" ? 15 : 0),
+		AutomaticSize: name === "Div" ? Enum.AutomaticSize.None : Enum.AutomaticSize.Y,
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 1,
@@ -88,7 +86,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 			Name: "Frame",
 			AnchorPoint: new Vector2(0, 0.5),
 			Position: UDim2.fromScale(0, 0.5),
-			Size: UDim2.fromOffset(100, 100),
+			Size: new UDim2(1, 0, 0, 1),
 			BackgroundColor3: Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency: 0.9,
 			BorderSizePixel: 0,
@@ -109,9 +107,9 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 
 	const label = create("TextLabel")({
 		Name: "Title",
-		AnchorPoint: new Vector2(0.5, 0.5),
-		Position: UDim2.fromScale(0.5, 0.5),
-		Size: new UDim2(1, 0, 1, 0),
+		AnchorPoint: new Vector2(0, 0),
+		Position: UDim2.fromScale(0, 0),
+		Size: new UDim2(1, 0, 0, 0),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		RichText: true,
@@ -300,9 +298,7 @@ export class OverlayObject {
 		const label = block?.FindFirstChild("Title", true);
 		if (label?.IsA("TextLabel")) {
 			label.Text = text;
-			const isTitle = name === "Title";
-			const measured = TextService.GetTextSize(text, label.TextSize, label.Font, new Vector2(270, 10000));
-			if (block) block.Size = new UDim2(1, 0, 0, math.max(isTitle ? 42 : 32, measured.Y + (isTitle ? 8 : 6)));
+
 		}
 		return this;
 	}
