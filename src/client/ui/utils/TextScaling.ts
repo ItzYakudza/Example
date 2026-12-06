@@ -11,9 +11,12 @@ export function applyTextScaling(root: Instance) {
 		instance.TextScaled = true;
 		if (instance.FindFirstChildOfClass("UITextSizeConstraint")) return;
 
+		const targetTextSize = math.max(8, math.floor(instance.TextSize * 0.75));
+		instance.TextSize = targetTextSize;
+
 		const constraint = new Instance("UITextSizeConstraint");
-		constraint.MinTextSize = math.max(8, math.floor(instance.TextSize * 0.55));
-		constraint.MaxTextSize = math.max(constraint.MinTextSize, instance.TextSize);
+		constraint.MinTextSize = math.max(8, math.floor(targetTextSize * 0.55));
+		constraint.MaxTextSize = targetTextSize;
 		constraint.Parent = instance;
 	};
 
