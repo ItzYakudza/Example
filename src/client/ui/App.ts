@@ -51,7 +51,7 @@ function OverlayTest() {
 	return create("Frame")({
 		Name: "OverlayTest",
 		Size: UDim2.fromOffset(180, 42),
-		Position: UDim2.fromOffset(18, 18),
+		Position: new UDim2(0, 18, 1, -60),
 		BackgroundTransparency: 1,
 		ZIndex: 80,
 		[0]: button,

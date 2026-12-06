@@ -19,7 +19,7 @@ const CONFIG = {
 	ReferenceHeight: 1080,
 	MinScale: 0.65,
 	MaxScale: 1.35,
-	MaxWidth: 340,
+	MaxWidth: 302,
 	MousePadding: 16,
 	ScreenPadding: 10,
 	OpenScale: 0.85,
@@ -67,81 +67,78 @@ function getPointerPosition(): Vector2 {
 }
 
 function makeBlock(name: string, text: string, options?: OverlayBlockOptions): Frame {
-	const textSize = options?.textSize;
-	const textColor = options?.textColor ?? Color3.fromRGB(225, 230, 245);
-	const font = options?.font ?? (options?.bold === false ? Enum.Font.Gotham : Enum.Font.GothamMedium);
-
-	if (name === "Div") {
-		return create("Frame")({
-			Name: name,
-			Size: new UDim2(1, 0, 0, 1),
-			BackgroundColor3: Color3.fromRGB(100, 110, 145),
-			BackgroundTransparency: 0.45,
-			BorderSizePixel: 0,
-			ZIndex: 103,
-			LayoutOrder: 0,
-		});
-	}
-
 	const isTitle = name === "Title";
-	const isDescription = name === "Description";
-	const height = isTitle ? 42 : isDescription ? 32 : 0;
-	const label = create("TextLabel")({
-		Name: "Title",
-		ZIndex: 104,
-		Size: new UDim2(1, 0, isTitle || isDescription ? 1 : 0, 0),
-		AutomaticSize: isTitle || isDescription ? Enum.AutomaticSize.None : Enum.AutomaticSize.Y,
-		BackgroundTransparency: 1,
-		Text: text,
-		TextSize: textSize ?? (isTitle ? 27 : isDescription ? 17 : 15),
-		Font: font,
-		TextColor3: isTitle ? Color3.fromRGB(245, 247, 255) : textColor,
-		TextWrapped: true,
-		RichText: true,
-		TextXAlignment: isTitle ? Enum.TextXAlignment.Center : Enum.TextXAlignment.Left,
-		TextYAlignment: Enum.TextYAlignment.Center,
-	});
-
-	const padding = create("UIPadding")({
-		PaddingTop: new UDim(0, isTitle ? 2 : 4),
-		PaddingBottom: new UDim(0, isTitle ? 2 : 4),
-		PaddingLeft: new UDim(0, 2),
-		PaddingRight: new UDim(0, 2),
-	});
+	const isDescription = name === "Description" || (!isTitle && name !== "Div");
+	const height = isTitle ? 20 : isDescription ? 32 : 15;
 
 	const block = create("Frame")({
 		Name: name,
-		ZIndex: 103,
 		Size: new UDim2(1, 0, 0, height),
-		AutomaticSize: height === 0 ? Enum.AutomaticSize.Y : Enum.AutomaticSize.None,
-		BackgroundColor3: options?.backgroundColor ?? Color3.fromRGB(39, 45, 68),
-		BackgroundTransparency: isTitle || isDescription ? 1 : 0,
+		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
-		[1]: padding,
-		[2]: label,
+		ZIndex: 1,
+	});
+
+	if (name === "Div") {
+		const divider = create("Frame")({
+			Name: "Frame",
+			AnchorPoint: new Vector2(0, 0.5),
+			Position: UDim2.fromScale(0, 0.5),
+			Size: UDim2.fromOffset(100, 100),
+			BackgroundColor3: Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency: 0.9,
+			BorderSizePixel: 0,
+			ZIndex: 2,
+			[0]: create("UIGradient")({
+				Transparency: new NumberSequence([
+					new NumberSequenceKeypoint(0, 1),
+					new NumberSequenceKeypoint(0.191, 0.387),
+					new NumberSequenceKeypoint(0.502, 0),
+					new NumberSequenceKeypoint(0.79, 0.369),
+					new NumberSequenceKeypoint(1, 0),
+				]),
+			}),
+		});
+		divider.Parent = block;
+		return block;
+	}
+
+	const label = create("TextLabel")({
+		Name: "Title",
+		AnchorPoint: new Vector2(0.5, 0.5),
+		Position: UDim2.fromScale(0.5, 0.5),
+		Size: new UDim2(1, 0, 1, 0),
+		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
+		RichText: true,
+		TextWrapped: true,
+		Text: text,
+		TextSize: options?.textSize ?? (isTitle ? 35 : 30),
+		Font: options?.font ?? Enum.Font.SourceSansBold,
+		TextColor3: options?.textColor ?? (isTitle ? Color3.fromRGB(42, 43, 49) : Color3.fromRGB(130, 130, 130)),
+		TextTransparency: 0,
+		TextXAlignment: Enum.TextXAlignment.Center,
+		TextYAlignment: isTitle ? Enum.TextYAlignment.Center : Enum.TextYAlignment.Top,
+		ZIndex: 1,
 	});
 
 	if (isTitle) {
-		const stroke = create("UIStroke")({
-			Color: Color3.fromRGB(20, 22, 35),
-			Thickness: 2,
-		});
-		label.TextStrokeColor3 = Color3.fromRGB(20, 22, 35);
-		label.TextStrokeTransparency = 0.65;
-		stroke.Parent = block;
+		create("UIGradient")({
+			Color: new ColorSequence(Color3.fromRGB(134, 134, 134), Color3.fromRGB(134, 134, 134)),
+		}).Parent = label;
 	}
+
+	label.Parent = block;
 	return block;
 }
 
 function createHolder(): Frame {
 	const blocks = create("Frame")({
 		Name: "Blocks",
-		Size: UDim2.fromScale(1, 0),
-		AutomaticSize: Enum.AutomaticSize.Y,
+		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		ZIndex: 102,
+		ZIndex: 99,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Vertical,
 			HorizontalAlignment: Enum.HorizontalAlignment.Left,
@@ -150,47 +147,80 @@ function createHolder(): Frame {
 			Padding: new UDim(0, 3),
 		}),
 		[1]: create("UIPadding")({
-			PaddingTop: new UDim(0, 8),
-			PaddingBottom: new UDim(0, 8),
-			PaddingLeft: new UDim(0, 14),
-			PaddingRight: new UDim(0, 14),
+			PaddingTop: new UDim(0, 6),
+			PaddingBottom: new UDim(0, 6),
+			PaddingLeft: new UDim(0, 16),
+			PaddingRight: new UDim(0, 16),
+		}),
+	});
+
+	const rarityStroke = create("UIStroke")({
+		Name: "RarityStroke",
+		ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+		LineJoinMode: Enum.LineJoinMode.Round,
+		Transparency: 0,
+		Thickness: 6,
+		Color: Color3.fromRGB(255, 255, 255),
+		ZIndex: 0,
+		[0]: create("UIGradient")({
+			Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
 		}),
 	});
 
 	const surface = create("Frame")({
-		Name: "Surface",
-		Size: UDim2.fromScale(1, 0),
-		AutomaticSize: Enum.AutomaticSize.Y,
-		BackgroundColor3: Color3.fromRGB(35, 39, 60),
+		Name: "Frame",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
-		ZIndex: 101,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 13) }),
-		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(105, 117, 165),
-			Thickness: 2,
-			Transparency: 0.12,
+		Interactable: true,
+		ZIndex: 1,
+		[0]: create("UIStroke")({
+			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+			LineJoinMode: Enum.LineJoinMode.Round,
+			Transparency: 0,
+			Thickness: 3,
+			Color: Color3.fromRGB(40, 40, 40),
+			ZIndex: 1,
+			[0]: create("UIGradient")({
+				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
+			}),
 		}),
-		[2]: create("UIGradient")({
-			Color: new ColorSequence(
-				Color3.fromRGB(54, 61, 91),
-				Color3.fromRGB(27, 30, 48),
-			),
-			Rotation: 90,
-		}),
-		[3]: blocks,
+		[1]: create("UICorner")({ CornerRadius: new UDim(0, 15) }),
+		[2]: rarityStroke,
 	});
 
-	return create("Frame")({
-		Name: "Overlay",
-		AnchorPoint: new Vector2(0, 0),
-		Size: new UDim2(0, CONFIG.MaxWidth, 0, 0),
-		AutomaticSize: Enum.AutomaticSize.Y,
+	const shadow = create("ImageLabel")({
+		Name: "Shadow",
+		AnchorPoint: new Vector2(0.5, 0.5),
+		Position: UDim2.fromScale(0.5, 0.5),
+		Size: new UDim2(1, 35, 1, 35),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		ZIndex: 100,
-		[0]: create("UIScale")({ Scale: 1 }),
-		[1]: surface,
+		ZIndex: -1,
+		Image: "rbxassetid://99352353272025",
+		ImageColor3: Color3.fromRGB(0, 0, 0),
+		ImageTransparency: 0.85,
+		ScaleType: Enum.ScaleType.Slice,
+		SliceCenter: new Rect(50, 50, 150, 150),
+		SliceScale: 0.8,
 	});
+
+	const holder = create("Frame")({
+		Name: "Holder",
+		AnchorPoint: new Vector2(0, 0),
+		Position: new UDim2(0.0651380941, 0, 0.4490740597, 0),
+		Size: UDim2.fromOffset(302, 263),
+		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
+		Visible: true,
+		ZIndex: 1,
+		[0]: create("UIScale")({ Scale: 1 }),
+		[1]: shadow,
+		[2]: surface,
+		[3]: blocks,
+	});
+	return holder;
 }
 
 export class OverlayObject {
