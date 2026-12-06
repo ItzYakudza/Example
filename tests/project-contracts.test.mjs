@@ -240,3 +240,11 @@ test("late-game upgrade unlocks are staged by rebirth milestones", () => {
   assert.ok(body.includes("RequiredRebirths: " + rebirths + ","), `${id} unlock milestone changed`);
  }
 });
+
+
+test("rebirth sorting changes order without changing unlocked button availability", () => {
+ const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
+ assert.match(rebirth, /Visible: () => optionIndex < slots()/);
+ assert.match(rebirth, /LayoutOrder: () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex) + 2/);
+ assert.doesNotMatch(rebirth, /Visible: () => descending()/);
+});
