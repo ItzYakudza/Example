@@ -68,7 +68,6 @@ function getPointerPosition(): Vector2 {
 
 function makeBlock(name: string, text: string, options?: OverlayBlockOptions, layoutOrder = 0): Frame {
 	const isTitle = name === "Title";
-	const isDescription = name === "Description" || (!isTitle && name !== "Div");
 	const textSize = options?.textSize ?? (isTitle ? 35 : 30);
 
 	const block = create("Frame")({
@@ -298,7 +297,6 @@ export class OverlayObject {
 		const label = block?.FindFirstChild("Title", true);
 		if (label?.IsA("TextLabel")) {
 			label.Text = text;
-
 		}
 		return this;
 	}
