@@ -24,6 +24,7 @@ import { PetsPanel } from "client/ui/screens/PetsPanel";
 function OverlayTest() {
 	const button = create("TextButton")({
 		Name: "OverlayTestButton",
+		ZIndex: 80,
 		Size: UDim2.fromScale(1, 1),
 		BackgroundColor3: Color3.fromRGB(55, 75, 125),
 		BorderSizePixel: 0,
