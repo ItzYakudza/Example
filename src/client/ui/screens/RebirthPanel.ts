@@ -186,21 +186,21 @@ function RebirthCard(
 		}),
 		[2]: create("ImageButton")({
 			Name: "AutoRebirthSelected",
-			Size: UDim2.fromOffset(26, 26),
-			Position: new UDim2(1, -8, 0, 8),
-			AnchorPoint: new Vector2(1, 0),
+			Size: UDim2.fromOffset(30, 30),
+			Position: UDim2.fromScale(1, 0),
+			AnchorPoint: new Vector2(0.25, 0.75),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
 			AutoButtonColor: false,
 			Image: "",
-			ZIndex: 10,
+			ZIndex: 20,
 			Activated: () => RebirthController.setAutoRebirthCount(count),
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("UIStroke")({ Color: Color3.fromRGB(15, 16, 32), Thickness: 2 }),
+			[1]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
 			[2]: create("UIGradient")({
 				Color: () => selectedCount() === count
-					? new ColorSequence(Color3.fromRGB(135, 255, 160), Color3.fromRGB(20, 135, 65))
-					: new ColorSequence(Color3.fromRGB(255, 145, 145), Color3.fromRGB(155, 25, 40)),
+					? new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45))
+					: new ColorSequence(Color3.fromRGB(255, 125, 125), Color3.fromRGB(205, 35, 45)),
 				Rotation: 90,
 			}),
 		}),
@@ -313,27 +313,83 @@ export function RebirthPanel() {
 					Name: "AutoRebirth",
 					Size: UDim2.fromOffset(220, 40),
 					Position: UDim2.fromOffset(8, 2),
-					BackgroundColor3: () => (autoRebirth() ? Color3.fromRGB(45, 155, 95) : Color3.fromRGB(45, 52, 88)),
+					BackgroundColor3: Color3.fromRGB(120, 255, 35),
 					BorderSizePixel: 0,
 					AutoButtonColor: false,
-					Text: () => ownsAutoRebirth() ? (autoRebirth() ? "AUTO: ON" : "AUTO: OFF") : "AUTO REBIRTH",
-					TextSize: 14,
-					TextScaled: true,
-					FontFace: Theme.fonts.display,
-					TextColor3: Color3.fromRGB(255, 255, 255),
-					TextXAlignment: Enum.TextXAlignment.Right,
+					Text: "",
 					Activated: () => {
 						if (!ownsAutoRebirth()) PurchaseController.promptGamePass("AutoRebirth");
 						else RebirthController.setAutoRebirth(!autoRebirth());
 					},
-					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-					[1]: create("ImageLabel")({
+					[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
+					[1]: create("UIStroke")({
+						Color: Color3.fromRGB(25, 35, 25),
+						Thickness: 3,
+						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+					}),
+					[2]: create("UIGradient")({
+						Color: new ColorSequence(
+							Color3.fromRGB(175, 255, 75),
+							Color3.fromRGB(65, 205, 20),
+						),
+						Rotation: 90,
+					}),
+					[3]: create("ImageLabel")({
 						Name: "Icon",
-						Size: UDim2.fromOffset(24, 24),
-						Position: UDim2.fromOffset(8, 8),
+						Size: UDim2.fromOffset(28, 28),
+						Position: UDim2.fromOffset(8, 6),
 						BackgroundTransparency: 1,
 						Image: Assets.autoRebirth,
 						ScaleType: Enum.ScaleType.Fit,
+						ZIndex: 2,
+					}),
+					[4]: create("TextLabel")({
+						Name: "Label",
+						Size: new UDim2(1, -48, 0, 20),
+						Position: UDim2.fromOffset(42, 2),
+						BackgroundTransparency: 1,
+						Text: "AUTO REBIRTH",
+						TextSize: 17,
+						FontFace: Theme.fonts.display,
+						TextColor3: Color3.fromRGB(255, 255, 255),
+						TextXAlignment: Enum.TextXAlignment.Left,
+						ZIndex: 2,
+						[0]: create("UIStroke")({
+							Color: Color3.fromRGB(25, 35, 25),
+							Thickness: 2,
+							LineJoinMode: Enum.LineJoinMode.Bevel,
+						}),
+					}),
+					[5]: create("TextLabel")({
+						Name: "Status",
+						Size: new UDim2(1, -48, 0, 14),
+						Position: UDim2.fromOffset(42, 22),
+						BackgroundTransparency: 1,
+						Text: () => !ownsAutoRebirth() ? "UNLOCK GAMEPASS" : (autoRebirth() ? "ENABLED" : "DISABLED"),
+						TextSize: 11,
+						FontFace: Theme.fonts.bold,
+						TextColor3: Color3.fromRGB(245, 255, 230),
+						TextXAlignment: Enum.TextXAlignment.Left,
+						ZIndex: 2,
+						[0]: create("UIStroke")({
+							Color: Color3.fromRGB(35, 65, 20),
+							Thickness: 1,
+						}),
+					}),
+					[6]: create("Frame")({
+						Name: "State",
+						Size: UDim2.fromOffset(10, 10),
+						Position: new UDim2(1, -16, 0.5, 0),
+						AnchorPoint: new Vector2(0.5, 0.5),
+						BackgroundColor3: () => !ownsAutoRebirth()
+							? Color3.fromRGB(180, 180, 180)
+							: autoRebirth()
+								? Color3.fromRGB(90, 255, 75)
+								: Color3.fromRGB(255, 85, 85),
+						BorderSizePixel: 0,
+						ZIndex: 3,
+						[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+						[1]: create("UIStroke")({ Color: Color3.fromRGB(25, 35, 25), Thickness: 1 }),
 					}),
 				}),
 
