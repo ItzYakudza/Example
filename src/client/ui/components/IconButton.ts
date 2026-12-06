@@ -47,7 +47,7 @@ export function IconButton(props: IconButtonProps) {
 					Size: UDim2.fromOffset(96, 96),
 					Position: new UDim2(0.5, 0, 0, 0),
 					AnchorPoint: new Vector2(0.5, 0),
-					BackgroundColor3: props.tint ?? Color3.fromRGB(90, 110, 220),
+					BackgroundColor3: props.tint ?? Theme.colors.primary,
 					Text: "",
 					AutoButtonColor: false,
 					...handlers,
@@ -72,7 +72,7 @@ export function IconButton(props: IconButtonProps) {
 
 						[0]: create("UIStroke")({
 							Color: Theme.colors.textOutline,
-							Thickness: 4,
+							Thickness: Theme.sizes.textStrokeStrong,
 							LineJoinMode: Enum.LineJoinMode.Bevel,
 						}),
 					}),
@@ -93,8 +93,8 @@ export function IconButton(props: IconButtonProps) {
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
 			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(20, 20, 30),
-				Thickness: 3,
+				Color: Theme.colors.textOutline,
+				Thickness: Theme.sizes.textStroke,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
@@ -113,8 +113,8 @@ export function IconButton(props: IconButtonProps) {
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({
-				Color: Color3.fromRGB(15, 16, 32),
-				Thickness: 3,
+				Color: Theme.colors.outline,
+				Thickness: Theme.sizes.textStroke,
 			}),
 			[2]: create("UIGradient")({
 				Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Theme.colors.dangerDark),
@@ -129,8 +129,8 @@ export function IconButton(props: IconButtonProps) {
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(20, 20, 30),
-					Thickness: 3,
+					Color: Theme.colors.textOutline,
+					Thickness: Theme.sizes.textStroke,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),

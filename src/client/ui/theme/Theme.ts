@@ -45,6 +45,7 @@ export const Theme = {
 		stroke: 4,
 		strokeStrong: 6,
 		textStroke: 3,
+		textStrokeStrong: 4,
 		iconStroke: 5,
 		windowTitleText: 50,
 	},
