@@ -46,7 +46,6 @@ function useAnimatedStat(key: StatKey) {
 export function TopBar() {
 	const clicks = useAnimatedStat("Clicks");
 	const gems = useAnimatedStat("Gems");
-
 	return create("Frame")({
 		Name: "TopBar",
 		Size: UDim2.fromOffset(760, 120),

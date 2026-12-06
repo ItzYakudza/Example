@@ -379,19 +379,6 @@ export function AutoClickerSwitch() {
 					Color: () => new ColorSequence(knobColors().top, knobColors().bottom),
 					Rotation: 90,
 				}),
-				// Глянец сверху
-				[3]: create("Frame")({
-					Name: "Gloss",
-					Size: new UDim2(1, -10, 0.4, 0),
-					Position: new UDim2(0.5, 0, 0, 3),
-					AnchorPoint: new Vector2(0.5, 0),
-					BackgroundColor3: Color3.fromRGB(255, 255, 255),
-					BackgroundTransparency: 0.5,
-					BorderSizePixel: 0,
-					ZIndex: 6,
-
-					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				}),
 			}),
 		}),
 	});

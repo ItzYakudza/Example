@@ -47,7 +47,7 @@ export function IconButton(props: IconButtonProps) {
 					Size: UDim2.fromOffset(96, 96),
 					Position: new UDim2(0.5, 0, 0, 0),
 					AnchorPoint: new Vector2(0.5, 0),
-					BackgroundColor3: props.tint ?? Theme.colors.primary,
+					BackgroundColor3: props.tint ?? Color3.fromRGB(40, 120, 255),
 					Text: "",
 					AutoButtonColor: false,
 					...handlers,
@@ -117,7 +117,7 @@ export function IconButton(props: IconButtonProps) {
 				Thickness: Theme.sizes.textStroke,
 			}),
 			[2]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Theme.colors.dangerDark),
+				Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
 				Rotation: 90,
 			}),
 
