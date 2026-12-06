@@ -109,7 +109,7 @@ test("leaderstats update from data change notifications instead of polling", () 
 	const leaderstats = read("src/server/services/LeaderstatsService.ts");
 
 	assert.match(dataService, /onChanged:\s*new Signal/);
-	assert.equal((dataService.match(/this\.onChanged\.fire\(player, action\)/g) ?? []).length, 3);
+	assert.equal((dataService.match(/this\.onChanged\.fire\(player, action\)/g) ?? []).length, 4);
 	assert.match(dataService, /for \(const action of actions\) this\.onChanged\.fire\(player, action\)/);
 	assert.match(leaderstats, /PlayerDataService\.onChanged\.connect/);
 	assert.doesNotMatch(leaderstats, /task\.wait\(0\.25\)/);
