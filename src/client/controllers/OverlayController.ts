@@ -240,7 +240,7 @@ export class OverlayObject {
 
 	private readonly blocks = new Map<string, Frame>();
 	private readonly holders = new Map<string, string>();
-	private readonly blockOrder: string[] = [];
+	private blockOrder: string[] = [];
 	private readonly textSizes = new Map<string, number>();
 	private readonly dynamicText = new Map<string, DynamicTextUpdater>();
 	private readonly bindingConnections: RBXScriptConnection[] = [];
@@ -463,7 +463,7 @@ export class OverlayObject {
 		while (this.bindingConnections.size() > 0) this.bindingConnections.pop();
 		this.destroyed = true;
 		this.holders.clear();
-		this.blockOrder.length = 0;
+		this.blockOrder = [];
 		this.textSizes.clear();
 		this.dynamicText.clear();
 		objects.delete(this.Object);
