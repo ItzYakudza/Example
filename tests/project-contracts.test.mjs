@@ -302,7 +302,7 @@ test("every upgrade level is a separate Roman-numbered one-time tree node", () =
  assert.match(tree, /Id: upgradeNodeId\(id, level\)/);
  assert.match(tree, /Level: level/);
  assert.match(tree, /Parent: level === 1 \? parent : upgradeNodeId\(id, level - 1\)/);
- assert.match(panel, /\$\{def\.Name\} \$\{toRomanNumeral\(node\.Level\)\}/);
+ assert.match(panel, /\$\{def\.Name\} \$\{toRomanNumeral\(nodeLevel\)\}/);
  assert.match(panel, /purchased\(\) \? "Owned" : "Available"/);
  assert.match(service, /canAccessUpgradeNode\(data, nodeId\)/);
  assert.match(service, /const level = node\.Level - 1/);

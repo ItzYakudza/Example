@@ -32,6 +32,7 @@ function TreeNode(
 ) {
  const def: UpgradeDef | undefined = node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
  const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
+ const nodeLevel = node.Level ?? 1;
  const dataKey = nodeDataKey(node);
  const ownLevel = PlayerDataStore.pickFrom<number>(
   ["Upgrades", dataKey],
@@ -52,22 +53,22 @@ function TreeNode(
 
  const level = () => ownLevel() ?? 0;
  const parentPurchased = () => !parentNode || (parentLevel?.() ?? 0) >= (parentNode.Type === "Category" ? 1 : parentNode.Level ?? 1);
- const purchased = () => categoryDef ? level() > 0 : (node.Level ?? 1) <= level();
+ const purchased = () => categoryDef ? level() > 0 : (nodeLevel) <= level();
  const visible = () => purchased() || parentPurchased();
  const lockedByRebirth = () => def !== undefined && (rebirths() ?? 0) < def.RequiredRebirths;
- const cost = () => def ? upgradeCost(def, (node.Level ?? 1) - 1) : categoryDef?.BaseCost ?? 0;
+ const cost = () => def ? upgradeCost(def, (nodeLevel) - 1) : categoryDef?.BaseCost ?? 0;
  const canBuy = () => {
   if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
   if (categoryDef) return !purchased();
-  return def !== undefined && !purchased() && level() === (node.Level ?? 1) - 1 && !lockedByRebirth();
+  return def !== undefined && !purchased() && level() === (nodeLevel) - 1 && !lockedByRebirth();
  };
- const title = categoryDef?.Name ?? (def && node.Level ? `${def.Name} ${toRomanNumeral(node.Level)}` : node.Id);
- const subtitle = def && node.Level
+ const title = categoryDef?.Name ?? (def ? `${def.Name} ${toRomanNumeral(nodeLevel)}` : node.Id);
+ const subtitle = def
   ? () => lockedByRebirth()
    ? `Requires ${formatGrouped(def.RequiredRebirths)} rebirths`
    : purchased()
-    ? def.Describe(node.Level)
-    : `${def.Describe(node.Level - 1)}  →  ${def.Describe(node.Level)}`
+    ? def.Describe(nodeLevel)
+    : `${def.Describe(nodeLevel - 1)}  →  ${def.Describe(nodeLevel)}`
   : () => categoryDef?.Description ?? "";
  const status = () => categoryDef
   ? purchased() ? "Owned" : "Unlocks a new map"
@@ -121,7 +122,7 @@ function TreeNode(
   }),
   [4]: create("TextLabel")({
    Name: "Progress",
-   Size: UDim2.new(1, -24, 0, 24),
+   Size: new UDim2(1, -24, 0, 24),
    Position: UDim2.fromOffset(12, 104),
    BackgroundTransparency: 1,
    Text: status,

@@ -7,6 +7,7 @@ import {
  getUpgradeCategory,
  getUpgradeNode,
  isCategoryPurchased,
+ isUpgradeCategoryId,
  isUpgradeNodePurchased,
  UpgradeCategoryId,
 } from "shared/config/UpgradeTree";
@@ -28,7 +29,7 @@ export const UpgradeService: ServiceModule & {
    this.buy(player, nodeId);
   });
   Network.onServer("UnlockUpgradeCategory", (player, id) => {
-   if (!typeIs(id, "string")) return;
+   if (!typeIs(id, "string") || !isUpgradeCategoryId(id)) return;
    this.unlockCategory(player, id);
   });
   Network.onServer("SetAuto", (player, which, enabled) => {

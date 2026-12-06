@@ -28,7 +28,7 @@ export interface UpgradeNodeLocation {
 }
 
 export function toRomanNumeral(value: number): string {
- if (!Number.isInteger(value) || value <= 0 || value > 3999) return tostring(value);
+ if (value % 1 !== 0 || value <= 0 || value > 3999) return tostring(value);
  const values = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
  const symbols = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"];
  let remaining = value;
