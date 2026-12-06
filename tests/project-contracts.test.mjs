@@ -225,3 +225,14 @@ test("max-level upgrade buttons use a neutral outline instead of the default gre
  assert.match(simButton, /typeIs\(props\.strokeColor, "function"\)/);
  assert.match(upgrades, /strokeColor: \(\) => \(maxed\(\) \? Color3\.fromRGB\(105, 110, 130\)/);
 });
+
+
+test("late-game upgrade unlocks are staged by rebirth milestones", () => {
+ const upgrades = read("src/shared/config/Upgrades.ts");
+ const expected = { CritChance: 10, ComboPower: 50, ComboKeeper: 100, CritPower: 250, ComboSpeed: 1000, GemFinder: 5000 };
+ for (const [id, rebirths] of Object.entries(expected)) {
+  const start = upgrades.indexOf(`Id: "${id}"`);
+  const body = upgrades.slice(start, upgrades.indexOf("},", start));
+  assert.ok(body.includes("RequiredRebirths: " + rebirths + ","), `${id} unlock milestone changed`);
+ }
+});
