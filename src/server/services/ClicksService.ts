@@ -6,7 +6,7 @@ import { PlayerStateService } from "server/services/PlayerStateService";
 import { AchievementService } from "server/services/AchievementService";
 import { GlobalEvent } from "server/state/GlobalEvent";
 import { clickAmount } from "shared/config/Economy";
-import { advanceCombo,comboMultiplier,comboWindow,comboBonus,comboCap,critChance,critMultiplier,gemFindChance,gemFindAmount,autoPowerMultiplier } from "shared/config/ClickBonuses";
+import { advanceCombo,comboMultiplier,comboWindow,comboBonus,comboCap,critChance,critMultiplier,gemFindChance,gemFindAmount } from "shared/config/ClickBonuses";
 import { Path } from "shared/utils/Path";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { equippedPetMultiplier } from "shared/config/Pets";
@@ -28,7 +28,7 @@ export const ClicksService:ServiceModule&{performClicks(player:Player,count:numb
    perClick*=comboMultiplier(state.Count,comboBonus(getUpgradeLevel(data,"ComboPower")),comboCap(getUpgradeLevel(data,"ComboSpeed")));
    if(math.random()<critChance(getUpgradeLevel(data,"CritChance"))){perClick*=critMultiplier(getUpgradeLevel(data,"CritPower"));crit=true;}
    if(math.random()<gemFindChance(getUpgradeLevel(data,"GemFinder")))gemFind=gemFindAmount(data.Rebirths);
-  }else perClick*=autoPowerMultiplier(getUpgradeLevel(data,"AutoPower"));
+  }
   const total=perClick*count; const gained=total>0; const changes:Array<[Path,number]>=[[["ClickCount"],count]];
   if(gained)changes.push([["Clicks"],total]);if(gained&&crit)changes.push([["CritCount"],1]);if(gained&&gemFind>0)changes.push([["Gems"],gemFind]);
   PlayerDataService.incrementMany(player,changes);

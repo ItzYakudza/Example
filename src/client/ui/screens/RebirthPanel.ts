@@ -1,5 +1,6 @@
 import { create, source, spring, effect } from "@rbxts/vide";
 import { RebirthController } from "client/controllers/RebirthController";
+import { PurchaseController } from "client/controllers/PurchaseController";
 import { ProgressBar } from "client/ui/components/ProgressBar";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -28,11 +29,12 @@ function multiplierText(rebirths: number): string {
 
 function RebirthCard(
 	count: number,
-	order: number,
+	optionIndex: number,
 	rebirths: () => number,
 	clicks: () => number,
 	gemLevel: () => number,
 	slots: () => number,
+	descending: () => boolean,
 	open: () => boolean,
 ) {
 	const cost = () => rebirthBatchCost(rebirths(), count);
@@ -40,7 +42,7 @@ function RebirthCard(
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
 
 	// индекс карточки в сетке (0, 1, 2, …) — для каскада
-	const index = order - 2;
+	const index = optionIndex;
 
 	// появление при открытии окна
 	const appearTarget = source(0);
@@ -74,8 +76,8 @@ function RebirthCard(
 	return create("Frame")({
 		Name: `Rebirth${count}`,
 		BackgroundTransparency: 1,
-		Visible: () => order - 2 < slots(),
-		LayoutOrder: order,
+		Visible: () => (descending() ? optionIndex >= REBIRTH_OPTIONS.size() - slots() : optionIndex < slots()),
+		LayoutOrder: () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex) + 2,
 
 		[0]: create("UIScale")({ Scale: scale }),
 
@@ -185,6 +187,12 @@ export function RebirthPanel() {
 	const gemLevel = () => gemLevelSource() ?? 0;
 	const rebirths = () => rebirthsSource() ?? 0;
 	const slots = () => rebirthSlots(slotsSource() ?? 0);
+	const autoRebirthSource = PlayerDataStore.get<boolean>(["Auto", "Rebirth"]);
+	const descendingSource = PlayerDataStore.get<boolean>(["Auto", "RebirthDescending"]);
+	const gamePassesSource = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
+	const autoRebirth = () => autoRebirthSource() === true;
+	const descending = () => descendingSource() === true;
+	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
 
 	const cards: Record<number, Instance> = {
 		[0]: create("UIGridLayout")({
@@ -201,15 +209,17 @@ export function RebirthPanel() {
 		}),
 	};
 	let order = 2;
+	let optionIndex = 0;
 	for (const count of REBIRTH_OPTIONS) {
-		cards[order] = RebirthCard(count, order, rebirths, clicks, gemLevel, slots, open);
+		cards[order] = RebirthCard(count, optionIndex, rebirths, clicks, gemLevel, slots, descending, open);
 		order++;
+		optionIndex++;
 	}
 
 	// Подсказка вместо закрытых кнопок: ведёт к апгрейду
 	cards[order] = create("Frame")({
 		Name: "LockedHint",
-		LayoutOrder: order,
+		LayoutOrder: REBIRTH_OPTIONS.size() + 2,
 		BackgroundColor3: Color3.fromRGB(30, 32, 58),
 		BorderSizePixel: 0,
 		Visible: () => slots() < REBIRTH_OPTIONS.size(),
@@ -259,10 +269,57 @@ export function RebirthPanel() {
 				}),
 			}),
 
+			create("Frame")({
+				Name: "RebirthControls",
+				Size: new UDim2(1, 0, 0, 44),
+				LayoutOrder: 2,
+				BackgroundTransparency: 1,
+
+				[0]: create("TextButton")({
+					Name: "AutoRebirth",
+					Size: UDim2.fromOffset(190, 40),
+					Position: UDim2.fromOffset(8, 2),
+					BackgroundColor3: () => (autoRebirth() ? Color3.fromRGB(45, 155, 95) : Color3.fromRGB(45, 52, 88)),
+					BorderSizePixel: 0,
+					AutoButtonColor: false,
+					Text: () => ownsAutoRebirth() ? (autoRebirth() ? "AUTO REBIRTH: ON" : "AUTO REBIRTH: OFF") : "AUTO REBIRTH",
+					TextSize: 20,
+					FontFace: Theme.fonts.display,
+					TextColor3: Color3.fromRGB(255, 255, 255),
+					Activated: () => {
+						if (!ownsAutoRebirth()) PurchaseController.promptGamePass("AutoRebirth");
+						else RebirthController.setAutoRebirth(!autoRebirth());
+					},
+					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+					[1]: create("ImageLabel")({
+						Name: "Icon",
+						Size: UDim2.fromOffset(24, 24),
+						Position: UDim2.fromOffset(8, 8),
+						BackgroundTransparency: 1,
+						Image: Assets.autoRebirth,
+						ScaleType: Enum.ScaleType.Fit,
+					}),
+				}),
+
+				[1]: create("ImageButton")({
+					Name: "RebirthOrder",
+					Size: UDim2.fromOffset(40, 40),
+					Position: new UDim2(1, -8, 0, 2),
+					AnchorPoint: new Vector2(1, 0),
+					BackgroundColor3: Color3.fromRGB(45, 52, 88),
+					BorderSizePixel: 0,
+					AutoButtonColor: true,
+					Image: () => (descending() ? Assets.rebirthDescending : Assets.rebirthAscending),
+					ScaleType: Enum.ScaleType.Fit,
+					Activated: () => RebirthController.setAutoRebirthOrder(!descending()),
+					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+				}),
+			}),
+
 			create("ScrollingFrame")({
 				Name: "List",
-				Size: new UDim2(1, 0, 1, -48),
-				LayoutOrder: 2,
+				Size: new UDim2(1, 0, 1, -96),
+				LayoutOrder: 3,
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				ScrollBarThickness: 8,

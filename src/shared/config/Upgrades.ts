@@ -3,7 +3,6 @@
 
 import { PlayerData } from "shared/data/PlayerData";
 import {
-	autoPowerMultiplier,
 	comboBonus,
 	comboCap,
 	comboWindow,
@@ -23,7 +22,6 @@ export type UpgradeId =
 	| "ComboPower"
 	| "ComboKeeper"
 	| "ComboSpeed"
-	| "AutoPower"
 	| "GemFinder";
 
 export interface UpgradeDef {
@@ -155,15 +153,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		CostGrowth: 1.5,
 		RequiredRebirths: 10,
 		Describe: (level) => `Max combo after ${comboCap(level)} clicks`,
-	},
-	{
-		Id: "AutoPower",
-		Name: "Auto Power",
-		MaxLevel: 10,
-		BaseCost: 100,
-		CostGrowth: 1.5,
-		RequiredRebirths: 15,
-		Describe: (level) => `Auto clicks x${fmt(autoPowerMultiplier(level))}`,
 	},
 	{
 		Id: "GemFinder",

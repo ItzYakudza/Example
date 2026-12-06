@@ -51,7 +51,7 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
  Rebirths: 0,
  FirstJoin: 0,
  ClickCount: 0,
- Auto: { Free: false, Fast: false },
+ Auto: { Free: false, Fast: false, Rebirth: false, RebirthDescending: false },
  GamePasses: {},
  Receipts: {},
  Upgrades: {},

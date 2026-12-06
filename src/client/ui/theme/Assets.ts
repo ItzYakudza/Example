@@ -17,4 +17,7 @@ export const Assets = {
 	lock: "rbxassetid://118192053021137",
 	calendar: "rbxassetid://106434982638899",
 	crit: "rbxassetid://78921645438905",
+	autoRebirth: "",
+	rebirthAscending: "",
+	rebirthDescending: "",
 } as const;

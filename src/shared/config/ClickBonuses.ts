@@ -63,11 +63,6 @@ export function critMultiplier(level: number): number {
 
 // ---------- Автоклики и находка гемов ----------
 
-/** Множитель ценности автокликов. Апгрейд Auto Power: +15% за уровень. */
-export function autoPowerMultiplier(level: number): number {
-	return 1 + 0.15 * level;
-}
-
 /** Шанс найти гемы при ручном клике. Апгрейд Gem Finder: +0.05% за уровень. */
 export function gemFindChance(level: number): number {
 	return 0.0005 * level;
