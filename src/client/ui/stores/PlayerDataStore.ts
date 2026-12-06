@@ -3,6 +3,7 @@ import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PlayerData } from "shared/data/PlayerData";
 import { deepCopy } from "shared/utils/DeepCopy";
 import { getFromPath, Path } from "shared/utils/Path";
+import { createVersionTracker } from "./VersionTracker";
 
 /**
  * Reactive UI store — bridge between PlayerDataController and Vide components.
@@ -22,29 +23,15 @@ export const PlayerDataStore = (() => {
 	const isReady = source(false);
 
 	// Версия на каждый верхнеуровневый ключ; создаётся при первом чтении или изменении
-	const versions = new Map<string, Source<number>>();
+	const rootVersions = createVersionTracker();
 	// Версия на точный путь: {"Upgrades.AutoClicker"} — чтобы правка одного апгрейда
 	// не будила всех, кто читает весь блок Upgrades
 	const pathVersions = new Map<string, Source<number>>();
 	// Общая версия: для тех, кому нужны все данные сразу
-	const anyVersion = source(0);
-
-	function versionOf(key: string) {
-		let v = versions.get(key);
-		if (v === undefined) {
-			v = source(0);
-			versions.set(key, v);
-		}
-		return v;
-	}
+	const pathVersions = createVersionTracker();
 
 	function pathVersionOf(pathKey: string) {
-		let v = pathVersions.get(pathKey);
-		if (v === undefined) {
-			v = source(0);
-			pathVersions.set(pathKey, v);
-		}
-		return v;
+		return pathKey;
 	}
 
 	/** Ключ пути: "Upgrades/AutoClicker". Числовые индексы тоже подходят. */
@@ -54,14 +41,8 @@ export const PlayerDataStore = (() => {
 		return parts.join("/");
 	}
 
-	function bump(key: string) {
-		const v = versionOf(key);
-		v(v() + 1);
-	}
-
 	function bumpPath(path: Path) {
-		const v = pathVersionOf(keyOfPath(path));
-		v(v() + 1);
+		pathVersions.bump(pathVersionOf(keyOfPath(path)));
 	}
 
 	let disconnect: (() => void) | undefined;
@@ -82,9 +63,9 @@ export const PlayerDataStore = (() => {
 
 			if (action.Type === "Init") {
 				// Полный снимок: будим всех
-				for (const [, v] of versions) v(v() + 1);
-				for (const [, v] of pathVersions) v(v() + 1);
-				anyVersion(anyVersion() + 1);
+				rootVersions.bumpAll();
+				pathVersions.bumpAll();
+				rootVersions.bumpAny();
 				return;
 			}
 
@@ -92,7 +73,7 @@ export const PlayerDataStore = (() => {
 			const key = path[0];
 
 			// Кто читает весь блок — тот обязан пересчитаться при любом изменении внутри
-			if (typeIs(key, "string")) bump(key);
+			if (typeIs(key, "string")) rootVersions.bump(key);
 
 			if (path.size() === 1) {
 				// Блок заменили целиком: задеть могли любое поле
@@ -102,7 +83,7 @@ export const PlayerDataStore = (() => {
 				bumpPath(path);
 			}
 
-			anyVersion(anyVersion() + 1);
+			rootVersions.bumpAny();
 		});
 
 		cleanup(() => {
@@ -122,14 +103,15 @@ export const PlayerDataStore = (() => {
 	 */
 	function get<T>(path: Path): () => T | undefined {
 		const key = path[0];
-		const rootVersion = typeIs(key, "string") ? versionOf(key) : anyVersion;
-		const leafVersion = path.size() > 1 ? pathVersionOf(keyOfPath(path)) : undefined;
+		const rootKey = typeIs(key, "string") ? key : undefined;
+		const leafKey = path.size() > 1 ? keyOfPath(path) : undefined;
 
 		return () => {
 			// Вложенный путь слушает только свою версию: иначе правка любого поля блока
 			// будила бы всех его читателей, и точечные подписки не давали бы выигрыша
-			if (leafVersion !== undefined) leafVersion();
-			else rootVersion();
+			if (leafKey !== undefined) pathVersions.read(leafKey);
+			else if (rootKey !== undefined) rootVersions.read(rootKey);
+			else rootVersions.readAny();
 
 			const value = getFromPath<T>(PlayerDataController.getData(), path);
 			return typeIs(value, "table") ? deepCopy(value) : value;
@@ -187,7 +169,7 @@ export const PlayerDataStore = (() => {
 
 		effect(() => {
 			if (!visible()) return;
-			anyVersion();
+			rootVersions.readAny();
 			const data = PlayerDataController.getData();
 			cache(data === undefined ? undefined : deepCopy(data));
 		});
