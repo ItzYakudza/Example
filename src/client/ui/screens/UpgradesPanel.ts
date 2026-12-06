@@ -10,7 +10,9 @@ import {
  CATEGORY_UPGRADE_TREES,
  categoryUpgradeKey,
  getUpgradeCategory,
+ getUpgradeNode,
  MAIN_UPGRADE_TREE,
+ toRomanNumeral,
  UpgradeCategoryId,
  UpgradeTreeNode,
 } from "shared/config/UpgradeTree";
@@ -19,70 +21,77 @@ import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 const NODE_WIDTH = 250;
 const NODE_HEIGHT = 190;
 
+function nodeDataKey(node: UpgradeTreeNode): string {
+ return node.Type === "Category" ? categoryUpgradeKey(node.Id as UpgradeCategoryId) : node.UpgradeId!;
+}
+
 function TreeNode(
  node: UpgradeTreeNode,
  active: () => boolean,
  openCategory: (id: UpgradeCategoryId) => void,
 ) {
- const def: UpgradeDef | undefined = node.Type === "Upgrade" ? getUpgrade(node.Id) : undefined;
+ const def: UpgradeDef | undefined = node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
  const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
- const dataKey = categoryDef ? categoryUpgradeKey(categoryDef.Id) : node.Id;
+ const dataKey = nodeDataKey(node);
  const ownLevel = PlayerDataStore.pickFrom<number>(
   ["Upgrades", dataKey],
   (data) => (data.Upgrades as Record<string, number | undefined>)[dataKey] ?? 0,
   active,
  );
- const parentLevel = node.Parent
-  ? PlayerDataStore.pickFrom<number>(["Upgrades", node.Parent], (data) => data.Upgrades[node.Parent!] ?? 0, active)
+ const parentNode = node.Parent ? getUpgradeNode(node.Parent) : undefined;
+ const parentKey = parentNode ? nodeDataKey(parentNode) : undefined;
+ const parentLevel = parentKey
+  ? PlayerDataStore.pickFrom<number>(
+    ["Upgrades", parentKey],
+    (data) => (data.Upgrades as Record<string, number | undefined>)[parentKey] ?? 0,
+    active,
+   )
   : undefined;
  const gems = PlayerDataStore.getWhen<number>(active, ["Gems"]);
  const rebirths = PlayerDataStore.getWhen<number>(active, ["Rebirths"]);
 
  const level = () => ownLevel() ?? 0;
- const parentPurchased = () => node.Parent === undefined || (parentLevel?.() ?? 0) >= 1;
- const visible = () => level() > 0 || parentPurchased();
- const purchasedCategory = () => categoryDef !== undefined && level() > 0;
+ const parentPurchased = () => !parentNode || (parentLevel?.() ?? 0) >= (parentNode.Type === "Category" ? 1 : parentNode.Level ?? 1);
+ const purchased = () => categoryDef ? level() > 0 : (node.Level ?? 1) <= level();
+ const visible = () => purchased() || parentPurchased();
  const lockedByRebirth = () => def !== undefined && (rebirths() ?? 0) < def.RequiredRebirths;
- const maxed = () => def !== undefined && level() >= def.MaxLevel;
- const cost = () => def ? upgradeCost(def, level()) : categoryDef?.BaseCost ?? 0;
+ const cost = () => def ? upgradeCost(def, (node.Level ?? 1) - 1) : categoryDef?.BaseCost ?? 0;
  const canBuy = () => {
   if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
-  if (categoryDef) return !purchasedCategory();
-  return def !== undefined && !lockedByRebirth() && !maxed();
+  if (categoryDef) return !purchased();
+  return def !== undefined && !purchased() && level() === (node.Level ?? 1) - 1 && !lockedByRebirth();
  };
- const title = def?.Name ?? categoryDef?.Name ?? node.Id;
- const subtitle = def
+ const title = categoryDef?.Name ?? (def && node.Level ? `${def.Name} ${toRomanNumeral(node.Level)}` : node.Id);
+ const subtitle = def && node.Level
   ? () => lockedByRebirth()
    ? `Requires ${formatGrouped(def.RequiredRebirths)} rebirths`
-   : level() === 0
-    ? `${def.Describe(0)}  →  ${def.Describe(1)}`
-    : `${def.Describe(level())}  →  ${def.Describe(math.min(level() + 1, def.MaxLevel))}`
+   : purchased()
+    ? def.Describe(node.Level)
+    : `${def.Describe(node.Level - 1)}  →  ${def.Describe(node.Level)}`
   : () => categoryDef?.Description ?? "";
  const status = () => categoryDef
-  ? purchasedCategory() ? "Owned" : "Unlocks a new map"
-  : def?.MaxLevel === 1 && level() > 0
-   ? "Owned"
-   : `${level()} / ${def?.MaxLevel ?? 1}`;
+  ? purchased() ? "Owned" : "Unlocks a new map"
+  : purchased() ? "Owned" : "Available";
  const buttonText = () => categoryDef
-  ? purchasedCategory() ? "OPEN MAP" : !parentPurchased() ? "LOCKED" : "UNLOCK"
-  : !parentPurchased() || lockedByRebirth() ? "LOCKED" : maxed() ? (def?.MaxLevel === 1 ? "OWNED" : "MAX") : "BUY";
+  ? purchased() ? "OPEN MAP" : !parentPurchased() ? "LOCKED" : "UNLOCK"
+  : purchased() ? "OWNED" : !parentPurchased() || lockedByRebirth() ? "LOCKED" : "BUY";
 
  return create("Frame")({
   Name: node.Id,
   Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
   Position: UDim2.fromOffset(node.X, node.Y),
   BackgroundColor3: () => categoryDef
-   ? purchasedCategory() ? Color3.fromRGB(35, 92, 82) : Color3.fromRGB(34, 48, 76)
-   : maxed() ? Color3.fromRGB(62, 66, 75) : lockedByRebirth() || !parentPurchased() ? Color3.fromRGB(35, 37, 57) : Color3.fromRGB(34, 43, 76),
+   ? purchased() ? Color3.fromRGB(35, 92, 82) : Color3.fromRGB(34, 48, 76)
+   : purchased() ? Color3.fromRGB(62, 66, 75) : lockedByRebirth() || !parentPurchased() ? Color3.fromRGB(35, 37, 57) : Color3.fromRGB(34, 43, 76),
   BorderSizePixel: 0,
   Visible: visible,
   ZIndex: 2,
 
   [0]: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
   [1]: create("UIStroke")({
-   Color: () => categoryDef && purchasedCategory()
+   Color: () => categoryDef && purchased()
     ? Color3.fromRGB(100, 235, 180)
-    : maxed() ? Color3.fromRGB(160, 165, 180) : Color3.fromRGB(105, 135, 220),
+    : purchased() ? Color3.fromRGB(160, 165, 180) : Color3.fromRGB(105, 135, 220),
    Thickness: 3,
   }),
   [2]: create("TextLabel")({
@@ -112,7 +121,7 @@ function TreeNode(
   }),
   [4]: create("TextLabel")({
    Name: "Progress",
-   Size: new UDim2(1, -24, 0, 24),
+   Size: UDim2.new(1, -24, 0, 24),
    Position: UDim2.fromOffset(12, 104),
    BackgroundTransparency: 1,
    Text: status,
@@ -124,10 +133,10 @@ function TreeNode(
   }),
   [5]: create("TextLabel")({
    Name: "Cost",
-   Size: new UDim2(0, 100, 0, 30),
+   Size: UDim2.fromOffset(100, 30),
    Position: new UDim2(1, -112, 0, 100),
    BackgroundTransparency: 1,
-   Text: () => (maxed() || purchasedCategory() ? "" : formatCompact(cost())),
+   Text: () => (purchased() ? "" : formatCompact(cost())),
    TextColor3: Color3.fromRGB(130, 240, 255),
    TextSize: 22,
    FontFace: Theme.fonts.display,
@@ -141,29 +150,44 @@ function TreeNode(
    position: new UDim2(0.5, 0, 1, -12),
    anchorPoint: new Vector2(0.5, 1),
    textSize: 23,
-   disabled: () => categoryDef ? !purchasedCategory() && !canBuy() : !canBuy(),
-   strokeColor: () => (maxed() ? Color3.fromRGB(105, 110, 130) : Color3.fromRGB(15, 40, 20)),
+   disabled: () => categoryDef ? !purchased() && !canBuy() : !canBuy(),
+   strokeColor: () => (purchased() ? Color3.fromRGB(105, 110, 130) : Color3.fromRGB(15, 40, 20)),
    onClick: () => {
     if (categoryDef) {
-     if (purchasedCategory()) openCategory(categoryDef.Id);
+     if (purchased()) openCategory(categoryDef.Id);
      else UpgradeController.unlockCategory(categoryDef.Id);
     } else if (def) {
-     UpgradeController.buy(def.Id);
+     UpgradeController.buy(node.Id);
     }
    },
   }),
  });
 }
 
-function Connector(parent: UpgradeTreeNode, child: UpgradeTreeNode, visible: () => boolean, key: string) {
+function Connector(parent: UpgradeTreeNode, child: UpgradeTreeNode, active: () => boolean, key: string) {
  const x1 = parent.X + NODE_WIDTH / 2;
- const y1 = parent.Y + NODE_HEIGHT;
+ const y1 = parent.Y + NODE_HEIGHT / 2;
  const x2 = child.X + NODE_WIDTH / 2;
- const y2 = child.Y;
+ const y2 = child.Y + NODE_HEIGHT / 2;
  const dx = x2 - x1;
  const dy = y2 - y1;
  const length = math.sqrt(dx * dx + dy * dy);
  const angle = math.deg(math.atan2(dy, dx));
+ const parentKey = nodeDataKey(parent);
+ const parentLevel = PlayerDataStore.pickFrom<number>(
+  ["Upgrades", parentKey],
+  (data) => (data.Upgrades as Record<string, number | undefined>)[parentKey] ?? 0,
+  active,
+ );
+ const childKey = nodeDataKey(child);
+ const childLevel = PlayerDataStore.pickFrom<number>(
+  ["Upgrades", childKey],
+  (data) => (data.Upgrades as Record<string, number | undefined>)[childKey] ?? 0,
+  active,
+ );
+ const visible = () =>
+  (parentLevel() ?? 0) >= (parent.Type === "Category" ? 1 : parent.Level ?? 1) ||
+  (childLevel() ?? 0) >= (child.Type === "Category" ? 1 : child.Level ?? 1);
  return create("Frame")({
   Name: `Connection_${key}`,
   Size: UDim2.fromOffset(length, 6),
@@ -191,23 +215,17 @@ function buildMap(
  for (const node of nodes) {
   if (node.Parent) {
    const parent = nodes.find((candidate) => candidate.Id === node.Parent);
-   if (parent) {
-    const parentLevel = PlayerDataStore.pickFrom<number>(
-     ["Upgrades", parent.Id],
-     (data) => data.Upgrades[parent.Id] ?? 0,
-     active,
-    );
-    const childLevel = PlayerDataStore.pickFrom<number>(
-     ["Upgrades", node.Id],
-     (data) => data.Upgrades[node.Id] ?? 0,
-     active,
-    );
-    const visible = () => (parentLevel() ?? 0) > 0 || (childLevel() ?? 0) > 0;
-    children[index++] = Connector(parent, node, visible, node.Id);
-   }
+   if (parent) children[index++] = Connector(parent, node, active, node.Id);
   }
  }
  for (const node of nodes) children[index++] = TreeNode(node, active, openCategory);
+
+ let maxX = 0;
+ let maxY = 0;
+ for (const node of nodes) {
+  maxX = math.max(maxX, node.X + NODE_WIDTH + 80);
+  maxY = math.max(maxY, node.Y + NODE_HEIGHT + 80);
+ }
 
  return create("ScrollingFrame")({
   Name: name,
@@ -217,7 +235,7 @@ function buildMap(
   BorderSizePixel: 0,
   ScrollBarThickness: 9,
   ScrollBarImageColor3: Color3.fromRGB(120, 135, 190),
-  CanvasSize: UDim2.fromOffset(1600, 1250),
+  CanvasSize: UDim2.fromOffset(maxX, maxY),
   ScrollingDirection: Enum.ScrollingDirection.XY,
   ScrollingEnabled: true,
   Visible: mapVisible,

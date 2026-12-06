@@ -261,13 +261,13 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  }
  assert.match(tree, /MAIN_UPGRADE_TREE/);
  assert.match(tree, /CATEGORY_UPGRADE_TREES/);
- assert.match(tree, /Parent: "ComboPower"/);
- assert.match(tree, /Id: "ComboKeeper", Parent: "ComboPower"/);
- assert.match(tree, /Id: "ComboSpeed", Parent: "ComboPower"/);
+ assert.match(tree, /upgradeChain\("ComboPower", 650, 100\)/);
+ assert.match(tree, /upgradeChain\("ComboKeeper", 230, 440, "ComboPower_I"\)/);
+ assert.match(tree, /upgradeChain\("ComboSpeed", 1070, 440, "ComboPower_I"\)/);
  assert.match(panel, /MAIN_UPGRADE_TREE/);
  assert.match(panel, /OPEN MAP/);
  assert.doesNotMatch(panel, /UPGRADES\.forEach|for \(const def of UPGRADES\)/);
- assert.match(service, /canAccessUpgrade\(data, id\)/);
+ assert.match(service, /canAccessUpgradeNode\(data, nodeId\)/);
  assert.match(service, /unlockCategory\(/);
 });
 
@@ -290,4 +290,30 @@ test("upgrade tree migration preserves already purchased category progress", () 
  assert.match(migrations, /upgrades\.Category_Precision = 1/);
  assert.match(migrations, /upgrades\.Category_Combo = 1/);
  assert.match(migrations, /upgrades\.Category_Fortune = 1/);
+});
+
+
+test("every upgrade level is a separate Roman-numbered one-time tree node", () => {
+ const tree = read("src/shared/config/UpgradeTree.ts");
+ const panel = read("src/client/ui/screens/UpgradesPanel.ts");
+ const service = read("src/server/services/UpgradeService.ts");
+ assert.match(tree, /export function toRomanNumeral\(value: number\): string/);
+ assert.match(tree, /const symbols = \["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"\]/);
+ assert.match(tree, /Id: upgradeNodeId\(id, level\)/);
+ assert.match(tree, /Level: level/);
+ assert.match(tree, /Parent: level === 1 \? parent : upgradeNodeId\(id, level - 1\)/);
+ assert.match(panel, /\$\{def\.Name\} \$\{toRomanNumeral\(node\.Level\)\}/);
+ assert.match(panel, /purchased\(\) \? "Owned" : "Available"/);
+ assert.match(service, /canAccessUpgradeNode\(data, nodeId\)/);
+ assert.match(service, /const level = node\.Level - 1/);
+ assert.match(service, /PlayerDataService\.set\(player, \["Upgrades", def\.Id\], node\.Level\)/);
+});
+
+test("upgrade tree only allows buying the next sequential level", () => {
+ const tree = read("src/shared/config/UpgradeTree.ts");
+ assert.match(tree, /getUpgradeLevel\(data, node\.UpgradeId\) === node\.Level - 1/);
+ assert.match(tree, /isUpgradeNodePurchased\(data, parent\)/);
+ assert.match(tree, /Parent: "ClickPower_I"/);
+ assert.match(tree, /Parent: "AutoClicker_I"/);
+ assert.match(tree, /Parent: "GemBoost_I"/);
 });

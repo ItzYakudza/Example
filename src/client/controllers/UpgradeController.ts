@@ -4,14 +4,14 @@ import { UpgradeCategoryId } from "shared/config/UpgradeTree";
 
 /** UI requests purchases; the server validates every transaction and updates player data. */
 export const UpgradeController: ServiceModule & {
- buy(id: string): void;
+ buy(nodeId: string): void;
  unlockCategory(id: UpgradeCategoryId): void;
  setAuto(which: "Free" | "Fast", enabled: boolean): void;
 } = {
  Id: "UpgradeController",
 
- buy(id: string) {
-  Network.fireServer("BuyUpgrade", id);
+ buy(nodeId: string) {
+  Network.fireServer("BuyUpgrade", nodeId);
  },
 
  unlockCategory(id: UpgradeCategoryId) {
