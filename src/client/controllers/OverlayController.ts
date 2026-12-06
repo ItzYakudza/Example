@@ -62,8 +62,7 @@ function getViewportScale(): number {
 }
 
 function getPointerPosition(): Vector2 {
-	const inset = GuiService.GetGuiInset()[0];
-	return pointerPosition.sub(new Vector2(inset.X, inset.Y));
+	return pointerPosition;
 }
 
 function makeBlock(name: string, text: string, options?: OverlayBlockOptions, layoutOrder = 0): Frame {
@@ -137,7 +136,8 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 function createHolder(): Frame {
 	const blocks = create("Frame")({
 		Name: "Blocks",
-		Size: UDim2.fromScale(1, 1),
+		Size: new UDim2(1, 0, 0, 0),
+		AutomaticSize: Enum.AutomaticSize.Y,
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 99,
