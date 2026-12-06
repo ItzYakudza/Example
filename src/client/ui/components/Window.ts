@@ -22,10 +22,10 @@ export function Window(props: WindowProps) {
 		}),
 	};
 	contentKids[1] = create("UIPadding")({
-		PaddingTop: new UDim(0.1467, 0),
-		PaddingBottom: new UDim(0.02, 0),
-		PaddingLeft: new UDim(0.03, 0),
-		PaddingRight: new UDim(0.03, 0),
+		PaddingTop: new UDim(0, 88),
+		PaddingBottom: new UDim(0, 12),
+		PaddingLeft: new UDim(0, 24),
+		PaddingRight: new UDim(0, 24),
 	});
 	let i = 2;
 	for (const child of props.children) {

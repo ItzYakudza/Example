@@ -1,5 +1,5 @@
 import { create, cleanup, source } from "@rbxts/vide";
-import { Workspace } from "@rbxts/services";
+import { RunService, Workspace } from "@rbxts/services";
 
 /** Design canvas — everything in Offset is authored for this size */
 export const DESIGN_WIDTH = 1920;
@@ -71,4 +71,62 @@ export function createUiScale(options: UiScaleOptions = {}) {
 		Name: "ResponsiveUiScale",
 		Scale: () => computeUiScale(viewport(), options),
 	});
+}
+
+
+/**
+ * Converts offset-based child layout into proportions of its parent.
+ * Window roots, title/close controls and scrolling content keep their authored offsets.
+ */
+export function applyResponsiveLayout(root: Instance) {
+	const isInsideScrollingFrame = (instance: Instance) => {
+		let current = instance.Parent;
+		while (current && current !== root) {
+			if (current.IsA("ScrollingFrame")) return true;
+			current = current.Parent;
+		}
+		return false;
+	};
+
+	const process = (instance: Instance) => {
+		if (!instance.IsA("GuiObject") || instance.Parent === root) return;
+		if (instance.IsA("ScrollingFrame") || instance.Name === "Title" || instance.Name === "Close") return;
+		if (isInsideScrollingFrame(instance)) return;
+
+		let applying = false;
+		const convert = () => {
+			if (applying || !instance.Parent?.IsA("GuiObject") || isInsideScrollingFrame(instance)) return;
+			const parentSize = instance.Parent.AbsoluteSize;
+			if (parentSize.X <= 0 || parentSize.Y <= 0) return;
+
+			applying = true;
+			const size = instance.Size;
+			const position = instance.Position;
+			instance.Size = new UDim2(
+				size.X.Scale + size.X.Offset / parentSize.X, 0,
+				size.Y.Scale + size.Y.Offset / parentSize.Y, 0,
+			);
+			instance.Position = new UDim2(
+				position.X.Scale + position.X.Offset / parentSize.X, 0,
+				position.Y.Scale + position.Y.Offset / parentSize.Y, 0,
+			);
+			applying = false;
+		};
+
+		const sizeConnection = instance.GetPropertyChangedSignal("Size").Connect(convert);
+		const positionConnection = instance.GetPropertyChangedSignal("Position").Connect(convert);
+		cleanup(() => {
+			sizeConnection.Disconnect();
+			positionConnection.Disconnect();
+		});
+
+		task.spawn(() => {
+			RunService.RenderStepped.Wait();
+			convert();
+		});
+	};
+
+	for (const descendant of root.GetDescendants()) process(descendant);
+	const added = root.DescendantAdded.Connect(process);
+	cleanup(() => added.Disconnect());
 }

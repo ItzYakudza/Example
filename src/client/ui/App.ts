@@ -17,7 +17,8 @@ import { TopBar } from "client/ui/screens/TopBar";
 import { UpgradesPanel } from "client/ui/screens/UpgradesPanel";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
-import { createUiScale } from "client/ui/utils/UiScale";
+import { applyResponsiveLayout, createUiScale } from "client/ui/utils/UiScale";
+import { applyTextScaling } from "client/ui/utils/TextScaling";
 import { ResetDataPanel } from "./screens/ResetDataPanel";
 import { PetsPanel } from "client/ui/screens/PetsPanel";
 
@@ -87,6 +88,7 @@ export function App() {
 		[16]: OverlayTest(),
 	});
 
+	applyResponsiveLayout(gui);
 	applyTextScaling(gui);
 	return gui;
 }
