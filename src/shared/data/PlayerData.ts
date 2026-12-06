@@ -1,7 +1,7 @@
 // shared/data/PlayerData.ts
 
 /** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 4;
+export const DATA_VERSION = 3;
 
 export interface PassRecord {
  Owned: boolean;

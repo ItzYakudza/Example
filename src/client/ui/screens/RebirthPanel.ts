@@ -41,8 +41,8 @@ function RebirthCard(
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
 
-	// индекс карточки в сетке (0, 1, 2, …) — для каскада
-	const index = optionIndex;
+	// Индекс фактической позиции карточки сверху вниз — для каскадной анимации.
+	const animationIndex = () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex);
 
 	// появление при открытии окна
 	const appearTarget = source(0);
@@ -58,10 +58,11 @@ function RebirthCard(
 	const scale = () => appearScale() * hoverScale();
 
 	effect(() => {
+		const delayIndex = animationIndex();
 		if (open()) {
 			appearTarget(0);
 			offsetTarget(18);
-			task.delay(index * 0.035, () => {
+			task.delay(delayIndex * 0.035, () => {
 				if (!open()) return;
 				appearTarget(1);
 				offsetTarget(0);
