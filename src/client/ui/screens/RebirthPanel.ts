@@ -366,14 +366,14 @@ export function RebirthPanel() {
 					}),
 					[4]: create("TextLabel")({
 						Name: "Label",
-						Size: new UDim2(1, -48, 0, 20),
-						Position: UDim2.fromOffset(42, 2),
+						Size: UDim2.fromScale(1, 1),
+						Position: UDim2.fromOffset(0, 0),
 						BackgroundTransparency: 1,
 						Text: "AUTO REBIRTH",
 						TextSize: 17,
 						FontFace: Theme.fonts.display,
 						TextColor3: Color3.fromRGB(255, 255, 255),
-						TextXAlignment: Enum.TextXAlignment.Left,
+						TextXAlignment: Enum.TextXAlignment.Center,
 						ZIndex: 2,
 						[0]: create("UIStroke")({
 							Color: Color3.fromRGB(25, 35, 25),

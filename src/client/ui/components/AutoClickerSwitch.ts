@@ -1,5 +1,4 @@
-import { cleanup, create, effect, source, spring } from "@rbxts/vide";
-import { UserInputService } from "@rbxts/services";
+import { create, effect, source, spring } from "@rbxts/vide";
 import { PurchaseController } from "client/controllers/PurchaseController";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -22,7 +21,6 @@ const MODE_LABELS: Record<AutoMode, string> = { Off: "OFF", Free: "FREE", Fast: 
  */
 const KNOB_OFF = { top: Color3.fromRGB(255, 95, 95), bottom: Color3.fromRGB(190, 40, 50) };
 const KNOB_ON = { top: Color3.fromRGB(95, 255, 145), bottom: Color3.fromRGB(25, 175, 85) };
-const KNOB_LOCKED = { top: Color3.fromRGB(150, 155, 180), bottom: Color3.fromRGB(85, 90, 115) };
 
 const TRACK_WIDTH = 300;
 const TRACK_HEIGHT = 48;
@@ -30,8 +28,8 @@ const TRACK_HEIGHT = 48;
 /**
  * Слайдер автокликера: OFF / FREE / FAST.
  *
- * Режим выбирается кликом по сегменту или перетаскиванием кружка (с привязкой к ближайшему),
- * кружок едет за пружиной. Сервер — источник правды: выбор сразу уходит в SetAuto, а кружок
+ * Режим выбирается кликом по сегменту, кружок едет за пружиной. Сервер — источник правды:
+ * выбор сразу уходит в SetAuto, а положение кружка
  * оптимистично показывает выбранный режим, пока сервер не подтвердит.
  * Закрытый FAST открывает покупку геймпасса, закрытый FREE — панель апгрейдов.
  */
@@ -60,32 +58,19 @@ export function AutoClickerSwitch() {
 	const centerOf = (index: number) => 1 / 6 + index / 3;
 	const indexFromFraction = (f: number) => math.clamp(math.floor(f * 3), 0, 2);
 
-	// --- Перетаскивание, наведение, тряска ---
-	const dragging = source(false);
-	const dragFraction = source(0);
+	// --- Наведение и тряска ---
 	const hoverIndex = source(-1);
 	const shakeX = source(0);
-	let lastPointerEnd = -10;
+	let lastPointerInputAt = -10;
 
-	const [knobX] = spring(() => (dragging() ? dragFraction() : centerOf(indexOfMode(mode()))), 0.16, 0.72);
-
-	const knobScaleTarget = source(1);
-	const [knobScale] = spring(knobScaleTarget, 0.12, 0.6);
+	const [knobX] = spring(() => centerOf(indexOfMode(mode())), 0.16, 0.72);
 
 	const switchTarget = source(1);
 	const [switchScale] = spring(switchTarget, 0.1, 0.6);
 
-	const knobColors = () => {
-		// Пока тянем над закрытым сегментом — серый, чтобы сразу читалось «сюда нельзя»
-		if (dragging() && !isOwned(MODES[indexFromFraction(dragFraction())])) return KNOB_LOCKED;
-		return mode() === "Off" ? KNOB_OFF : KNOB_ON;
-	};
+	const knobColors = () => (mode() === "Off" ? KNOB_OFF : KNOB_ON);
 
-	/**
-	 * Насколько подпись сегмента спрятана под кружком: 0 — видна полностью, 0.92 — почти не видна.
-	 * Текст не «просвечивает» сквозь круг и не обрезается им — он плавно тает, пока кружок рядом,
-	 * и возвращается, когда тот уезжает. Так проезд кружка выглядит чисто, без каши из букв.
-	 */
+	/** Подпись сегмента плавно тает рядом с кружком и возвращается, когда он уезжает. */
 	const labelFade = (m: AutoMode) => {
 		const distance = math.abs(knobX() - centerOf(indexOfMode(m)));
 		const fade = math.clamp((distance - 0.055) / 0.13, 0, 1);
@@ -132,54 +117,10 @@ export function AutoClickerSwitch() {
 		else if (target === "Fast") UpgradeController.setAuto("Fast", true);
 	};
 
-	// --- Перетаскивание кружка ---
+	// --- Выбор сегмента по координате клика ---
 	let track: TextButton;
 	const fractionFromX = (x: number) =>
 		math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1);
-	const clampDrag = (f: number) => math.clamp(f, 0.08, 0.92);
-
-	let moveConn: RBXScriptConnection | undefined;
-	let endConn: RBXScriptConnection | undefined;
-	const stopDrag = () => {
-		moveConn?.Disconnect();
-		endConn?.Disconnect();
-		moveConn = undefined;
-		endConn = undefined;
-		dragging(false);
-		knobScaleTarget(1);
-	};
-	effect(() => {
-		cleanup(stopDrag);
-	});
-
-	const beginDrag = (input: InputObject) => {
-		if (dragging()) return;
-		lastPointerEnd = os.clock();
-		dragging(true);
-		knobScaleTarget(1.12);
-		dragFraction(clampDrag(fractionFromX(input.Position.X)));
-		moveConn = UserInputService.InputChanged.Connect((changed) => {
-			if (
-				changed.UserInputType !== Enum.UserInputType.MouseMovement &&
-				changed.UserInputType !== Enum.UserInputType.Touch
-			) {
-				return;
-			}
-			dragFraction(clampDrag(fractionFromX(changed.Position.X)));
-		});
-		endConn = UserInputService.InputEnded.Connect((ended) => {
-			if (
-				ended.UserInputType !== Enum.UserInputType.MouseButton1 &&
-				ended.UserInputType !== Enum.UserInputType.Touch
-			) {
-				return;
-			}
-			const target = MODES[indexFromFraction(fractionFromX(ended.Position.X))];
-			lastPointerEnd = os.clock();
-			stopDrag();
-			selectMode(target);
-		});
-	};
 
 	// --- Подписи сегментов ---
 	const rateText = (m: AutoMode) => {
@@ -270,15 +211,16 @@ export function AutoClickerSwitch() {
 			) {
 				return;
 			}
-			beginDrag(input);
+			lastPointerInputAt = os.clock();
+			selectMode(MODES[indexFromFraction(fractionFromX(input.Position.X))]);
 		},
 		InputChanged: (input: InputObject) => {
-			if (dragging() || input.UserInputType !== Enum.UserInputType.MouseMovement) return;
+			if (input.UserInputType !== Enum.UserInputType.MouseMovement) return;
 			hoverIndex(indexFromFraction(fractionFromX(input.Position.X)));
 		},
 		Activated: () => {
-			// Клик/тап по треку уже обработан перетаскиванием; Activated остаётся для клавиатуры и геймпада
-			if (os.clock() - lastPointerEnd < 0.3) return;
+			// Мышь и касание выбирают сегмент в InputBegan; Activated — клавиатура/геймпад
+			if (os.clock() - lastPointerInputAt < 0.3) return;
 			const current = indexOfMode(mode());
 			for (let step = 1; step <= 3; step++) {
 				const candidate = MODES[(current + step) % 3];
@@ -308,7 +250,7 @@ export function AutoClickerSwitch() {
 			Name: "HoverHighlight",
 			Size: UDim2.fromScale(1 / 3, 1),
 			Position: () => new UDim2(hoverIndex() / 3, 0, 0, 0),
-			Visible: () => hoverIndex() >= 0 && !dragging(),
+			Visible: () => hoverIndex() >= 0,
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: 0.92,
 			BorderSizePixel: 0,
@@ -351,7 +293,7 @@ export function AutoClickerSwitch() {
 			BackgroundTransparency: 1,
 			ZIndex: 5,
 
-			[0]: create("UIScale")({ Scale: knobScale }),
+			
 			[1]: create("Frame")({
 				Name: "Shadow",
 				Size: UDim2.fromScale(1, 1),

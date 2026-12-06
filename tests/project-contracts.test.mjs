@@ -195,3 +195,15 @@ test("theme exposes reusable color gradients and rebirth uses them", () => {
  assert.match(rebirth, /insufficientPulseTarget\(1\)/);
  assert.match(window, /strokeColor: Color3\.fromRGB\(0, 0, 0\)/);
 });
+
+
+test("Auto Click selects a mode by click without drag, and Auto Rebirth label is centered", () => {
+ const autoClick = read("src/client/ui/components/AutoClickerSwitch.ts");
+ const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
+ assert.match(autoClick, /selectMode\(MODES\[indexFromFraction\(fractionFromX\(input\.Position\.X\)\)\]\)/);
+ assert.doesNotMatch(autoClick, /beginDrag|dragging|dragFraction|InputChanged\.Connect|InputEnded\.Connect|UserInputService/);
+ const label = section(rebirth, 'Name: "Label",', 'Name: "State",');
+ assert.match(label, /Size: UDim2\.fromScale\(1, 1\)/);
+ assert.match(label, /Position: UDim2\.fromOffset\(0, 0\)/);
+ assert.match(label, /TextXAlignment: Enum\.TextXAlignment\.Center/);
+});
