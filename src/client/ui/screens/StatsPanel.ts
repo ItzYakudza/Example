@@ -4,7 +4,7 @@ import { StatRow } from "client/ui/components/StatRow";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
-import { formatCompact } from "shared/utils/FormatNumber";
+import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
 
 /** Статистика: плейтайм, реберты, клики, гемы, дата первого входа. */
@@ -33,7 +33,7 @@ export function StatsPanel() {
 			label: "Rebirths",
 			icon: Assets.rebirth,
 			layoutOrder: 2,
-			value: () => formatCompact(rebirths() ?? 0),
+			value: () => formatGrouped(rebirths() ?? 0),
 		}),
 		[3]: StatRow({
 			label: "Clicks",
@@ -51,7 +51,7 @@ export function StatsPanel() {
 			label: "Crits",
 			icon: Assets.crit,
 			layoutOrder: 5,
-			value: () => formatCompact(crits() ?? 0),
+			value: () => formatGrouped(crits() ?? 0),
 		}),
 		[10]: StatRow({
 			label: "First join",
