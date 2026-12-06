@@ -62,7 +62,8 @@ function getViewportScale(): number {
 }
 
 function getPointerPosition(): Vector2 {
-	return pointerPosition;
+	const inset = GuiService.GetGuiInset()[0];
+	return pointerPosition.sub(new Vector2(inset.X, inset.Y));
 }
 
 function makeBlock(name: string, text: string, options?: OverlayBlockOptions, layoutOrder = 0): Frame {
@@ -136,8 +137,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 function createHolder(): Frame {
 	const blocks = create("Frame")({
 		Name: "Blocks",
-		Size: new UDim2(1, 0, 0, 0),
-		AutomaticSize: Enum.AutomaticSize.Y,
+		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 99,
@@ -226,7 +226,7 @@ function createHolder(): Frame {
 	const layout = blocks.FindFirstChildOfClass("UIListLayout");
 	if (layout) {
 		const updateHolderHeight = () => {
-			holder.Size = new UDim2(0, 302, 0, math.max(150, layout.AbsoluteContentSize.Y + 12));
+			holder.Size = new UDim2(0, 302, 0, math.max(263, layout.AbsoluteContentSize.Y + 12));
 		};
 		layout.GetPropertyChangedSignal("AbsoluteContentSize").Connect(updateHolderHeight);
 		updateHolderHeight();
@@ -437,7 +437,7 @@ export class OverlayObject {
 		y = math.clamp(y, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.Y - size.Y - CONFIG.ScreenPadding));
 
 		const uiScale = template.FindFirstChildOfClass("UIScale");
-		const scale = uiScale?.Scale ?? 1;
+		const scale = uiScale && uiScale.IsA("UIScale") ? math.max(uiScale.Scale, 0.01) : 1;
 		const target = UDim2.fromOffset(x / scale, y / scale);
 		if (instant) template.Position = target;
 		this.moveTween?.Cancel();
