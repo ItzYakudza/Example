@@ -3,6 +3,13 @@ import { DATA_VERSION, PetRecord, PlayerData } from "./PlayerData";
 
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+ [7]: (data) => {
+  const upgrades = data.Upgrades ?? {};
+  if ((upgrades.CritChance ?? 0) > 0 || (upgrades.CritPower ?? 0) > 0) upgrades.Category_Precision = 1;
+  if ((upgrades.ComboPower ?? 0) > 0 || (upgrades.ComboKeeper ?? 0) > 0 || (upgrades.ComboSpeed ?? 0) > 0) upgrades.Category_Combo = 1;
+  if ((upgrades.GemFinder ?? 0) > 0) upgrades.Category_Fortune = 1;
+  data.Upgrades = upgrades;
+ },
  [6]: (data) => {
   const record = data as unknown as Record<string, unknown>;
   const oldAuto = (record.Auto ?? {}) as Record<string, unknown>;

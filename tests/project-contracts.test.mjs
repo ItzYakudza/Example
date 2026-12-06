@@ -248,3 +248,46 @@ test("rebirth sorting changes order without changing unlocked button availabilit
  assert.match(rebirth, /LayoutOrder: () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex) + 2/);
  assert.doesNotMatch(rebirth, /Visible: () => descending()/);
 });
+
+
+test("upgrade tree replaces the flat list while preserving every existing upgrade definition", () => {
+ const upgrades = read("src/shared/config/Upgrades.ts");
+ const tree = read("src/shared/config/UpgradeTree.ts");
+ const panel = read("src/client/ui/screens/UpgradesPanel.ts");
+ const service = read("src/server/services/UpgradeService.ts");
+ const ids = ["ClickPower", "AutoClicker", "GemBoost", "RebirthSlots", "CritChance", "CritPower", "ComboPower", "ComboKeeper", "ComboSpeed", "GemFinder"];
+ for (const id of ids) {
+  assert.ok(upgrades.includes(`Id: "${id}"`), `Existing upgrade ${id} must remain defined`);
+ }
+ assert.match(tree, /MAIN_UPGRADE_TREE/);
+ assert.match(tree, /CATEGORY_UPGRADE_TREES/);
+ assert.match(tree, /Parent: "ComboPower"/);
+ assert.match(tree, /Id: "ComboKeeper", Parent: "ComboPower"/);
+ assert.match(tree, /Id: "ComboSpeed", Parent: "ComboPower"/);
+ assert.match(panel, /MAIN_UPGRADE_TREE/);
+ assert.match(panel, /OPEN MAP/);
+ assert.doesNotMatch(panel, /UPGRADES\.forEach|for \(const def of UPGRADES\)/);
+ assert.match(service, /canAccessUpgrade\(data, id\)/);
+ assert.match(service, /unlockCategory\(/);
+});
+
+test("category purchases are server-validated and stored with upgrade progress", () => {
+ const events = read("src/shared/network/Events.ts");
+ const service = read("src/server/services/UpgradeService.ts");
+ const tree = read("src/shared/config/UpgradeTree.ts");
+ assert.match(events, /UnlockUpgradeCategory/);
+ assert.match(events, /isUpgradeCategoryId/);
+ assert.match(service, /data\.Gems < def\.BaseCost/);
+ assert.match(service, /categoryUpgradeKey\(id\)/);
+ assert.match(tree, /Category_\$\{id\}/);
+});
+
+test("upgrade tree migration preserves already purchased category progress", () => {
+ const playerData = read("src/shared/data/PlayerData.ts");
+ const migrations = read("src/shared/data/Migrations.ts");
+ assert.match(playerData, /DATA_VERSION = 8/);
+ assert.match(migrations, /\[7\]: \(data\) =>/);
+ assert.match(migrations, /upgrades\.Category_Precision = 1/);
+ assert.match(migrations, /upgrades\.Category_Combo = 1/);
+ assert.match(migrations, /upgrades\.Category_Fortune = 1/);
+});

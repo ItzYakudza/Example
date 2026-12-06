@@ -1,19 +1,24 @@
-// client/controllers/UpgradeController.ts
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
+import { UpgradeCategoryId } from "shared/config/UpgradeTree";
 
-/** UI просит купить апгрейд или переключить автокликер; сервер проверяет и присылает обновлённые данные. */
+/** UI requests purchases; the server validates every transaction and updates player data. */
 export const UpgradeController: ServiceModule & {
-	buy(id: string): void;
-	setAuto(which: "Free" | "Fast", enabled: boolean): void;
+ buy(id: string): void;
+ unlockCategory(id: UpgradeCategoryId): void;
+ setAuto(which: "Free" | "Fast", enabled: boolean): void;
 } = {
-	Id: "UpgradeController",
+ Id: "UpgradeController",
 
-	buy(id: string) {
-		Network.fireServer("BuyUpgrade", id);
-	},
+ buy(id: string) {
+  Network.fireServer("BuyUpgrade", id);
+ },
 
-	setAuto(which: "Free" | "Fast", enabled: boolean) {
-		Network.fireServer("SetAuto", which, enabled);
-	},
+ unlockCategory(id: UpgradeCategoryId) {
+  Network.fireServer("UnlockUpgradeCategory", id);
+ },
+
+ setAuto(which: "Free" | "Fast", enabled: boolean) {
+  Network.fireServer("SetAuto", which, enabled);
+ },
 };
