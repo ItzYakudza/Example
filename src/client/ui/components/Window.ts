@@ -93,7 +93,7 @@ export function Window(props: WindowProps) {
 			position: new UDim2(1, -16, 0, 16),
 			anchorPoint: new Vector2(1, 0),
 			color: Theme.colors.danger,
-			strokeColor: Theme.colors.dangerDark,
+			strokeColor: Color3.fromRGB(0, 0, 0),
 			textSize: 30,
 			onClick: () => props.onClose(),
 		}),

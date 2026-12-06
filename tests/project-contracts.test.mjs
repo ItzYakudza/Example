@@ -179,3 +179,19 @@ test("reusable gradients belong to Theme and feature colors stay local", () => {
  assert.match(rebirth, /const COLOR_READY = Color3\.fromRGB\(70, 200, 100\)/);
  assert.match(rebirth, /const COLOR_WAIT = Color3\.fromRGB\(72, 78, 138\)/);
 });
+
+
+test("theme exposes reusable color gradients and rebirth uses them", () => {
+ const theme = read("src/client/ui/theme/Theme.ts");
+ const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
+ const window = read("src/client/ui/components/Window.ts");
+ assert.match(theme, /red:\s*new ColorSequence/);
+ assert.match(theme, /green:\s*new ColorSequence/);
+ assert.match(theme, /blue:\s*new ColorSequence/);
+ assert.match(rebirth, /Color: Theme\.gradients\.green/);
+ assert.match(rebirth, /Color: Theme\.gradients\.red/);
+ assert.match(rebirth, /Color: Theme\.gradients\.blue/);
+ assert.match(rebirth, /COLOR_WAIT\.Lerp\(Color3\.fromRGB\(255, 205, 205\), insufficientPulse\(\)\)/);
+ assert.match(rebirth, /insufficientPulseTarget\(1\)/);
+ assert.match(window, /strokeColor: Color3\.fromRGB\(0, 0, 0\)/);
+});

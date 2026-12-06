@@ -43,6 +43,8 @@ function RebirthCard(
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
 	const selectionAnimation = useButtonAnimation(1.12, 0.86);
+	const insufficientPulseTarget = source(0);
+	const [insufficientPulse] = spring(insufficientPulseTarget, 0.08, 0.55);
 
 	// Индекс фактической позиции карточки сверху вниз — для каскадной анимации.
 	const animationIndex = () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex);
@@ -98,12 +100,20 @@ function RebirthCard(
 		[1]: create("TextButton")({
 			Name: "Card",
 			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: () => (affordable() ? COLOR_READY : COLOR_WAIT),
+			BackgroundColor3: () =>
+				affordable()
+					? COLOR_READY
+					: COLOR_WAIT.Lerp(Color3.fromRGB(255, 205, 205), insufficientPulse()),
 			Text: "",
 			AutoButtonColor: false,
 
 			Activated: () => {
-				if (affordable()) RebirthController.fireRebirth(count);
+				if (affordable()) {
+					RebirthController.fireRebirth(count);
+				} else {
+					insufficientPulseTarget(1);
+					task.delay(0.16, () => insufficientPulseTarget(0));
+				}
 			},
 			MouseEnter: () => hoverTarget(1.06),
 			MouseLeave: () => hoverTarget(1),
@@ -206,8 +216,8 @@ function RebirthCard(
 			[2]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
 			[3]: create("UIGradient")({
 				Color: () => selectedCount() === count
-					? new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45))
-					: new ColorSequence(Color3.fromRGB(255, 125, 125), Color3.fromRGB(205, 35, 45)),
+					? Theme.gradients.green
+					: Theme.gradients.red,
 				Rotation: 90,
 			}),
 		}),
@@ -342,10 +352,7 @@ export function RebirthPanel() {
 						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 					}),
 					[2]: create("UIGradient")({
-						Color: new ColorSequence(
-							Color3.fromRGB(74, 214, 255),
-							Color3.fromRGB(20, 153, 204),
-						),
+						Color: Theme.gradients.blue,
 						Rotation: 90,
 					}),
 					[3]: create("ImageLabel")({
