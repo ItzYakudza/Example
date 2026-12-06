@@ -146,13 +146,14 @@ test("Bootstrap lifecycle ordering and DI responsibilities are explicit", () => 
 });
 
 
+
 test("rebirth batch cost matches the progressive single-rebirth curve", () => {
  const economy = read("src/shared/config/Economy.ts");
- assert.match(economy, /REBIRTH_QUADRATIC_COST\s*=\s*0\.025/);
- assert.match(economy, /sumSquaredRebirths/);
- assert.match(economy, /REBIRTH_LINEAR_COST\s*\\*\s*sumRebirths/);
- assert.match(economy, /REBIRTH_QUADRATIC_COST\s*\\*\s*sumSquaredRebirths/);
- assert.match(economy, /rewardClickAmount/);
+ assert.ok(economy.includes("REBIRTH_QUADRATIC_COST = 0.025"));
+ assert.ok(economy.includes("sumSquaredRebirths"));
+ assert.ok(economy.includes("REBIRTH_LINEAR_COST * sumRebirths"));
+ assert.ok(economy.includes("REBIRTH_QUADRATIC_COST * sumSquaredRebirths"));
+ assert.ok(economy.includes("rewardClickAmount"));
 });
 
 test("equipped pet bonuses are additive and reward bursts include pets", () => {
@@ -160,8 +161,8 @@ test("equipped pet bonuses are additive and reward bursts include pets", () => {
  const economy = read("src/shared/config/Economy.ts");
  const daily = read("src/server/services/DailyService.ts");
  const spin = read("src/server/services/SpinService.ts");
- assert.match(pets, /multiplier\s*\\+=\s*math\.max\\(0,\s*getPetMultiplier\\(pet\\)\s*-\s*1\\)/);
- assert.match(economy, /equippedPetMultiplier\\(pets\\)/);
- assert.match(daily, /rewardClickAmount\\(/);
- assert.match(spin, /rewardClickAmount\\(/);
+ assert.ok(pets.includes("multiplier += math.max(0, getPetMultiplier(pet) - 1)"));
+ assert.ok(economy.includes("equippedPetMultiplier(pets)"));
+ assert.ok(daily.includes("rewardClickAmount("));
+ assert.ok(spin.includes("rewardClickAmount("));
 });
