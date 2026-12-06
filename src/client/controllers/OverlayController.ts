@@ -71,6 +71,66 @@ function addCorner(parent: Instance, radius: number): void {
 	corner.Parent = parent;
 }
 
+function getHolderTemplate(): Frame | undefined {
+	const candidate = script.FindFirstChild("Holder");
+	return candidate?.IsA("Frame") ? candidate : undefined;
+}
+
+function getBlockTemplate(name: string): Frame | undefined {
+	const folder = script.FindFirstChild("Blocks");
+	const candidate = folder?.FindFirstChild(name);
+	return candidate?.IsA("Frame") ? candidate : undefined;
+}
+
+function createFallbackHolder(): Frame {
+	const template = new Instance("Frame");
+	template.Name = "Holder";
+	template.AnchorPoint = new Vector2(0, 0);
+	template.Size = new UDim2(0, 302, 0, 263);
+	template.BackgroundTransparency = 1;
+	template.BorderSizePixel = 0;
+
+	const scale = new Instance("UIScale");
+	scale.Parent = template;
+
+	const surface = new Instance("Frame");
+	surface.Name = "Surface";
+	surface.Size = new UDim2(1, 0, 1, 0);
+	surface.BackgroundColor3 = Color3.fromRGB(255, 255, 255);
+	surface.BorderSizePixel = 0;
+	surface.Parent = template;
+	addCorner(surface, 15);
+
+	const stroke = new Instance("UIStroke");
+	stroke.Color = Color3.fromRGB(40, 40, 40);
+	stroke.Thickness = 3;
+	stroke.Parent = surface;
+
+	const blocks = new Instance("Frame");
+	blocks.Name = "Blocks";
+	blocks.Size = new UDim2(1, 0, 1, 0);
+	blocks.BackgroundTransparency = 1;
+	blocks.ZIndex = 99;
+	blocks.Parent = surface;
+
+	const layout = new Instance("UIListLayout");
+	layout.FillDirection = Enum.FillDirection.Vertical;
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Left;
+	layout.VerticalAlignment = Enum.VerticalAlignment.Top;
+	layout.SortOrder = Enum.SortOrder.LayoutOrder;
+	layout.Padding = new UDim(0, 3);
+	layout.Parent = blocks;
+
+	const padding = new Instance("UIPadding");
+	padding.PaddingTop = new UDim(0, 6);
+	padding.PaddingBottom = new UDim(0, 6);
+	padding.PaddingLeft = new UDim(0, 16);
+	padding.PaddingRight = new UDim(0, 16);
+	padding.Parent = blocks;
+
+	return template;
+}
+
 export class OverlayObject {
 	public readonly Object: GuiObject;
 	public Data: Record<string, unknown>;
@@ -112,48 +172,62 @@ export class OverlayObject {
 	public AddBlock(name: string, text = name, options?: OverlayBlockOptions): Frame {
 		const existing = this.blocks.get(name);
 		if (existing) {
-			const label = existing.FindFirstChild("Title");
+			const label = existing.FindFirstChild("Title", true);
 			if (label?.IsA("TextLabel")) label.Text = text;
 			return existing;
 		}
 
-		const container = this.Template?.FindFirstChild("Blocks");
+		const container = this.Template?.FindFirstChild("Blocks", true);
 		if (!container?.IsA("Frame")) {
 			this.holders.set(name, text);
 			return new Instance("Frame");
 		}
 
-		const block = new Instance("Frame");
+		const source = getBlockTemplate(name);
+		const block = source ? source.Clone() : new Instance("Frame");
 		block.Name = name;
-		block.BackgroundColor3 = options?.backgroundColor ?? Color3.fromRGB(39, 46, 72);
-		block.BackgroundTransparency = 0;
-		block.BorderSizePixel = 0;
-		block.AutomaticSize = Enum.AutomaticSize.Y;
-		block.Size = new UDim2(1, 0, 0, 0);
 		block.LayoutOrder = this.blocks.size();
 		block.Parent = container;
-		addCorner(block, 8);
 
-		const padding = new Instance("UIPadding");
-		padding.PaddingTop = new UDim(0, 7);
-		padding.PaddingBottom = new UDim(0, 7);
-		padding.PaddingLeft = new UDim(0, 10);
-		padding.PaddingRight = new UDim(0, 10);
-		padding.Parent = block;
+		if (!source) {
+			block.BackgroundColor3 = options?.backgroundColor ?? Color3.fromRGB(39, 46, 72);
+			block.BackgroundTransparency = 0;
+			block.BorderSizePixel = 0;
+			block.AutomaticSize = Enum.AutomaticSize.Y;
+			block.Size = new UDim2(1, 0, 0, 0);
+			addCorner(block, 8);
 
-		const label = new Instance("TextLabel");
-		label.Name = "Title";
-		label.BackgroundTransparency = 1;
-		label.Size = new UDim2(1, 0, 0, 0);
-		label.AutomaticSize = Enum.AutomaticSize.Y;
-		label.Font = options?.font ?? (options?.bold === false ? Enum.Font.Gotham : Enum.Font.GothamMedium);
-		label.Text = text;
-		label.TextColor3 = options?.textColor ?? Color3.fromRGB(240, 243, 255);
-		label.TextSize = options?.textSize ?? 15;
-		label.TextWrapped = true;
-		label.TextXAlignment = Enum.TextXAlignment.Left;
-		label.TextYAlignment = Enum.TextYAlignment.Center;
-		label.Parent = block;
+			const padding = new Instance("UIPadding");
+			padding.PaddingTop = new UDim(0, 7);
+			padding.PaddingBottom = new UDim(0, 7);
+			padding.PaddingLeft = new UDim(0, 10);
+			padding.PaddingRight = new UDim(0, 10);
+			padding.Parent = block;
+
+			const label = new Instance("TextLabel");
+			label.Name = "Title";
+			label.BackgroundTransparency = 1;
+			label.Size = new UDim2(1, 0, 0, 0);
+			label.AutomaticSize = Enum.AutomaticSize.Y;
+			label.Font = options?.font ?? (options?.bold === false ? Enum.Font.Gotham : Enum.Font.GothamMedium);
+			label.Text = text;
+			label.TextColor3 = options?.textColor ?? Color3.fromRGB(240, 243, 255);
+			label.TextSize = options?.textSize ?? 15;
+			label.TextWrapped = true;
+			label.TextXAlignment = Enum.TextXAlignment.Left;
+			label.TextYAlignment = Enum.TextYAlignment.Center;
+			label.Parent = block;
+		} else {
+			const label = block.FindFirstChild("Title", true);
+			if (label?.IsA("TextLabel")) {
+				label.Text = text;
+				if (options?.textSize !== undefined) label.TextSize = options.textSize;
+				if (options?.textColor !== undefined) label.TextColor3 = options.textColor;
+				if (options?.font !== undefined) label.Font = options.font;
+				else if (options?.bold === false) label.Font = Enum.Font.SourceSans;
+			}
+			if (options?.backgroundColor !== undefined) block.BackgroundColor3 = options.backgroundColor;
+		}
 
 		this.blocks.set(name, block);
 		this.holders.set(name, text);
@@ -207,48 +281,14 @@ export class OverlayObject {
 		if (activeOverlay && activeOverlay !== this) activeOverlay.Hide();
 		activeOverlay = this;
 
-		const template = new Instance("Frame");
+		const holderSource = getHolderTemplate();
+		const template = holderSource ? holderSource.Clone() : createFallbackHolder();
 		template.Name = "Overlay_" + this.Object.Name;
 		template.AnchorPoint = new Vector2(0, 0);
-		template.AutomaticSize = Enum.AutomaticSize.Y;
-		template.Size = new UDim2(0, CONFIG.MaxWidth, 0, 0);
-		template.BackgroundColor3 = Color3.fromRGB(24, 30, 50);
-		template.BackgroundTransparency = 0.04;
-		template.BorderSizePixel = 0;
+		template.Position = UDim2.fromOffset(0, 0);
 		template.Visible = false;
 		template.ZIndex = 100;
 		template.Parent = getScreenGui();
-		addCorner(template, 12);
-
-		const stroke = new Instance("UIStroke");
-		stroke.Color = Color3.fromRGB(85, 100, 145);
-		stroke.Transparency = 0.2;
-		stroke.Thickness = 1.5;
-		stroke.Parent = template;
-
-		const padding = new Instance("UIPadding");
-		padding.PaddingTop = new UDim(0, CONFIG.Padding);
-		padding.PaddingBottom = new UDim(0, CONFIG.Padding);
-		padding.PaddingLeft = new UDim(0, CONFIG.Padding);
-		padding.PaddingRight = new UDim(0, CONFIG.Padding);
-		padding.Parent = template;
-
-		const list = new Instance("UIListLayout");
-		list.Padding = new UDim(0, 6);
-		list.SortOrder = Enum.SortOrder.LayoutOrder;
-		list.Parent = template;
-
-		const blocks = new Instance("Frame");
-		blocks.Name = "Blocks";
-		blocks.BackgroundTransparency = 1;
-		blocks.AutomaticSize = Enum.AutomaticSize.Y;
-		blocks.Size = new UDim2(1, 0, 0, 0);
-		blocks.Parent = template;
-
-		const blockLayout = new Instance("UIListLayout");
-		blockLayout.Padding = new UDim(0, 6);
-		blockLayout.SortOrder = Enum.SortOrder.LayoutOrder;
-		blockLayout.Parent = blocks;
 
 		this.Template = template;
 		for (const [name, text] of this.holders) this.AddBlock(name, text);
@@ -259,9 +299,12 @@ export class OverlayObject {
 		template.Visible = true;
 		this.UpdatePosition(true);
 
-		const scale = new Instance("UIScale");
+		let scale = template.FindFirstChildOfClass("UIScale");
+		if (!scale) {
+			scale = new Instance("UIScale");
+			scale.Parent = template;
+		}
 		scale.Scale = CONFIG.OpenScale;
-		scale.Parent = template;
 		TweenService.Create(scale, new TweenInfo(CONFIG.OpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Scale: getViewportScale(),
 		}).Play();
