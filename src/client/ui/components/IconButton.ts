@@ -1,6 +1,5 @@
 import { create, source, spring } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
-import { usePulse } from "client/ui/utils/pulse";
 
 export interface IconButtonProps {
 	name: string;

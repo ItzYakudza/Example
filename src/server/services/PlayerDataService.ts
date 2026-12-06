@@ -8,7 +8,6 @@ import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/util
 import { deepCopy } from "shared/utils/DeepCopy";
 import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
-import { LeaderstatsService } from "./LeaderstatsService";
 
 const PROFILE_STORE_NAME = RunService.IsStudio() ? "Studio" : "Production";
 const BaseStore = ProfileStore.New(PROFILE_STORE_NAME, DEFAULT_PLAYER_DATA);

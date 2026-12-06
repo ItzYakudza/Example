@@ -15,7 +15,6 @@ import {
 } from "shared/config/Economy";
 import { rebirthSlots } from "shared/config/Upgrades";
 import { formatCompact } from "shared/utils/FormatNumber";
-import { createUiScale } from "client/ui/utils/UiScale";
 
 const CARD_WIDTH = 220;
 const CARD_HEIGHT = 170;
@@ -196,7 +195,6 @@ function RebirthCard(
 			Image: "",
 			ZIndex: 20,
 			Activated: () => RebirthController.setAutoRebirthCount(count),
-			[0]: createUiScale(),
 			[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[2]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
 			[3]: create("UIGradient")({
@@ -323,7 +321,6 @@ export function RebirthPanel() {
 						if (!ownsAutoRebirth()) PurchaseController.promptGamePass("AutoRebirth");
 						else RebirthController.setAutoRebirth(!autoRebirth());
 					},
-					[0]: createUiScale(),
 					[1]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
 					[2]: create("UIStroke")({
 						Color: Color3.fromRGB(25, 35, 25),
@@ -407,7 +404,6 @@ export function RebirthPanel() {
 					Image: () => (descending() ? Assets.rebirthDescending : Assets.rebirthAscending),
 					ScaleType: Enum.ScaleType.Fit,
 					Activated: () => descendingSource(!descending()),
-					[0]: createUiScale(),
 					[1]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 				}),
 			}),
