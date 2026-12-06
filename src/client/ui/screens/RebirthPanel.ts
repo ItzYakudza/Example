@@ -112,8 +112,12 @@ function RebirthCard(
 				if (affordable()) {
 					RebirthController.fireRebirth(count);
 				} else {
+					insufficientPulseGeneration++;
+					const generation = insufficientPulseGeneration;
 					insufficientPulseTarget(1);
-					task.delay(0.16, () => insufficientPulseTarget(0));
+					task.delay(0.45, () => {
+						if (generation === insufficientPulseGeneration) insufficientPulseTarget(0);
+					});
 				}
 			},
 			MouseEnter: () => hoverTarget(1.06),
