@@ -11,7 +11,7 @@ import { CLICK_AREA_WIDTH, clickAreaPosition } from "client/ui/utils/ClickAreaPo
 import { comboBonus, comboCap, comboMultiplier, comboWindow } from "shared/config/ClickBonuses";
 import { clickAmount } from "shared/config/Economy";
 import { equippedPetMultiplier } from "shared/config/Pets";
-import { formatNumber } from "shared/utils/FormatNumber";
+import { formatCompact, formatNumber } from "shared/utils/FormatNumber";
 import { formatSecMs } from "shared/utils/FormatTime";
 
 /** Нижняя часть: большая кнопка клика по центру, счётчик комбо слева и переключатель автокликера справа. */
@@ -177,7 +177,7 @@ export function Clicks() {
 			Position: new UDim2(0.5, 0, 0, -66),
 			AnchorPoint: new Vector2(0.5, 1),
 			BackgroundTransparency: 1,
-			Text: () => `+${formatNumber(cps(), { decimals: 1 })}/s`,
+			Text: () => `+${formatCompact(cps())}/s`,
 			TextSize: 23,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 220, 115),
