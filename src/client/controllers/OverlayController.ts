@@ -78,6 +78,8 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 1,
+		BackgroundColor3: options?.backgroundColor ?? Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency: options?.backgroundColor !== undefined ? 0 : 1,
 	});
 
 	if (name === "Div") {
@@ -116,7 +118,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		AutomaticSize: Enum.AutomaticSize.Y,
 		Text: text,
 		TextSize: textSize,
-		Font: options?.font ?? Enum.Font.SourceSansBold,
+		Font: options?.font ?? (options?.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
 		TextColor3: options?.textColor ?? (isTitle ? Color3.fromRGB(42, 43, 49) : Color3.fromRGB(130, 130, 130)),
 		TextTransparency: 0,
 		TextXAlignment: Enum.TextXAlignment.Center,
@@ -125,8 +127,9 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 	});
 
 	if (isTitle) {
+		const titleColor = options?.textColor ?? Color3.fromRGB(134, 134, 134);
 		create("UIGradient")({
-			Color: new ColorSequence(Color3.fromRGB(134, 134, 134), Color3.fromRGB(134, 134, 134)),
+			Color: new ColorSequence(titleColor, titleColor),
 		}).Parent = label;
 	}
 
@@ -244,6 +247,7 @@ export class OverlayObject {
 	private readonly holders = new Map<string, string>();
 	private blockOrder: string[] = [];
 	private readonly textSizes = new Map<string, number>();
+	private readonly blockOptions = new Map<string, OverlayBlockOptions>();
 	private readonly dynamicText = new Map<string, DynamicTextUpdater>();
 	private readonly bindingConnections: RBXScriptConnection[] = [];
 	private readonly visibleConnections: RBXScriptConnection[] = [];
@@ -277,22 +281,33 @@ export class OverlayObject {
 	public AddBlock(name: string, text = name, options?: OverlayBlockOptions): Frame {
 		if (!this.holders.has(name)) this.blockOrder.push(name);
 		this.holders.set(name, text);
+		if (options) this.blockOptions.set(name, { ...options });
+		const resolvedOptions = this.blockOptions.get(name);
 		const existing = this.blocks.get(name);
 		if (existing) {
 			const label = existing.FindFirstChild("Title", true);
-			if (label?.IsA("TextLabel")) label.Text = text;
+			if (label?.IsA("TextLabel")) {
+				label.Text = text;
+				if (resolvedOptions?.textSize !== undefined) label.TextSize = resolvedOptions.textSize;
+				if (resolvedOptions?.textColor !== undefined) label.TextColor3 = resolvedOptions.textColor;
+				if (resolvedOptions?.font !== undefined) label.Font = resolvedOptions.font;
+			}
+			if (resolvedOptions?.backgroundColor !== undefined) {
+				existing.BackgroundColor3 = resolvedOptions.backgroundColor;
+				existing.BackgroundTransparency = 0;
+			}
 			return existing;
 		}
 
-		if (!this.Template) return makeBlock(name, text, options);
+		if (!this.Template) return makeBlock(name, text, resolvedOptions);
 
 		const container = this.Template.FindFirstChild("Blocks", true);
-		if (!container?.IsA("Frame")) return makeBlock(name, text, options);
+		if (!container?.IsA("Frame")) return makeBlock(name, text, resolvedOptions);
 
-		const block = makeBlock(name, text, options, this.blocks.size());
+		const block = makeBlock(name, text, resolvedOptions, this.blocks.size());
 		block.Parent = container;
 		this.blocks.set(name, block);
-		if (options?.textSize !== undefined) this.textSizes.set(name, options.textSize);
+		if (resolvedOptions?.textSize !== undefined) this.textSizes.set(name, resolvedOptions.textSize);
 		return block;
 	}
 
@@ -416,6 +431,7 @@ export class OverlayObject {
 		this.bindingConnections.push(this.Object.InputEnded.Connect((input) => {
 			if (input.UserInputType === Enum.UserInputType.Touch) this.Hide();
 		}));
+		this.bindingConnections.push(this.Object.Destroying.Connect(() => this.Destroy()));
 		return this;
 	}
 
@@ -465,6 +481,7 @@ export class OverlayObject {
 		this.holders.clear();
 		this.blockOrder = [];
 		this.textSizes.clear();
+		this.blockOptions.clear();
 		this.dynamicText.clear();
 		objects.delete(this.Object);
 	}
