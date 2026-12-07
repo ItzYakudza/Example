@@ -333,6 +333,19 @@ const selectButton = create("TextButton")({
   );
  });
  cleanup(() => skillOverlay.Destroy());
+ const badgePulse = create("Frame")({
+  Name: "AvailableBadgePulse",
+  Size: UDim2.fromOffset(30, 30),
+  Position: new UDim2(0.5, 58, 0, 48),
+  AnchorPoint: new Vector2(0.5, 0.5),
+  BackgroundColor3: Color3.fromRGB(255, 255, 255),
+  BackgroundTransparency: 0.62,
+  BorderSizePixel: 0,
+  Visible: () => node.Type === "Category" ? state.availableCount() > 0 : state.canBuy(),
+  ZIndex: 15,
+  [0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+  [1]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Transparency: 0.35, Thickness: 1.5 }),
+ });
  const nodeFrame = create("Frame")({
   Name: node.Id,
   Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
@@ -461,7 +474,8 @@ const selectButton = create("TextButton")({
    ZIndex: 9,
   }),
   [10]: selectButton,
-  [11]: create("Frame")({
+  [11]: badgePulse,
+  [12]: create("Frame")({
    Name: "AvailableBadge",
    Size: UDim2.fromOffset(30, 30),
    Position: new UDim2(0.5, 58, 0, 48),
@@ -489,6 +503,16 @@ const selectButton = create("TextButton")({
    }),
   }),
  });
+ const badgePulseTween = TweenService.Create(
+  badgePulse,
+  new TweenInfo(1.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, false),
+  {
+   Size: UDim2.fromOffset(56, 56),
+   BackgroundTransparency: 1,
+  },
+ );
+ badgePulseTween.Play();
+ cleanup(() => badgePulseTween.Cancel());
  let wasPurchased = state.purchased();
  effect(() => {
   const purchased = state.purchased();
