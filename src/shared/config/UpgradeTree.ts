@@ -46,9 +46,23 @@ function upgradeNodeId(id: UpgradeId, level: number): string {
  return `${id}_${toRomanNumeral(level)}`;
 }
 
+const TREE_ORIGINS: Record<UpgradeId, Vector2> = {
+ ClickPower: new Vector2(0, 0),
+ AutoClicker: new Vector2(0, 1),
+ GemBoost: new Vector2(0, -1),
+ RebirthSlots: new Vector2(1, 2),
+ CritChance: new Vector2(0, 0),
+ CritPower: new Vector2(1, 1),
+ ComboPower: new Vector2(0, 0),
+ ComboKeeper: new Vector2(1, 1),
+ ComboSpeed: new Vector2(1, -1),
+ GemFinder: new Vector2(0, 0),
+};
+
 function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
  const def = UPGRADES.find((upgrade) => upgrade.Id === id);
  if (!def) return [];
+ const origin = TREE_ORIGINS[id];
  const nodes: UpgradeTreeNode[] = [];
  for (let level = 1; level <= def.MaxLevel; level++) {
   nodes.push({
@@ -57,8 +71,8 @@ function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
    UpgradeId: id,
    Level: level,
    Parent: level === 1 ? parent : upgradeNodeId(id, level - 1),
-   X: 0,
-   Y: 0,
+   X: origin.X + level - 1,
+   Y: origin.Y,
   });
  }
  return nodes;
@@ -79,7 +93,8 @@ export function getUpgradeCategory(id: string): UpgradeCategoryDef | undefined {
 }
 
 function categoryNode(id: UpgradeCategoryId): UpgradeTreeNode {
- return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: 0, Y: 0 };
+ const position = id === "Precision" ? new Vector2(0, 2) : id === "Combo" ? new Vector2(1, 3) : new Vector2(1, -2);
+ return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: position.X, Y: position.Y };
 }
 
 export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
