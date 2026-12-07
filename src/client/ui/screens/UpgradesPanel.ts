@@ -625,7 +625,7 @@ export function UpgradesPanel() {
 			Text: () => {
 				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? string.upper(nodeTitle(node)) : "";
+				return node ? nodeTitle(node).toUpperCase() : "";
 			},
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			TextSize: 30,
@@ -985,81 +985,6 @@ export function UpgradesPanel() {
 	});
 	cleanup(() => infoFollow.Disconnect());
 
-	const zoomBy = (factor: number) => {
-		const oldZoom = zoom();
-		const newZoom = math.clamp(oldZoom * factor, MIN_ZOOM, MAX_ZOOM);
-		if (newZoom === oldZoom) return;
-		const center = viewport.AbsoluteSize.div(2);
-		const canvasX = (center.X - panX()) / oldZoom;
-		const canvasY = (center.Y - panY()) / oldZoom;
-		panX(center.X - canvasX * newZoom);
-		panY(center.Y - canvasY * newZoom);
-		zoom(newZoom);
-	};
-
-	const zoomControls = create("Frame")({
-		Name: "ZoomControls",
-		Size: UDim2.fromOffset(58, 174),
-		Position: new UDim2(0, 18, 0.5, 0),
-		AnchorPoint: new Vector2(0, 0.5),
-		BackgroundColor3: Color3.fromRGB(17, 22, 40),
-		BackgroundTransparency: 0.12,
-		BorderSizePixel: 0,
-		ZIndex: 8,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(130, 155, 220),
-			Transparency: 0.48,
-			Thickness: 1.5,
-		}),
-		[2]: create("TextButton")({
-			Name: "ZoomIn",
-			Size: UDim2.fromOffset(42, 42),
-			Position: UDim2.fromOffset(8, 8),
-			BackgroundColor3: Color3.fromRGB(35, 83, 145),
-			Text: "+",
-			TextColor3: Color3.fromRGB(240, 248, 255),
-			TextSize: 30,
-			FontFace: Theme.fonts.display,
-			AutoButtonColor: true,
-			ZIndex: 9,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-			Activated: () => zoomBy(1.2),
-		}),
-		[3]: create("TextButton")({
-			Name: "ZoomOut",
-			Size: UDim2.fromOffset(42, 42),
-			Position: UDim2.fromOffset(8, 58),
-			BackgroundColor3: Color3.fromRGB(35, 83, 145),
-			Text: "−",
-			TextColor3: Color3.fromRGB(240, 248, 255),
-			TextSize: 30,
-			FontFace: Theme.fonts.display,
-			AutoButtonColor: true,
-			ZIndex: 9,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-			Activated: () => zoomBy(1 / 1.2),
-		}),
-		[4]: create("TextButton")({
-			Name: "Center",
-			Size: UDim2.fromOffset(42, 42),
-			Position: UDim2.fromOffset(8, 108),
-			BackgroundColor3: Color3.fromRGB(115, 82, 45),
-			Text: "⌖",
-			TextColor3: Color3.fromRGB(255, 230, 160),
-			TextSize: 27,
-			FontFace: Theme.fonts.display,
-			AutoButtonColor: true,
-			ZIndex: 9,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-			Activated: () => {
-				zoom(0.9);
-				const center = viewport.AbsoluteSize.div(2);
-				panX(center.X - 260);
-				panY(center.Y - 260);
-			},
-		}),
-	});
 
 	const background = create("Frame")({
 		Name: "ConstellationBackground",
