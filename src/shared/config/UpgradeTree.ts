@@ -148,7 +148,7 @@ export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeT
  ]),
  Fortune: applyManualLayout([
   ...upgradeChain("GemFinder"),
- ], true),
+ ]),
 };
 
 export function isUpgradeCategoryId(id: string): id is UpgradeCategoryId {
