@@ -320,7 +320,7 @@ const selectButton = create("TextButton")({
    if (node.Type === "Category") return state.categoryDef?.Description ?? "";
    return state.def?.Describe(state.targetLevel) ?? "";
   });
-  overlay.SetDynamicHolder("Cost", () => formatGrouped(state.cost()));
+  overlay.SetDynamicHolder("Cost", () => formatCompact(state.cost()));
   overlay.SetDynamicHolder("Requirement", () =>
    !state.purchased() && !state.canBuy() ? state.status() : "",
   );
