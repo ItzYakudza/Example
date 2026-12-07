@@ -448,3 +448,15 @@ test("upgrade tree supports touch panning without accidental purchases", () => {
  assert.match(panel, /getSelectedNode\(\) !== node\.Id/);
  assert.match(panel, /!state\.purchased\(\) && !state\.canBuy\(\) \? state\.status\(\) : ""/);
 });
+
+
+test("overlay blocks restore their options and bound objects clean up automatically", () => {
+ const overlay = read("src/client/controllers/OverlayController.ts");
+ assert.match(overlay, /private readonly blockOptions = new Map<string, OverlayBlockOptions>/);
+ assert.match(overlay, /if \(options\) this\.blockOptions\.set\(name, \{ \.\.\.options \}\)/);
+ assert.match(overlay, /const resolvedOptions = this\.blockOptions\.get\(name\)/);
+ assert.match(overlay, /makeBlock\(name, text, resolvedOptions\)/);
+ assert.match(overlay, /this\.Object\.Destroying\.Connect\(\(\) => this\.Destroy\(\)\)/);
+ assert.match(overlay, /this\.blockOptions\.clear\(\)/);
+ assert.match(overlay, /const titleColor = options\?\.textColor/);
+});
