@@ -34,9 +34,70 @@ interface CanvasMetrics {
 	minY: number;
 }
 
+const RADIAL_LEVEL_SPACING = 235;
+
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
+ const childrenByParent = new Map<string, UpgradeTreeNode[]>();
+ const roots: UpgradeTreeNode[] = [];
+
+ for (const node of nodes) {
+  if (!node.Parent) {
+   roots.push(node);
+   continue;
+  }
+  let children = childrenByParent.get(node.Parent);
+  if (!children) {
+   children = [];
+   childrenByParent.set(node.Parent, children);
+  }
+  children.push(node);
+ }
+
  const positions = new Map<string, Vector2>();
- for (const node of nodes) positions.set(node.Id, new Vector2(node.X, node.Y));
+ const place = (node: UpgradeTreeNode, depth: number, startAngle: number, endAngle: number) => {
+  const angle = (startAngle + endAngle) / 2;
+  positions.set(
+   node.Id,
+   depth === 0
+    ? Vector2.zero
+    : new Vector2(
+      math.cos(angle) * depth * RADIAL_LEVEL_SPACING,
+      math.sin(angle) * depth * RADIAL_LEVEL_SPACING,
+     ),
+  );
+
+  const children = childrenByParent.get(node.Id) ?? [];
+  if (children.size() === 0) return;
+  const sectorSize = (endAngle - startAngle) / children.size();
+  for (let index = 0; index < children.size(); index++) {
+   place(children[index], depth + 1, startAngle + sectorSize * index, startAngle + sectorSize * (index + 1));
+  }
+ };
+
+ if (roots.size() === 1) {
+  place(roots[0], 0, -math.pi / 2, (3 * math.pi) / 2);
+ } else if (roots.size() > 1) {
+  const sectorSize = (2 * math.pi) / roots.size();
+  for (let index = 0; index < roots.size(); index++) {
+   const angle = -math.pi / 2 + sectorSize * (index + 0.5);
+   const root = roots[index];
+   positions.set(
+    root.Id,
+    new Vector2(math.cos(angle) * RADIAL_LEVEL_SPACING, math.sin(angle) * RADIAL_LEVEL_SPACING),
+   );
+   const children = childrenByParent.get(root.Id) ?? [];
+   const childSector = sectorSize / math.max(children.size(), 1);
+   for (let childIndex = 0; childIndex < children.size(); childIndex++) {
+    place(
+     children[childIndex],
+     2,
+     angle - sectorSize / 2 + childSector * childIndex,
+     angle - sectorSize / 2 + childSector * (childIndex + 1),
+    );
+   }
+  }
+ }
+
  return positions;
 }
 
@@ -401,7 +462,7 @@ export function UpgradesPanel() {
 	}
 
 	const gemsSource = PlayerDataStore.getWhen<number>(open, ["Gems"]);
-	const detailNodeId = () => hoveredNodeId() ?? selectedNodeId();
+	const detailNodeId = () => hoveredNodeId();
 
 	const viewportChildren: Record<number, Instance> = {};
 
