@@ -459,4 +459,6 @@ test("overlay blocks restore their options and bound objects clean up automatica
  assert.match(overlay, /this\.Object\.Destroying\.Connect\(\(\) => this\.Destroy\(\)\)/);
  assert.match(overlay, /this\.blockOptions\.clear\(\)/);
  assert.match(overlay, /const titleColor = options\?\.textColor/);
+ assert.match(overlay, /RunService\.Heartbeat\.Connect/);
+ assert.match(overlay, /refreshElapsed < 0\.1/);
 });
