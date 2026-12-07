@@ -49,7 +49,7 @@ export function startUpgradeCamera(center: Vector3) {
  previousCFrame = camera.CFrame;
  previousFov = camera.FieldOfView;
 
- position = center.add(new Vector3(0, 0, -5000));
+ position = center.add(new Vector3(0, 0, -2600));
  yaw = 0;
  pitch = 0;
  camera.CameraType = Enum.CameraType.Scriptable;
@@ -91,7 +91,7 @@ export function startUpgradeCamera(center: Vector3) {
   if (!camera) return;
   const direction = new Vector3(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch));
   const right = new Vector3(math.cos(yaw), 0, -math.sin(yaw));
-  const speed = math.max(500, math.abs(position.Z) * 0.65) * dt;
+  const speed = math.max(120, math.abs(position.Z) * 0.25) * dt;
   let movement = new Vector3(0, 0, 0);
   if (keys.has(Enum.KeyCode.W)) movement = movement.add(direction);
   if (keys.has(Enum.KeyCode.S)) movement = movement.sub(direction);
