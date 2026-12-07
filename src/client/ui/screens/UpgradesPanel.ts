@@ -539,7 +539,10 @@ export function UpgradesPanel() {
 			TextSize: 20,
 			FontFace: Theme.fonts.bold,
 			ZIndex: 12,
-			Activated: () => {\n\t\t\t\tselectedNodeId(undefined);\n\t\t\t\thoveredNodeId(undefined);\n\t\t\t},
+			Activated: () => {
+				selectedNodeId(undefined);
+				hoveredNodeId(undefined);
+			},
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		}),
 		[4]: create("TextLabel")({
