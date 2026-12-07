@@ -15,6 +15,9 @@ export const Theme = {
 		green: new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45)),
 		blue: new ColorSequence(Color3.fromRGB(74, 214, 255), Color3.fromRGB(20, 153, 204)),
 	},
+	symbols: {
+		robux: "\\u{E002}",
+	},
 	fonts: {
 		regular: Font.fromEnum(Enum.Font.GothamMedium),
 		bold: Font.fromEnum(Enum.Font.GothamBold),
