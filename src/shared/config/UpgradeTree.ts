@@ -264,7 +264,7 @@ export function hasAffordableUpgrade(
   const currentLevel = (upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0;
   const targetLevel = node.TargetLevel;
   if (previousTarget === undefined || targetLevel === undefined || targetLevel !== targets[node.Level - 1] || currentLevel < previousTarget || currentLevel >= targetLevel) return false;
-  if (rebirths < def.RequiredRebirths || gems < upgradeTierCost(def, node.Level, currentLevel)) return false;
+  if (gems < upgradeTierCost(def, node.Level, currentLevel)) return false;
   if (node.Parent) {
    const parent = getUpgradeNode(node.Parent);
    if (!parent || !isPurchased(parent)) return false;
