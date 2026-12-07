@@ -133,7 +133,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 	rebuild(getText());
 	task.spawn(() => {
 		while (alive) {
-			const value = getText();
+			const value = normalize(getText());
 			if (value !== previous) update(value);
 			task.wait(0.1);
 		}
