@@ -804,7 +804,7 @@ export function UpgradesPanel() {
 			value: () => formatCompact(gemsSource() ?? 0),
 			scale: () => 1,
 			width: 238,
-			gradient: new ColorSequence(Color3.fromRGB(245, 245, 245), Color3.fromRGB(165, 165, 165)),
+			gradient: Theme.gradients.gloss,
 			strokeColor: Color3.fromRGB(8, 8, 9),
 			valueAlignment: Enum.TextXAlignment.Right,
 			captionAlignment: Enum.TextXAlignment.Right,
