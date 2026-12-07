@@ -1,5 +1,5 @@
 import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
-import { Players, UserInputService, Workspace } from "@rbxts/services";
+import { UserInputService, Workspace } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -88,7 +88,6 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const ownLevel = PlayerDataStore.pickFrom<number>(
 		["Upgrades", dataKey],
 		(data) => (data.Upgrades as Record<string, number | undefined>)[dataKey] ?? 0,
-		active,
 	);
 	const parentNode = node.Parent ? getUpgradeNode(node.Parent) : undefined;
 	const parentKey = parentNode ? nodeDataKey(parentNode) : undefined;
@@ -96,11 +95,10 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		? PlayerDataStore.pickFrom<number>(
 				["Upgrades", parentKey],
 				(data) => (data.Upgrades as Record<string, number | undefined>)[parentKey] ?? 0,
-				active,
 			)
 		: undefined;
-	const gems = PlayerDataStore.getWhen<number>(active, ["Gems"]);
-	const rebirths = PlayerDataStore.getWhen<number>(active, ["Rebirths"]);
+	const gems = PlayerDataStore.get<number>(["Gems"]);
+	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 
 	const level = () => ownLevel() ?? 0;
 	const parentPurchased = () =>
@@ -385,27 +383,23 @@ function buildMap(
 	openCategory: (id: UpgradeCategoryId) => void,
 	selectNode: (id: string) => void,
 	setHoveredNode: (id: string | undefined) => void,
+	zoom: () => number,
+	panX: () => number,
+	panY: () => number,
 ) {
 	const metrics = measureTree(nodes);
-	const canvas = create("Frame")({
-		Name: "UpgradeCanvas",
-		Size: UDim2.fromOffset(metrics.width, metrics.height),
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		ClipsDescendants: false,
-		Position: UDim2.fromOffset(0, 0),
-		ZIndex: 1,
-	});
-
+	const children: Record<number, Instance> = {
+		[0]: create("UIScale")({ Scale: zoom }),
+	};
 	const idToNode = new Map<string, UpgradeTreeNode>();
 	for (const node of nodes) idToNode.set(node.Id, node);
 
-	let edgeIndex = 0;
+	let edgeIndex = 1;
 	for (const node of nodes) {
 		if (!node.Parent) continue;
 		const parent = idToNode.get(node.Parent);
 		if (!parent) continue;
-		canvas[edgeIndex] = ConnectionLine(parent, node, metrics, edgeIndex, active);
+		children[edgeIndex] = ConnectionLine(parent, node, metrics, edgeIndex, active);
 		edgeIndex++;
 	}
 
@@ -413,7 +407,7 @@ function buildMap(
 	for (const node of nodes) {
 		const x = CANVAS_PADDING + node.X - metrics.minX;
 		const y = CANVAS_PADDING + node.Y - metrics.minY;
-		canvas[nodeIndex] = UpgradeNodeCard(
+		children[nodeIndex] = UpgradeNodeCard(
 			node,
 			new Vector2(x, y),
 			nodeIndex - 100,
@@ -425,6 +419,17 @@ function buildMap(
 		nodeIndex++;
 	}
 
+	const canvas = create("Frame")({
+		Name: "UpgradeCanvas",
+		Size: UDim2.fromOffset(metrics.width, metrics.height),
+		Position: () => UDim2.fromOffset(panX(), panY()),
+		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
+		ClipsDescendants: false,
+		ZIndex: 1,
+		...children,
+	});
+
 	return { canvas, width: metrics.width, height: metrics.height };
 }
 
@@ -433,14 +438,7 @@ function CategoryPicker(
 	openCategory: (id: UpgradeCategoryId) => void,
 	open: () => boolean,
 ) {
-	const panel = create("Frame")({
-		Name: "CategoryPicker",
-		Size: new UDim2(0, SIDEBAR_WIDTH, 1, -(HEADER_HEIGHT + FOOTER_HEIGHT)),
-		Position: UDim2.fromOffset(0, HEADER_HEIGHT),
-		BackgroundColor3: Color3.fromRGB(8, 16, 31),
-		BackgroundTransparency: 0.08,
-		BorderSizePixel: 0,
-		ZIndex: 3,
+	const children: Record<number, Instance> = {
 		[0]: create("UIStroke")({
 			Color: Color3.fromRGB(52, 117, 151),
 			Transparency: 0.78,
@@ -470,7 +468,7 @@ function CategoryPicker(
 			TextWrapped: true,
 			ZIndex: 4,
 		}),
-	});
+	};
 
 	const centerX = 100;
 	const centerY = 235;
@@ -488,7 +486,8 @@ function CategoryPicker(
 		);
 		const isPurchased = () => (purchasedSource() ?? 0) > 0;
 		const isActive = () => activeCategory() === category.Id;
-		const button = create("TextButton")({
+
+		children[index + 3] = create("TextButton")({
 			Name: category.Id,
 			Size: UDim2.fromOffset(72, 72),
 			Position: UDim2.fromOffset(x, y),
@@ -509,20 +508,16 @@ function CategoryPicker(
 			Activated: () => {
 				if (isPurchased()) openCategory(category.Id);
 			},
-			MouseEnter: () => {
-				if (isPurchased()) button.BackgroundColor3 = Color3.fromRGB(53, 146, 156);
-			},
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[1]: create("UIStroke")({
+				Color: () => isActive() ? Color3.fromRGB(138, 245, 235) : isPurchased() ? Color3.fromRGB(76, 194, 180) : Color3.fromRGB(65, 87, 122),
+				Thickness: () => isActive() ? 3 : 2,
+				Transparency: () => isPurchased() ? 0.12 : 0.45,
+			}),
 		});
-		button[0] = create("UICorner")({ CornerRadius: new UDim(1, 0) });
-		button[1] = create("UIStroke")({
-			Color: () => isActive() ? Color3.fromRGB(138, 245, 235) : isPurchased() ? Color3.fromRGB(76, 194, 180) : Color3.fromRGB(65, 87, 122),
-			Thickness: () => isActive() ? 3 : 2,
-			Transparency: () => isPurchased() ? 0.12 : 0.45,
-		});
-		panel[index + 3] = button;
 	}
 
-	panel[6] = create("TextLabel")({
+	children[6] = create("TextLabel")({
 		Name: "CurrentPath",
 		Size: UDim2.new(1, -18, 0, 50),
 		Position: UDim2.fromOffset(9, 340),
@@ -538,7 +533,16 @@ function CategoryPicker(
 		ZIndex: 4,
 	});
 
-	return panel;
+	return create("Frame")({
+		Name: "CategoryPicker",
+		Size: new UDim2(0, SIDEBAR_WIDTH, 1, -(HEADER_HEIGHT + FOOTER_HEIGHT)),
+		Position: UDim2.fromOffset(0, HEADER_HEIGHT),
+		BackgroundColor3: Color3.fromRGB(8, 16, 31),
+		BackgroundTransparency: 0.08,
+		BorderSizePixel: 0,
+		ZIndex: 3,
+		...children,
+	});
 }
 
 export function UpgradesPanel() {
@@ -549,10 +553,41 @@ export function UpgradesPanel() {
 	const zoom = source(1);
 	const panX = source(0);
 	const panY = source(0);
+	let currentNodes: readonly UpgradeTreeNode[] = MAIN_UPGRADE_TREE;
+	function getCurrentNodes(): readonly UpgradeTreeNode[] {
+		return currentNodes;
+	}
 
-	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 	const gemsSource = PlayerDataStore.getWhen<number>(open, ["Gems"]);
 	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
+
+	const viewportChildren: Record<number, Instance> = {
+		[0]: create("UIGradient")({
+			Rotation: 125,
+			Color: new ColorSequence([
+				new ColorSequenceKeypoint(0, Color3.fromRGB(15, 38, 65)),
+				new ColorSequenceKeypoint(0.48, Color3.fromRGB(8, 19, 39)),
+				new ColorSequenceKeypoint(1, Color3.fromRGB(4, 9, 22)),
+			]),
+		}),
+	};
+
+	// Fixed constellation points add depth without external assets.
+	for (let index = 0; index < 34; index++) {
+		const x = (index * 173 + 47) % 1370;
+		const y = (index * 97 + 29) % 760;
+		const diameter = index % 7 === 0 ? 4 : 2;
+		viewportChildren[index + 1] = create("Frame")({
+			Name: "Star_" + index,
+			Size: UDim2.fromOffset(diameter, diameter),
+			Position: UDim2.fromOffset(x, y),
+			BackgroundColor3: Color3.fromRGB(114, 180, 220),
+			BackgroundTransparency: index % 3 === 0 ? 0.42 : 0.72,
+			BorderSizePixel: 0,
+			ZIndex: 0,
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+		});
+	}
 
 	const viewport = create("Frame")({
 		Name: "TreeViewport",
@@ -564,32 +599,8 @@ export function UpgradesPanel() {
 		ClipsDescendants: true,
 		Active: true,
 		ZIndex: 1,
-		[0]: create("UIGradient")({
-			Rotation: 125,
-			Color: new ColorSequence([
-				new ColorSequenceKeypoint(0, Color3.fromRGB(15, 38, 65)),
-				new ColorSequenceKeypoint(0.48, Color3.fromRGB(8, 19, 39)),
-				new ColorSequenceKeypoint(1, Color3.fromRGB(4, 9, 22)),
-			]),
-		}),
+		...viewportChildren,
 	});
-
-	// Small fixed constellation points give the canvas depth without relying on external assets.
-	for (let index = 0; index < 34; index++) {
-		const x = (index * 173 + 47) % 1370;
-		const y = (index * 97 + 29) % 760;
-		const diameter = index % 7 === 0 ? 4 : 2;
-		viewport[index + 1] = create("Frame")({
-			Name: "Star_" + index,
-			Size: UDim2.fromOffset(diameter, diameter),
-			Position: UDim2.fromOffset(x, y),
-			BackgroundColor3: Color3.fromRGB(114, 180, 220),
-			BackgroundTransparency: index % 3 === 0 ? 0.42 : 0.72,
-			BorderSizePixel: 0,
-			ZIndex: 0,
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		});
-	}
 
 	const titleBar = create("Frame")({
 		Name: "TreeHeader",
@@ -944,11 +955,6 @@ export function UpgradesPanel() {
 		}),
 	});
 
-	let currentNodes: readonly UpgradeTreeNode[] = MAIN_UPGRADE_TREE;
-	function getCurrentNodes(): readonly UpgradeTreeNode[] {
-		return currentNodes;
-	}
-
 	let disposeMap: (() => void) | undefined;
 	effect(() => {
 		const isOpen = open();
@@ -973,13 +979,14 @@ export function UpgradesPanel() {
 				},
 				(id) => selectedNodeId(id),
 				(id) => hoveredNodeId(id),
+				zoom,
+				panX,
+				panY,
 			);
 			cleanup(() => built.canvas.Destroy());
 			return built;
 		});
 
-		map.canvas.Position = () => UDim2.fromOffset(panX(), panY());
-		create("UIScale")({ Scale: zoom, Parent: map.canvas });
 		map.canvas.Parent = viewport;
 		disposeMap = destroyMap;
 
