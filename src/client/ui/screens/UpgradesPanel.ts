@@ -17,14 +17,13 @@ import {
 	UpgradeCategoryId,
 	UpgradeTreeNode,
 } from "shared/config/UpgradeTree";
-import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
+import { formatGrouped } from "shared/utils/FormatNumber";
 
 const NODE_SIZE = 112;
 const DIAMOND_SIZE = 78;
 const CANVAS_PADDING = 220;
 const RADIAL_LEVEL_SPACING = 235;
 const HEADER_HEIGHT = 58;
-const FOOTER_HEIGHT = 0;
 const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 2.4;
 
@@ -283,7 +282,6 @@ function UpgradeNodeCard(
 	setHoveredNode: (id: string | undefined) => void,
 ) {
 	const state = getNodeState(node, active);
-	const { def, categoryDef, nodeLevel } = state;
 	const appearTarget = source(0);
 	const [appearScale] = spring(appearTarget, 0.18, 0.7);
 	const revealTarget = source(18);
@@ -321,8 +319,8 @@ function UpgradeNodeCard(
 	};
 	const categoryPalette = { fill: Color3.fromRGB(105, 83, 166), stroke: Color3.fromRGB(190, 164, 255), icon: Assets.upgrades };
 	const paletteEntry = upgradeId ? palette[upgradeId] : categoryPalette;
-	const cardColor = () => purchased() ? Color3.fromRGB(22, 92, 91) : paletteEntry.fill;
-	const strokeColor = () => purchased() ? Color3.fromRGB(139, 255, 224) : paletteEntry.stroke;
+	const cardColor = () => paletteEntry.fill;
+	const strokeColor = () => purchased() ? Color3.fromRGB(255, 255, 255) : paletteEntry.stroke;
 	const iconImage = paletteEntry.icon;
 
 	return create("Frame")({
