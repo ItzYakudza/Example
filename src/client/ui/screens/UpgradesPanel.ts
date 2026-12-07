@@ -21,8 +21,8 @@ import {
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
-const NODE_WIDTH = 156;
-const NODE_HEIGHT = 210;
+const NODE_WIDTH = 132;
+const NODE_HEIGHT = 152;
 const CANVAS_PADDING = 260;
 const HEX_FILL = "rbxassetid://100236140403901";
 const HEX_FRAME = "rbxassetid://117026475691862";
@@ -247,8 +247,8 @@ function UpgradeNodeCard(
   [0]: create("UIScale")({ Scale: appearScale }),
   [1]: create("ImageLabel")({
    Name: "HexGlow",
-   Size: UDim2.fromOffset(190, 188),
-   Position: UDim2.fromOffset((NODE_WIDTH - 190) / 2, -18),
+   Size: UDim2.fromOffset(205, 198),
+   Position: UDim2.fromOffset((NODE_WIDTH - 205) / 2, -20),
    BackgroundTransparency: 1,
    Image: HEX_GLOW,
    ImageColor3: colors.glow,
@@ -283,8 +283,8 @@ function UpgradeNodeCard(
   }),
   [4]: create("ImageLabel")({
    Name: "UpgradeIcon",
-   Size: UDim2.fromOffset(58, 58),
-   Position: UDim2.fromOffset((NODE_WIDTH - 58) / 2, 29),
+   Size: UDim2.fromOffset(66, 66),
+   Position: UDim2.fromOffset((NODE_WIDTH - 66) / 2, 32),
    BackgroundTransparency: 1,
    Image: nodeIcon,
    ScaleType: Enum.ScaleType.Fit,
@@ -293,8 +293,8 @@ function UpgradeNodeCard(
   }),
   [5]: create("TextLabel")({
    Name: "NodeLevel",
-   Size: UDim2.fromOffset(112, 22),
-   Position: UDim2.fromOffset((NODE_WIDTH - 112) / 2, 91),
+   Size: UDim2.fromOffset(100, 20),
+   Position: UDim2.fromOffset((NODE_WIDTH - 100) / 2, 30),
    BackgroundTransparency: 1,
    Text: () => node.Type === "Upgrade" ? (state.purchased() ? "OWNED" : state.nodeStatus()) : state.purchased() ? "UNLOCKED" : state.nodeStatus(),
    TextColor3: () => state.canBuy() ? Color3.fromRGB(205, 255, 205) : state.purchased() ? Color3.fromRGB(255, 240, 175) : state.statusColor(),
@@ -304,8 +304,8 @@ function UpgradeNodeCard(
   }),
   [6]: create("TextLabel")({
    Name: "UpgradeName",
-   Size: UDim2.fromOffset(NODE_WIDTH + 12, 24),
-   Position: UDim2.fromOffset(-6, 151),
+   Size: UDim2.fromOffset(116, 18),
+   Position: UDim2.fromOffset((NODE_WIDTH - 116) / 2, 102),
    BackgroundTransparency: 1,
    Text: nodeTitle(node),
    TextColor3: Color3.fromRGB(245, 245, 255),
@@ -316,21 +316,21 @@ function UpgradeNodeCard(
   }),
   [7]: create("Frame")({
    Name: "GemCost",
-   Size: UDim2.fromOffset(NODE_WIDTH, 24),
-   Position: UDim2.fromOffset(0, 177),
+   Size: UDim2.fromOffset(110, 24),
+   Position: UDim2.fromOffset((NODE_WIDTH - 110) / 2, 120),
    BackgroundTransparency: 1,
    ZIndex: 7,
    [0]: create("ImageLabel")({
-    Size: UDim2.fromOffset(18, 18),
-    Position: UDim2.fromOffset(29, 3),
+    Size: UDim2.fromOffset(22, 22),
+    Position: UDim2.fromOffset(0, 1),
     BackgroundTransparency: 1,
     Image: Assets.gem,
     ScaleType: Enum.ScaleType.Fit,
     ZIndex: 8,
    }),
    [1]: create("TextLabel")({
-    Size: UDim2.fromOffset(88, 22),
-    Position: UDim2.fromOffset(51, 1),
+    Size: UDim2.fromOffset(82, 22),
+    Position: UDim2.fromOffset(25, 1),
     BackgroundTransparency: 1,
     Text: () => state.purchased() ? "OWNED" : formatGrouped(state.cost()),
     TextColor3: () => state.canBuy() ? Color3.fromRGB(160, 255, 175) : Color3.fromRGB(220, 220, 235),
@@ -772,7 +772,9 @@ export function UpgradesPanel() {
 		const fallbackSize = new Vector2(1280, 720);
 		const width = viewportSize.X > 0 ? viewportSize.X : fallbackSize.X;
 		const height = viewportSize.Y > 0 ? viewportSize.Y : fallbackSize.Y - HEADER_HEIGHT;
-		const initialZoom = 0.9;
+		const availableWidth = math.max(320, width - 80);
+		const availableHeight = math.max(240, height - 150);
+		const initialZoom = math.clamp(math.min(availableWidth / map.width, availableHeight / map.height), MIN_ZOOM, 1.2);
 		zoom(initialZoom);
 		panX(width / 2 - map.rootX * initialZoom);
 		panY(height / 2 - map.rootY * initialZoom);
@@ -936,8 +938,13 @@ export function UpgradesPanel() {
 		const scale = math.clamp(viewportSize.Y / 1080, 0.5, 1.4);
 		let x = pointer.X + 28;
 		let y = pointer.Y - 130 * scale;
-		if (x + 620 * scale > viewportSize.X) x = pointer.X - 648 * scale;
-		y = math.clamp(y, 10, viewportSize.Y - 260 * scale - 10);
+		if (UserInputService.TouchEnabled && !UserInputService.MouseEnabled) {
+			x = viewportSize.X / 2 - 310 * scale;
+			y = viewportSize.Y - 280 * scale;
+		} else {
+			if (x + 620 * scale > viewportSize.X) x = pointer.X - 648 * scale;
+			y = math.clamp(y, 10, viewportSize.Y - 260 * scale - 10);
+		}
 		detailPanel.Position = UDim2.fromOffset(x, y);
 		detailScale(scale);
 	});
