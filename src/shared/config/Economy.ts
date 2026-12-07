@@ -76,8 +76,3 @@ export function rewardClickAmount(rebirths: number, clickPowerLevel: number, pet
  return clickAmount(rebirths, clickPowerLevel) * equippedPetMultiplier(pets);
 }
 
-export const GOLDEN_HOUR = {
- Name: "GOLDEN HOUR",
- Multiplier: 2,
- Duration: 90,
-} as const;
