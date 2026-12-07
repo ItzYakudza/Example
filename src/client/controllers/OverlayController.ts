@@ -9,6 +9,11 @@ export interface OverlayBlockOptions {
 	backgroundColor?: Color3;
 	font?: Enum.Font;
 	bold?: boolean;
+	/** Image asset id (for example, rbxassetid://123). */
+	icon?: string;
+	iconSize?: number;
+	iconSide?: "Left" | "Right";
+	iconColor?: Color3;
 	maxWidth?: number;
 }
 
@@ -105,33 +110,72 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		return block;
 	}
 
-	const label = create("TextLabel")({
-		Name: "Title",
-		AnchorPoint: new Vector2(0, 0),
-		Position: UDim2.fromScale(0, 0),
-		Size: new UDim2(1, 0, 0, 0),
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		RichText: true,
-		TextWrapped: true,
-		AutomaticSize: Enum.AutomaticSize.Y,
-		Text: text,
-		TextSize: textSize,
-		Font: options?.font ?? (options?.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
-		TextColor3: options?.textColor ?? (isTitle ? Color3.fromRGB(42, 43, 49) : Color3.fromRGB(130, 130, 130)),
-		TextTransparency: 0,
-		TextXAlignment: Enum.TextXAlignment.Center,
-		TextYAlignment: isTitle ? Enum.TextYAlignment.Center : Enum.TextYAlignment.Top,
-		ZIndex: 1,
-	});
-
-	if (isTitle) {
-		const titleColor = options?.textColor ?? Color3.fromRGB(134, 134, 134);
-		create("UIGradient")({
-			Color: new ColorSequence(titleColor, titleColor),
-		}).Parent = label;
+	if (options?.icon !== undefined) {
+		const iconSize = options.iconSize ?? 30;
+		const row = create("Frame")({
+			Name: "Content",
+			Size: new UDim2(1, 0, 0, iconSize),
+			AutomaticSize: text.length > 0 ? Enum.AutomaticSize.Y : Enum.AutomaticSize.None,
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			ZIndex: 1,
+			[0]: create("UIListLayout")({
+				FillDirection: Enum.FillDirection.Horizontal,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				VerticalAlignment: Enum.VerticalAlignment.Center,
+				SortOrder: Enum.SortOrder.LayoutOrder,
+				Padding: new UDim(0, 9),
+			}),
+		});
+		const image = create("ImageLabel")({
+			Name: "Icon",
+			Size: UDim2.fromOffset(iconSize, iconSize),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			Image: options.icon,
+			ImageColor3: options.iconColor ?? Color3.fromRGB(255, 255, 255),
+			ScaleType: Enum.ScaleType.Fit,
+			LayoutOrder: options.iconSide === "Right" ? 2 : 0,
+			ZIndex: 2,
+		});
+		image.Parent = row;
+		if (text.length > 0) {
+			const label = create("TextLabel")({
+				Name: "Title",
+				Size: new UDim2(1, -iconSize - 9, 0, 0),
+				AutomaticSize: Enum.AutomaticSize.Y,
+				BackgroundTransparency: 1,
+				BorderSizePixel: 0,
+				RichText: true,
+				TextWrapped: true,
+				Text: text,
+				TextSize: textSize,
+				Font: options.font ?? (options.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
+				TextColor3: options.textColor ?? (isTitle ? Color3.fromRGB(42, 43, 49) : Color3.fromRGB(130, 130, 130)),
+				TextXAlignment: options.iconSide === "Right" ? Enum.TextXAlignment.Left : Enum.TextXAlignment.Left,
+				TextYAlignment: Enum.TextYAlignment.Center,
+				LayoutOrder: options.iconSide === "Right" ? 0 : 1,
+				ZIndex: 2,
+			});
+			label.Parent = row;
+		}
+		row.Parent = block;
+		return block;
 	}
 
+	const label = create("TextLabel")({
+		Name: "Title", AnchorPoint: new Vector2(0, 0), Position: UDim2.fromScale(0, 0),
+		Size: new UDim2(1, 0, 0, 0), BackgroundTransparency: 1, BorderSizePixel: 0,
+		RichText: true, TextWrapped: true, AutomaticSize: Enum.AutomaticSize.Y, Text: text,
+		TextSize: textSize, Font: options?.font ?? (options?.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
+		TextColor3: options?.textColor ?? (isTitle ? Color3.fromRGB(42, 43, 49) : Color3.fromRGB(130, 130, 130)),
+		TextTransparency: 0, TextXAlignment: Enum.TextXAlignment.Center,
+		TextYAlignment: isTitle ? Enum.TextYAlignment.Center : Enum.TextYAlignment.Top, ZIndex: 1,
+	});
+	if (isTitle) {
+		const titleColor = options?.textColor ?? Color3.fromRGB(134, 134, 134);
+		create("UIGradient")({ Color: new ColorSequence(titleColor, titleColor) }).Parent = label;
+	}
 	label.Parent = block;
 	return block;
 }
@@ -308,6 +352,16 @@ export class OverlayObject {
 		this.blocks.set(name, block);
 		if (resolvedOptions?.textSize !== undefined) this.textSizes.set(name, resolvedOptions.textSize);
 		return block;
+	}
+
+	/** Adds a row with an image and text. The icon is placed on the left by default. */
+	public AddIconTextBlock(name: string, text: string, icon: string, options?: Omit<OverlayBlockOptions, "icon">): Frame {
+		return this.AddBlock(name, text, { ...options, icon });
+	}
+
+	/** Adds an image-only block. */
+	public AddIconBlock(name: string, icon: string, options?: Omit<OverlayBlockOptions, "icon">): Frame {
+		return this.AddBlock(name, "", { ...options, icon });
 	}
 
 	public GetBlock(name: string, childName?: string): Instance | undefined {
