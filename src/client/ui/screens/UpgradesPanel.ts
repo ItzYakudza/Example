@@ -631,7 +631,7 @@ export function UpgradesPanel() {
 				TextXAlignment: Enum.TextXAlignment.Left,
 				ZIndex: 13,
 			}),
-		}),,
+		}),
 	});
 
 	const bottomClose = SimButton({
