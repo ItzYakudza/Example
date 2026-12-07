@@ -8,7 +8,7 @@ export interface PetVisualSnapshot { UserId:number; Username:string; Pets:PetRec
 export interface ClientEvents {
  DataUpdate:[action:DataAction]; StateUpdate:[action:StateAction]; CritClick:[amount:number];
  PetVisualsUpdate:[userId:number,username:string,pets:PetRecord[]];
- GlobalEvent:[name:string,secondsLeft:number,multiplier:number];
+
  PetEggOpened:[eggId:string,count:number]; PetHatchResult:[success:boolean,message:string,pets:PetRecord[]];
 }
 export interface ServerEvents {
@@ -25,7 +25,7 @@ export interface Functions {
  RedeemCode:FunctionDef<[code:string],RedeemResult|undefined>; Spin:FunctionDef<[],SpinResult|undefined>;
  ClaimDaily:FunctionDef<[],DailyResult|undefined>;
 }
-export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,GlobalEvent:true,PetEggOpened:true,PetHatchResult:true,PetVisualsUpdate:true};
+export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,PetEggOpened:true,PetHatchResult:true,PetVisualsUpdate:true};
 export const SERVER_EVENTS:{readonly [K in keyof ServerEvents]:true}={ResetData:true,Click:true,Rebirth:true,BuyUpgrade:true,UnlockUpgradeCategory:true,SetAuto:true,SetAutoRebirth:true,SetAutoRebirthCount:true,HatchPets:true,SetPetEquipped:true,SetPetLocked:true,DeletePets:true,EquipBestPets:true,UnequipAllPets:true};
 export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RequestPetVisuals:true,RedeemCode:true,Spin:true,ClaimDaily:true};
 type Validator<A extends unknown[]>=(args:unknown[])=>args is A;
