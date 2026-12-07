@@ -76,6 +76,14 @@ export const UPGRADE_CATEGORIES: readonly UpgradeCategoryDef[] = [
  { Id: "Fortune", Name: "FORTUNE", Description: "Find extra gems while clicking", Parent: "GemBoost_I", BaseCost: 500 },
 ];
 
+export function getUpgradeCategory(id: string): UpgradeCategoryDef | undefined {
+    for (const category of UPGRADE_CATEGORIES)
+         if (category.Id === id)
+             return category;
+            
+    return undefined;
+}
+
 function categoryNode(id: UpgradeCategoryId, x: number, y: number): UpgradeTreeNode {
  return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: x, Y: y };
 }
@@ -104,11 +112,6 @@ export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeT
   ...upgradeChain("GemFinder", 650, 100),
  ],
 };
-
-export function getUpgradeCategory(id: string): UpgradeCategoryDef | undefined {
- for (const category of UPGRADE_CATEGORIES) if (category.Id === id) return category;
- return undefined;
-}
 
 export function isUpgradeCategoryId(id: string): id is UpgradeCategoryId {
  return getUpgradeCategory(id) !== undefined;
