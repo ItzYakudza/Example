@@ -45,13 +45,14 @@ const migrations: Record<number, (data: PlayerData) => void> = {
   delete record.Achievements;
  },
  [3]: (data) => {
-  const autoPowerLevel = data.Upgrades?.["AutoPower"] ?? 0;
+  const upgrades = data.Upgrades as unknown as Record<string, number | undefined>;
+  const autoPowerLevel = upgrades["AutoPower"] ?? 0;
   let refund = 0;
   for (let level = 0; level < autoPowerLevel; level++) {
    refund += math.floor(100 * 1.5 ** level);
   }
   data.Gems += refund;
-  delete data.Upgrades.AutoPower;
+  delete upgrades.AutoPower;
  },
  [1]: (data) => {
   (data as unknown as Record<string, unknown>).Pets = [];
