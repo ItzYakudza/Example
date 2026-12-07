@@ -314,6 +314,11 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /const NODE_WIDTH = 184/);
  assert.match(panel, /const NODE_HEIGHT = 210/);
  assert.match(panel, /function MysteryNodeCard\(/);
+ assert.match(panel, /\(direction\.X \+ direction\.Y \* 0\.5\) \* HEX_STEP_X/);
+ assert.match(panel, /onAppearComplete: \(\) => void/);
+ assert.match(panel, /revealCompleted = true;[\s\S]*?onAppearComplete\(\)/);
+ assert.match(panel, /mysteryVisible\.get\(node\.Id\)/);
+ assert.doesNotMatch(panel, /MysteryNodeCard\(new Vector2\(x, y\), \(\) => parentState\?\.visible\(\)/);
  assert.doesNotMatch(panel, /TextScaled: true|UITextSizeConstraint/);
  assert.match(panel, /OverlayController\.Bind\(selectButton/);
  assert.match(panel, /overlay\.SetDynamicHolder\("Progress"/);
