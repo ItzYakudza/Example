@@ -1,5 +1,5 @@
 import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
-import { RunService, UserInputService } from "@rbxts/services";
+import { RunService, UserInputService, Workspace } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
@@ -627,7 +627,7 @@ export function UpgradesPanel() {
 			Text: () => {
 				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? nodeTitle(node).toUpperCase() : "";
+				return node ? string.upper(nodeTitle(node)) : "";
 			},
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			TextSize: 30,
@@ -977,7 +977,7 @@ export function UpgradesPanel() {
 	const infoFollow = RunService.RenderStepped.Connect(() => {
 		if (!open() || !detailNodeId()) return;
 		const pointer = UserInputService.GetMouseLocation();
-		const viewportSize = workspace.CurrentCamera?.ViewportSize ?? new Vector2(1280, 720);
+		const viewportSize = Workspace.CurrentCamera?.ViewportSize ?? new Vector2(1280, 720);
 		const scale = math.clamp(viewportSize.Y / 1080, 0.5, 1.4);
 		let x = pointer.X + 28;
 		let y = pointer.Y - 130 * scale;
