@@ -303,7 +303,7 @@ const selectButton = create("TextButton")({
    MouseButton1Down: () => buttonAnimation.press(),
    MouseButton1Up: () => buttonAnimation.hover(),
   });
- const skillOverlay = OverlayController.Bind(selectButton, (overlay) => {
+ const upgradeOverlay = OverlayController.Bind(selectButton, (overlay) => {
   overlay.AddBlock("Title", string.upper(nodeTitle(node)), {
    textSize: 26,
    textColor: Color3.fromRGB(255, 255, 255),
@@ -333,7 +333,7 @@ const selectButton = create("TextButton")({
    !state.purchased() && !state.canBuy() ? state.status() : "",
   );
  });
- cleanup(() => skillOverlay.Destroy());
+ cleanup(() => upgradeOverlay.Destroy());
  const availabilityBadge = Badge({
   name: "AvailableBadge",
   position: new UDim2(0.5, 73, 0, 48),
@@ -978,7 +978,7 @@ export function UpgradesPanel() {
 				(id) => selectedCategory(id),
 				() => selectedNodeId(),
 				() => !draggedThisPress(),
-				category ? (getUpgradeCategory(category)?.Name ?? category) : "SKILL TREE",
+				category ? (getUpgradeCategory(category)?.Name ?? category) : "UPGRADE TREE",
 				() => { selectedCategory(undefined); selectedNodeId(undefined); OverlayController.HideAll(); },
 				smoothZoom,
 				smoothPanX,
