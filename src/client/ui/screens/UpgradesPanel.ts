@@ -288,7 +288,7 @@ function buildMap(
   const viewport = camera.ViewportSize;
   const pixelsPerStudAtUnitDepth = viewport.Y / (2 * math.tan(math.rad(camera.FieldOfView / 2)));
   for (const item of projectedNodes) {
-   const projected = camera.WorldToViewportPoint(item.Anchor.Position);
+   const [projected] = camera.WorldToViewportPoint(item.Anchor.Position);
    const inFront = projected.Z > 0;
    const pixelScale = math.clamp((pixelsPerStudAtUnitDepth / math.max(projected.Z, 1)) * 0.72, 0.68, 1.18);
    const width = NODE_WIDTH * pixelScale;
