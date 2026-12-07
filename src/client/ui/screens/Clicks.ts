@@ -1,6 +1,7 @@
 import { cleanup, create, effect, source, spring } from "@rbxts/vide";
 import { UserInputService, Workspace } from "@rbxts/services";
 import { ClicksController } from "client/controllers/ClicksController";
+import { EventsController } from "client/controllers/EventsController";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
@@ -15,6 +16,9 @@ import {
 	updateClickAreaDrag,
 } from "client/ui/utils/ClickAreaPosition";
 import { comboBonus, comboCap, comboMultiplier, comboWindow } from "shared/config/ClickBonuses";
+import { clickAmount } from "shared/config/Economy";
+import { equippedPetMultiplier } from "shared/config/Pets";
+import { formatNumber } from "shared/utils/FormatNumber";
 import { formatSecMs } from "shared/utils/FormatTime";
 
 /** Дальше этого движения (в пикселях) нажатие считается перетаскиванием, а не кликом. */
@@ -25,6 +29,21 @@ export function Clicks() {
 	// Нажатие и наведение
 	const buttonTarget = source(1);
 	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
+
+	// Базовая сила клика и питомцы нужны для подписи над кнопкой.
+	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
+	const clickPowerLevel = PlayerDataStore.get<number>(["Upgrades", "ClickPower"]);
+	const pets = PlayerDataStore.get<Parameters<typeof equippedPetMultiplier>[0]>(["Pets"]);
+
+	// Множитель глобального события синхронизируется с тем же событием, которое показывает EventBanner.
+	const initialEvent = EventsController.getEvent();
+	const eventMultiplier = source(initialEvent?.Multiplier ?? 1);
+	const eventEndsAt = source(initialEvent?.EndsAt ?? 0);
+	const disconnectGlobalEvent = EventsController.onGlobalEvent.connect((state) => {
+		eventMultiplier(state?.Multiplier ?? 1);
+		eventEndsAt(state?.EndsAt ?? 0);
+	});
+	cleanup(disconnectGlobalEvent);
 
 	// Комбо рисуем строго по состоянию сервера: он считает серию и присылает
 	// ComboCount + ComboExpiresAt. Локального счёта больше нет, поэтому экран
@@ -52,9 +71,8 @@ export function Clicks() {
 	});
 
 	/**
-	 * Сколько секунд осталось серии. Дедлайн приходит с сервера в серверном времени,
-	 * а GetServerTimeNow() синхронизирован между сервером и клиентом — поэтому
-	 * обратный отсчёт плавный и совпадает с тем, что реально считает сервер.
+	 * Сколько секунд осталось серии. Дедлайн приходит в серверном времени,
+	 * а GetServerTimeNow() синхронизирован между сервером и клиентом.
 	 */
 	const comboTimeLeft = () => {
 		tick();
@@ -63,12 +81,23 @@ export function Clicks() {
 		return math.max(0, expiresAt - Workspace.GetServerTimeNow());
 	};
 
-	/**
-	 * Живое комбо: сервер шлёт Count и дедлайн, но сам сбрасывает серию только при
-	 * следующем клике. Если дедлайн прошёл, комбо для игрока уже нет — показываем ноль,
-	 * не дожидаясь подтверждения с сервера.
-	 */
+	/** Комбо перестаёт влиять на подпись сразу после истечения дедлайна. */
 	const liveCombo = () => (comboTimeLeft() > 0 ? (combo() ?? 0) : 0);
+
+	/**
+	 * Предварительная награда за обычный клик.
+	 * Повторяет серверную формулу, но намеренно не включает критический множитель.
+	 */
+	const displayedClickAmount = () => {
+		tick();
+		const globalMultiplier = eventEndsAt() > os.clock() ? eventMultiplier() : 1;
+		return (
+			clickAmount(rebirths() ?? 0, clickPowerLevel() ?? 0) *
+			equippedPetMultiplier(pets() ?? []) *
+			globalMultiplier *
+			multiplier(liveCombo())
+		);
+	};
 
 	// Анимация всплеска на каждом новом клике серии
 	const comboTarget = source(1);
@@ -113,8 +142,7 @@ export function Clicks() {
 			) {
 				return;
 			}
-			// Дрожание руки в пару пикселей — это ещё клик: тащим только после порога,
-			// иначе обычные нажатия переставали бы засчитываться
+			// Дрожание руки в пару пикселей — это ещё клик: тащим только после порога.
 			const start = clickAreaStart();
 			if (start !== undefined) {
 				const dx = changed.Position.X - start.X;
@@ -132,8 +160,7 @@ export function Clicks() {
 				return;
 			}
 			stopButtonDrag();
-			// Activated приходит в том же кадре после InputEnded — сбрасываем флаг в следующем,
-			// иначе первое же перетаскивание навсегда отключит обычные клики
+			// Activated приходит в том же кадре после InputEnded — сбрасываем флаг в следующем.
 			inputReleased();
 		});
 	};
@@ -158,14 +185,33 @@ export function Clicks() {
 		BackgroundTransparency: 1,
 		// ВАЖНО: здесь нельзя ставить Interactable: false — свойство каскадное
 		// и глушит ввод у всех потомков, включая саму кнопку клика.
-		// Прозрачный Frame и так не ловит мышь: у него Active = false по умолчанию.
 
 		[0]: create("UIScale")({
 			Scale: buttonScale,
 		}),
 
+		// Награда за обычный клик — все текущие множители, кроме критического удара.
+		[1]: create("TextLabel")({
+			Name: "ClickAmount",
+			Size: UDim2.fromOffset(240, 46),
+			Position: new UDim2(0.5, 0, 0, -12),
+			AnchorPoint: new Vector2(0.5, 1),
+			BackgroundTransparency: 1,
+			Text: () => `+${formatNumber(displayedClickAmount(), { decimals: 2 })}`,
+			TextSize: 38,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(255, 255, 255),
+			ZIndex: 3,
+
+			[0]: create("UIStroke")({
+				Color: Color3.fromRGB(35, 25, 55),
+				Thickness: 4,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
+			}),
+		}),
+
 		// Небольшая тень под кнопкой
-		[1]: create("Frame")({
+		[2]: create("Frame")({
 			Name: "Shadow",
 			Size: UDim2.fromOffset(110, 14),
 			Position: new UDim2(0.5, 0, 1, -2),
@@ -178,7 +224,7 @@ export function Clicks() {
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		}),
 
-		[2]: create("ImageButton")({
+		[3]: create("ImageButton")({
 			Name: "ClickButton",
 			Size: UDim2.fromOffset(200, 200),
 			Position: new UDim2(0.5, 0, 0, 0),
@@ -201,7 +247,7 @@ export function Clicks() {
 				beginButtonDrag(input);
 			},
 			Activated: () => {
-				// Если кнопку тащили, отпускание не должно засчитываться как клик
+				// Если кнопку тащили, отпускание не должно засчитываться как клик.
 				if (movedWhilePressed()) return;
 				ClicksController.fireClick();
 			},
@@ -287,8 +333,21 @@ export function Clicks() {
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
 
-		[0]: clickAreaFrame,
-		[1]: AutoClickerSwitch(),
-		[2]: comboFrame,
+		// Прозрачная кнопка под остальным интерфейсом: клик по свободному месту экрана
+		// засчитывается, а ClickButton выше неё продолжает обрабатывать свой Activated.
+		[0]: create("TextButton")({
+			Name: "ScreenClickArea",
+			Size: UDim2.fromScale(1, 1),
+			Position: UDim2.fromScale(0, 0),
+			BackgroundTransparency: 1,
+			Text: "",
+			AutoButtonColor: false,
+			Active: true,
+			ZIndex: 0,
+			Activated: () => ClicksController.fireClick(),
+		}),
+		[1]: clickAreaFrame,
+		[2]: AutoClickerSwitch(),
+		[3]: comboFrame,
 	});
 }
