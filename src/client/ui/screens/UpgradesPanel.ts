@@ -238,9 +238,9 @@ function UpgradeNodeCard(
   GemFinder: { icon: Assets.gem, top: Color3.fromRGB(112, 160, 122), bottom: Color3.fromRGB(48, 88, 61), glow: Color3.fromRGB(120, 170, 130) },
  };
  const categoryPalette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
-  Precision: { icon: Assets.crit, top: Color3.fromRGB(255, 110, 110), bottom: Color3.fromRGB(200, 20, 30), glow: Color3.fromRGB(255, 130, 130) },
-  Combo: { icon: Assets.hearth, top: Color3.fromRGB(210, 140, 255), bottom: Color3.fromRGB(110, 30, 200), glow: Color3.fromRGB(220, 160, 255) },
-  Fortune: { icon: Assets.gem, top: Color3.fromRGB(120, 255, 120), bottom: Color3.fromRGB(20, 170, 60), glow: Color3.fromRGB(120, 255, 150) },
+  Precision: { icon: Assets.crit, top: Color3.fromRGB(170, 112, 112), bottom: Color3.fromRGB(96, 54, 60), glow: Color3.fromRGB(180, 122, 122) },
+  Combo: { icon: Assets.hearth, top: Color3.fromRGB(145, 122, 164), bottom: Color3.fromRGB(76, 58, 98), glow: Color3.fromRGB(155, 132, 174) },
+  Fortune: { icon: Assets.gem, top: Color3.fromRGB(112, 160, 122), bottom: Color3.fromRGB(48, 88, 61), glow: Color3.fromRGB(120, 170, 130) },
  };
  const colors = (node.Type === "Category" ? categoryPalette[node.Id] : palette[node.UpgradeId ?? ""]) ?? {
   icon: Assets.upgrades,
@@ -404,6 +404,7 @@ const selectButton = create("TextButton")({
     TextXAlignment: Enum.TextXAlignment.Center,
     TextYAlignment: Enum.TextYAlignment.Center,
     ZIndex: 11,
+    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
   }),
   [6]: create("TextLabel")({
    Name: "UpgradeName",
@@ -418,6 +419,7 @@ const selectButton = create("TextButton")({
     TextXAlignment: Enum.TextXAlignment.Center,
     TextYAlignment: Enum.TextYAlignment.Center,
     ZIndex: 11,
+    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
   }),
   [7]: create("Frame")({
    Name: "GemCost",
@@ -432,7 +434,6 @@ const selectButton = create("TextButton")({
     Image: Assets.gem,
     ScaleType: Enum.ScaleType.Fit,
      ZIndex: 12,
-     [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
     }),
     [1]: create("TextLabel")({
      Size: UDim2.fromOffset(122, 22),
@@ -445,8 +446,7 @@ const selectButton = create("TextButton")({
       TextXAlignment: Enum.TextXAlignment.Left,
      TextYAlignment: Enum.TextYAlignment.Center,
      ZIndex: 12,
-    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
-    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
+     [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
    }),
   }),
   [8]: create("ImageLabel")({
@@ -585,8 +585,8 @@ function buildMap(
 				Position: UDim2.fromOffset(-36, -20),
 				BackgroundTransparency: 1,
 				Image: HEX_GLOW,
-				ImageColor3: Color3.fromRGB(255, 226, 90),
-				ImageTransparency: 0.35,
+				ImageColor3: Color3.fromRGB(160, 145, 105),
+				ImageTransparency: 0.48,
 				ZIndex: 5,
 			}),
 			[1]: create("ImageLabel")({
@@ -599,7 +599,7 @@ function buildMap(
 				ZIndex: 6,
 				[0]: create("UIGradient")({
 					Rotation: 90,
-					Color: new ColorSequence(Color3.fromRGB(255, 226, 90), Color3.fromRGB(255, 150, 20)),
+					Color: new ColorSequence(Color3.fromRGB(160, 145, 105), Color3.fromRGB(82, 72, 50)),
 				}),
 			}),
 			[2]: create("ImageLabel")({
