@@ -589,7 +589,7 @@ export function UpgradesPanel() {
 
 	const detailPanel = create("Frame")({
 		Name: "SkillDetailPanel",
-		Size: new UDim2(0.34, -24, 0.86, 0),
+		Size: new UDim2(0.4, -24, 0.86, 0),
 		Position: new UDim2(1, -16, 0.5, HEADER_HEIGHT / 2),
 		AnchorPoint: new Vector2(1, 0.5),
 		BackgroundColor3: Color3.fromRGB(15, 19, 34),
@@ -613,11 +613,59 @@ export function UpgradesPanel() {
 			TileSize: UDim2.fromOffset(74, 74),
 			ZIndex: 10,
 		}),
+		[3]: create("ImageLabel")({
+			Name: "DetailHexGlow",
+			Size: UDim2.fromOffset(190, 220),
+			Position: UDim2.fromOffset(82, 190),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: HEX_GLOW,
+			ImageColor3: Color3.fromRGB(180, 130, 255),
+			ImageTransparency: 0.28,
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 11,
+		}),
+		[4]: create("ImageLabel")({
+			Name: "DetailHex",
+			Size: UDim2.fromOffset(142, 164),
+			Position: UDim2.fromOffset(82, 190),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: HEX_FILL,
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 12,
+			[0]: create("UIGradient")({
+				Rotation: 90,
+				Color: new ColorSequence(Color3.fromRGB(205, 160, 255), Color3.fromRGB(95, 45, 170)),
+			}),
+		}),
+		[5]: create("ImageLabel")({
+			Name: "DetailHexFrame",
+			Size: UDim2.fromOffset(142, 164),
+			Position: UDim2.fromOffset(82, 190),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: HEX_FRAME,
+			ImageColor3: Color3.fromRGB(245, 240, 255),
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 13,
+		}),
+		[6]: create("ImageLabel")({
+			Name: "DetailIcon",
+			Size: UDim2.fromOffset(76, 76),
+			Position: UDim2.fromOffset(82, 178),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: Assets.upgrades,
+			ImageColor3: Color3.fromRGB(250, 250, 255),
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 14,
+		}),
 
-		[4]: create("TextLabel")({
+		[7]: create("TextLabel")({
 			Name: "NodeType",
-			Size: new UDim2(1, -56, 0, 20),
-			Position: UDim2.fromOffset(14, 26),
+			Size: new UDim2(1, -188, 0, 20),
+			Position: UDim2.fromOffset(174, 26),
 			BackgroundTransparency: 1,
 			Text: () => {
 				const id = detailNodeId();
@@ -630,10 +678,10 @@ export function UpgradesPanel() {
 			TextXAlignment: Enum.TextXAlignment.Left,
 			ZIndex: 12,
 		}),
-		[5]: create("TextLabel")({
+		[8]: create("TextLabel")({
 			Name: "Title",
-			Size: new UDim2(1, -28, 0, 48),
-			Position: UDim2.fromOffset(14, 49),
+			Size: new UDim2(1, -188, 0, 48),
+			Position: UDim2.fromOffset(174, 49),
 			BackgroundTransparency: 1,
 			Text: () => {
 				const id = detailNodeId();
@@ -648,10 +696,10 @@ export function UpgradesPanel() {
 			TextYAlignment: Enum.TextYAlignment.Top,
 			ZIndex: 12,
 		}),
-		[6]: create("TextLabel")({
+		[9]: create("TextLabel")({
 			Name: "Description",
-			Size: new UDim2(1, -28, 0, 76),
-			Position: UDim2.fromOffset(14, 105),
+			Size: new UDim2(1, -188, 0, 76),
+			Position: UDim2.fromOffset(174, 105),
 			BackgroundTransparency: 1,
 			Text: () => {
 				const id = detailNodeId();
@@ -666,10 +714,10 @@ export function UpgradesPanel() {
 			TextYAlignment: Enum.TextYAlignment.Top,
 			ZIndex: 12,
 		}),
-		[7]: create("TextLabel")({
+		[10]: create("TextLabel")({
 			Name: "Requirement",
-			Size: new UDim2(1, -28, 0, 24),
-			Position: UDim2.fromOffset(14, 190),
+			Size: new UDim2(1, -188, 0, 24),
+			Position: UDim2.fromOffset(174, 190),
 			BackgroundTransparency: 1,
 			Text: () => {
 				const id = detailNodeId();
@@ -684,10 +732,10 @@ export function UpgradesPanel() {
 			TextXAlignment: Enum.TextXAlignment.Left,
 			ZIndex: 12,
 		}),
-		[8]: create("Frame")({
+		[11]: create("Frame")({
 			Name: "Cost",
-			Size: UDim2.fromOffset(240, 32),
-			Position: UDim2.fromOffset(14, 218),
+			Size: UDim2.fromOffset(250, 32),
+			Position: UDim2.fromOffset(174, 218),
 			BackgroundTransparency: 1,
 			ZIndex: 12,
 			[0]: create("ImageLabel")({
