@@ -45,7 +45,9 @@ function RebirthCard(
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
 	const selectionAnimation = useButtonAnimation(1.12, 0.86);
 	const insufficientPulseTarget = source(0);
-	const [insufficientPulse] = spring(insufficientPulseTarget, 0.08, 0.55);
+	const [insufficientPulse] = spring(insufficientPulseTarget, 0.12, 0.65);
+	const insufficientShakeTarget = source(0);
+	const [insufficientShake] = spring(insufficientShakeTarget, 0.035, 0.7);
 	let insufficientPulseGeneration = 0;
 
 	// Индекс фактической позиции карточки сверху вниз — для каскадной анимации.
@@ -116,6 +118,7 @@ function RebirthCard(
 					: COLOR_WAIT.Lerp(Color3.fromRGB(255, 143, 143), insufficientPulse()),
 			Text: "",
 			AutoButtonColor: false,
+			Rotation: insufficientShake,
 
 			Activated: () => {
 				if (affordable()) {
@@ -124,8 +127,16 @@ function RebirthCard(
 					insufficientPulseGeneration++;
 					const generation = insufficientPulseGeneration;
 					insufficientPulseTarget(1);
-					task.delay(0.45, () => {
+					task.delay(0.38, () => {
 						if (generation === insufficientPulseGeneration) insufficientPulseTarget(0);
+					});
+					task.spawn(() => {
+						for (const angle of [-5, 5, -4, 4, -2, 2, 0]) {
+							if (generation !== insufficientPulseGeneration) return;
+							insufficientShakeTarget(angle);
+							task.wait(0.055);
+						}
+						if (generation === insufficientPulseGeneration) insufficientShakeTarget(0);
 					});
 				}
 			},
