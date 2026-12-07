@@ -82,55 +82,54 @@ function categoryNode(id: UpgradeCategoryId): UpgradeTreeNode {
  return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: 0, Y: 0 };
 }
 
-function layoutTree(nodes: UpgradeTreeNode[]): readonly UpgradeTreeNode[] {
- const children = new Map<string, UpgradeTreeNode[]>();
+interface ManualBranchLayout {
+ origin: Vector2;
+ direction: Vector2;
+ step: number;
+}
+
+const MAIN_BRANCH_LAYOUT: Record<string, ManualBranchLayout> = {
+ ClickPower: { origin: new Vector2(0, 0), direction: new Vector2(1, 0), step: 142 },
+ AutoClicker: { origin: new Vector2(245, -150), direction: new Vector2(1, -0.12), step: 142 },
+ GemBoost: { origin: new Vector2(245, 150), direction: new Vector2(1, 0.12), step: 142 },
+ RebirthSlots: { origin: new Vector2(485, -270), direction: new Vector2(0.7, -0.7), step: 142 },
+ CritChance: { origin: new Vector2(0, 0), direction: new Vector2(1, -0.08), step: 142 },
+ CritPower: { origin: new Vector2(245, -100), direction: new Vector2(1, -0.1), step: 142 },
+ ComboPower: { origin: new Vector2(0, 0), direction: new Vector2(1, 0), step: 142 },
+ ComboKeeper: { origin: new Vector2(245, -105), direction: new Vector2(1, -0.1), step: 142 },
+ ComboSpeed: { origin: new Vector2(245, 105), direction: new Vector2(1, 0.1), step: 142 },
+ GemFinder: { origin: new Vector2(0, 0), direction: new Vector2(1, 0), step: 142 },
+};
+
+const MAIN_SPECIAL_POSITIONS: Record<UpgradeCategoryId, Vector2> = {
+ Precision: new Vector2(500, 15),
+ Combo: new Vector2(500, -165),
+ Fortune: new Vector2(500, 165),
+};
+
+function applyManualLayout(nodes: UpgradeTreeNode[], categoryTree = false): readonly UpgradeTreeNode[] {
  for (const node of nodes) {
-  if (!node.Parent) continue;
-  let list = children.get(node.Parent);
-  if (!list) {
-   list = [];
-   children.set(node.Parent, list);
-  }
-  list.push(node);
- }
-
- const rowCount = (node: UpgradeTreeNode): number => {
-  const descendants = children.get(node.Id) ?? [];
-  if (descendants.size() === 0) return 1;
-  let rows = 0;
-  for (const child of descendants) rows += rowCount(child);
-  return rows;
- };
-
- const place = (node: UpgradeTreeNode, depth: number, firstRow: number): number => {
-  const descendants = children.get(node.Id) ?? [];
-  node.X = 80 + depth * 380;
-  if (descendants.size() === 0) {
-   node.Y = 80 + firstRow * 290;
-   return 1;
+  if (node.Type === "Category") {
+   const position = MAIN_SPECIAL_POSITIONS[node.Id as UpgradeCategoryId];
+   node.X = position.X;
+   node.Y = position.Y;
+   continue;
   }
 
-  let nextRow = firstRow;
-  let totalRows = 0;
-  for (const child of descendants) {
-   const rows = place(child, depth + 1, nextRow);
-   nextRow += rows;
-   totalRows += rows;
-  }
-  node.Y = 80 + (firstRow + (totalRows - 1) / 2) * 290;
-  return totalRows;
- };
+  const branch = MAIN_BRANCH_LAYOUT[node.UpgradeId ?? ""];
+  if (!branch) continue;
+  const level = math.max(1, node.Level ?? 1);
+  node.X = branch.origin.X + branch.direction.X * (level - 1) * branch.step;
+  node.Y = branch.origin.Y + branch.direction.Y * (level - 1) * branch.step;
 
- let nextRow = 0;
- for (const node of nodes) {
-  if (node.Parent) continue;
-  const rows = place(node, 0, nextRow);
-  nextRow += rows + 1;
+  if (!categoryTree && node.UpgradeId === "AutoClicker" && level > 1) {
+   node.Y -= 8;
+  }
  }
  return nodes;
 }
 
-export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = layoutTree([
+export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = applyManualLayout([
  ...upgradeChain("ClickPower"),
  ...upgradeChain("AutoClicker", "ClickPower_I"),
  ...upgradeChain("GemBoost", "ClickPower_I"),
@@ -141,18 +140,18 @@ export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = layoutTree([
 ]);
 
 export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeTreeNode[]> = {
- Precision: layoutTree([
+ Precision: applyManualLayout([
   ...upgradeChain("CritChance"),
   ...upgradeChain("CritPower", "CritChance_I"),
- ]),
- Combo: layoutTree([
+ ], true),
+ Combo: applyManualLayout([
   ...upgradeChain("ComboPower"),
   ...upgradeChain("ComboKeeper", "ComboPower_I"),
   ...upgradeChain("ComboSpeed", "ComboPower_I"),
- ]),
- Fortune: layoutTree([
+ ], true),
+ Fortune: applyManualLayout([
   ...upgradeChain("GemFinder"),
- ]),
+ ], true),
 };
 
 export function isUpgradeCategoryId(id: string): id is UpgradeCategoryId {
