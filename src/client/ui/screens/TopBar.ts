@@ -66,14 +66,10 @@ export function TopBar() {
 
 		const now = os.clock();
 		const nextClicks = action.Value;
-		const gain = action.Delta ?? (lastClicks !== undefined ? nextClicks - lastClicks : 0);
+		const gain = lastClicks !== undefined ? nextClicks - lastClicks : 0;
 		lastClicks = nextClicks;
 
-		if (gain < 0) {
-			cpsSamples.clear();
-			cps(0);
-			return;
-		}
+		// Уменьшение кликов (например, списание или ребёрт) не влияет на CPS.
 		if (gain > 0) cpsSamples.push({ At: now, Gain: gain });
 	});
 
