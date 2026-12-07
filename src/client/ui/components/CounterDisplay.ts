@@ -98,7 +98,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			font: Theme.fonts.display,
 			color: Color3.fromRGB(220, 220, 225),
 			strokeColor: Color3.fromRGB(55, 55, 65),
-			strokeThickness: 2,
+			strokeThickness: 3,
 		}) } : {}),
 	});
 }
