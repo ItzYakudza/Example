@@ -30,7 +30,7 @@ export interface CounterDisplayProps {
 export function CounterDisplay(props: CounterDisplayProps) {
 	return create("Frame")({
 		Name: props.name,
-		Size: props.autoWidth ? UDim2.fromOffset(0, props.footerText ? 150 : 120) : UDim2.fromOffset(props.width, props.footerText ? 150 : 120),
+		Size: props.autoWidth ? UDim2.fromOffset(0, props.footerText ? 160 : 120) : UDim2.fromOffset(props.width, props.footerText ? 160 : 120),
 		AutomaticSize: props.autoWidth ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
 		Position: props.position ?? UDim2.fromOffset(0, 0),
 		AnchorPoint: props.anchorPoint ?? Vector2.zero,
