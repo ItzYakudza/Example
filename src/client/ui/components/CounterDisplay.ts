@@ -1,5 +1,6 @@
 import { create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
+import { createRollingText } from "client/ui/utils/rollingText";
 
 export interface CounterDisplayProps {
 	name: string;
@@ -91,23 +92,12 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			}),
 			[2]: create("UIScale")({ Scale: props.scale }),
 		}),
-		...(props.footerText !== undefined ? { [4]: create("TextLabel")({
-			Name: "Footer",
-			Size: new UDim2(1, -88, 0, 26),
-			Position: UDim2.fromOffset(88, 112),
-			BackgroundTransparency: 1,
-			Text: props.footerText,
-			TextSize: 22,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 220, 115),
-			TextXAlignment: Enum.TextXAlignment.Left,
-			TextYAlignment: Enum.TextYAlignment.Center,
-			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(35, 25, 55),
-				Thickness: 3,
-				LineJoinMode: Enum.LineJoinMode.Bevel,
-			}),
+		...(props.footerText !== undefined ? { [4]: createRollingText(props.footerText, {
+			textSize: 22,
+			font: Theme.fonts.display,
+			color: Color3.fromRGB(255, 220, 115),
+			strokeColor: Color3.fromRGB(35, 25, 55),
+			strokeThickness: 3,
 		}) } : {}),
-
 	});
 }
