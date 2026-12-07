@@ -1,5 +1,5 @@
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { Players, TweenService, Workspace } from "@rbxts/services";
+import { Players, Workspace } from "@rbxts/services";
 import { startUpgradeCamera, stopUpgradeCamera } from "client/controllers/UpgradeCameraController";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -39,7 +39,6 @@ function TreeNode(
  node: UpgradeTreeNode,
  active: () => boolean,
  openCategory: (id: UpgradeCategoryId) => void,
- anchor: BasePart,
 ) {
  const def: UpgradeDef | undefined = node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
  const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
@@ -88,32 +87,6 @@ function TreeNode(
   ? purchased() ? "OPEN MAP" : !parentPurchased() ? "LOCKED" : "UNLOCK"
   : purchased() ? "OWNED" : !parentPurchased() || lockedByRebirth() ? "LOCKED" : "BUY";
 
- let hasEntered = false;
- effect(() => {
-  const isVisible = visible();
-  if (!isVisible) {
-   hasEntered = false;
-   return;
-  }
-  if (hasEntered) return;
-  hasEntered = true;
-  if (!parentNode) return;
-
-  const destination = anchor.CFrame;
-  anchor.CFrame = new CFrame(
-   parentNode.X + NODE_WIDTH / 2,
-   -(parentNode.Y + NODE_HEIGHT / 2),
-   0,
-  );
-
-  const tween = TweenService.Create(
-   anchor,
-   new TweenInfo(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-   { CFrame: destination },
-  );
-  tween.Play();
-  cleanup(() => tween.Cancel());
- });
 
  return create("Frame")({
   Name: node.Id,
@@ -330,7 +303,7 @@ function buildMap(
    Active: true,
    Enabled: active,
    ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
-   [0]: TreeNode(node, active, openCategory, part),
+   [0]: TreeNode(node, active, openCategory),
   });
   cleanup(() => surfaceGui.Destroy());
  }
