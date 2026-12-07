@@ -1,0 +1,66 @@
+import { create } from "@rbxts/vide";
+import { Theme } from "client/ui/theme/Theme";
+
+export interface PriceProps {
+	name?: string;
+	icon: string;
+	value: string | (() => string);
+	height?: number;
+	iconSize?: number;
+	textSize?: number;
+	color?: Color3 | (() => Color3);
+	strokeColor?: Color3;
+	layoutOrder?: number;
+	visible?: boolean | (() => boolean);
+}
+
+/** Compact currency label. Width follows its text; icon and value stay vertically centered. */
+export function Price(props: PriceProps) {
+	return create("Frame")({
+		Name: props.name ?? "Price",
+		Size: UDim2.fromOffset(0, props.height ?? 24),
+		AutomaticSize: Enum.AutomaticSize.X,
+		AnchorPoint: new Vector2(0.5, 0.5),
+		BackgroundTransparency: 1,
+		LayoutOrder: props.layoutOrder,
+		Visible: props.visible ?? true,
+
+		[0]: create("UIListLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			Padding: new UDim(0, 5),
+			SortOrder: Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment: Enum.HorizontalAlignment.Center,
+			VerticalAlignment: Enum.VerticalAlignment.Center,
+		}),
+		[1]: create("UIPadding")({
+			PaddingLeft: new UDim(0, 3),
+			PaddingRight: new UDim(0, 3),
+		}),
+		[2]: create("ImageLabel")({
+			Name: "CurrencyIcon",
+			Size: UDim2.fromOffset(props.iconSize ?? 20, props.iconSize ?? 20),
+			BackgroundTransparency: 1,
+			Image: props.icon,
+			ScaleType: Enum.ScaleType.Fit,
+			LayoutOrder: 1,
+		}),
+		[3]: create("TextLabel")({
+			Name: "Value",
+			Size: UDim2.fromOffset(0, props.height ?? 24),
+			AutomaticSize: Enum.AutomaticSize.X,
+			BackgroundTransparency: 1,
+			Text: props.value,
+			TextSize: props.textSize ?? 14,
+			FontFace: Theme.fonts.bold,
+			TextColor3: () => typeIs(props.color, "function") ? props.color() : props.color ?? Color3.fromRGB(235, 238, 245),
+			TextXAlignment: Enum.TextXAlignment.Center,
+			TextYAlignment: Enum.TextYAlignment.Center,
+			TextWrapped: false,
+			LayoutOrder: 2,
+			[0]: create("UIStroke")({
+				Color: props.strokeColor ?? Theme.colors.textOutline,
+				Thickness: 1.5,
+			}),
+		}),
+	});
+}
