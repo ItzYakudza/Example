@@ -3,27 +3,45 @@ import { source } from "@rbxts/vide";
 export type PanelId = "rebirth" | "stats" | "upgrades" | "codes" | "spin" | "daily" | "resetdata" | "pets";
 
 const active = source<PanelId | undefined>(undefined);
-const instantClosing = source<PanelId | undefined>(undefined);
+
+// Keep a separate close signal for each panel so rapid A -> B -> C switches
+// cannot overwrite A's instant-close request before its Window reacts.
+const instantClosing = {
+    rebirth: source(false),
+    stats: source(false),
+    upgrades: source(false),
+    codes: source(false),
+    spin: source(false),
+    daily: source(false),
+    resetdata: source(false),
+    pets: source(false),
+};
 
 export const UiStore = {
     active,
     isOpen: (id: PanelId) => () => active() === id,
-    isInstantClosing: (id: PanelId) => () => instantClosing() === id,
+    isInstantClosing: (id: PanelId) => () => instantClosing[id](),
     toggle: (id: PanelId) => {
         if (active() === id) {
-            instantClosing(undefined);
+            instantClosing[id](false);
             active(undefined);
             return;
         }
-        instantClosing(active());
+
+        const previous = active();
+        if (previous) instantClosing[previous](true);
+        instantClosing[id](false);
         active(id);
     },
     open: (id: PanelId) => {
-        if (active() !== id) instantClosing(active());
+        const previous = active();
+        if (previous && previous !== id) instantClosing[previous](true);
+        instantClosing[id](false);
         active(id);
     },
     close: () => {
-        instantClosing(undefined);
+        const current = active();
+        if (current) instantClosing[current](false);
         active(undefined);
     },
 };
