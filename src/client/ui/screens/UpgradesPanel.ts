@@ -329,7 +329,8 @@ const selectButton = create("TextButton")({
  const nodeFrame = create("Frame")({
   Name: node.Id,
   Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
-  Position: () => UDim2.fromOffset(position.X, position.Y + revealY()),
+  AnchorPoint: new Vector2(0.5, 0.5),
+  Position: () => UDim2.fromOffset(position.X + NODE_WIDTH / 2, position.Y + revealY() + NODE_HEIGHT / 2),
   BackgroundTransparency: 1,
   Visible: state.visible,
   ZIndex: 2,
@@ -420,7 +421,7 @@ const selectButton = create("TextButton")({
   [7]: Price({
    name: "UpgradePrice",
    zIndex: 12,
-   position: new UDim2(0.5, 0, 0, 174),
+   position: new UDim2(0.5, 0, 0, 170),
    icon: Assets.gem,
    value: () => formatGrouped(state.cost()),
    height: 40,
@@ -603,6 +604,11 @@ function buildMap(
 	const revealMystery = new Map<string, () => void>();
 	for (const node of terminalUpgradeNodes) {
 		const shown = source(false);
+		const terminalState = nodeStates.get(node.Id);
+		// Keep the "coming soon" node visible for completed branches, including on rejoin.
+		effect(() => {
+			if (terminalState?.purchased()) shown(true);
+		});
 		mysteryVisible.set(node.Id, () => shown());
 		revealMystery.set(node.Id, () => shown(true));
 	}
