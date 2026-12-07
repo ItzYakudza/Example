@@ -183,7 +183,7 @@ function ConnectionLine(
 	const revealTarget = source(0);
 	const [reveal] = spring(revealTarget, 0.16, 0.72);
 	const activeTarget = source(0);
-	const [active] = spring(activeTarget, 0.16, 0.72);
+	const [activeBlend] = spring(activeTarget, 0.16, 0.72);
 	const childActiveTarget = source(0);
 	const [childActive] = spring(childActiveTarget, 0.16, 0.72);
 	const parentState = getNodeState(parent, active);
@@ -207,7 +207,7 @@ function ConnectionLine(
 				: parentState.purchased()
 					? Color3.fromRGB(74, 185, 210)
 					: Color3.fromRGB(43, 72, 104),
-		BackgroundTransparency: () => 1 - reveal() * (0.4 + active() * 0.45 + childActive() * 0.15),
+		BackgroundTransparency: () => 1 - reveal() * (0.4 + activeBlend() * 0.45 + childActive() * 0.15),
 		BorderSizePixel: 0,
 		ZIndex: 1,
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
