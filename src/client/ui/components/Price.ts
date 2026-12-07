@@ -12,6 +12,7 @@ export interface PriceProps {
 	fontFace?: Font;
 	color?: Color3 | (() => Color3);
 	strokeColor?: Color3;
+	strokeThickness?: number;
 	layoutOrder?: number;
 	visible?: boolean | (() => boolean);
 }
@@ -62,7 +63,7 @@ export function Price(props: PriceProps) {
 			LayoutOrder: 2,
 			[0]: create("UIStroke")({
 				Color: props.strokeColor ?? Theme.colors.textOutline,
-				Thickness: 1.5,
+				Thickness: props.strokeThickness ?? 1.5,
 			}),
 		}),
 	});
