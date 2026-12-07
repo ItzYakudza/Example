@@ -8,6 +8,9 @@ import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
+import { source, create } from "@rbxts/vide";
+import { Theme } from "client/ui/theme/Theme";
+import { formatCompact } from "shared/utils/FormatNumber";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
 	const kids: Record<number, Instance> = {
@@ -40,6 +43,38 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
  */
 export function Hud() {
 	const clicks = PlayerDataStore.get<number>(["Clicks"]);
+	const cps = source(0);
+	const cpsSamples: { At: number; Gain: number }[] = [];
+	let lastCpsClicks: number | undefined;
+	let cpsStartedAt = os.clock();
+
+	task.spawn(() => {
+		while (true) {
+			task.wait(0.5);
+			const now = os.clock();
+			const current = clicks();
+
+			if (current === undefined) continue;
+			if (lastCpsClicks === undefined || current < lastCpsClicks) {
+				lastCpsClicks = current;
+				cpsStartedAt = now;
+				while (cpsSamples.size() > 0) cpsSamples.remove(0);
+				cps(0);
+				continue;
+			}
+
+			cpsSamples.push({ At: now, Gain: current - lastCpsClicks });
+			lastCpsClicks = current;
+
+			let gained = 0;
+			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > 5) cpsSamples.remove(0);
+			for (const sample of cpsSamples) gained += sample.Gain;
+
+			const elapsed = math.min(5, now - cpsStartedAt);
+			cps(elapsed > 0 ? gained / elapsed : 0);
+		}
+	});
+
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 	const gems = PlayerDataStore.get<number>(["Gems"]);
 	// Бейдж учитывает реальные условия покупки: уровень, зависимости, ребёрты и цену.
@@ -136,5 +171,24 @@ export function Hud() {
 				onClick: () => UiStore.toggle("resetdata"),
 			}),
 		]),
+
+		[2]: create("TextLabel")({
+			Name: "AverageCPS",
+			Size: UDim2.fromOffset(260, 34),
+			Position: new UDim2(0.5, 0, 1, -32),
+			AnchorPoint: new Vector2(0.5, 1),
+			BackgroundTransparency: 1,
+			Text: () => `${formatCompact(cps())}/s`,
+			TextSize: 24,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(255, 220, 115),
+			ZIndex: 30,
+			[0]: create("UIStroke")({
+				Color: Color3.fromRGB(35, 25, 55),
+				Thickness: 3,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
+			}),
+		}),
+
 	});
 }
