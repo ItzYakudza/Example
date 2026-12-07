@@ -489,7 +489,6 @@ export function UpgradesPanel() {
 			Size: UDim2.fromOffset(238, 84),
 			Position: new UDim2(0.5, 0, 0.5, 0),
 			AnchorPoint: new Vector2(0.5, 0.5),
-			AnchorPoint: new Vector2(1, 0.5),
 			BackgroundTransparency: 1,
 			ZIndex: 6,
 			[0]: create("Frame")({
@@ -511,7 +510,7 @@ export function UpgradesPanel() {
 					strokeColor: Color3.fromRGB(8, 8, 9),
 				}),
 			}),
-		}),,
+		}),
 	});
 
 	const detailPanel = create("Frame")({
