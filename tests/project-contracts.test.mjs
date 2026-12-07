@@ -339,7 +339,7 @@ test("upgrade tiers compress only long chains and preserve legacy level values",
  assert.match(panel, /const status = \(\) => \{/);
  assert.match(service, /canAccessUpgradeNode\(data, node\.Id\)/);
  assert.match(service, /const targetLevel = node\.TargetLevel/);
- assert.match(service, /upgradeTierCost\(def, node\.Level\)/);
+ assert.match(service, /upgradeTierCost\(def, node\.Level, data\.Upgrades\[def\.Id\] \?\? 0\)/);
  assert.match(service, /PlayerDataService\.set\(player, \["Upgrades", def\.Id\], targetLevel\)/);
 });
 
