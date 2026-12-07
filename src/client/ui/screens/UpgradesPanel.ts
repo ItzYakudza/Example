@@ -104,12 +104,12 @@ function measureRadialTree(positions: Map<string, Vector2>): CanvasMetrics {
 	let minY = 0;
 	let maxX = 0;
 	let maxY = 0;
-	for (const position of positions.values()) {
+	positions.forEach((position) => {
 		minX = math.min(minX, position.X - NODE_SIZE / 2);
 		minY = math.min(minY, position.Y - NODE_SIZE / 2);
 		maxX = math.max(maxX, position.X + NODE_SIZE / 2);
 		maxY = math.max(maxY, position.Y + NODE_SIZE / 2);
-	}
+	});
 	return {
 		width: maxX - minX + CANVAS_PADDING * 2,
 		height: maxY - minY + CANVAS_PADDING * 2,
@@ -799,7 +799,7 @@ export function UpgradesPanel() {
 		const viewportSize = viewport.AbsoluteSize;
 		const fallbackSize = new Vector2(1280, 720);
 		const width = viewportSize.X > 0 ? viewportSize.X : fallbackSize.X;
-		const height = viewportSize.Y > 0 ? viewportSize.Y : fallbackSize.Y - HEADER_HEIGHT - FOOTER_HEIGHT;
+		const height = viewportSize.Y > 0 ? viewportSize.Y : fallbackSize.Y - HEADER_HEIGHT;
 		const initialZoom = 0.9;
 		zoom(initialZoom);
 		panX(width / 2 - map.rootX * initialZoom);
