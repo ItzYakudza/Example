@@ -43,59 +43,9 @@ const HEX_STEP_X = 114;
 const HEX_STEP_Y = 132;
 
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
-	const children = new Map<string, UpgradeTreeNode[]>();
-	const roots: UpgradeTreeNode[] = [];
-	for (const node of nodes) {
-		if (!node.Parent) roots.push(node);
-		else {
-			const list = children.get(node.Parent) ?? [];
-			list.push(node);
-			children.set(node.Parent, list);
-		}
-	}
-
 	const positions = new Map<string, Vector2>();
-	const occupied = new Set<string>();
-	const directions = [
-		new Vector2(1, 0), new Vector2(0.5, 1), new Vector2(-0.5, 1),
-		new Vector2(-1, 0), new Vector2(-0.5, -1), new Vector2(0.5, -1),
-	];
-	const keyOf = (q: number, r: number) => `${q}:${r}`;
-	const place = (node: UpgradeTreeNode, q: number, r: number, direction: number) => {
-		let candidateQ = q;
-		let candidateR = r;
-		let candidateKey = keyOf(candidateQ, candidateR);
-		if (occupied.has(candidateKey)) {
-			for (let offset = 1; offset <= 6; offset++) {
-				const candidateDirection = (direction + offset) % 6;
-				const candidate = directions[candidateDirection];
-				candidateQ = q + candidate.X;
-				candidateR = r + candidate.Y;
-				candidateKey = keyOf(candidateQ, candidateR);
-				if (!occupied.has(candidateKey)) break;
-			}
-		}
-		occupied.add(candidateKey);
-		positions.set(node.Id, new Vector2(candidateQ * HEX_STEP_X, candidateR * HEX_STEP_Y));
-		const descendants = children.get(node.Id) ?? [];
-		for (let index = 0; index < descendants.size(); index++) {
-			let nextDirection = direction;
-			if (descendants.size() > 1) {
-				const spread = [ -2, -1, 1, 2, 0, 3 ];
-				nextDirection = (direction + spread[index % spread.size()] + 6) % 6;
-			}
-			const vector = directions[nextDirection];
-			place(descendants[index], candidateQ + vector.X, candidateR + vector.Y, nextDirection);
-		}
-	};
-
-	if (roots.size() === 1) place(roots[0], 0, 0, 0);
-	else {
-		for (let index = 0; index < roots.size(); index++) {
-			const direction = math.floor(index * 6 / roots.size());
-			const vector = directions[direction];
-			place(roots[index], vector.X * 2, vector.Y * 2, direction);
-		}
+	for (const node of nodes) {
+		positions.set(node.Id, new Vector2(node.X * HEX_STEP_X, node.Y * HEX_STEP_Y));
 	}
 	return positions;
 }
@@ -696,7 +646,9 @@ export function UpgradesPanel() {
 				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				const state = id ? currentNodeStates.get(id) : undefined;
-				return node && state ? "NOW:  " + nodeDescription(node) : "";
+				if (!node || !state) return "";
+				if (node.Type === "Category") return "NOW:  " + (state.purchased() ? "PATH UNLOCKED" : "Not unlocked yet");
+				return "NOW:  " + (state.level() > 0 ? state.def?.Describe(state.level()) ?? "" : "Not learned yet");
 			},
 			TextColor3: Color3.fromRGB(220, 220, 220),
 			TextSize: 14,
@@ -714,7 +666,10 @@ export function UpgradesPanel() {
 				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				const state = id ? currentNodeStates.get(id) : undefined;
-				return node && state ? (state.purchased() ? "OWNED" : "NEXT:  " + state.subtitle()) : "";
+				if (!node || !state) return "";
+				if (state.purchased()) return node.Type === "Category" ? "PATH UNLOCKED" : "MAX LEVEL REACHED";
+				if (node.Type === "Category") return "NEXT:  " + (state.categoryDef?.Description ?? "");
+				return "NEXT:  " + (state.def?.Describe(state.nodeLevel) ?? "");
 			},
 			TextColor3: Color3.fromRGB(120, 255, 120),
 			TextSize: 14,
@@ -762,8 +717,8 @@ export function UpgradesPanel() {
 	});
 
 	const bottomClose = SimButton({
-		name: "CloseUpgradeTree",
-		text: "CLOSE",
+		name: "BackOrCloseUpgradeTree",
+		text: () => selectedCategory() ? "CLOSE" : "BACK",
 		size: UDim2.fromOffset(190, 54),
 		position: new UDim2(0.5, 0, 1, -18),
 		anchorPoint: new Vector2(0.5, 1),
