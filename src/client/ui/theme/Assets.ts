@@ -17,7 +17,6 @@ export const Assets = {
 	calendar: "rbxassetid://106434982638899",
 	crit: "rbxassetid://78921645438905",
 	autoRebirth: "rbxassetid://87705587912441",
-	robux: "", // Add the Robux icon asset ID here.
 	rebirthAscending: "rbxassetid://94016345329400",
 	rebirthDescending: "rbxassetid://94016345329400",
 } as const;
