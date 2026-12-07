@@ -17,6 +17,8 @@ export interface UpgradeTreeNode {
  Id: string;
  UpgradeId?: UpgradeId;
  Level?: number;
+ /** Actual legacy level stored in PlayerData after purchasing this visible tier. */
+ TargetLevel?: number;
  Parent?: string;
  X: number;
  Y: number;
@@ -44,6 +46,30 @@ export function toRomanNumeral(value: number): string {
 
 function upgradeNodeId(id: UpgradeId, level: number): string {
  return `${id}_${toRomanNumeral(level)}`;
+}
+
+/** Keeps short upgrades intact and compresses longer ones into at most six visible tiers. */
+export function upgradeTierTargets(maxLevel: number): number[] {
+ const tierCount = math.min(maxLevel, 6);
+ const baseSize = math.floor(maxLevel / tierCount);
+ const remainder = maxLevel % tierCount;
+ const targets: number[] = [];
+ for (let tier = 1; tier <= tierCount; tier++) targets.push(tier * baseSize + math.min(tier, remainder));
+ return targets;
+}
+
+export function upgradeTierCount(maxLevel: number): number {
+ return upgradeTierTargets(maxLevel).size();
+}
+
+export function upgradeTierCost(def: (typeof UPGRADES)[number], tier: number): number {
+ const targets = upgradeTierTargets(def.MaxLevel);
+ if (tier < 1 || tier > targets.size()) return math.huge;
+ const previousTarget = tier === 1 ? 0 : targets[tier - 2];
+ const target = targets[tier - 1];
+ let total = 0;
+ for (let level = previousTarget; level < target; level++) total += upgradeCost(def, level);
+ return total;
 }
 
 const TREE_ORIGINS: Record<UpgradeId, Vector2> = {
@@ -77,15 +103,18 @@ function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
  if (!def) return [];
  const origin = TREE_ORIGINS[id];
  const nodes: UpgradeTreeNode[] = [];
- for (let level = 1; level <= def.MaxLevel; level++) {
+ const targets = upgradeTierTargets(def.MaxLevel);
+ for (let tier = 1; tier <= targets.size(); tier++) {
+  const targetLevel = targets[tier - 1];
   nodes.push({
    Type: "Upgrade",
-   Id: upgradeNodeId(id, level),
+   Id: upgradeNodeId(id, tier),
    UpgradeId: id,
-   Level: level,
-   Parent: level === 1 ? parent : upgradeNodeId(id, level - 1),
-   X: origin.X + TREE_DIRECTIONS[id].X * (level - 1),
-   Y: origin.Y + TREE_DIRECTIONS[id].Y * (level - 1),
+   Level: tier,
+   TargetLevel: targetLevel,
+   Parent: tier === 1 ? parent : upgradeNodeId(id, tier - 1),
+   X: origin.X + TREE_DIRECTIONS[id].X * (tier - 1),
+   Y: origin.Y + TREE_DIRECTIONS[id].Y * (tier - 1),
   });
  }
  return nodes;
@@ -175,8 +204,8 @@ export function isCategoryPurchased(data: PlayerData, id: UpgradeCategoryId): bo
 
 export function isUpgradeNodePurchased(data: PlayerData, node: UpgradeTreeNode): boolean {
  if (node.Type === "Category") return isCategoryPurchased(data, node.Id as UpgradeCategoryId);
- if (!node.UpgradeId || !node.Level) return false;
- return getUpgradeLevel(data, node.UpgradeId) >= node.Level;
+ if (!node.UpgradeId || !node.Level || !node.TargetLevel) return false;
+ return getUpgradeLevel(data, node.UpgradeId) >= node.TargetLevel;
 }
 
 export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
@@ -188,12 +217,14 @@ export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
   const parent = getUpgradeNode(node.Parent!);
   return parent !== undefined && isUpgradeNodePurchased(data, parent);
  }
- if (!node.UpgradeId || !node.Level) return false;
+ if (!node.UpgradeId || !node.Level || !node.TargetLevel) return false;
  if (node.Parent) {
   const parent = getUpgradeNode(node.Parent);
   if (!parent || !isUpgradeNodePurchased(data, parent)) return false;
  }
- return getUpgradeLevel(data, node.UpgradeId) === node.Level - 1;
+ const targets = upgradeTierTargets(getUpgrade(node.UpgradeId)!.MaxLevel);
+ const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
+ return previousTarget !== undefined && getUpgradeLevel(data, node.UpgradeId) === previousTarget;
 }
 
 
@@ -208,7 +239,7 @@ export function hasAffordableUpgrade(
    return ((upgrades as Record<string, number | undefined>)[categoryUpgradeKey(node.Id as UpgradeCategoryId)] ?? 0) > 0;
   }
   if (!node.UpgradeId || !node.Level) return false;
-  return ((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0) >= node.Level;
+  return ((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0) >= (node.TargetLevel ?? node.Level);
  };
 
  const canPurchase = (node: UpgradeTreeNode): boolean => {
@@ -220,8 +251,11 @@ export function hasAffordableUpgrade(
 
   if (!node.UpgradeId || !node.Level) return false;
   const def = getUpgrade(node.UpgradeId);
-  if (!def || node.Level !== ((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0) + 1) return false;
-  if (rebirths < def.RequiredRebirths || gems < upgradeCost(def, node.Level - 1)) return false;
+  if (!def) return false;
+  const targets = upgradeTierTargets(def.MaxLevel);
+  const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
+  if (previousTarget === undefined || node.TargetLevel !== targets[node.Level - 1] || previousTarget !== ((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0)) return false;
+  if (rebirths < def.RequiredRebirths || gems < upgradeTierCost(def, node.Level)) return false;
   if (node.Parent) {
    const parent = getUpgradeNode(node.Parent);
    if (!parent || !isPurchased(parent)) return false;
@@ -266,7 +300,8 @@ export function validateUpgradeTree(): string[] {
   if (node.Type === "Upgrade") {
    const def = node.UpgradeId ? UPGRADES.find((upgrade) => upgrade.Id === node.UpgradeId) : undefined;
    if (!def) errors.push("Unknown upgrade: " + node.Id);
-   if (!node.Level || node.Level < 1 || node.Level % 1 !== 0 || (def && node.Level > def.MaxLevel)) errors.push("Invalid level: " + node.Id);
+   if (!node.Level || node.Level < 1 || node.Level % 1 !== 0 || (def && node.Level > upgradeTierCount(def.MaxLevel))) errors.push("Invalid level: " + node.Id);
+  if (def && node.Level && node.TargetLevel !== upgradeTierTargets(def.MaxLevel)[node.Level - 1]) errors.push("Invalid target level: " + node.Id);
    if (def && node.Level) {
     const name = def.Name + " " + toRomanNumeral(node.Level);
     if (names.has(name)) errors.push("Duplicate display name: " + name);
@@ -291,8 +326,9 @@ export function validateUpgradeTree(): string[] {
  }
  for (const def of UPGRADES) {
   const set = coverage.get(def.Id);
-  if (!set || set.size() !== def.MaxLevel) errors.push("Incomplete level coverage: " + def.Id);
-  else for (let level = 1; level <= def.MaxLevel; level++) if (!set.has(level)) errors.push("Missing level " + def.Id + " " + level);
+  const expectedTiers = upgradeTierCount(def.MaxLevel);
+  if (!set || set.size() !== expectedTiers) errors.push("Incomplete tier coverage: " + def.Id);
+  else for (let tier = 1; tier <= expectedTiers; tier++) if (!set.has(tier)) errors.push("Missing tier " + def.Id + " " + tier);
  }
  const visiting = new Set<string>();
  const visited = new Set<string>();
