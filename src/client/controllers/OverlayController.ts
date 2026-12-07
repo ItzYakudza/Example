@@ -94,7 +94,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 			Position: UDim2.fromScale(0, 0.5),
 			Size: new UDim2(1, 0, 0, 5),
 			BackgroundColor3: Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency: 0.9,
+			BackgroundTransparency: 0.72,
 			BorderSizePixel: 0,
 			ZIndex: 2,
 			[0]: create("UIGradient")({
@@ -152,7 +152,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 				Text: text,
 				TextSize: textSize,
 				Font: options.font ?? (options.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
-				TextColor3: options.textColor ?? (isTitle ? Color3.fromRGB(42, 43, 49) : Color3.fromRGB(130, 130, 130)),
+				TextColor3: options.textColor ?? (isTitle ? Color3.fromRGB(248, 249, 252) : Color3.fromRGB(218, 223, 233)),
 				TextXAlignment: options.iconSide === "Right" ? Enum.TextXAlignment.Left : Enum.TextXAlignment.Left,
 				TextYAlignment: Enum.TextYAlignment.Center,
 				LayoutOrder: options.iconSide === "Right" ? 0 : 1,
@@ -174,7 +174,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		TextYAlignment: isTitle ? Enum.TextYAlignment.Center : Enum.TextYAlignment.Top, ZIndex: 1,
 	});
 	if (isTitle) {
-		const titleColor = options?.textColor ?? Color3.fromRGB(134, 134, 134);
+		const titleColor = options?.textColor ?? Color3.fromRGB(248, 249, 252);
 		create("UIGradient")({ Color: new ColorSequence(titleColor, titleColor) }).Parent = label;
 	}
 	label.Parent = block;
@@ -219,7 +219,7 @@ function createHolder(): Frame {
 	const surface = create("Frame")({
 		Name: "Frame",
 		Size: UDim2.fromScale(1, 1),
-		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BackgroundColor3: Color3.fromRGB(25, 28, 38),
 		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
 		Interactable: true,
@@ -228,8 +228,8 @@ function createHolder(): Frame {
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			LineJoinMode: Enum.LineJoinMode.Round,
 			Transparency: 0,
-			Thickness: 3,
-			Color: Color3.fromRGB(40, 40, 40),
+			Thickness: 2,
+			Color: Color3.fromRGB(65, 71, 86),
 			ZIndex: 1,
 			[0]: create("UIGradient")({
 				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
@@ -250,7 +250,7 @@ function createHolder(): Frame {
 		ZIndex: -1,
 		Image: "rbxassetid://99352353272025",
 		ImageColor3: Color3.fromRGB(0, 0, 0),
-		ImageTransparency: 0.85,
+		ImageTransparency: 0.68,
 		ScaleType: Enum.ScaleType.Slice,
 		SliceCenter: new Rect(50, 50, 150, 150),
 		SliceScale: 0.8,
