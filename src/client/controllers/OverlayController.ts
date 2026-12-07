@@ -143,8 +143,8 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		if (text !== "") {
 			const label = create("TextLabel")({
 				Name: "Title",
-				Size: new UDim2(1, -iconSize - 9, 0, 0),
-				AutomaticSize: Enum.AutomaticSize.Y,
+				Size: UDim2.fromOffset(0, iconSize),
+				AutomaticSize: Enum.AutomaticSize.X,
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				RichText: true,
@@ -153,7 +153,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 				TextSize: textSize,
 				Font: options.font ?? (options.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
 				TextColor3: options.textColor ?? (isTitle ? Color3.fromRGB(248, 249, 252) : Color3.fromRGB(218, 223, 233)),
-				TextXAlignment: Enum.TextXAlignment.Left,
+				TextXAlignment: Enum.TextXAlignment.Center,
 				TextYAlignment: Enum.TextYAlignment.Center,
 				LayoutOrder: options.iconSide === "Right" ? 0 : 1,
 				ZIndex: 2,
