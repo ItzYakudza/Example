@@ -32,8 +32,6 @@ export interface UpgradeDef {
 	BaseCost: number;
 	/** Во сколько раз каждый следующий уровень дороже. */
 	CostGrowth: number;
-	/** Сколько ребертов нужно, чтобы апгрейд открылся (0 = доступен сразу). */
-	RequiredRebirths: number;
 	/** Текст эффекта на данном уровне (0 = не куплено). */
 	Describe: (level: number) => string;
 }
@@ -79,7 +77,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: 25,
 		BaseCost: 5,
 		CostGrowth: 1.32,
-		RequiredRebirths: 0,
 		Describe: (level) => `Click value x${fmt(clickPowerMultiplier(level))}`,
 	},
 	{
@@ -88,7 +85,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: AUTO_CLICKER_MAX_LEVEL,
 		BaseCost: 15,
 		CostGrowth: 1.8,
-		RequiredRebirths: 0,
 		Describe: (level) => (level <= 0 ? "Not unlocked" : `${autoClickRate(level)} auto clicks per second`),
 	},
 	{
@@ -97,7 +93,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: 15,
 		BaseCost: 8,
 		CostGrowth: 1.4,
-		RequiredRebirths: 0,
 		Describe: (level) => `Rebirth gems x${fmt(gemMultiplier(level))}`,
 	},
 	{
@@ -106,7 +101,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: REBIRTH_OPTIONS.size() - BASE_REBIRTH_SLOTS,
 		BaseCost: 25,
 		CostGrowth: 1.9,
-		RequiredRebirths: 0,
 		Describe: (level) => `${rebirthSlots(level)} buttons`,
 	},
 	{
@@ -115,7 +109,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: 10,
 		BaseCost: 40,
 		CostGrowth: 1.5,
-		RequiredRebirths: 0,
 		Describe: (level) => `Crit chance ${pct(critChance(level))}`,
 	},
 	{
@@ -124,7 +117,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: 10,
 		BaseCost: 50,
 		CostGrowth: 1.5,
-		RequiredRebirths: 0,
 		Describe: (level) => `Max combo x${fmt(1 + comboBonus(level))}`,
 	},
 	{
@@ -133,7 +125,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: 8,
 		BaseCost: 40,
 		CostGrowth: 1.45,
-		RequiredRebirths: 0,
 		Describe: (level) => `Combo lasts ${fmt(comboWindow(level))} s`,
 	},
 	{
@@ -142,7 +133,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: 10,
 		BaseCost: 60,
 		CostGrowth: 1.5,
-		RequiredRebirths: 0,
 		Describe: (level) => `Crit hits x${critMultiplier(level)}`,
 	},
 	{
@@ -151,7 +141,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: 8,
 		BaseCost: 80,
 		CostGrowth: 1.5,
-		RequiredRebirths: 0,
 		Describe: (level) => `Max combo after ${comboCap(level)} clicks`,
 	},
 	{
@@ -160,7 +149,6 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		MaxLevel: 10,
 		BaseCost: 150,
 		CostGrowth: 1.5,
-		RequiredRebirths: 0,
 		Describe: (level) => `${pct(gemFindChance(level))} chance to find gems per click`,
 	},
 ];
