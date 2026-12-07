@@ -31,6 +31,7 @@ const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
 const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 2.4;
+const UI_FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy);
 
 interface CanvasMetrics {
 	width: number;
@@ -191,6 +192,7 @@ function UpgradeNodeCard(
  setHoveredNode: (id: string | undefined) => void,
  canSelect: () => boolean,
  selectedCategoryForNode: (id: UpgradeCategoryId) => void,
+ spinners: UIGradient[],
 ) {
  const appearTarget = source(0);
  const [appearScale] = spring(appearTarget, 0.18, 0.7);
@@ -236,6 +238,12 @@ function UpgradeNodeCard(
  const hexTop = () => state.purchased() ? Color3.fromRGB(255, 226, 90) : colors.top;
  const hexBottom = () => state.purchased() ? Color3.fromRGB(255, 150, 20) : colors.bottom;
  const nodeIcon = colors.icon;
+ const ringSpin = create("UIGradient")({
+  Name: "Spin",
+  Rotation: 0,
+  Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
+ });
+ spinners.push(ringSpin);
 
  return create("Frame")({
   Name: node.Id,
@@ -280,6 +288,7 @@ function UpgradeNodeCard(
    ImageTransparency: () => state.canBuy() ? 0 : 0.16,
    ScaleType: Enum.ScaleType.Fit,
    ZIndex: 5,
+   [0]: ringSpin,
   }),
   [4]: create("ImageLabel")({
    Name: "UpgradeIcon",
@@ -299,7 +308,7 @@ function UpgradeNodeCard(
    Text: () => node.Type === "Upgrade" ? (state.purchased() ? "OWNED" : state.nodeStatus()) : state.purchased() ? "UNLOCKED" : state.nodeStatus(),
    TextColor3: () => state.canBuy() ? Color3.fromRGB(205, 255, 205) : state.purchased() ? Color3.fromRGB(255, 240, 175) : state.statusColor(),
    TextSize: 11,
-   FontFace: Theme.fonts.bold,
+   FontFace: UI_FONT,
    ZIndex: 7,
   }),
   [6]: create("TextLabel")({
@@ -424,6 +433,7 @@ function buildMap(
 			setHoveredNode,
 			canSelect,
 			selectedCategoryForNode,
+			spinners,
 		);
 		nodeIndex++;
 	}
@@ -457,6 +467,7 @@ export function UpgradesPanel() {
 	const selectedNodeId = source<string | undefined>(undefined);
 	const hoveredNodeId = source<string | undefined>(undefined);
 	const draggedThisPress = source(false);
+	const spinners: UIGradient[] = [];
 	const zoom = source(1);
 	const panX = source(0);
 	const panY = source(0);
@@ -581,7 +592,7 @@ export function UpgradesPanel() {
 			},
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			TextSize: 30,
-			FontFace: Theme.fonts.display,
+			FontFace: UI_FONT,
 			TextXAlignment: Enum.TextXAlignment.Left,
 			ZIndex: 55,
 		}),
@@ -652,7 +663,7 @@ export function UpgradesPanel() {
 			},
 			TextColor3: Color3.fromRGB(220, 220, 220),
 			TextSize: 14,
-			FontFace: Theme.fonts.regular,
+			FontFace: UI_FONT,
 			TextXAlignment: Enum.TextXAlignment.Left,
 			TextWrapped: true,
 			ZIndex: 55,
@@ -742,6 +753,7 @@ export function UpgradesPanel() {
 
 		disposeMap?.();
 		disposeMap = undefined;
+		spinners.clear();
 		selectedNodeId(undefined);
 		hoveredNodeId(undefined);
 
@@ -752,6 +764,7 @@ export function UpgradesPanel() {
 			const built = buildMap(
 				currentNodes,
 				open,
+				spinners,
 				(id) => selectedNodeId(id),
 				(id) => hoveredNodeId(id),
 				(id) => selectedCategory(id),
@@ -950,6 +963,12 @@ export function UpgradesPanel() {
 	});
 	cleanup(() => infoFollow.Disconnect());
 
+	const spinnerConnection = RunService.RenderStepped.Connect((dt) => {
+		for (const gradient of spinners) {
+			if (gradient.Parent) gradient.Rotation = (gradient.Rotation + dt * 90) % 360;
+		}
+	});
+	cleanup(() => spinnerConnection.Disconnect());
 
 	const background = create("Frame")({
 		Name: "ConstellationBackground",
