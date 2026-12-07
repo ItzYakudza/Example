@@ -124,7 +124,7 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		return progress;
 	};
 	const visible = () => purchased() || parentPurchased();
-	const cost = () => (def ? upgradeTierCost(def, nodeLevel, level()) : (categoryDef?.BaseCost ?? 0));
+	const cost = () => (def ? upgradeTierCost(def, nodeLevel, previousTargetLevel) : (categoryDef?.BaseCost ?? 0));
 	const canBuy = () => {
 		if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
 		if (categoryDef) return !purchased();
@@ -297,7 +297,7 @@ const selectButton = create("TextButton")({
    font: Enum.Font.GothamBold,
   });
     overlay.AddBlock("Next", "", { textSize: 16, textColor: Color3.fromRGB(215, 215, 215) });
-  overlay.AddIconTextBlock("Cost", "", Assets.gem, { textSize: 16, textColor: Color3.fromRGB(245, 245, 245), iconSize: 22 });
+  overlay.AddIconTextBlock("Cost", "", Assets.gem, { textSize: 20, textColor: Color3.fromRGB(245, 245, 245), iconSize: 28 });
   overlay.AddBlock("Requirement", "", { textSize: 14, textColor: Color3.fromRGB(190, 190, 190) });
   overlay.SetDynamicHolder("Progress", () =>
    node.Type === "Category"
@@ -305,7 +305,7 @@ const selectButton = create("TextButton")({
     : "TIER " + state.tierProgress() + " / " + state.tierCount,
   );
     overlay.SetDynamicHolder("Next", () => {
-   if (state.purchased()) return "";
+   
    if (node.Type === "Category") return state.categoryDef?.Description ?? "";
    return state.def?.Describe(state.targetLevel) ?? "";
   });
@@ -392,8 +392,8 @@ const selectButton = create("TextButton")({
   }),
   [6]: create("TextLabel")({
    Name: "UpgradeName",
-    Size: UDim2.fromOffset(150, 42),
-     Position: new UDim2(0.5, 0, 0, 141),
+    Size: UDim2.fromOffset(150, 36),
+     Position: new UDim2(0.5, 0, 0, 136),
      AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Text: nodeTitle(node),
@@ -409,14 +409,14 @@ const selectButton = create("TextButton")({
   [7]: Price({
    name: "UpgradePrice",
    zIndex: 12,
-   position: new UDim2(0.5, 0, 0, 180),
+   position: new UDim2(0.5, 0, 0, 174),
    icon: Assets.gem,
    value: () => formatGrouped(state.cost()),
-   height: 24,
-   iconSize: 20,
-   textSize: 13,
+   height: 32,
+   iconSize: 24,
+   textSize: 15,
    color: () => state.canBuy() ? Color3.fromRGB(150, 190, 155) : Color3.fromRGB(195, 198, 205),
-   visible: () => !state.purchased(),
+   visible: true,
   }),
   [8]: create("ImageLabel")({
    Name: "LockedShade",
