@@ -71,6 +71,7 @@ export function StatsPanel() {
 		size: UDim2.fromOffset(800, 600),
 		visible: UiStore.isOpen("stats"),
 		onClose: () => UiStore.close(),
+		instantClose: UiStore.isInstantClosing("stats"),
 		children: [
 			create("ScrollingFrame")({
 				Name: "List",
