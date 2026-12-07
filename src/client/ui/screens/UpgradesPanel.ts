@@ -193,12 +193,14 @@ function UpgradeNodeCard(
  canSelect: () => boolean,
  selectedCategoryForNode: (id: UpgradeCategoryId) => void,
  spinners: UIGradient[],
+ getSelectedNode: () => string | undefined,
 ) {
  const appearTarget = source(0);
  const [appearScale] = spring(appearTarget, 0.18, 0.7);
  const revealTarget = source(18);
  const [revealY] = spring(revealTarget, 0.18, 0.68);
  const buttonAnimation = useButtonAnimation();
+ const isHovered = source(false);
  let alive = true;
  let hasAppeared = false;
  cleanup(() => { alive = false; });
@@ -259,8 +261,8 @@ function UpgradeNodeCard(
    Position: UDim2.fromOffset((NODE_WIDTH - 205) / 2, -20),
    BackgroundTransparency: 1,
    Image: HEX_GLOW,
-   ImageColor3: colors.glow,
-   ImageTransparency: () => state.canBuy() ? 0.12 : state.purchased() ? 0.52 : 0.82,
+   ImageColor3: () => isHovered() ? Color3.fromRGB(255, 255, 255) : colors.glow,
+   ImageTransparency: () => isHovered() ? 0.05 : state.canBuy() ? 0.12 : state.purchased() ? 0.52 : 0.82,
    ScaleType: Enum.ScaleType.Fit,
    ZIndex: 1,
   }),
@@ -381,7 +383,12 @@ function UpgradeNodeCard(
    [0]: create("UIScale")({ Scale: buttonAnimation.scale }),
    Activated: () => {
     if (!canSelect()) return;
-    selectNode(UserInputService.GetLastInputType() === Enum.UserInputType.Touch ? node.Id : undefined);
+    const touchInput = UserInputService.GetLastInputType() === Enum.UserInputType.Touch;
+    if (touchInput && getSelectedNode() !== node.Id) {
+     selectNode(node.Id);
+     return;
+    }
+    selectNode(touchInput ? node.Id : undefined);
     if (node.Type === "Category") {
      if (state.purchased()) selectedCategoryForNode(node.Id as UpgradeCategoryId);
      else UpgradeController.unlockCategory(node.Id as UpgradeCategoryId);
@@ -390,8 +397,8 @@ function UpgradeNodeCard(
      if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
     }
    },
-   MouseEnter: () => { buttonAnimation.hover(); setHoveredNode(node.Id); },
-   MouseLeave: () => { buttonAnimation.idle(); setHoveredNode(undefined); },
+   MouseEnter: () => { isHovered(true); buttonAnimation.hover(); setHoveredNode(node.Id); },
+   MouseLeave: () => { isHovered(false); buttonAnimation.idle(); setHoveredNode(undefined); },
    MouseButton1Down: () => buttonAnimation.press(),
    MouseButton1Up: () => buttonAnimation.hover(),
   }),
@@ -403,6 +410,7 @@ function buildMap(
 	active: () => boolean,
 	spinners: UIGradient[],
 	selectNode: (id: string | undefined) => void,
+	getSelectedNode: () => string | undefined,
 	setHoveredNode: (id: string | undefined) => void,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	canSelect: () => boolean,
@@ -512,6 +520,7 @@ function buildMap(
 			canSelect,
 			selectedCategoryForNode,
 			spinners,
+			getSelectedNode,
 		);
 		nodeIndex++;
 	}
@@ -849,6 +858,7 @@ export function UpgradesPanel() {
 				(id) => selectedNodeId(id),
 				(id) => hoveredNodeId(id),
 				(id) => selectedCategory(id),
+				() => selectedNodeId(),
 				() => !draggedThisPress(),
 				smoothZoom,
 				smoothPanX,
