@@ -277,6 +277,8 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /const detailNodeId = \(\) => hoveredNodeId\(\)/);
  assert.doesNotMatch(panel, /Name: `Connection_\$\{node\.Parent\}_\$\{node\.Id\}`/);
  assert.match(panel, /Name: "SkillInfo"/);
+ assert.match(panel, /Name: "Hub"/);
+ assert.match(panel, /measureRadialTree\(positions, hasHub\)/);
  assert.match(panel, /Name: "GemCounter"/);
  assert.match(panel, /infoFollow/);
  assert.match(panel, /MAIN_UPGRADE_TREE/);
