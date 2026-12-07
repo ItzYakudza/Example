@@ -24,27 +24,28 @@ export function App() {
 	connectFeedback();
 
 	const upgradesOpen = UiStore.isOpen("upgrades");
-	const hideDuringUpgradeTree = (name: string, child: Instance) =>
+	const hideDuringUpgradeTree = (name: string, child: Instance, zIndex = 1) =>
 		create("Frame")({
 			Name: name,
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
 			Visible: () => !upgradesOpen(),
+			ZIndex: zIndex,
 			[0]: child,
 		});
 
 	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks());
 	const topBar = TopBar();
 	const hud = hideDuringUpgradeTree("HudLayer", Hud());
-	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel());
-	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel());
+	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110);
+	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110);
 	const upgradesPanel = UpgradesPanel();
-	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel());
+	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel(), 110);
 	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer());
-	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel());
-	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel());
-	const resetDataPanel = hideDuringUpgradeTree("ResetDataPanelLayer", ResetDataPanel());
-	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel());
+	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110);
+	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110);
+	const resetDataPanel = hideDuringUpgradeTree("ResetDataPanelLayer", ResetDataPanel(), 110);
+	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110);
 
 	return create("ScreenGui")({
 		Name: "App",
