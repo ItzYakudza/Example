@@ -275,6 +275,7 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(tree, /Non-adjacent hex edge/);
  assert.match(panel, /node\.X \+ node\.Y \* 0\.5/);
  assert.match(panel, /selectedCategory\(\) \? "CLOSE" : "BACK"/);
+ assert.match(panel, /if \(selectedCategory\(\)\) \{[\s\S]*?selectedCategory\(undefined\);[\s\S]*?return;/);
  assert.match(panel, /MAX LEVEL REACHED/);
  assert.match(panel, /const detailNodeId = \(\) => hoveredNodeId\(\)/);
  assert.doesNotMatch(panel, /Name: `Connection_\$\{node\.Parent\}_\$\{node\.Id\}`/);
