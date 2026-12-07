@@ -93,7 +93,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			[2]: create("UIScale")({ Scale: props.scale }),
 		}),
 		...(props.footerText !== undefined ? { [4]: createRollingText(props.footerText, {
-			textSize: 22,
+			textSize: 25,
 			position: UDim2.fromOffset(88, 112),
 			font: Theme.fonts.display,
 			color: Color3.fromRGB(255, 220, 115),
