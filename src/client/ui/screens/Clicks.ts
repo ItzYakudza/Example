@@ -11,43 +11,12 @@ import { CLICK_AREA_WIDTH, clickAreaPosition } from "client/ui/utils/ClickAreaPo
 import { comboBonus, comboCap, comboMultiplier, comboWindow } from "shared/config/ClickBonuses";
 import { clickAmount } from "shared/config/Economy";
 import { equippedPetMultiplier } from "shared/config/Pets";
-import { formatCompact, formatNumber } from "shared/utils/FormatNumber";
+import { formatNumber } from "shared/utils/FormatNumber";
 import { formatSecMs } from "shared/utils/FormatTime";
 
 /** Нижняя часть: большая кнопка клика по центру, счётчик комбо слева и переключатель автокликера справа. */
 export function Clicks() {
 	const totalClicks = PlayerDataStore.get<number>(["Clicks"]);
-	const cps = source(0);
-	const cpsSamples: { At: number; Gain: number }[] = [];
-	let lastCpsClicks: number | undefined;
-	let cpsStartedAt = os.clock();
-
-	task.spawn(() => {
-		while (true) {
-			task.wait(0.5);
-			const now = os.clock();
-			const current = totalClicks();
-
-			if (current === undefined) continue;
-			if (lastCpsClicks === undefined || current < lastCpsClicks) {
-				lastCpsClicks = current;
-				cpsStartedAt = now;
-				while (cpsSamples.size() > 0) cpsSamples.remove(0);
-				cps(0);
-				continue;
-			}
-
-			cpsSamples.push({ At: now, Gain: current - lastCpsClicks });
-			lastCpsClicks = current;
-
-			let gained = 0;
-			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > 5) cpsSamples.remove(0);
-			for (const sample of cpsSamples) gained += sample.Gain;
-
-			const elapsed = math.min(5, now - cpsStartedAt);
-			cps(elapsed > 0 ? gained / elapsed : 0);
-		}
-	});
 
 	// Нажатие и наведение
 	const buttonTarget = source(1);
@@ -299,23 +268,6 @@ export function Clicks() {
 		[1]: clickAreaFrame,
 		[2]: AutoClickerSwitch(),
 		[3]: comboFrame,
-		// CPS расположен отдельно от области кнопки, по центру внизу HUD.
-		[4]: create("TextLabel")({
-			Name: "AverageCPS",
-			Size: UDim2.fromOffset(240, 30),
-			Position: new UDim2(0.5, 0, 1, -28),
-			AnchorPoint: new Vector2(0.5, 1),
-			BackgroundTransparency: 1,
-			Text: () => `+${formatCompact(cps())}/s`,
-			TextSize: 23,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 220, 115),
-			ZIndex: 3,
-			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(35, 25, 55),
-				Thickness: 3,
-				LineJoinMode: Enum.LineJoinMode.Bevel,
-			}),
-		}),
+
 	});
 }
