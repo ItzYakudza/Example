@@ -13,7 +13,7 @@ export interface RollingTextOptions {
 
 /** Reusable odometer-style text. Only changed characters are animated. */
 export function createRollingText(getText: () => string, options: RollingTextOptions): Frame {
-	const height = math.ceil(options.textSize * 1.65 + (options.strokeThickness ?? 0) * 2);
+	const height = math.ceil(options.textSize * 2.0 + (options.strokeThickness ?? 0) * 2);
 	const frame = new Instance("Frame");
 	frame.Name = "RollingText";
 	frame.Size = UDim2.fromOffset(0, height);
@@ -34,11 +34,11 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 	let cells: Frame[] = [];
 
 	const getGlyphWidth = (character: string) => {
-		let factor = 0.72;
-		if (tonumber(character) !== undefined) factor = 0.86;
-		else if (character === " ") factor = 0.38;
-		else if (character === "." || character === "," || character === ":" || character === ";") factor = 0.42;
-		return math.ceil(options.textSize * factor + stroke * 2 + 2);
+		let factor = 0.62;
+		if (tonumber(character) !== undefined) factor = 0.68;
+		else if (character === " ") factor = 0.24;
+		else if (character === "." || character === "," || character === ":" || character === ";") factor = 0.28;
+		return math.ceil(options.textSize * factor + stroke + 2);
 	};
 
 	const makeGlyph = (cell: Frame, character: string, y: number): TextLabel => {
