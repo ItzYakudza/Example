@@ -336,7 +336,7 @@ function UpgradeNodeCard(
 				Size: UDim2.fromOffset(88, 22),
 				Position: UDim2.fromOffset(64, 1),
 				BackgroundTransparency: 1,
-				Text: () => state.purchased() ? "OWNED" : formatGrouped(state.cost()),
+				Text: () => formatGrouped(state.cost()),
 				TextColor3: Color3.fromRGB(205, 205, 205),
 				TextSize: 13,
 				FontFace: Theme.fonts.bold,
@@ -512,7 +512,7 @@ export function UpgradesPanel() {
 
 	const detailPanel = create("Frame")({
 		Name: "SkillDetailPanel",
-		Size: new UDim2(0.34, -24, 0.82, 0),
+		Size: new UDim2(0.38, -24, 0.9, 0),
 		Position: new UDim2(1, -16, 0.5, HEADER_HEIGHT / 2),
 		AnchorPoint: new Vector2(1, 0.5),
 		BackgroundColor3: Color3.fromRGB(25, 25, 26),
@@ -539,7 +539,7 @@ export function UpgradesPanel() {
 			TextSize: 20,
 			FontFace: Theme.fonts.bold,
 			ZIndex: 12,
-			Activated: () => selectedNodeId(undefined),
+			Activated: () => {\n\t\t\t\tselectedNodeId(undefined);\n\t\t\t\thoveredNodeId(undefined);\n\t\t\t},
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		}),
 		[4]: create("TextLabel")({
@@ -612,23 +612,37 @@ export function UpgradesPanel() {
 			TextXAlignment: Enum.TextXAlignment.Left,
 			ZIndex: 12,
 		}),
-		[8]: create("TextLabel")({
+		[8]: create("Frame")({
 			Name: "Cost",
-			Size: new UDim2(1, -28, 0, 28),
+			Size: UDim2.fromOffset(240, 32),
 			Position: UDim2.fromOffset(14, 218),
 			BackgroundTransparency: 1,
-			Text: () => {
-				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				if (!node) return "";
-				const state = getNodeState(node, open);
-				return state.purchased() ? "ALREADY OWNED" : "COST  " + formatGrouped(state.cost()) + " GEMS";
-			},
-			TextColor3: Color3.fromRGB(220, 220, 220),
-			TextSize: 17,
-			FontFace: Theme.fonts.display,
-			TextXAlignment: Enum.TextXAlignment.Left,
 			ZIndex: 12,
+			[0]: create("ImageLabel")({
+				Size: UDim2.fromOffset(24, 24),
+				Position: UDim2.fromOffset(0, 3),
+				BackgroundTransparency: 1,
+				Image: Assets.gem,
+				ScaleType: Enum.ScaleType.Fit,
+				ZIndex: 13,
+			}),
+			[1]: create("TextLabel")({
+				Size: UDim2.fromOffset(210, 32),
+				Position: UDim2.fromOffset(32, 0),
+				BackgroundTransparency: 1,
+				Text: () => {
+					const id = detailNodeId();
+					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
+					if (!node) return "";
+					const state = getNodeState(node, open);
+					return state.purchased() ? "OWNED" : formatGrouped(state.cost()) + " GEMS";
+				},
+				TextColor3: Color3.fromRGB(220, 220, 220),
+				TextSize: 17,
+				FontFace: Theme.fonts.display,
+				TextXAlignment: Enum.TextXAlignment.Left,
+				ZIndex: 13,
+			}),
 		}),
 		[9]: SimButton({
 			name: "DetailAction",
