@@ -110,7 +110,8 @@ export function IconButton(props: IconButtonProps) {
 		const pulse = create("Frame")({
 			Name: "BadgePulse",
 			Size: UDim2.fromOffset(34, 34),
-			Position: UDim2.fromOffset(94, 0),
+			Position: UDim2.fromScale(0.5, 0.5),
+			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: 0.48,
 			BorderSizePixel: 0,
@@ -119,37 +120,44 @@ export function IconButton(props: IconButtonProps) {
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		});
 		attachBadgePulse(pulse);
-		kids[3] = pulse;
-		kids[4] = create("Frame")({
-			Name: "Badge",
+		kids[3] = create("Frame")({
+			Name: "BadgeContainer",
 			Size: UDim2.fromOffset(34, 34),
 			Position: UDim2.fromOffset(94, 0),
-			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BorderSizePixel: 0,
+			BackgroundTransparency: 1,
 			Visible: badgeVisible,
 			ZIndex: 3,
+			[0]: pulse,
+			[1]: create("Frame")({
+				Name: "Badge",
+				Size: UDim2.fromOffset(34, 34),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundColor3: Color3.fromRGB(255, 255, 255),
+				BorderSizePixel: 0,
+				ZIndex: 3,
 
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("UIStroke")({
-				Color: Theme.colors.outline,
-				Thickness: Theme.sizes.textStroke,
-			}),
-			[2]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
-				Rotation: 90,
-			}),
-
-			[3]: create("TextLabel")({
-				Size: UDim2.fromScale(1, 1),
-				BackgroundTransparency: 1,
-				Text: () => badgeText?.() ?? "!",
-				TextSize: 24,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				[0]: create("UIStroke")({
-					Color: Theme.colors.textOutline,
+				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+				[1]: create("UIStroke")({
+					Color: Theme.colors.outline,
 					Thickness: Theme.sizes.textStroke,
-					LineJoinMode: Enum.LineJoinMode.Bevel,
+				}),
+				[2]: create("UIGradient")({
+					Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
+					Rotation: 90,
+				}),
+				[3]: create("TextLabel")({
+					Size: UDim2.fromScale(1, 1),
+					BackgroundTransparency: 1,
+					Text: () => badgeText?.() ?? "!",
+					TextSize: 24,
+					FontFace: Theme.fonts.display,
+					TextColor3: Color3.fromRGB(255, 255, 255),
+					[0]: create("UIStroke")({
+						Color: Theme.colors.textOutline,
+						Thickness: Theme.sizes.textStroke,
+						LineJoinMode: Enum.LineJoinMode.Bevel,
+					}),
 				}),
 			}),
 		});
