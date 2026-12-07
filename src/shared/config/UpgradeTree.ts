@@ -62,7 +62,7 @@ const TREE_ORIGINS: Record<UpgradeId, Vector2> = {
 const TREE_DIRECTIONS: Record<UpgradeId, Vector2> = {
  ClickPower: new Vector2(1, 0),
  AutoClicker: new Vector2(-1, 1),
- GemBoost: new Vector2(-1, -1),
+ GemBoost: new Vector2(1, -1),
  RebirthSlots: new Vector2(1, 0),
  CritChance: new Vector2(1, 0),
  CritPower: new Vector2(1, 0),
