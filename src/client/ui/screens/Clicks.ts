@@ -9,8 +9,7 @@ import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import { CLICK_AREA_WIDTH, clickAreaPosition } from "client/ui/utils/ClickAreaPosition";
 import { comboBonus, comboCap, comboMultiplier, comboWindow } from "shared/config/ClickBonuses";
-import { clickAmount } from "shared/config/Economy";
-import { equippedPetMultiplier } from "shared/config/Pets";
+import { clickMultiplier } from "shared/config/Economy";
 import { formatNumber } from "shared/utils/FormatNumber";
 import { formatSecMs } from "shared/utils/FormatTime";
 
@@ -23,7 +22,7 @@ export function Clicks() {
 	// Базовая сила клика и питомцы нужны для подписи над кнопкой.
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 	const clickPowerLevel = PlayerDataStore.get<number>(["Upgrades", "ClickPower"]);
-	const pets = PlayerDataStore.get<Parameters<typeof equippedPetMultiplier>[0]>(["Pets"]);
+	const pets = PlayerDataStore.get<Parameters<typeof clickMultiplier>[2]>(["Pets"]);
 
 	// Комбо рисуем строго по состоянию сервера: он считает серию и присылает
 	// ComboCount + ComboExpiresAt. Локального счёта больше нет, поэтому экран
@@ -70,10 +69,11 @@ export function Clicks() {
 	 */
 	const displayedClickAmount = () => {
 		tick();
-		return (
-			clickAmount(rebirths() ?? 0, clickPowerLevel() ?? 0) *
-			equippedPetMultiplier(pets() ?? []) *
-			multiplier(liveCombo())
+		return clickMultiplier(
+			rebirths() ?? 0,
+			clickPowerLevel() ?? 0,
+			pets() ?? [],
+			multiplier(liveCombo()),
 		);
 	};
 
