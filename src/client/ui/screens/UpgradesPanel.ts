@@ -780,7 +780,7 @@ export function UpgradesPanel() {
 	const detailPanel = create("Frame")({
 		Name: "SkillDetailPanel",
 		Size: new UDim2(0, 310, 0, 330),
-		Position: new UDim2(1, -18, 0, 18),
+		Position: new UDim2(1, -18, 0, HEADER_HEIGHT + 18),
 		AnchorPoint: new Vector2(1, 0),
 		BackgroundColor3: Color3.fromRGB(9, 17, 31),
 		BackgroundTransparency: 0.035,
@@ -943,7 +943,7 @@ export function UpgradesPanel() {
 	const tooltip = create("Frame")({
 		Name: "HoverTooltip",
 		Size: new UDim2(0, 280, 0, 66),
-		Position: UDim2.fromOffset(14, 14),
+		Position: UDim2.fromOffset(14, HEADER_HEIGHT + 14),
 		BackgroundColor3: Color3.fromRGB(8, 18, 34),
 		BackgroundTransparency: 0.08,
 		BorderSizePixel: 0,
