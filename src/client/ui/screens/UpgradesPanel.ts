@@ -27,7 +27,7 @@ import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
-const CANVAS_PADDING = 120;
+const CANVAS_PADDING = 72;
 const HEX_FILL = "rbxassetid://100236140403901";
 const HEX_FRAME = "rbxassetid://117026475691862";
 const HEX_GLOW = "rbxassetid://102527559853138";
@@ -581,8 +581,8 @@ function buildMap(
 			ZIndex: 5,
 			[0]: create("ImageLabel")({
 				Name: "Glow",
-				Size: UDim2.fromOffset(205, 198),
-				Position: UDim2.fromOffset(-36, -20),
+				Size: UDim2.fromOffset(238, 230),
+				Position: UDim2.fromOffset(-27, -10),
 				BackgroundTransparency: 1,
 				Image: HEX_GLOW,
 				ImageColor3: Color3.fromRGB(160, 145, 105),
