@@ -3,7 +3,6 @@ import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerStateService } from "server/services/PlayerStateService";
-import { GlobalEvent } from "server/state/GlobalEvent";
 import { clickAmount } from "shared/config/Economy";
 import { advanceCombo,comboMultiplier,comboWindow,comboBonus,comboCap,critChance,critMultiplier,gemFindChance,gemFindAmount } from "shared/config/ClickBonuses";
 import { Path } from "shared/utils/Path";
@@ -17,7 +16,7 @@ export const ClicksService:ServiceModule&{performClicks(player:Player,count:numb
  PlayerRemoving(player){combos.delete(player);},
  performClicks(player,count,manual=false){
   const data=PlayerDataService.getData(player); if(!data||count<=0)return 0;
-  let perClick=clickAmount(data.Rebirths,getUpgradeLevel(data,"ClickPower"))*GlobalEvent.getMultiplier()*equippedPetMultiplier(data.Pets??[]);
+  let perClick=clickAmount(data.Rebirths,getUpgradeLevel(data,"ClickPower"))*equippedPetMultiplier(data.Pets??[]);
   let crit=false; let gemFind=0;
   if(manual){
    const now=Workspace.GetServerTimeNow(); const state=combos.get(player)??{Count:0,Last:0};
