@@ -125,7 +125,6 @@ export function IconButton(props: IconButtonProps) {
 			Size: UDim2.fromOffset(34, 34),
 			Position: UDim2.fromOffset(128, 0),
 			AnchorPoint: new Vector2(1, 0),
-			AutomaticSize: Enum.AutomaticSize.X,
 			BackgroundTransparency: 1,
 			Visible: badgeVisible,
 			ZIndex: 3,
@@ -149,11 +148,11 @@ export function IconButton(props: IconButtonProps) {
 					Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
 					Rotation: 90,
 				}),
-				[2]: create("UIPadding")({
+				[3]: create("UIPadding")({
 					PaddingLeft: new UDim(0, 8),
 					PaddingRight: new UDim(0, 8),
 				}),
-				[3]: create("TextLabel")({
+				[4]: create("TextLabel")({
 					Size: UDim2.fromOffset(0, 34),
 					AutomaticSize: Enum.AutomaticSize.X,
 					BackgroundTransparency: 1,
