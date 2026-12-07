@@ -786,9 +786,10 @@ function buildMap(
 
 		// Show the next unpurchased upgrade as a mystery until its prerequisite is bought.
 		if (node.Type === "Upgrade" && node.Parent) {
+			const parentState = nodeStates.get(node.Parent);
 			children[nodeIndex++] = MysteryNodeCard(
 				nodePosition,
-				() => !state.visible() && !state.purchased(),
+				() => !state.visible() && !state.purchased() && (parentState?.visible() ?? false) && !(parentState?.purchased() ?? false),
 			);
 		}
 	}
