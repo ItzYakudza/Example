@@ -5,7 +5,6 @@ import { SimButton } from "client/ui/components/SimButton";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
-import { Theme } from "client/ui/theme/Theme";
 import { Assets } from "client/ui/theme/Assets";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { getUpgrade, UpgradeDef, upgradeCost } from "shared/config/Upgrades";
