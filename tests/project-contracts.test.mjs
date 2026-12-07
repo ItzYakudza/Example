@@ -268,7 +268,10 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.doesNotMatch(tree, /applyManualLayout|MAIN_BRANCH_LAYOUT|MAIN_SPECIAL_POSITIONS/);
  assert.match(panel, /const HEX_STEP_X = 114/);
  assert.match(panel, /const HEX_STEP_Y = 132/);
- assert.match(panel, /const children = new Map<string, UpgradeTreeNode\[\]>/);
+ assert.match(panel, /new Vector2\(node\.X \* HEX_STEP_X, node\.Y \* HEX_STEP_Y\)/);
+ assert.match(tree, /const TREE_ORIGINS: Record<UpgradeId, Vector2>/);
+ assert.match(panel, /selectedCategory\(\) \? "CLOSE" : "BACK"/);
+ assert.match(panel, /MAX LEVEL REACHED/);
  assert.match(panel, /const detailNodeId = \(\) => hoveredNodeId\(\)/);
  assert.doesNotMatch(panel, /Name: `Connection_\$\{node\.Parent\}_\$\{node\.Id\}`/);
  assert.match(panel, /Name: "SkillInfo"/);
