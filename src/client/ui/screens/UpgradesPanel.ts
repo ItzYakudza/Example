@@ -651,6 +651,7 @@ export function UpgradesPanel() {
 			UiStore.close();
 		},
 	});
+	raiseZIndex(bottomClose, 30);
 
 	let disposeMap: (() => void) | undefined;
 	effect(() => {
