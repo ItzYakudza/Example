@@ -271,6 +271,8 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /node\.X \+ node\.Y \* 0\.5/);
  assert.match(tree, /const TREE_ORIGINS: Record<UpgradeId, Vector2>/);
  assert.match(tree, /const TREE_DIRECTIONS: Record<UpgradeId, Vector2>/);
+ assert.match(tree, /Overlapping nodes at/);
+ assert.match(tree, /Non-adjacent hex edge/);
  assert.match(panel, /node\.X \+ node\.Y \* 0\.5/);
  assert.match(panel, /selectedCategory\(\) \? "CLOSE" : "BACK"/);
  assert.match(panel, /MAX LEVEL REACHED/);
@@ -370,5 +372,6 @@ test("upgrade tree supports touch panning without accidental purchases", () => {
  assert.match(panel, /draggedThisPress\(true\)/);
  assert.match(panel, /if \(!canSelect\(\)\) return/);
  assert.match(panel, /UserInputService\.GetLastInputType\(\) === Enum\.UserInputType\.Touch/);
+ assert.match(panel, /getSelectedNode\(\) !== node\.Id/);
  assert.match(panel, /currentNodeStates\.get\(id\)\?\.status\(\)/);
 });
