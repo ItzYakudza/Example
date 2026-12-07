@@ -282,6 +282,8 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /Name: "Hub"/);
  assert.match(panel, /Name: "UpgradeBurst"/);
  assert.match(panel, /Name: "UpgradeFloatText"/);
+ assert.match(panel, /UpgradeTreeBlur/);
+ assert.match(panel, /Size: open\(\) \? 20 : 0/);
  assert.match(panel, /measureRadialTree\(positions, hasHub\)/);
  assert.match(panel, /Name: "GemCounter"/);
  assert.match(panel, /infoFollow/);
