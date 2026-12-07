@@ -182,9 +182,17 @@ function ConnectionLine(
 	const uy = dy / math.max(math.sqrt(dx * dx + dy * dy), 1);
 	const revealTarget = source(0);
 	const [reveal] = spring(revealTarget, 0.16, 0.72);
+	const activeTarget = source(0);
+	const [active] = spring(activeTarget, 0.16, 0.72);
+	const childActiveTarget = source(0);
+	const [childActive] = spring(childActiveTarget, 0.16, 0.72);
 	const parentState = getNodeState(parent, active);
 	const childState = getNodeState(child, active);
 
+	effect(() => {
+		activeTarget(parentState.purchased() ? 1 : 0);
+		childActiveTarget(childState.purchased() ? 1 : 0);
+	});
 	task.delay(index * 0.018, () => revealTarget(1));
 
 	return create("Frame")({
@@ -199,7 +207,7 @@ function ConnectionLine(
 				: parentState.purchased()
 					? Color3.fromRGB(74, 185, 210)
 					: Color3.fromRGB(43, 72, 104),
-		BackgroundTransparency: () => 1 - reveal() * (parentState.purchased() ? 0.9 : 0.46),
+		BackgroundTransparency: () => 1 - reveal() * (0.4 + active() * 0.45 + childActive() * 0.15),
 		BorderSizePixel: 0,
 		ZIndex: 1,
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
@@ -222,15 +230,20 @@ function UpgradeNodeCard(
 	const slideTarget = source(18);
 	const [slideY] = spring(slideTarget, 0.18, 0.68);
 	let alive = true;
+	let hasAppeared = false;
 
 	cleanup(() => {
 		alive = false;
 	});
 
-	task.delay(index * 0.035, () => {
-		if (!alive) return;
-		appearTarget(1);
-		slideTarget(0);
+	effect(() => {
+		if (!state.visible() || hasAppeared) return;
+		hasAppeared = true;
+		task.delay(math.min(index, 10) * 0.035, () => {
+			if (!alive || !state.visible()) return;
+			appearTarget(1);
+			slideTarget(0);
+		});
 	});
 
 	const purchased = state.purchased;
