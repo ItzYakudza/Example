@@ -235,13 +235,12 @@ export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
 }
 
 
-/** Returns whether the HUD should advertise at least one real, immediately purchasable node. */
-export function hasAffordableUpgrade(
+/** Counts immediately purchasable nodes in the main map and unlocked category maps. */
+export function countAffordableUpgradeNodes(
  upgrades: PlayerData["Upgrades"],
  gems: number,
- rebirths: number,
-): boolean {
- void rebirths;
+ categoryFilter?: UpgradeCategoryId,
+): number {
  const isPurchased = (node: UpgradeTreeNode): boolean => {
   if (node.Type === "Category") {
    return ((upgrades as Record<string, number | undefined>)[categoryUpgradeKey(node.Id as UpgradeCategoryId)] ?? 0) > 0;
@@ -273,13 +272,32 @@ export function hasAffordableUpgrade(
   return true;
  };
 
- for (const node of MAIN_UPGRADE_TREE) if (canPurchase(node)) return true;
+ let count = 0;
+ if (categoryFilter === undefined) {
+  for (const node of MAIN_UPGRADE_TREE) if (canPurchase(node)) count++;
+ } else {
+  if (!isCategoryPurchased({ Upgrades: upgrades } as PlayerData, categoryFilter)) return 0;
+  for (const node of CATEGORY_UPGRADE_TREES[categoryFilter]) if (canPurchase(node)) count++;
+  return count;
+ }
+
+ if (categoryFilter !== undefined) return count;
  for (const category of UPGRADE_CATEGORIES) {
   const categoryNodeEntry = MAIN_UPGRADE_TREE.find((node) => node.Type === "Category" && node.Id === category.Id);
   if (!categoryNodeEntry || !isPurchased(categoryNodeEntry)) continue;
-  for (const node of CATEGORY_UPGRADE_TREES[category.Id]) if (canPurchase(node)) return true;
+  for (const node of CATEGORY_UPGRADE_TREES[category.Id]) if (canPurchase(node)) count++;
  }
- return false;
+ return count;
+}
+
+/** Compatibility helper for callers that only need a yes/no HUD indicator. */
+export function hasAffordableUpgrade(
+ upgrades: PlayerData["Upgrades"],
+ gems: number,
+ rebirths: number,
+): boolean {
+ void rebirths;
+ return countAffordableUpgradeNodes(upgrades, gems) > 0;
 }
 
 export function validateUpgradeTree(): string[] {
