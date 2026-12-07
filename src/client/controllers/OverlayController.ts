@@ -44,6 +44,7 @@ function getScreenGui(): ScreenGui {
 
 	const existing = player.WaitForChild("PlayerGui").FindFirstChild("OverlayDebris");
 	if (existing?.IsA("ScreenGui")) {
+		existing.IgnoreGuiInset = true;
 		screenGui = existing;
 		return existing;
 	}
@@ -445,7 +446,10 @@ export class OverlayObject {
 		}
 
 		this.visibleConnections.push(UserInputService.InputChanged.Connect((input) => {
-			if (input.UserInputType === Enum.UserInputType.MouseMovement || input.UserInputType === Enum.UserInputType.Touch) {
+			if (input.UserInputType === Enum.UserInputType.MouseMovement) {
+				pointerPosition = UserInputService.GetMouseLocation();
+				this.UpdatePosition();
+			} else if (input.UserInputType === Enum.UserInputType.Touch) {
 				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
 				this.UpdatePosition();
 			}
@@ -582,7 +586,9 @@ export const OverlayController: ServiceModule & {
 
 	Init() {
 		UserInputService.InputChanged.Connect((input) => {
-			if (input.UserInputType === Enum.UserInputType.MouseMovement || input.UserInputType === Enum.UserInputType.Touch) {
+			if (input.UserInputType === Enum.UserInputType.MouseMovement) {
+				pointerPosition = UserInputService.GetMouseLocation();
+			} else if (input.UserInputType === Enum.UserInputType.Touch) {
 				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
 			}
 		});
