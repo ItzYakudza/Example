@@ -265,10 +265,10 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(tree, /upgradeChain\("ComboPower"\)/);
  assert.match(tree, /upgradeChain\("ComboKeeper", "ComboPower_I"\)/);
  assert.match(tree, /upgradeChain\("ComboSpeed", "ComboPower_I"\)/);
- assert.match(tree, /function applyManualLayout\(nodes: UpgradeTreeNode\[\], categoryTree = false\)/);
- assert.match(tree, /MAIN_BRANCH_LAYOUT/);
- assert.match(tree, /MAIN_SPECIAL_POSITIONS/);
- assert.match(panel, /new Vector2\(node\.X, node\.Y\)/);
+ assert.doesNotMatch(tree, /applyManualLayout|MAIN_BRANCH_LAYOUT|MAIN_SPECIAL_POSITIONS/);
+ assert.match(panel, /const RADIAL_LEVEL_SPACING = 235/);
+ assert.match(panel, /childrenByParent/);
+ assert.match(panel, /const detailNodeId = \(\) => hoveredNodeId\(\)/);
  assert.match(panel, /Name: `Connection_\$\{node\.Parent\}_\$\{node\.Id\}`/);
  assert.match(panel, /MAIN_UPGRADE_TREE/);
  assert.match(panel, /OPEN MAP/);
