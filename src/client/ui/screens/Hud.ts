@@ -177,10 +177,12 @@ export function Hud() {
 			Position: new UDim2(0.5, 0, 1, -32),
 			AnchorPoint: new Vector2(0.5, 1),
 			BackgroundTransparency: 1,
-			Text: () => `${formatCompact(cps())}/s`,
+			Text: () => `+${formatCompact(cps())}/s`,
 			TextSize: 24,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 220, 115),
+			TextXAlignment: Enum.TextXAlignment.Center,
+			TextYAlignment: Enum.TextYAlignment.Center,
 			ZIndex: 30,
 			[0]: create("UIStroke")({
 				Color: Color3.fromRGB(35, 25, 55),
