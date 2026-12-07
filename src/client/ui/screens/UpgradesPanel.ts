@@ -1,5 +1,5 @@
 import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
-import { Lighting, RunService, TweenService, UserInputService } from "@rbxts/services";
+import { RunService, TweenService, UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -860,19 +860,6 @@ function buildMap(
 
 export function UpgradesPanel() {
 	const open = UiStore.isOpen("upgrades");
-	let blurInstance = Lighting.FindFirstChild("UpgradeTreeBlur");
-	if (!blurInstance || !blurInstance.IsA("BlurEffect")) {
-		blurInstance = new Instance("BlurEffect");
-		blurInstance.Name = "UpgradeTreeBlur";
-		blurInstance.Parent = Lighting;
-	}
-	const blur = blurInstance as BlurEffect;
-	blur.Size = 0;
-	effect(() => {
-		const tween = TweenService.Create(blur, new TweenInfo(open() ? 0.3 : 0.25), { Size: open() ? 20 : 0 });
-		tween.Play();
-	});
-	cleanup(() => { blur.Size = 0; });
 	const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
 	const selectedNodeId = source<string | undefined>(undefined);
 	const draggedThisPress = source(false);
