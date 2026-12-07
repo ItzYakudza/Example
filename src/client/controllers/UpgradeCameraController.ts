@@ -22,9 +22,10 @@ function disconnect() {
 
 function updateCamera() {
  if (!camera) return;
- const rotation = CFrame.Angles(0, yaw, 0).mul(CFrame.Angles(pitch, 0, 0));
- const direction = rotation.LookVector;
- camera.CFrame = CFrame.lookAt(position, position.add(direction), rotation.UpVector);
+ const direction = new Vector3(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch));
+ const right = new Vector3(math.cos(yaw), 0, -math.sin(yaw));
+ const up = direction.Cross(right);
+ camera.CFrame = CFrame.lookAt(position, position.add(direction), up);
 }
 
 export function stopUpgradeCamera() {
@@ -81,20 +82,21 @@ export function startUpgradeCamera(center: Vector3) {
    pitch = math.clamp(pitch - input.Delta.Y * 0.0035, math.rad(-80), math.rad(80));
   } else if (input.UserInputType === Enum.UserInputType.MouseWheel) {
    const zoom = input.Position.Z * 260;
-   position = position.add(camera.CFrame.LookVector.mul(zoom));
+   position = position.sub(camera.CFrame.LookVector.mul(zoom));
    position = new Vector3(position.X, position.Y, math.clamp(position.Z, -12000, -350));
   }
  }));
 
  connections.push(RunService.RenderStepped.Connect((dt) => {
   if (!camera) return;
-  const rotation = CFrame.Angles(0, yaw, 0).mul(CFrame.Angles(pitch, 0, 0));
+  const direction = new Vector3(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch));
+  const right = new Vector3(math.cos(yaw), 0, -math.sin(yaw));
   const speed = math.max(500, math.abs(position.Z) * 0.65) * dt;
   let movement = new Vector3(0, 0, 0);
-  if (keys.has(Enum.KeyCode.W)) movement = movement.add(rotation.LookVector);
-  if (keys.has(Enum.KeyCode.S)) movement = movement.sub(rotation.LookVector);
-  if (keys.has(Enum.KeyCode.D)) movement = movement.add(rotation.RightVector);
-  if (keys.has(Enum.KeyCode.A)) movement = movement.sub(rotation.RightVector);
+  if (keys.has(Enum.KeyCode.W)) movement = movement.add(direction);
+  if (keys.has(Enum.KeyCode.S)) movement = movement.sub(direction);
+  if (keys.has(Enum.KeyCode.D)) movement = movement.add(right);
+  if (keys.has(Enum.KeyCode.A)) movement = movement.sub(right);
   if (keys.has(Enum.KeyCode.Space) || keys.has(Enum.KeyCode.E)) movement = movement.add(new Vector3(0, 1, 0));
   if (keys.has(Enum.KeyCode.LeftControl) || keys.has(Enum.KeyCode.Q)) movement = movement.sub(new Vector3(0, 1, 0));
   if (movement.Magnitude > 0) {
