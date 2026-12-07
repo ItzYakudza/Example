@@ -82,51 +82,7 @@ function categoryNode(id: UpgradeCategoryId): UpgradeTreeNode {
  return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: 0, Y: 0 };
 }
 
-interface ManualBranchLayout {
- origin: Vector2;
- direction: Vector2;
- step: number;
-}
-
-const MAIN_BRANCH_LAYOUT: Record<string, ManualBranchLayout> = {
- ClickPower: { origin: new Vector2(0, 0), direction: new Vector2(1, 0), step: 142 },
- AutoClicker: { origin: new Vector2(245, -150), direction: new Vector2(1, -0.12), step: 142 },
- GemBoost: { origin: new Vector2(245, 150), direction: new Vector2(1, 0.12), step: 142 },
- RebirthSlots: { origin: new Vector2(485, -270), direction: new Vector2(0.7, -0.7), step: 142 },
- CritChance: { origin: new Vector2(0, 0), direction: new Vector2(1, -0.08), step: 142 },
- CritPower: { origin: new Vector2(245, -100), direction: new Vector2(1, -0.1), step: 142 },
- ComboPower: { origin: new Vector2(0, 0), direction: new Vector2(1, 0), step: 142 },
- ComboKeeper: { origin: new Vector2(245, -105), direction: new Vector2(1, -0.1), step: 142 },
- ComboSpeed: { origin: new Vector2(245, 105), direction: new Vector2(1, 0.1), step: 142 },
- GemFinder: { origin: new Vector2(0, 0), direction: new Vector2(1, 0), step: 142 },
-};
-
-const MAIN_SPECIAL_POSITIONS: Record<UpgradeCategoryId, Vector2> = {
- Precision: new Vector2(500, 15),
- Combo: new Vector2(500, -165),
- Fortune: new Vector2(500, 165),
-};
-
-function applyManualLayout(nodes: UpgradeTreeNode[]): readonly UpgradeTreeNode[] {
- for (const node of nodes) {
-  if (node.Type === "Category") {
-   const position = MAIN_SPECIAL_POSITIONS[node.Id as UpgradeCategoryId];
-   node.X = position.X;
-   node.Y = position.Y;
-   continue;
-  }
-
-  const branch = MAIN_BRANCH_LAYOUT[node.UpgradeId ?? ""];
-  if (!branch) continue;
-  const level = math.max(1, node.Level ?? 1);
-  node.X = branch.origin.X + branch.direction.X * (level - 1) * branch.step;
-  node.Y = branch.origin.Y + branch.direction.Y * (level - 1) * branch.step;
-
- }
- return nodes;
-}
-
-export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = applyManualLayout([
+export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
  ...upgradeChain("ClickPower"),
  ...upgradeChain("AutoClicker", "ClickPower_I"),
  ...upgradeChain("GemBoost", "ClickPower_I"),
@@ -134,21 +90,21 @@ export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = applyManualLayout([
  categoryNode("Precision"),
  categoryNode("Combo"),
  categoryNode("Fortune"),
-]);
+];
 
 export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeTreeNode[]> = {
- Precision: applyManualLayout([
+ Precision: [
   ...upgradeChain("CritChance"),
   ...upgradeChain("CritPower", "CritChance_I"),
- ]),
- Combo: applyManualLayout([
+ ],
+ Combo: [
   ...upgradeChain("ComboPower"),
   ...upgradeChain("ComboKeeper", "ComboPower_I"),
   ...upgradeChain("ComboSpeed", "ComboPower_I"),
- ]),
- Fortune: applyManualLayout([
+ ],
+ Fortune: [
   ...upgradeChain("GemFinder"),
- ]),
+ ],
 };
 
 export function isUpgradeCategoryId(id: string): id is UpgradeCategoryId {
