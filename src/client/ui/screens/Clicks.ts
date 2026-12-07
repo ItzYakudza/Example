@@ -32,7 +32,7 @@ export function Clicks() {
 			if (lastCpsClicks === undefined || current < lastCpsClicks) {
 				lastCpsClicks = current;
 				cpsStartedAt = now;
-				cpsSamples.length = 0;
+				while (cpsSamples.size() > 0) cpsSamples.remove(0);
 				cps(0);
 				continue;
 			}
