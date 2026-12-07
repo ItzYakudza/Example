@@ -140,7 +140,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 			ZIndex: 2,
 		});
 		image.Parent = row;
-		if (text !== "") {
+		{
 			const label = create("TextLabel")({
 				Name: "Title",
 				Size: UDim2.fromOffset(0, iconSize),
