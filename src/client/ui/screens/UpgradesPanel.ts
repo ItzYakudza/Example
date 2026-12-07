@@ -28,7 +28,7 @@ import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
-const CANVAS_PADDING = 72;
+const CANVAS_PADDING = 48;
 const HEX_FILL = "rbxassetid://100236140403901";
 const HEX_FRAME = "rbxassetid://117026475691862";
 const HEX_GLOW = "rbxassetid://102527559853138";
@@ -46,8 +46,8 @@ interface CanvasMetrics {
 	minY: number;
 }
 
-const HEX_STEP_X = 175;
-const HEX_STEP_Y = 150;
+const HEX_STEP_X = 150;
+const HEX_STEP_Y = 130;
 
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
 	const positions = new Map<string, Vector2>();
@@ -548,12 +548,16 @@ function buildMap(
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	getSelectedNode: () => string | undefined,
 	canSelect: () => boolean,
+	hubTitle: string,
+	onHubActivated: () => void,
 	zoom: () => number,
 	panX: () => number,
 	panY: () => number,
 ) {
 	const positions = calculateRadialPositions(nodes);
-	const hasHub = nodes === MAIN_UPGRADE_TREE;
+	const isMainMap = nodes === MAIN_UPGRADE_TREE;
+	const hasHub = true;
+	if (!isMainMap) positions.forEach((position, id) => positions.set(id, position.add(new Vector2(HEX_STEP_X, 0))));
 	const metrics = measureRadialTree(positions, hasHub);
 	const children: Record<number, Instance> = {
 		[0]: create("UIScale")({ Scale: zoom }),
@@ -574,7 +578,7 @@ function buildMap(
 		return total;
 	};
 	const rootNode = nodes.find((node) => !node.Parent);
-	const rootPosition = hasHub ? Vector2.zero : rootNode ? positions.get(rootNode.Id) ?? Vector2.zero : Vector2.zero;
+	const rootPosition = Vector2.zero;
 	const visibleInRevealOrder = nodes.filter((node) => nodeStates.get(node.Id)?.visible() ?? false);
 	visibleInRevealOrder.sort((a, b) => {
 		const aDelta = (positions.get(a.Id) ?? Vector2.zero).sub(rootPosition);
@@ -659,7 +663,7 @@ function buildMap(
 				Size: UDim2.fromOffset(144, 24),
     Position: UDim2.fromOffset(20, 132),
 				BackgroundTransparency: 1,
-				Text: "UPGRADES",
+				Text: hubTitle,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				TextSize: 16,
     FontFace: UI_FONT,
@@ -682,6 +686,17 @@ function buildMap(
 					ZIndex: 10,
 					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				}),
+			}),
+			[7]: create("TextButton")({
+				Name: "HubBackButton",
+				Size: UDim2.fromOffset(168, 194),
+				Position: UDim2.fromOffset(8, 8),
+				BackgroundTransparency: 1,
+				Text: "",
+				AutoButtonColor: false,
+				Visible: !isMainMap,
+				ZIndex: 12,
+				Activated: onHubActivated,
 			}),
 		});
 	}
@@ -792,6 +807,8 @@ export function UpgradesPanel() {
 			width: 238,
 			gradient: new ColorSequence(Color3.fromRGB(245, 245, 245), Color3.fromRGB(165, 165, 165)),
 			strokeColor: Color3.fromRGB(8, 8, 9),
+			valueAlignment: Enum.TextXAlignment.Right,
+			captionAlignment: Enum.TextXAlignment.Right,
 		}),
 	});
 
@@ -841,6 +858,8 @@ export function UpgradesPanel() {
 				(id) => selectedCategory(id),
 				() => selectedNodeId(),
 				() => !draggedThisPress(),
+				category ? (getUpgradeCategory(category)?.Name ?? category) : "UPGRADES",
+				() => { selectedCategory(undefined); selectedNodeId(undefined); OverlayController.HideAll(); },
 				smoothZoom,
 				smoothPanX,
 				smoothPanY,
@@ -861,7 +880,7 @@ export function UpgradesPanel() {
 		canvasHeight = map.height;
 		const availableWidth = math.max(320, width - 48);
 		const availableHeight = math.max(240, height - 132);
-		const initialZoom = math.clamp(math.min(availableWidth / map.width, availableHeight / map.height), MIN_ZOOM, 1.2);
+		const initialZoom = math.clamp(math.min((width - 24) / map.width, (height - 108) / map.height), MIN_ZOOM, 1.35);
 		const centeredPanX = -(map.rootX - map.width / 2) * initialZoom;
 		const centeredPanY = -(map.rootY - map.height / 2) * initialZoom;
 		zoom(initialZoom * 0.55);
