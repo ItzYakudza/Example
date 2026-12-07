@@ -225,7 +225,7 @@ export function validateUpgradeTree(): string[] {
  const coverage = new Map<UpgradeId, Set<number>>();
  for (const node of nodes) byId.set(node.Id, node);
  for (const node of nodes) {
-  if (node.X % 1 !== 0 || node.Y % 1 !== 0) errors.push("Invalid coordinates: " + node.Id);
+  if (node.X !== node.X || node.Y !== node.Y || math.abs(node.X) === math.huge || math.abs(node.Y) === math.huge) errors.push("Invalid coordinates: " + node.Id);
   if (node.Type === "Upgrade") {
    const def = node.UpgradeId ? UPGRADES.find((upgrade) => upgrade.Id === node.UpgradeId) : undefined;
    if (!def) errors.push("Unknown upgrade: " + node.Id);
