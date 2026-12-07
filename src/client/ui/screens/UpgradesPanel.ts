@@ -303,31 +303,20 @@ const selectButton = create("TextButton")({
    textColor: Color3.fromRGB(245, 245, 245),
    font: Enum.Font.GothamBold,
   });
-  overlay.AddBlock("Now", "", { textSize: 16, textColor: Color3.fromRGB(235, 235, 235) });
-  overlay.AddBlock("Next", "", { textSize: 16, textColor: Color3.fromRGB(215, 215, 215) });
-  overlay.AddBlock("Cost", "", { textSize: 16, textColor: Color3.fromRGB(245, 245, 245) });
+    overlay.AddBlock("Next", "", { textSize: 16, textColor: Color3.fromRGB(215, 215, 215) });
+  overlay.AddIconTextBlock("Cost", "", Assets.gem, { textSize: 16, textColor: Color3.fromRGB(245, 245, 245), iconSize: 22 });
   overlay.AddBlock("Requirement", "", { textSize: 14, textColor: Color3.fromRGB(190, 190, 190) });
   overlay.SetDynamicHolder("Progress", () =>
    node.Type === "Category"
     ? (state.purchased() ? "UNLOCKED" : "LOCKED")
     : "TIER " + state.tierProgress() + " / " + state.tierCount,
   );
-  overlay.SetDynamicHolder("Now", () =>
-   node.Type === "Category"
-    ? "NOW: " + (state.purchased() ? "UNLOCKED" : "NOT UNLOCKED")
-    : "NOW: " + (state.level() > 0 ? state.def?.Describe(state.level()) ?? "" : "NOT LEARNED YET"),
-  );
-  overlay.SetDynamicHolder("Next", () => {
-   if (state.purchased()) return node.Type === "Category" ? "UNLOCKED" : "MAX LEVEL REACHED";
-   if (node.Type === "Category") return "NEXT: " + (state.categoryDef?.Description ?? "");
-   return "NEXT: " + (state.def?.Describe(state.targetLevel) ?? "");
+    overlay.SetDynamicHolder("Next", () => {
+   if (state.purchased()) return "";
+   if (node.Type === "Category") return state.categoryDef?.Description ?? "";
+   return state.def?.Describe(state.targetLevel) ?? "";
   });
-  overlay.SetDynamicHolder("Cost", () => {
-   if (state.purchased()) return "COST: PURCHASED";
-   const gems = state.gems() ?? 0;
-   const cost = state.cost();
-   return "COST: " + formatGrouped(cost) + " GEMS" + (gems < cost ? " (NEED " + formatGrouped(cost - gems) + " MORE)" : "");
-  });
+  overlay.SetDynamicHolder("Cost", () => formatGrouped(state.cost()));
   overlay.SetDynamicHolder("Requirement", () =>
    !state.purchased() && !state.canBuy() ? state.status() : "",
   );
