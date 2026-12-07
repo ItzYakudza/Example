@@ -134,13 +134,13 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	};
 	const actionText = () => {
 		if (categoryDef) return purchased() ? "OPEN MAP" : "UNLOCK PATH";
-		if (purchased()) return "OWNED";
+		if (purchased()) return "PURCHASED";
 		if (lockedByRebirth()) return "LOCKED";
 		if (!parentPurchased()) return "LOCKED";
 		return "PURCHASE";
 	};
 	const status = () => {
-		if (purchased()) return categoryDef ? "PATH UNLOCKED" : "OWNED";
+		if (purchased()) return categoryDef ? "UNLOCKED" : "PURCHASED";
 		if (!parentPurchased()) return "PREREQUISITE REQUIRED";
 		if (lockedByRebirth()) return "REQUIRES " + formatGrouped(def!.RequiredRebirths) + " REBIRTHS";
 		if ((gems() ?? 0) < cost()) return "NEED " + formatGrouped(cost() - (gems() ?? 0)) + " MORE GEMS";
@@ -297,12 +297,7 @@ const selectButton = create("TextButton")({
    textColor: Color3.fromRGB(255, 255, 255),
    font: Enum.Font.GothamBlack,
   });
-  overlay.AddBlock("Path", node.Type === "Category" ? "SPECIALIZATION PATH" : "UPGRADE PATH", {
-   textSize: 14,
-   textColor: Color3.fromRGB(185, 185, 190),
-   font: Enum.Font.GothamBold,
-  });
-  overlay.AddBlock("Div");
+    overlay.AddBlock("Div");
   overlay.AddBlock("Progress", "", {
    textSize: 17,
    textColor: Color3.fromRGB(245, 245, 245),
@@ -314,21 +309,21 @@ const selectButton = create("TextButton")({
   overlay.AddBlock("Requirement", "", { textSize: 14, textColor: Color3.fromRGB(190, 190, 190) });
   overlay.SetDynamicHolder("Progress", () =>
    node.Type === "Category"
-    ? (state.purchased() ? "PATH UNLOCKED" : "PATH LOCKED")
+    ? (state.purchased() ? "UNLOCKED" : "LOCKED")
     : "TIER " + state.tierProgress() + " / " + state.tierCount,
   );
   overlay.SetDynamicHolder("Now", () =>
    node.Type === "Category"
-    ? "NOW: " + (state.purchased() ? "PATH UNLOCKED" : "NOT UNLOCKED")
+    ? "NOW: " + (state.purchased() ? "UNLOCKED" : "NOT UNLOCKED")
     : "NOW: " + (state.level() > 0 ? state.def?.Describe(state.level()) ?? "" : "NOT LEARNED YET"),
   );
   overlay.SetDynamicHolder("Next", () => {
-   if (state.purchased()) return node.Type === "Category" ? "PATH UNLOCKED" : "MAX LEVEL REACHED";
+   if (state.purchased()) return node.Type === "Category" ? "UNLOCKED" : "MAX LEVEL REACHED";
    if (node.Type === "Category") return "NEXT: " + (state.categoryDef?.Description ?? "");
    return "NEXT: " + (state.def?.Describe(state.targetLevel) ?? "");
   });
   overlay.SetDynamicHolder("Cost", () => {
-   if (state.purchased()) return "COST: OWNED";
+   if (state.purchased()) return "COST: PURCHASED";
    const gems = state.gems() ?? 0;
    const cost = state.cost();
    return "COST: " + formatGrouped(cost) + " GEMS" + (gems < cost ? " (NEED " + formatGrouped(cost - gems) + " MORE)" : "");
@@ -403,7 +398,7 @@ const selectButton = create("TextButton")({
      Position: new UDim2(0.5, 0, 0, 23),
      AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
-   Text: () => node.Type === "Category" ? (state.purchased() ? "PATH OPEN" : "OPEN PATH") : "UPGRADE",
+   Text: "",
    TextColor3: () => state.canBuy() ? Color3.fromRGB(190, 210, 190) : state.purchased() ? Color3.fromRGB(195, 180, 140) : state.statusColor(),
    TextSize: 13,
      FontFace: UI_FONT,
@@ -447,7 +442,7 @@ const selectButton = create("TextButton")({
    Position: new UDim2(0.5, 0, 0, 180),
    AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
-   Text: "OWNED",
+   Text: "",
    TextColor3: Color3.fromRGB(195, 180, 140),
    TextSize: 14,
    FontFace: UI_FONT,
@@ -861,7 +856,7 @@ export function UpgradesPanel() {
 				(id) => selectedCategory(id),
 				() => selectedNodeId(),
 				() => !draggedThisPress(),
-				category ? (getUpgradeCategory(category)?.Name ?? category) : "UPGRADES",
+				category ? (getUpgradeCategory(category)?.Name ?? category) : "SKILL TREE",
 				() => { selectedCategory(undefined); selectedNodeId(undefined); OverlayController.HideAll(); },
 				smoothZoom,
 				smoothPanX,
