@@ -30,6 +30,7 @@ const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 1.8;
+const PAN_LIMIT = 132 * 7;
 const UI_FONT = Font.fromEnum(Enum.Font.GothamBlack);
 
 interface CanvasMetrics {
@@ -630,6 +631,7 @@ export function UpgradesPanel() {
 	const [smoothZoom] = spring(zoom, 0.18, 0.7);
 	const [smoothPanX] = spring(panX, 0.18, 0.7);
 	const [smoothPanY] = spring(panY, 0.18, 0.7);
+	const clampPan = (value: number, scale: number) => math.clamp(value, -PAN_LIMIT * scale, PAN_LIMIT * scale);
 	let currentNodes: readonly UpgradeTreeNode[] = MAIN_UPGRADE_TREE;
 	let currentNodeStates = new Map<string, ReturnType<typeof getNodeState>>();
 	function getCurrentNodes(): readonly UpgradeTreeNode[] {
@@ -955,8 +957,8 @@ export function UpgradesPanel() {
 		task.delay(0.03, () => {
 			if (!open()) return;
 			zoom(initialZoom);
-			panX(width / 2 - map.rootX * initialZoom);
-			panY(height / 2 - map.rootY * initialZoom);
+			panX(clampPan(width / 2 - map.rootX * initialZoom, initialZoom));
+			panY(clampPan(height / 2 - map.rootY * initialZoom, initialZoom));
 		});
 	});
 
@@ -1027,8 +1029,8 @@ export function UpgradesPanel() {
 			const canvasX = (localMouse.X - panX()) / oldZoom;
 			const canvasY = (localMouse.Y - panY()) / oldZoom;
 			zoom(newZoom);
-			panX(localMouse.X - canvasX * newZoom);
-			panY(localMouse.Y - canvasY * newZoom);
+			panX(clampPan(localMouse.X - canvasX * newZoom, newZoom));
+			panY(clampPan(localMouse.Y - canvasY * newZoom, newZoom));
 			return;
 		}
 
@@ -1077,8 +1079,8 @@ export function UpgradesPanel() {
 
 		const delta = pointer.sub(lastPointer);
 		lastPointer = pointer;
-		panX(panX() + delta.X);
-		panY(panY() + delta.Y);
+		panX(clampPan(panX() + delta.X, zoom()));
+		panY(clampPan(panY() + delta.Y, zoom()));
 	});
 	const inputEnded = UserInputService.InputEnded.Connect((input) => {
 		if (input.UserInputType === Enum.UserInputType.Touch) {
