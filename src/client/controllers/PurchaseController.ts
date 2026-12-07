@@ -6,6 +6,7 @@ import { GAME_PASSES, DEVELOPER_PRODUCTS, GamePassId, ProductId } from "shared/c
 export const PurchaseController: ServiceModule & {
 	promptGamePass(id: GamePassId): void;
 	promptProduct(id: ProductId): void;
+	getGamePassPrice(id: GamePassId, callback: (price: number | undefined) => void): void;
 } = {
 	Id: "PurchaseController",
 
@@ -16,6 +17,24 @@ export const PurchaseController: ServiceModule & {
 			return;
 		}
 		MarketplaceService.PromptGamePassPurchase(Players.LocalPlayer, def.AssetId);
+	},
+
+	getGamePassPrice(id: GamePassId, callback: (price: number | undefined) => void) {
+		const def = GAME_PASSES[id];
+		if (def.AssetId <= 0) {
+			callback(undefined);
+			return;
+		}
+
+		task.spawn(() => {
+				const [ok, result] = pcall(() => MarketplaceService.GetProductInfo(def.AssetId, Enum.InfoType.GamePass));
+				if (!ok || result === undefined) {
+					callback(undefined);
+					return;
+				}
+				const info = result as { PriceInRobux?: number };
+				callback(info.PriceInRobux);
+			});
 	},
 
 	promptProduct(id: ProductId) {
