@@ -65,26 +65,34 @@ function RebirthCard(
 	const scale = () => appearScale() * hoverScale();
 
 	let wasOpen = false;
+	let wasSlotAvailable = false;
 	let previousDescending = descending();
+	let appearGeneration = 0;
 
 	effect(() => {
 		const isOpen = open();
 		const isDescending = descending();
-		const shouldAnimate = isOpen && (!wasOpen || isDescending !== previousDescending);
+		const slotAvailable = optionIndex < slots();
+		const becameAvailable = slotAvailable && !wasSlotAvailable;
+		const shouldAnimate =
+			isOpen && slotAvailable && (!wasOpen || isDescending !== previousDescending || becameAvailable);
 
 		wasOpen = isOpen;
+		wasSlotAvailable = slotAvailable;
 		previousDescending = isDescending;
 
-		if (shouldAnimate && optionIndex < slots()) {
+		if (shouldAnimate) {
+			const generation = ++appearGeneration;
 			const delayIndex = animationIndex();
 			appearTarget(0);
 			offsetTarget(18);
 			task.delay(delayIndex * (0.5 / math.max(slots() - 1, 1)), () => {
-				if (!open()) return;
+				if (!open() || generation !== appearGeneration || optionIndex >= slots()) return;
 				appearTarget(1);
 				offsetTarget(0);
 			});
 		} else if (!isOpen) {
+			appearGeneration++;
 			appearTarget(0);
 			offsetTarget(18);
 			hoverTarget(1);
