@@ -31,7 +31,7 @@ const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 1.8;
-const UI_FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy);
+const UI_FONT = Font.fromEnum(Enum.Font.GothamBlack);
 
 interface CanvasMetrics {
 	width: number;
@@ -401,6 +401,7 @@ function UpgradeNodeCard(
 function buildMap(
 	nodes: readonly UpgradeTreeNode[],
 	active: () => boolean,
+	spinners: UIGradient[],
 	selectNode: (id: string | undefined) => void,
 	setHoveredNode: (id: string | undefined) => void,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
