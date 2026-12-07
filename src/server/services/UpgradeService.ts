@@ -46,7 +46,6 @@ export const UpgradeService: ServiceModule & {
   const data = PlayerDataService.getData(player);
   if (!node || node.Type !== "Upgrade" || !def || !node.Level || !data) return false;
   if (!canAccessUpgradeNode(data, node.Id)) return false;
-  if (data.Rebirths < def.RequiredRebirths) return false;
 
   const targetLevel = node.TargetLevel;
   if (!targetLevel) return false;
