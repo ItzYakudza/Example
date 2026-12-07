@@ -241,6 +241,7 @@ export function hasAffordableUpgrade(
  gems: number,
  rebirths: number,
 ): boolean {
+ void rebirths;
  const isPurchased = (node: UpgradeTreeNode): boolean => {
   if (node.Type === "Category") {
    return ((upgrades as Record<string, number | undefined>)[categoryUpgradeKey(node.Id as UpgradeCategoryId)] ?? 0) > 0;
