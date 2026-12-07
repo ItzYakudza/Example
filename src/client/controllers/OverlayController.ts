@@ -115,7 +115,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		const row = create("Frame")({
 			Name: "Content",
 			Size: new UDim2(1, 0, 0, iconSize),
-			AutomaticSize: text.length > 0 ? Enum.AutomaticSize.Y : Enum.AutomaticSize.None,
+			AutomaticSize: text !== "" ? Enum.AutomaticSize.Y : Enum.AutomaticSize.None,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			ZIndex: 1,
@@ -139,7 +139,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 			ZIndex: 2,
 		});
 		image.Parent = row;
-		if (text.length > 0) {
+		if (text !== "") {
 			const label = create("TextLabel")({
 				Name: "Title",
 				Size: new UDim2(1, -iconSize - 9, 0, 0),
