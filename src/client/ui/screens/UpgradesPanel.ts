@@ -51,11 +51,11 @@ function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string
 	return positions;
 }
 
-function measureRadialTree(positions: Map<string, Vector2>): CanvasMetrics {
-	let minX = 0;
-	let minY = 0;
-	let maxX = 0;
-	let maxY = 0;
+function measureRadialTree(positions: Map<string, Vector2>, includeHub: boolean): CanvasMetrics {
+	let minX = includeHub ? -NODE_WIDTH / 2 : 0;
+	let minY = includeHub ? -NODE_HEIGHT / 2 : 0;
+	let maxX = includeHub ? NODE_WIDTH / 2 : 0;
+	let maxY = includeHub ? NODE_HEIGHT / 2 : 0;
 	positions.forEach((position) => {
 		minX = math.min(minX, position.X - NODE_WIDTH / 2);
 		minY = math.min(minY, position.Y - NODE_HEIGHT / 2);
@@ -410,7 +410,8 @@ function buildMap(
 	panY: () => number,
 ) {
 	const positions = calculateRadialPositions(nodes);
-	const metrics = measureRadialTree(positions);
+	const hasHub = nodes === MAIN_UPGRADE_TREE;
+	const metrics = measureRadialTree(positions, hasHub);
 	const children: Record<number, Instance> = {
 		[0]: create("UIScale")({ Scale: zoom }),
 	};
@@ -418,6 +419,82 @@ function buildMap(
 
 	const nodeStates = new Map<string, ReturnType<typeof getNodeState>>();
 	let nodeIndex = 100;
+	if (hasHub) {
+		const hubPosition = new Vector2(CANVAS_PADDING - metrics.minX - NODE_WIDTH / 2, CANVAS_PADDING - metrics.minY - NODE_HEIGHT / 2);
+		children[nodeIndex++] = create("Frame")({
+			Name: "Hub",
+			Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
+			Position: UDim2.fromOffset(hubPosition.X, hubPosition.Y),
+			BackgroundTransparency: 1,
+			ZIndex: 5,
+			[0]: create("ImageLabel")({
+				Name: "Glow",
+				Size: UDim2.fromOffset(205, 198),
+				Position: UDim2.fromOffset(-36, -20),
+				BackgroundTransparency: 1,
+				Image: HEX_GLOW,
+				ImageColor3: Color3.fromRGB(255, 226, 90),
+				ImageTransparency: 0.35,
+				ZIndex: 5,
+			}),
+			[1]: create("ImageLabel")({
+				Name: "Hex",
+				Size: UDim2.fromOffset(132, 152),
+				BackgroundTransparency: 1,
+				Image: HEX_FILL,
+				ScaleType: Enum.ScaleType.Fit,
+				ZIndex: 6,
+				[0]: create("UIGradient")({
+					Rotation: 90,
+					Color: new ColorSequence(Color3.fromRGB(255, 226, 90), Color3.fromRGB(255, 150, 20)),
+				}),
+			}),
+			[2]: create("ImageLabel")({
+				Name: "Ring",
+				Size: UDim2.fromOffset(132, 152),
+				BackgroundTransparency: 1,
+				Image: HEX_FRAME,
+				ZIndex: 7,
+			}),
+			[3]: create("ImageLabel")({
+				Name: "Icon",
+				Size: UDim2.fromOffset(72, 72),
+				Position: UDim2.fromOffset(30, 30),
+				BackgroundTransparency: 1,
+				Image: Assets.upgrades,
+				ScaleType: Enum.ScaleType.Fit,
+				ZIndex: 8,
+			}),
+			[4]: create("TextLabel")({
+				Name: "HubLevel",
+				Size: UDim2.fromOffset(100, 20),
+				Position: UDim2.fromOffset(16, 20),
+				BackgroundTransparency: 1,
+				Text: () => {
+					let total = 0;
+					for (const node of nodes) {
+						if (node.Type === "Upgrade") total += nodeStates.get(node.Id)?.level() ?? 0;
+					}
+					return "LV " + total;
+				},
+				TextColor3: Color3.fromRGB(255, 250, 200),
+				TextSize: 18,
+				FontFace: UI_FONT,
+				ZIndex: 9,
+			}),
+			[5]: create("TextLabel")({
+				Name: "HubName",
+				Size: UDim2.fromOffset(112, 20),
+				Position: UDim2.fromOffset(10, 104),
+				BackgroundTransparency: 1,
+				Text: "UPGRADES",
+				TextColor3: Color3.fromRGB(255, 255, 255),
+				TextSize: 14,
+				FontFace: UI_FONT,
+				ZIndex: 9,
+			}),
+		});
+	}
 	for (const node of nodes) {
 		const center = positions.get(node.Id) ?? Vector2.zero;
 		const state = getNodeState(node, active);
@@ -450,7 +527,7 @@ function buildMap(
 	});
 
 	const rootNode = nodes.find((node) => !node.Parent);
-	const rootPosition = rootNode ? positions.get(rootNode.Id) ?? Vector2.zero : Vector2.zero;
+	const rootPosition = hasHub ? Vector2.zero : rootNode ? positions.get(rootNode.Id) ?? Vector2.zero : Vector2.zero;
 	return {
 		canvas,
 		states: nodeStates,
