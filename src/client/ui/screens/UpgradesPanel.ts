@@ -564,6 +564,19 @@ function buildMap(
 		}
 		return total;
 	};
+	const rootNode = nodes.find((node) => !node.Parent);
+	const rootPosition = hasHub ? Vector2.zero : rootNode ? positions.get(rootNode.Id) ?? Vector2.zero : Vector2.zero;
+	const visibleInRevealOrder = nodes.filter((node) => nodeStates.get(node.Id)?.visible() ?? false);
+	visibleInRevealOrder.sort((a, b) => {
+		const aDelta = (positions.get(a.Id) ?? Vector2.zero).sub(rootPosition);
+		const bDelta = (positions.get(b.Id) ?? Vector2.zero).sub(rootPosition);
+		if (math.abs(aDelta.Magnitude - bDelta.Magnitude) > 0.001) return aDelta.Magnitude < bDelta.Magnitude;
+		const aAngle = (math.atan2(aDelta.Y, aDelta.X) + math.pi * 2) % (math.pi * 2);
+		const bAngle = (math.atan2(bDelta.Y, bDelta.X) + math.pi * 2) % (math.pi * 2);
+		return aAngle < bAngle;
+	});
+	const revealDelays = new Map<string, number>();
+	visibleInRevealOrder.forEach((node, index) => revealDelays.set(node.Id, visibleInRevealOrder.size() <= 1 ? 0 : (index / (visibleInRevealOrder.size() - 1)) * 0.5));
 	let nodeIndex = 100;
 	if (hasHub) {
 		const hubPosition = new Vector2(CANVAS_PADDING - metrics.minX - NODE_WIDTH / 2, CANVAS_PADDING - metrics.minY - NODE_HEIGHT / 2);
@@ -694,19 +707,7 @@ function buildMap(
 		...children,
 	});
 
-	const rootNode = nodes.find((node) => !node.Parent);
-	const rootPosition = hasHub ? Vector2.zero : rootNode ? positions.get(rootNode.Id) ?? Vector2.zero : Vector2.zero;
-	const visibleInRevealOrder = nodes.filter((node) => nodeStates.get(node.Id)?.visible() ?? false);
-	visibleInRevealOrder.sort((a, b) => {
-		const aDelta = (positions.get(a.Id) ?? Vector2.zero).sub(rootPosition);
-		const bDelta = (positions.get(b.Id) ?? Vector2.zero).sub(rootPosition);
-		if (math.abs(aDelta.Magnitude - bDelta.Magnitude) > 0.001) return aDelta.Magnitude < bDelta.Magnitude ? -1 : 1;
-		const aAngle = (math.atan2(aDelta.Y, aDelta.X) + math.pi * 2) % (math.pi * 2);
-		const bAngle = (math.atan2(bDelta.Y, bDelta.X) + math.pi * 2) % (math.pi * 2);
-		return aAngle < bAngle ? -1 : aAngle > bAngle ? 1 : 0;
-	});
-	const revealDelays = new Map<string, number>();
-	visibleInRevealOrder.forEach((node, index) => revealDelays.set(node.Id, visibleInRevealOrder.size() <= 1 ? 0 : (index / (visibleInRevealOrder.size() - 1)) * 0.5));
+
 	return {
 		canvas,
 		width: metrics.width,
