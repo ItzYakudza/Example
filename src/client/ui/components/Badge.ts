@@ -20,22 +20,35 @@ export function Badge(props: BadgeProps) {
 	const font = props.font ?? Theme.fonts.display;
 	const pulse = create("Frame")({
 		Name: "Pulse",
-		Size: UDim2.fromScale(1, 1),
-		Position: UDim2.fromScale(0.5, 0.5),
-		AnchorPoint: new Vector2(0.5, 0.5),
+		Size: UDim2.fromOffset(34, 34),
+		Position: new UDim2(1, 0, 0.5, 0),
+		AnchorPoint: new Vector2(1, 0.5),
+		AutomaticSize: Enum.AutomaticSize.X,
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency: 0.48,
 		BorderSizePixel: 0,
 		Visible: props.visible,
 		ZIndex: zIndex,
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-	});;
+		[1]: create("UIPadding")({
+			PaddingLeft: new UDim(0, 8),
+			PaddingRight: new UDim(0, 8),
+		}),
+		[2]: create("TextLabel")({
+			Size: UDim2.fromOffset(0, 34),
+			AutomaticSize: Enum.AutomaticSize.X,
+			BackgroundTransparency: 1,
+			Text: props.text,
+			TextTransparency: 1,
+			TextSize: textSize,
+			FontFace: font,
+		}),
+	});
 	attachBadgePulse(pulse);
 
 	return create("Frame")({
 		Name: props.name ?? "Badge",
 		Size: UDim2.fromOffset(34, 34),
-		AutomaticSize: Enum.AutomaticSize.X,
 		Position: props.position,
 		AnchorPoint: props.anchorPoint ?? new Vector2(1, 0.5),
 		BackgroundTransparency: 1,
@@ -45,7 +58,8 @@ export function Badge(props: BadgeProps) {
 		[1]: create("Frame")({
 			Name: "Face",
 			Size: UDim2.fromOffset(34, 34),
-			Position: UDim2.fromScale(0, 0),
+			Position: new UDim2(1, 0, 0.5, 0),
+			AnchorPoint: new Vector2(1, 0.5),
 			AutomaticSize: Enum.AutomaticSize.X,
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
