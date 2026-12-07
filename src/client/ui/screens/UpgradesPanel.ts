@@ -1,4 +1,4 @@
-import { cleanup, create, effect, source } from "@rbxts/vide";
+import { cleanup, create, effect, root, source } from "@rbxts/vide";
 import { Players, Workspace } from "@rbxts/services";
 import { startUpgradeCamera, stopUpgradeCamera } from "client/controllers/UpgradeCameraController";
 import { UpgradeController } from "client/controllers/UpgradeController";
@@ -224,14 +224,12 @@ function Connector(
 
 function buildMap(
  nodes: readonly UpgradeTreeNode[],
- open: () => boolean,
  openCategory: (id: UpgradeCategoryId) => void,
- mapVisible: () => boolean,
  worldRoot: Folder,
  playerGui: PlayerGui,
  name: string,
 ) {
- const active = () => open() && mapVisible();
+ const active = () => true;
  const folder = new Instance("Folder");
  folder.Name = name;
  folder.Parent = worldRoot;
@@ -315,27 +313,50 @@ export function UpgradesPanel() {
  const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
  const previousTree = Workspace.FindFirstChild("ClientUpgradeTree");
  if (previousTree) previousTree.Destroy();
- const worldTree = new Instance("Folder");
- worldTree.Name = "ClientUpgradeTree";
- worldTree.Parent = Workspace;
- cleanup(() => worldTree.Destroy());
 
  const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
  for (const child of playerGui.GetChildren()) {
   if (child.IsA("SurfaceGui") && string.sub(child.Name, 1, 15) === "UpgradeSurface_") child.Destroy();
  }
 
- effect(() => {
-  const category = selectedCategory();
-  if (open()) {
-   const nodes = category ? CATEGORY_UPGRADE_TREES[category] : MAIN_UPGRADE_TREE;
-   const settings = cameraSettings(nodes);
-   startUpgradeCamera(settings.center, settings.distance);
-  }
-  else stopUpgradeCamera();
- });
- cleanup(stopUpgradeCamera);
  const openCategory = (id: UpgradeCategoryId) => selectedCategory(id);
+ let disposeMap: (() => void) | undefined;
+
+ effect(() => {
+  const isOpen = open();
+  const category = selectedCategory();
+
+  disposeMap?.();
+  disposeMap = undefined;
+
+  if (!isOpen) {
+   stopUpgradeCamera();
+   return;
+  }
+
+  const nodes = category ? CATEGORY_UPGRADE_TREES[category] : MAIN_UPGRADE_TREE;
+  const settings = cameraSettings(nodes);
+  const mapName = category ? `${category}Tree` : "MainTree";
+
+  const [destroyMap] = root(() => {
+   const worldTree = new Instance("Folder");
+   worldTree.Name = "ClientUpgradeTree";
+   worldTree.Parent = Workspace;
+   cleanup(() => worldTree.Destroy());
+
+   buildMap(nodes, openCategory, worldTree, playerGui, mapName);
+  });
+  disposeMap = destroyMap;
+
+  startUpgradeCamera(settings.center, settings.distance);
+ });
+
+ cleanup(() => {
+  disposeMap?.();
+  disposeMap = undefined;
+  stopUpgradeCamera();
+ });
+
  const header = create("Frame")({
   Name: "TreeHeader",
   LayoutOrder: 1,
@@ -365,11 +386,6 @@ export function UpgradesPanel() {
    onClick: () => selectedCategory(undefined),
   }),
  });
-
- buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, playerGui, "MainTree");
- buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, playerGui, "PrecisionTree");
- buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, playerGui, "ComboTree");
- buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, playerGui, "FortuneTree");
 
  const close = () => {
   selectedCategory(undefined);
