@@ -346,7 +346,21 @@ const selectButton = create("TextButton")({
   Visible: () => (node.Type === "Category" ? state.availableCount() > 0 : state.canBuy()) && appearScale() >= 0.995,
   ZIndex: 15,
   [0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
- 
+  [1]: create("UIPadding")({
+   PaddingLeft: new UDim(0, 8),
+   PaddingRight: new UDim(0, 8),
+  }),
+  [2]: create("TextLabel")({
+   Size: UDim2.fromOffset(0, 30),
+   AutomaticSize: Enum.AutomaticSize.X,
+   BackgroundTransparency: 1,
+   Text: () => node.Type === "Category"
+    ? (state.availableCount() > 999 ? "999+" : tostring(state.availableCount()))
+    : "!",
+   TextTransparency: 1,
+   TextSize: 23,
+   FontFace: UI_FONT,
+  }),
  });
  const nodeFrame = create("Frame")({
   Name: node.Id,
@@ -421,6 +435,7 @@ const selectButton = create("TextButton")({
      TextWrapped: false,
     TextXAlignment: Enum.TextXAlignment.Center,
     TextYAlignment: Enum.TextYAlignment.Center,
+    TextWrapped: false,
     ZIndex: 11,
     [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
   }),
