@@ -124,37 +124,33 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		return progress;
 	};
 	const visible = () => purchased() || parentPurchased();
-	const lockedByRebirth = () => false;
 	const cost = () => (def ? upgradeTierCost(def, nodeLevel, level()) : (categoryDef?.BaseCost ?? 0));
 	const canBuy = () => {
 		if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
 		if (categoryDef) return !purchased();
-		return def !== undefined && !purchased() && level() >= previousTargetLevel && level() < targetLevel && !lockedByRebirth();
+		return def !== undefined && !purchased() && level() >= previousTargetLevel && level() < targetLevel;
 	};
 	const actionText = () => {
 		if (categoryDef) return purchased() ? "OPEN MAP" : "UNLOCK";
 		if (purchased()) return "";
-		if (lockedByRebirth()) return "LOCKED";
 		if (!parentPurchased()) return "LOCKED";
 		return "PURCHASE";
 	};
 	const status = () => {
 		if (purchased()) return categoryDef ? "UNLOCKED" : "";
 		if (!parentPurchased()) return "PREREQUISITE REQUIRED";
-		if (lockedByRebirth()) return "REQUIRES " + formatGrouped(def!.RequiredRebirths) + " REBIRTHS";
 		if ((gems() ?? 0) < cost()) return "NEED " + formatGrouped(cost() - (gems() ?? 0)) + " MORE GEMS";
 		return categoryDef ? "READY TO UNLOCK" : "READY TO PURCHASE";
 	};
 	const nodeStatus = () => {
 		if (purchased()) return "";
 		if (!parentPurchased()) return "LOCKED";
-		if (lockedByRebirth()) return "REBIRTH LOCK";
 		return (gems() ?? 0) < cost() ? "NEED GEMS" : "READY";
 	};
 	const statusColor = () => {
 		if (purchased()) return Color3.fromRGB(155, 160, 170);
 		if (canBuy()) return Color3.fromRGB(130, 180, 140);
-		if (lockedByRebirth() || !parentPurchased()) return Color3.fromRGB(180, 125, 125);
+		if (!parentPurchased()) return Color3.fromRGB(180, 125, 125);
 		return Color3.fromRGB(180, 155, 105);
 	};
 	const subtitle = () => {
@@ -175,7 +171,6 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		parentPurchased,
 		purchased,
 		visible,
-		lockedByRebirth,
 		cost,
 		canBuy,
 		actionText,
