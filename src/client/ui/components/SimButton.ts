@@ -44,6 +44,8 @@ export function SimButton(props: SimButtonProps) {
 						: props.color ?? Color3.fromRGB(70, 200, 100),
 			Text: "",
 			AutoButtonColor: false,
+			Active: true,
+			Selectable: true,
 
 			Activated: () => {
 				if (!isDisabled()) props.onClick();
