@@ -4,7 +4,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { rebirthCost } from "shared/config/Economy";
-import { hasAffordableUpgrade as canPurchaseUpgradeNode } from "shared/config/UpgradeTree";
+import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
@@ -57,7 +57,7 @@ export function Hud() {
 		return (clicks() ?? 0) >= rebirthCost(done);
 	};
 
-	const canBuyUpgrade = () => canPurchaseUpgradeNode(upgrades() ?? {}, gems() ?? 0, rebirths() ?? 0);
+	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0);
 
 	return create("Frame")({
 		Name: "Hud",
@@ -78,7 +78,10 @@ export function Hud() {
 				image: Assets.upgrades,
 				label: "Upgrades",
 				layoutOrder: 2,
-				badge: canBuyUpgrade,
+				badgeText: () => {
+					const count = availableUpgradeCount();
+					return count > 0 ? tostring(count) : "";
+				},
 				onClick: () => UiStore.toggle("upgrades"),
 			}),
 			IconButton({
