@@ -1,4 +1,6 @@
-import { create, spring } from "@rbxts/vide";
+import { cleanup, create, effect, spring } from "@rbxts/vide";
+import { setWindowOpen } from "client/controllers/WindowEffectsController";
+import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { SimButton } from "client/ui/components/SimButton";
 import { Theme } from "client/ui/theme/Theme";
 
@@ -36,6 +38,10 @@ export function Window(props: WindowProps) {
 	const scale = () => 0.78 + 0.22 * progress();
 	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 36;
 
+	const token = {};
+	effect(() => setWindowOpen(token, props.visible()));
+	cleanup(() => setWindowOpen(token, false));
+
 	const window = create("Frame")({
 		Name: props.name,
 		Size: props.size,
@@ -44,9 +50,8 @@ export function Window(props: WindowProps) {
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		Visible: () => props.visible() || progress() > 0.01,
 		Active: props.active ?? true,
-		ZIndex: 2,
+		ZIndex: 110,
 
 		[0]: create("UIScale")({ Scale: scale }),
 
@@ -111,5 +116,41 @@ export function Window(props: WindowProps) {
 		}),
 	});
 
-	return window;
+	for (const descendant of window.GetDescendants()) {
+		if (descendant.IsA("GuiObject")) descendant.ZIndex += 110;
+	}
+
+	const shadow = new Instance("UIShadow") as Instance & {
+		BlurRadius: UDim;
+		Color: Color3;
+		Offset: UDim2;
+		Spread: UDim2;
+		Transparency: number;
+	};
+	shadow.BlurRadius = new UDim(0, 28);
+	shadow.Color = Color3.fromRGB(0, 0, 0);
+	shadow.Offset = UDim2.fromOffset(0, 14);
+	shadow.Spread = UDim2.fromOffset(16, 16);
+	shadow.Transparency = 0.28;
+	shadow.Parent = window;
+
+	return create("Frame")({
+		Name: props.name + "Layer",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
+		Active: true,
+		Visible: () => props.visible() || progress() > 0.01,
+		ZIndex: 1,
+		[0]: create("Frame")({
+			Name: "DimOverlay",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundColor3: Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency: () => 1 - math.clamp(progress(), 0, 1) * 0.58,
+			BorderSizePixel: 0,
+			Active: true,
+			ZIndex: 100,
+		}),
+		[1]: window,
+	});
 }
