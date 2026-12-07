@@ -34,6 +34,7 @@ export function ResetDataPanel() {
 		size: UDim2.fromOffset(520, 280),
 		visible: UiStore.isOpen("resetdata"),
 		onClose: () => UiStore.close(),
+		instantClose: UiStore.isInstantClosing("resetdata"),
 		children: [
 			create("TextLabel")({
 				Name: "Warning",
