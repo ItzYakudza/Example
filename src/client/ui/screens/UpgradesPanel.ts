@@ -305,10 +305,10 @@ export function UpgradesPanel() {
   }),
  });
 
- const mainMap = buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, "MainTree");
- const precisionMap = buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, "PrecisionTree");
- const comboMap = buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, "ComboTree");
- const fortuneMap = buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, "FortuneTree");
+ buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, "MainTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, "PrecisionTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, "ComboTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, "FortuneTree");
 
  return Window({
   name: "UpgradesPanel",
