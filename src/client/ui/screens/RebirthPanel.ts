@@ -175,6 +175,7 @@ function RebirthCard(
 				fontFace: Theme.fonts.display,
 				color: Color3.fromRGB(130, 240, 255),
 				strokeColor: Color3.fromRGB(0, 40, 70),
+				strokeThickness: 4,
 			}),
 
 			[7]: ProgressBar({
