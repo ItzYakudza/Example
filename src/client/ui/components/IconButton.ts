@@ -117,7 +117,20 @@ export function IconButton(props: IconButtonProps) {
 			BorderSizePixel: 0,
 			Visible: badgeVisible,
 			ZIndex: 2,
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+ 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[1]: create("UIPadding")({
+				PaddingLeft: new UDim(0, 8),
+				PaddingRight: new UDim(0, 8),
+			}),
+			[2]: create("TextLabel")({
+				Size: UDim2.fromOffset(0, 34),
+				AutomaticSize: Enum.AutomaticSize.X,
+				BackgroundTransparency: 1,
+				Text: () => badgeText?.() ?? "!",
+				TextTransparency: 1,
+				TextSize: 24,
+				FontFace: Theme.fonts.display,
+			}),
 		});
 		attachBadgePulse(pulse);
 		kids[3] = create("Frame")({
@@ -158,6 +171,8 @@ export function IconButton(props: IconButtonProps) {
 					BackgroundTransparency: 1,
 					Text: () => badgeText?.() ?? "!",
 					TextSize: 24,
+					TextXAlignment: Enum.TextXAlignment.Center,
+					TextYAlignment: Enum.TextYAlignment.Center,
 					FontFace: Theme.fonts.display,
 					TextColor3: Color3.fromRGB(255, 255, 255),
 					[0]: create("UIStroke")({
