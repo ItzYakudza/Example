@@ -433,6 +433,7 @@ function buildMap(
 			nodeIndex - 100,
 			selectNode,
 			setHoveredNode,
+			canSelect,
 			selectedCategoryForNode,
 		);
 		nodeIndex++;
