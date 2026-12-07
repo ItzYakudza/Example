@@ -328,10 +328,6 @@ export function UpgradesPanel() {
     LayoutOrder: 2,
     Size: UDim2.fromOffset(960, 580),
     BackgroundTransparency: 1,
-    [0]: mainMap,
-    [1]: precisionMap,
-    [2]: comboMap,
-    [3]: fortuneMap,
    }),
   ],
  });
