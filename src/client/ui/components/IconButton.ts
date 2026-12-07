@@ -1,6 +1,7 @@
 import { create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
+import { attachBadgePulse } from "client/ui/utils/badgePulse";
 
 export interface IconButtonProps {
 	name: string;
@@ -105,13 +106,27 @@ export function IconButton(props: IconButtonProps) {
 	const badge = props.badge;
 	const badgeText = props.badgeText;
 	if (badge !== undefined || badgeText !== undefined) {
-		kids[3] = create("Frame")({
+		const badgeVisible = () => (badge?.() ?? false) || (badgeText?.() ?? "") !== "";
+		const pulse = create("Frame")({
+			Name: "BadgePulse",
+			Size: UDim2.fromOffset(34, 34),
+			Position: UDim2.fromOffset(94, 0),
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency: 0.48,
+			BorderSizePixel: 0,
+			Visible: badgeVisible,
+			ZIndex: 2,
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+		});
+		attachBadgePulse(pulse);
+		kids[3] = pulse;
+		kids[4] = create("Frame")({
 			Name: "Badge",
 			Size: UDim2.fromOffset(34, 34),
 			Position: UDim2.fromOffset(94, 0),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
-			Visible: () => (badge?.() ?? false) || (badgeText?.() ?? "") !== "",
+			Visible: badgeVisible,
 			ZIndex: 3,
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
