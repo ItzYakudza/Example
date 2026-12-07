@@ -283,7 +283,7 @@ test("rebirth and paid spin costs use the shared currency Price component", () =
  const spin = read("src/client/ui/screens/SpinPanel.ts");
  assert.match(rebirth, /text: \(\) => `\$\{formatCompact\(math\.min\(clicks\(\), cost\(\)\)\)\} \/ \$\{formatCompact\(cost\(\)\)\}`/);
  assert.doesNotMatch(spin, /SpinPrice|Price\(/);
- assert.match(spin, /SPIN  \\(\$\{SPIN_COST\\} gems\\)/);
+ assert.match(spin, /SPIN  \(\$\{SPIN_COST\} gems\)/);
 });
 
 test("rebirth sorting changes order without changing unlocked button availability", () => {
