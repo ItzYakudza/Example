@@ -2,7 +2,8 @@
 import { Network } from "shared/network/Network";
 import { PlayerData } from "shared/data/PlayerData";
 import { DataAction, DataInit, DataSet } from "shared/network/Actions";
-import { applyPathUpdate, getFromPath, Path } from "shared/utils/Path";
+import { getFromPath, Path } from "shared/utils/Path";
+import { applyDataSet } from "shared/data/DataReplication";
 import { Signal } from "shared/utils/Signal";
 import { ServiceModule } from "shared/Bootstrap";
 
@@ -42,21 +43,15 @@ export const PlayerDataController: ServiceModule & {
 		// Set до первого Init игнорируем: актуальные данные придут в Init
 		if (data === undefined) return;
 
-		const update = applyPathUpdate(data, action.Path, action.Value, action.OldValue);
+		const update = applyDataSet(data, action);
 		if (!update.Applied) return;
-
-		// Delta for numbers if not provided by server
-		let delta = action.Delta;
-		if (delta === undefined && typeIs(update.OldValue, "number") && typeIs(action.Value, "number")) {
-			delta = action.Value - update.OldValue;
-		}
 
 		this.onChanged.fire(data, {
 			Type: "Set",
 			Path: action.Path,
 			Value: action.Value,
 			OldValue: update.OldValue,
-			Delta: delta,
+			Delta: update.Delta,
 		});
 	},
 

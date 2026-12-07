@@ -317,3 +317,22 @@ test("upgrade tree only allows buying the next sequential level", () => {
  assert.match(tree, /Parent: "AutoClicker_I"/);
  assert.match(tree, /Parent: "GemBoost_I"/);
 });
+
+
+test("shared replication is used by both data service and controller", () => {
+ const shared = read("src/shared/data/DataReplication.ts");
+ const server = read("src/server/services/PlayerDataService.ts");
+ const client = read("src/client/controllers/PlayerDataController.ts");
+ assert.match(shared, /createDataSet/);
+ assert.match(shared, /applyDataSet/);
+ assert.match(server, /createDataSet/);
+ assert.match(client, /applyDataSet/);
+});
+
+test("player data v9 has typed upgrade keys and migration", () => {
+ const data = read("src/shared/data/PlayerData.ts");
+ const migrations = read("src/shared/data/Migrations.ts");
+ assert.match(data, /DATA_VERSION = 9/);
+ assert.match(data, /UpgradeProgress/);
+ assert.match(migrations, /\[8\]: \(data\) =>/);
+});

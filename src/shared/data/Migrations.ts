@@ -3,6 +3,13 @@ import { DATA_VERSION, PetRecord, PlayerData } from "./PlayerData";
 
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+ [8]: (data) => {
+  const record = data as unknown as Record<string, unknown>;
+  const upgrades = typeIs(record.Upgrades, "table") ? record.Upgrades as Record<string, unknown> : {};
+  const allowed = new Set(["ClickPower", "AutoClicker", "GemBoost", "RebirthSlots", "CritChance", "CritPower", "ComboPower", "ComboKeeper", "ComboSpeed", "GemFinder", "Category_Precision", "Category_Combo", "Category_Fortune"]);
+  for (const [key, value] of pairs(upgrades)) if (!allowed.has(key as string) || !typeIs(value, "number") || value < 0 || value % 1 !== 0 || value !== value) delete upgrades[key as string];
+  data.Upgrades = upgrades as PlayerData["Upgrades"];
+ },
  [7]: (data) => {
   const upgrades = data.Upgrades ?? {};
   if ((upgrades.CritChance ?? 0) > 0 || (upgrades.CritPower ?? 0) > 0) upgrades.Category_Precision = 1;

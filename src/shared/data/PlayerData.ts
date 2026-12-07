@@ -1,7 +1,7 @@
 // shared/data/PlayerData.ts
 
 /** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 8;
+export const DATA_VERSION = 9;
 
 export interface PassRecord {
  Owned: boolean;
@@ -21,6 +21,9 @@ export interface PetRecord {
  Locked: boolean;
 }
 
+export type UpgradeStorageKey = "ClickPower" | "AutoClicker" | "GemBoost" | "RebirthSlots" | "CritChance" | "CritPower" | "ComboPower" | "ComboKeeper" | "ComboSpeed" | "GemFinder" | "Category_Precision" | "Category_Combo" | "Category_Fortune";
+export type UpgradeProgress = Partial<Record<UpgradeStorageKey, number>>;
+
 export interface PlayerData {
  Version: number;
  Playtime: number;
@@ -33,7 +36,7 @@ export interface PlayerData {
  AutoRebirth: { Enabled: boolean; RebirthCount: number };
  GamePasses: Record<string, PassRecord>;
  Receipts: Record<string, boolean>;
- Upgrades: Record<string, number>;
+ Upgrades: UpgradeProgress;
   RedeemedCodes: Record<string, boolean>;
  NextFreeSpin: number;
  CritCount: number;

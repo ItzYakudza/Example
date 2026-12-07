@@ -5,6 +5,7 @@ import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
 import { Network } from "shared/network/Network";
 import { DataAction, DataSet } from "shared/network/Actions";
 import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
+import { createDataSet } from "shared/data/DataReplication";
 import { deepCopy } from "shared/utils/DeepCopy";
 import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
@@ -216,17 +217,7 @@ export const PlayerDataService: ServiceModule & {
 
         const oldValue = getFromPath<unknown>(data, path);
         if (!setFromPath(data, path, value)) return false;
-
-        const action: DataSet = {
-            Type: "Set",
-            Path: path,
-            Value: value,
-            OldValue: oldValue,
-        };
-
-        if (typeIs(oldValue, "number") && typeIs(value, "number")) {
-            action.Delta = (value as number) - (oldValue as number);
-        }
+        const action = createDataSet(path, value, oldValue);
 
         Network.fireClient("DataUpdate", player, action);
         this.onChanged.fire(player, action);
@@ -249,13 +240,7 @@ export const PlayerDataService: ServiceModule & {
         const oldValue = parent[key];
         parent[key] += amount;
 
-        const action: DataSet = {
-            Type: "Set",
-            Path: path,
-            Value: parent[key],
-            OldValue: oldValue,
-            Delta: amount,
-        };
+        const action = createDataSet(path, parent[key], oldValue, amount);
 
         Network.fireClient("DataUpdate", player, action);
         this.onChanged.fire(player, action);
@@ -278,13 +263,7 @@ export const PlayerDataService: ServiceModule & {
         const oldValue = parent[key];
         parent[key] -= amount;
 
-        const action: DataSet = {
-            Type: "Set",
-            Path: path,
-            Value: parent[key],
-            OldValue: oldValue,
-            Delta: -amount,
-        };
+        const action = createDataSet(path, parent[key], oldValue, -amount);
 
         Network.fireClient("DataUpdate", player, action);
         this.onChanged.fire(player, action);
@@ -303,7 +282,7 @@ export const PlayerDataService: ServiceModule & {
 
 			const oldValue = typeOf(parent[key]) === "number" ? parent[key] : 0;
 			parent[key] = oldValue + amount;
-			actions.push({ Type: "Set", Path: path, Value: parent[key], OldValue: oldValue, Delta: amount });
+			actions.push(createDataSet(path, parent[key], oldValue, amount));
 		}
 
 		if (actions.size() === 0) return false;
