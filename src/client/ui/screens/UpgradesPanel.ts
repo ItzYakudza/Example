@@ -79,7 +79,7 @@ function nodeTitle(node: UpgradeTreeNode): string {
 	const def = node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
 	if (!def) return node.Id;
 	const nodeLevel = node.Level ?? 1;
-	return `${def.Name} ${toRomanNumeral(nodeLevel)}`;
+	return string.upper(`${def.Name} ${toRomanNumeral(nodeLevel)}`);
 }
 
 function nodeDescription(node: UpgradeTreeNode): string {
@@ -715,8 +715,8 @@ export function UpgradesPanel() {
 					const id = detailNodeId();
 					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 					const state = id ? currentNodeStates.get(id) : undefined;
-					if (!node || !state || node.Type !== "Upgrade") return UDim2.fromScale(state?.purchased() ? 1 : 0, 1);
-					return UDim2.fromScale(math.clamp(state.level() / math.max(state.nodeLevel, 1), 0, 1), 1);
+					if (!node || !state || node.Type !== "Upgrade" || !state.def) return UDim2.fromScale(state?.purchased() ? 1 : 0, 1);
+					return UDim2.fromScale(math.clamp(state.level() / math.max(state.def.MaxLevel, 1), 0, 1), 1);
 				},
 				BackgroundColor3: Color3.fromRGB(165, 100, 255),
 				BorderSizePixel: 0,
@@ -730,7 +730,7 @@ export function UpgradesPanel() {
 					const id = detailNodeId();
 					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 					const state = id ? currentNodeStates.get(id) : undefined;
-					return node && state ? (node.Type === "Category" ? (state.purchased() ? "UNLOCKED" : "NOT UNLOCKED") : "LEVEL " + state.level() + " / " + state.nodeLevel) : "";
+					return node && state ? (node.Type === "Category" ? (state.purchased() ? "UNLOCKED" : "NOT UNLOCKED") : "LEVEL " + state.level() + " / " + (state.def?.MaxLevel ?? state.nodeLevel)) : "";
 				},
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				TextSize: 16,
@@ -787,7 +787,7 @@ export function UpgradesPanel() {
 			Text: () => {
 				const id = detailNodeId();
 				const state = id ? currentNodeStates.get(id) : undefined;
-				return state ? (state.purchased() ? "" : "COST:  " + formatGrouped(state.cost()) + " GEMS") : "";
+				return state ? (state.purchased() ? "" : "COST:  " + formatGrouped(state.cost()) + " GEMS" + ((state.gems() ?? 0) < state.cost() ? "  (NEED " + formatGrouped(state.cost() - (state.gems() ?? 0)) + " MORE)" : "")) : "";
 			},
 			TextColor3: () => {
 				const id = detailNodeId();
@@ -806,7 +806,8 @@ export function UpgradesPanel() {
 			BackgroundTransparency: 1,
 			Text: () => {
 				const id = detailNodeId();
-				return id ? currentNodeStates.get(id)?.status() ?? "" : "";
+				const state = id ? currentNodeStates.get(id) : undefined;
+				return state && !state.purchased() && !state.canBuy() ? state.status() : "";
 			},
 			TextColor3: Color3.fromRGB(255, 110, 110),
 			TextSize: 13,
@@ -879,9 +880,15 @@ export function UpgradesPanel() {
 		const availableWidth = math.max(320, width - 80);
 		const availableHeight = math.max(240, height - 150);
 		const initialZoom = math.clamp(math.min(availableWidth / map.width, availableHeight / map.height), MIN_ZOOM, 1.2);
-		zoom(initialZoom);
-		panX(width / 2 - map.rootX * initialZoom);
-		panY(height / 2 - map.rootY * initialZoom);
+		zoom(initialZoom * 0.55);
+		panX(0);
+		panY(0);
+		task.delay(0.03, () => {
+			if (!open()) return;
+			zoom(initialZoom);
+			panX(width / 2 - map.rootX * initialZoom);
+			panY(height / 2 - map.rootY * initialZoom);
+		});
 	});
 
 	cleanup(() => {
