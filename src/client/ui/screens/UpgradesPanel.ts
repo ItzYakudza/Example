@@ -977,9 +977,8 @@ export function UpgradesPanel() {
 		const height = viewportSize.Y > 0 ? viewportSize.Y : fallbackSize.Y - HEADER_HEIGHT;
 		canvasWidth = map.width;
 		canvasHeight = map.height;
-		const availableWidth = math.max(320, width - 48);
-		const availableHeight = math.max(240, height - 132);
-		const initialZoom = math.clamp(math.min(availableWidth / map.width, availableHeight / map.height), MIN_ZOOM, 1.2);
+		// Every tree starts at the same native scale; users can still zoom manually.
+		const initialZoom = 1;
 		const centeredPanX = -(map.rootX - map.width / 2) * initialZoom;
 		const centeredPanY = -(map.rootY - map.height / 2) * initialZoom;
 		zoom(initialZoom * 0.55);
