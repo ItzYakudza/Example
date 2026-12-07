@@ -9,6 +9,8 @@ export interface RollingTextOptions {
 	strokeThickness?: number;
 	rollDuration?: number;
 	position?: UDim2;
+	/** Keeps a stable character count so value changes do not force a rebuild. */
+	minCharacters?: number;
 }
 
 /** Reusable odometer-style text. Only changed characters are animated. */
@@ -29,6 +31,8 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 
 	const duration = options.rollDuration ?? 0.16;
 	const stroke = options.strokeThickness ?? 0;
+	const normalize = (value: string) =>
+		string.rep(" ", math.max(0, (options.minCharacters ?? 0) - value.size())) + value;
 	let previous = "";
 	let alive = true;
 	let cells: Frame[] = [];
@@ -64,7 +68,8 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 		return label;
 	};
 
-	const rebuild = (value: string) => {
+	const rebuild = (rawValue: string) => {
+		const value = normalize(rawValue);
 		for (const cell of cells) cell.Destroy();
 		cells = [];
 		for (let i = 0; i < value.size(); i++) {
@@ -82,7 +87,8 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 		previous = value;
 	};
 
-	const update = (value: string) => {
+	const update = (rawValue: string) => {
+		const value = normalize(rawValue);
 		if (value.size() !== previous.size()) {
 			rebuild(value);
 			return;
@@ -102,12 +108,10 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 
 			const oldDigit = tonumber(oldCharacter);
 			const nextDigit = tonumber(nextCharacter);
-			if (oldDigit === undefined || nextDigit === undefined) {
-				makeGlyph(cell, nextCharacter, 0);
-				continue;
-			}
-
-			const direction = nextDigit >= oldDigit || (oldDigit === 9 && nextDigit === 0) ? -1 : 1;
+			const direction =
+				oldDigit !== undefined && nextDigit !== undefined && nextDigit < oldDigit && !(oldDigit === 9 && nextDigit === 0)
+					? 1
+					: -1;
 			const oldLabel = makeGlyph(cell, oldCharacter, 0);
 			const nextLabel = makeGlyph(cell, nextCharacter, -direction);
 
