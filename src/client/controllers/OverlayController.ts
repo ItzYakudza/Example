@@ -153,7 +153,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 				TextSize: textSize,
 				Font: options.font ?? (options.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
 				TextColor3: options.textColor ?? (isTitle ? Color3.fromRGB(248, 249, 252) : Color3.fromRGB(218, 223, 233)),
-				TextXAlignment: options.iconSide === "Right" ? Enum.TextXAlignment.Left : Enum.TextXAlignment.Left,
+				TextXAlignment: Enum.TextXAlignment.Left,
 				TextYAlignment: Enum.TextYAlignment.Center,
 				LayoutOrder: options.iconSide === "Right" ? 0 : 1,
 				ZIndex: 2,
@@ -169,7 +169,7 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		Size: new UDim2(1, 0, 0, 0), BackgroundTransparency: 1, BorderSizePixel: 0,
 		RichText: true, TextWrapped: true, AutomaticSize: Enum.AutomaticSize.Y, Text: text,
 		TextSize: textSize, Font: options?.font ?? (options?.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
-		TextColor3: options?.textColor ?? (isTitle ? Color3.fromRGB(42, 43, 49) : Color3.fromRGB(130, 130, 130)),
+		TextColor3: options?.textColor ?? (isTitle ? Color3.fromRGB(248, 249, 252) : Color3.fromRGB(218, 223, 233)),
 		TextTransparency: 0, TextXAlignment: Enum.TextXAlignment.Center,
 		TextYAlignment: isTitle ? Enum.TextYAlignment.Center : Enum.TextYAlignment.Top, ZIndex: 1,
 	});
@@ -209,10 +209,10 @@ function createHolder(): Frame {
 		LineJoinMode: Enum.LineJoinMode.Round,
 		Transparency: 0,
 		Thickness: 6,
-		Color: Color3.fromRGB(255, 255, 255),
+		Color: Color3.fromRGB(0, 0, 0),
 		ZIndex: 0,
 		[0]: create("UIGradient")({
-			Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
+			Color: new ColorSequence(Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)),
 		}),
 	});
 
@@ -229,10 +229,10 @@ function createHolder(): Frame {
 			LineJoinMode: Enum.LineJoinMode.Round,
 			Transparency: 0,
 			Thickness: 2,
-			Color: Color3.fromRGB(65, 71, 86),
+			Color: Color3.fromRGB(0, 0, 0),
 			ZIndex: 1,
 			[0]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
+				Color: new ColorSequence(Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)),
 			}),
 		}),
 		[1]: create("UICorner")({ CornerRadius: new UDim(0, 15) }),
