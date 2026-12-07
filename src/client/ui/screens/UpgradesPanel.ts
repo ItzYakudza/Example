@@ -1054,8 +1054,8 @@ export function UpgradesPanel() {
 						const localMidpoint = midpoint.sub(viewport.AbsolutePosition);
 						const canvasX = (localMidpoint.X - panX()) / oldZoom;
 						const canvasY = (localMidpoint.Y - panY()) / oldZoom;
-						panX(localMidpoint.X - canvasX * newZoom);
-						panY(localMidpoint.Y - canvasY * newZoom);
+						panX(clampPan(localMidpoint.X - canvasX * newZoom, newZoom));
+						panY(clampPan(localMidpoint.Y - canvasY * newZoom, newZoom));
 						zoom(newZoom);
 					}
 				}
