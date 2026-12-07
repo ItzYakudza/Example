@@ -232,14 +232,9 @@ test("upgrade tree buttons support custom gradients and dark outlines", () => {
 });
 
 
-test("late-game upgrade unlocks are staged by rebirth milestones", () => {
+test("all upgrade definitions are available without rebirth milestones", () => {
  const upgrades = read("src/shared/config/Upgrades.ts");
- const expected = { CritChance: 10, ComboPower: 50, ComboKeeper: 100, CritPower: 250, ComboSpeed: 1000, GemFinder: 5000 };
- for (const [id, rebirths] of Object.entries(expected)) {
-  const start = upgrades.indexOf(`Id: "${id}"`);
-  const body = upgrades.slice(start, upgrades.indexOf("},", start));
-  assert.ok(body.includes("RequiredRebirths: " + rebirths + ","), `${id} unlock milestone changed`);
- }
+ assert.doesNotMatch(upgrades, /RequiredRebirths: (?!0,)[0-9]+,/);
 });
 
 
@@ -316,7 +311,7 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /Name: "NodeLevel",[\s\S]*?ZIndex: 11/);
  assert.match(panel, /const NODE_WIDTH = 184/);
  assert.match(panel, /const NODE_HEIGHT = 210/);
- assert.match(panel, /state\.purchased\(\) \? "PATH OPEN" : "OPEN PATH"/);
+ assert.match(panel, /function MysteryNodeCard\(/);
  assert.doesNotMatch(panel, /TextScaled: true|UITextSizeConstraint/);
  assert.match(panel, /OverlayController\.Bind\(selectButton/);
  assert.match(panel, /overlay\.SetDynamicHolder\("Progress"/);
@@ -329,7 +324,9 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /node\.X \+ node\.Y \* 0\.5/);
  assert.match(panel, /selectedCategory\(\) \? "BACK" : "CLOSE"/);
  assert.match(panel, /if \(selectedCategory\(\)\) \{[\s\S]*?selectedCategory\(undefined\);[\s\S]*?return;/);
- assert.match(panel, /MAX LEVEL REACHED/);
+ assert.doesNotMatch(panel, /MAX LEVEL REACHED|NOW:|NEXT:|PURCHASED/);
+  assert.match(panel, /Text: "???"/);
+  assert.match(panel, /ImageColor3: Color3\.fromRGB\(0, 0, 0\)/);
   assert.doesNotMatch(panel, /Name: `Connection_\$\{node\.Parent\}_\$\{node\.Id\}`/);
   assert.match(panel, /Name: "Hub"/);
  assert.match(panel, /particle\.Name = "UpgradeBurst"/);
@@ -429,11 +426,11 @@ test("player data v9 has typed upgrade keys and migration", () => {
  assert.match(migrations, /\[8\]: \(data\) =>/);
 });
 
-test("upgrade availability badge respects dependencies, rebirth gates and gem costs", () => {
+test("upgrade availability badge respects dependencies and gem costs without rebirth gates", () => {
  const tree = read("src/shared/config/UpgradeTree.ts");
  const hud = read("src/client/ui/screens/Hud.ts");
  assert.match(tree, /export function hasAffordableUpgrade\(/);
- assert.match(tree, /rebirths < def\.RequiredRebirths/);
+ assert.doesNotMatch(tree, /rebirths < def\.RequiredRebirths/);
  assert.match(tree, /gems < upgradeTierCost\(def, node\.Level, currentLevel\)/);
  assert.match(tree, /category\.BaseCost/);
  assert.match(hud, /canPurchaseUpgradeNode\(upgrades\(\) \?\? \{\}, gems\(\) \?\? 0, rebirths\(\) \?\? 0\)/);
