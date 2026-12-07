@@ -73,8 +73,8 @@ export function rebirthClickMultiplier(rebirths: number): number {
  */
 export function clickMultiplier(
  rebirths: number,
- clickPowerLevel: number,
- pets: PetLike[],
+ clickPowerLevel = 0,
+ pets: PetLike[] = [],
  comboMultiplier = 1,
 ): number {
  return (
