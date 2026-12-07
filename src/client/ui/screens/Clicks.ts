@@ -1,7 +1,6 @@
 import { cleanup, create, effect, source, spring } from "@rbxts/vide";
 import { UserInputService, Workspace } from "@rbxts/services";
 import { ClicksController } from "client/controllers/ClicksController";
-import { EventsController } from "client/controllers/EventsController";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
