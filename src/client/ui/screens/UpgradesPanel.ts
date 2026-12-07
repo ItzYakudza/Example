@@ -291,7 +291,7 @@ function buildMap(
   part.CFrame = new CFrame(node.X + NODE_WIDTH / 2, -(node.Y + NODE_HEIGHT / 2), 0);
   part.Parent = folder;
 
-  create("SurfaceGui")({
+  const surfaceGui = create("SurfaceGui")({
    Name: `UpgradeSurface_${node.Id}`,
    Adornee: part,
    Parent: playerGui,
@@ -307,6 +307,7 @@ function buildMap(
    ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
    [0]: TreeNode(node, active, openCategory),
   });
+  cleanup(() => surfaceGui.Destroy());
  }
 }
 
