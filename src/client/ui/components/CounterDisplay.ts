@@ -21,6 +21,8 @@ export interface CounterDisplayProps {
 	layoutOrder?: number;
 	visible?: () => boolean;
 	footerText?: () => string;
+	footerPosition?: UDim2;
+	footerAnchorPoint?: Vector2;
 }
 
 /**
@@ -94,7 +96,8 @@ export function CounterDisplay(props: CounterDisplayProps) {
 		}),
 		...(props.footerText !== undefined ? { [4]: createRollingText(props.footerText, {
 			textSize: 28,
-			position: UDim2.fromOffset(88, 112),
+			position: props.footerPosition ?? UDim2.fromOffset(88, 112),
+			anchorPoint: props.footerAnchorPoint,
 			font: Theme.fonts.display,
 			color: Color3.fromRGB(220, 220, 225),
 			strokeColor: Color3.fromRGB(55, 55, 65),
