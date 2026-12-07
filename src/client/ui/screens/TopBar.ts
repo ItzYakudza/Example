@@ -51,13 +51,13 @@ export function TopBar() {
 	const cps = source(0);
 	const cpsSamples: { At: number; Gain: number }[] = [];
 	const cpsWindow = 1;
-	let lastClicks: number | undefined;
+	let lastClicks: number | undefined = PlayerDataController.get<number>(["Clicks"]);
 
 	// CPS считается по реальным серверным изменениям Clicks, а не по редкому polling store.
 	const disconnectCps = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") {
 			lastClicks = data.Clicks;
-			cpsSamples.clear();
+			while (cpsSamples.size() > 0) cpsSamples.remove(0);
 			cps(0);
 			return;
 		}
