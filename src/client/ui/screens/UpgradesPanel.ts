@@ -299,19 +299,19 @@ const selectButton = create("TextButton")({
   });
   overlay.AddBlock("Path", node.Type === "Category" ? "SPECIALIZATION PATH" : "UPGRADE PATH", {
    textSize: 14,
-   textColor: Color3.fromRGB(165, 165, 180),
+   textColor: Color3.fromRGB(185, 185, 190),
    font: Enum.Font.GothamBold,
   });
   overlay.AddBlock("Div");
   overlay.AddBlock("Progress", "", {
    textSize: 17,
-   textColor: Color3.fromRGB(210, 190, 255),
+   textColor: Color3.fromRGB(245, 245, 245),
    font: Enum.Font.GothamBold,
   });
-  overlay.AddBlock("Now", "", { textSize: 16, textColor: Color3.fromRGB(225, 225, 230) });
-  overlay.AddBlock("Next", "", { textSize: 16, textColor: Color3.fromRGB(135, 255, 150) });
-  overlay.AddBlock("Cost", "", { textSize: 16, textColor: Color3.fromRGB(255, 225, 130) });
-  overlay.AddBlock("Requirement", "", { textSize: 14, textColor: Color3.fromRGB(255, 125, 125) });
+  overlay.AddBlock("Now", "", { textSize: 16, textColor: Color3.fromRGB(235, 235, 235) });
+  overlay.AddBlock("Next", "", { textSize: 16, textColor: Color3.fromRGB(215, 215, 215) });
+  overlay.AddBlock("Cost", "", { textSize: 16, textColor: Color3.fromRGB(245, 245, 245) });
+  overlay.AddBlock("Requirement", "", { textSize: 14, textColor: Color3.fromRGB(190, 190, 190) });
   overlay.SetDynamicHolder("Progress", () =>
    node.Type === "Category"
     ? (state.purchased() ? "PATH UNLOCKED" : "PATH LOCKED")
@@ -577,7 +577,6 @@ function buildMap(
 		}
 		return total;
 	};
-	const rootNode = nodes.find((node) => !node.Parent);
 	const rootPosition = Vector2.zero;
 	const visibleInRevealOrder = nodes.filter((node) => nodeStates.get(node.Id)?.visible() ?? false);
 	visibleInRevealOrder.sort((a, b) => {
