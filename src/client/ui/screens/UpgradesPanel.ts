@@ -257,7 +257,7 @@ function buildMap(
   }
  }
 
- const projectedNodes: { Anchor: Part; Container: Frame; Scale: () => number }[] = [];
+ const projectedNodes: { Anchor: Part; Container: Frame; SetScale: (value: number) => void }[] = [];
  for (const node of nodes) {
   const anchor = new Instance("Part");
   anchor.Name = `Anchor_${node.Id}`;
@@ -279,7 +279,7 @@ function buildMap(
    [0]: TreeNode(node, active, openCategory, scale),
   });
   container.Parent = screenLayer;
-  projectedNodes.push({ Anchor: anchor, Container: container, Scale: scale });
+  projectedNodes.push({ Anchor: anchor, Container: container, SetScale: scale });
  }
 
  const connection = RunService.RenderStepped.Connect(() => {
@@ -295,7 +295,7 @@ function buildMap(
    const height = NODE_HEIGHT * pixelScale;
    item.Container.Position = UDim2.fromOffset(projected.X - width / 2, projected.Y - height / 2);
    item.Container.Size = UDim2.fromOffset(width, height);
-   item.Scale(pixelScale);
+   item.SetScale(pixelScale);
    item.Container.Visible = active() && inFront &&
     projected.X > -width && projected.X < viewport.X + width &&
     projected.Y > -height && projected.Y < viewport.Y + height;
