@@ -428,7 +428,7 @@ const selectButton = create("TextButton")({
    iconSize: 30,
    textSize: 17,
    color: () => state.canBuy() ? Color3.fromRGB(150, 190, 155) : Color3.fromRGB(195, 198, 205),
-   visible: true,
+   visible: () => !state.purchased(),
   }),
   [8]: create("ImageLabel")({
    Name: "LockedShade",
