@@ -329,7 +329,7 @@ function UpgradeNodeCard(
 		}),
 		[6]: create("TextLabel")({
 			Name: "Description",
-			Size: UDim2.new(1, -24, 0, 43),
+			Size: new UDim2(1, -24, 0, 43),
 			Position: UDim2.fromOffset(12, 65),
 			BackgroundTransparency: 1,
 			Text: state.subtitle,
@@ -343,7 +343,7 @@ function UpgradeNodeCard(
 		}),
 		[7]: create("TextLabel")({
 			Name: "Status",
-			Size: UDim2.new(1, -24, 0, 18),
+			Size: new UDim2(1, -24, 0, 18),
 			Position: UDim2.fromOffset(12, 111),
 			BackgroundTransparency: 1,
 			Text: state.status,
@@ -449,7 +449,7 @@ function CategoryPicker(
 		}),
 		[1]: create("TextLabel")({
 			Name: "SectionTitle",
-			Size: UDim2.new(1, -20, 0, 30),
+			Size: new UDim2(1, -20, 0, 30),
 			Position: UDim2.fromOffset(10, 22),
 			BackgroundTransparency: 1,
 			Text: "UPGRADE PATHS",
@@ -461,7 +461,7 @@ function CategoryPicker(
 		}),
 		[2]: create("TextLabel")({
 			Name: "SectionHint",
-			Size: UDim2.new(1, -22, 0, 34),
+			Size: new UDim2(1, -22, 0, 34),
 			Position: UDim2.fromOffset(11, 52),
 			BackgroundTransparency: 1,
 			Text: "Unlock paths from the main tree",
@@ -522,7 +522,7 @@ function CategoryPicker(
 
 	children[6] = create("TextLabel")({
 		Name: "CurrentPath",
-		Size: UDim2.new(1, -18, 0, 50),
+		Size: new UDim2(1, -18, 0, 50),
 		Position: UDim2.fromOffset(9, 340),
 		BackgroundTransparency: 1,
 		Text: () => {
@@ -819,7 +819,7 @@ export function UpgradesPanel() {
 		}),
 		[4]: create("TextLabel")({
 			Name: "NodeType",
-			Size: UDim2.new(1, -56, 0, 20),
+			Size: new UDim2(1, -56, 0, 20),
 			Position: UDim2.fromOffset(14, 26),
 			BackgroundTransparency: 1,
 			Text: () => {
@@ -913,7 +913,7 @@ export function UpgradesPanel() {
 				if (!node) return "SELECT A NODE";
 				return getNodeState(node, open).actionText();
 			},
-			size: UDim2.new(1, -28, 0, 44),
+			size: new UDim2(1, -28, 0, 44),
 			position: new UDim2(0.5, 0, 1, -12),
 			anchorPoint: new Vector2(0.5, 1),
 			textSize: 20,
