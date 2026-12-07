@@ -112,6 +112,7 @@ export function IconButton(props: IconButtonProps) {
 			Size: UDim2.fromOffset(34, 34),
 			Position: new UDim2(1, 0, 0, 17),
 			AnchorPoint: new Vector2(1, 0.5),
+			AutomaticSize: Enum.AutomaticSize.X,
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: 0.48,
 			BorderSizePixel: 0,
