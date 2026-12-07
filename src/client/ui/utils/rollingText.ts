@@ -11,11 +11,12 @@ export interface RollingTextOptions {
 	position?: UDim2;
 }
 
-/** Mechanical odometer-style text: changed digits slide vertically like an old flip counter. */
+/** Reusable odometer-style text. Only changed characters are animated. */
 export function createRollingText(getText: () => string, options: RollingTextOptions): Frame {
+	const height = math.ceil(options.textSize * 1.65 + (options.strokeThickness ?? 0) * 2);
 	const frame = new Instance("Frame");
 	frame.Name = "RollingText";
-	frame.Size = UDim2.fromOffset(0, options.textSize * 1.35);
+	frame.Size = UDim2.fromOffset(0, height);
 	frame.Position = options.position ?? UDim2.fromOffset(0, 0);
 	frame.AutomaticSize = Enum.AutomaticSize.X;
 	frame.BackgroundTransparency = 1;
@@ -26,16 +27,24 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center;
 	layout.Parent = frame;
 
-	const cellWidth = math.ceil(options.textSize * 0.62);
 	const duration = options.rollDuration ?? 0.16;
+	const stroke = options.strokeThickness ?? 0;
 	let previous = "";
 	let alive = true;
 	let cells: Frame[] = [];
 
+	const getGlyphWidth = (character: string) => {
+		let factor = 0.72;
+		if (tonumber(character) !== undefined) factor = 0.86;
+		else if (character === " ") factor = 0.38;
+		else if (character === "." || character === "," || character === ":" || character === ";") factor = 0.42;
+		return math.ceil(options.textSize * factor + stroke * 2 + 2);
+	};
+
 	const makeGlyph = (cell: Frame, character: string, y: number): TextLabel => {
 		const label = new Instance("TextLabel");
 		label.BackgroundTransparency = 1;
-		label.Size = UDim2.fromScale(1, 1);
+		label.Size = UDim2.fromOffset(getGlyphWidth(character), height);
 		label.Position = UDim2.fromScale(0, y);
 		label.Text = character;
 		label.TextSize = options.textSize;
@@ -43,12 +52,13 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 		label.TextColor3 = options.color;
 		label.TextXAlignment = Enum.TextXAlignment.Center;
 		label.TextYAlignment = Enum.TextYAlignment.Center;
+		label.TextTruncate = Enum.TextTruncate.None;
 		if (options.strokeColor !== undefined) {
-			const stroke = new Instance("UIStroke");
-			stroke.Color = options.strokeColor;
-			stroke.Thickness = options.strokeThickness ?? 2;
-			stroke.LineJoinMode = Enum.LineJoinMode.Bevel;
-			stroke.Parent = label;
+			const outline = new Instance("UIStroke");
+			outline.Color = options.strokeColor;
+			outline.Thickness = stroke || 2;
+			outline.LineJoinMode = Enum.LineJoinMode.Bevel;
+			outline.Parent = label;
 		}
 		label.Parent = cell;
 		return label;
@@ -61,7 +71,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 			const character = string.sub(value, i + 1, i + 1);
 			const cell = new Instance("Frame");
 			cell.Name = `Glyph${i}`;
-			cell.Size = UDim2.fromOffset(cellWidth, options.textSize * 1.35);
+			cell.Size = UDim2.fromOffset(getGlyphWidth(character), height);
 			cell.BackgroundTransparency = 1;
 			cell.ClipsDescendants = true;
 			cell.LayoutOrder = i;
@@ -77,32 +87,40 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 			rebuild(value);
 			return;
 		}
+
 		for (let i = 0; i < value.size(); i++) {
 			const oldCharacter = string.sub(previous, i + 1, i + 1);
 			const nextCharacter = string.sub(value, i + 1, i + 1);
 			if (oldCharacter === nextCharacter) continue;
+
 			const cell = cells[i];
 			if (!cell) continue;
+
+			// A new value arrived mid-animation: reset this one cell before starting again.
 			for (const child of cell.GetChildren()) child.Destroy();
+			cell.Size = UDim2.fromOffset(getGlyphWidth(nextCharacter), height);
+
 			const oldDigit = tonumber(oldCharacter);
 			const nextDigit = tonumber(nextCharacter);
 			if (oldDigit === undefined || nextDigit === undefined) {
 				makeGlyph(cell, nextCharacter, 0);
 				continue;
 			}
+
 			const direction = nextDigit >= oldDigit || (oldDigit === 9 && nextDigit === 0) ? -1 : 1;
 			const oldLabel = makeGlyph(cell, oldCharacter, 0);
 			const nextLabel = makeGlyph(cell, nextCharacter, -direction);
+
 			TweenService.Create(oldLabel, new TweenInfo(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
 				Position: UDim2.fromScale(0, direction),
 			}).Play();
-			const tween = TweenService.Create(nextLabel, new TweenInfo(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+
+			TweenService.Create(nextLabel, new TweenInfo(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
 				Position: UDim2.fromScale(0, 0),
-			});
-			tween.Play();
+			}).Play();
+
 			task.delay(duration, () => {
-				if (!alive || nextLabel.Parent !== cell) return;
-				oldLabel.Destroy();
+				if (alive && nextLabel.Parent === cell) oldLabel.Destroy();
 			});
 		}
 		previous = value;
@@ -113,9 +131,10 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 		while (alive) {
 			const value = getText();
 			if (value !== previous) update(value);
-			task.wait(0.05);
+			task.wait(0.1);
 		}
 	});
+
 	cleanup(() => {
 		alive = false;
 	});
