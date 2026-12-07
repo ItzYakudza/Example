@@ -93,11 +93,11 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			[2]: create("UIScale")({ Scale: props.scale }),
 		}),
 		...(props.footerText !== undefined ? { [4]: createRollingText(props.footerText, {
-			textSize: 25,
+			textSize: 28,
 			position: UDim2.fromOffset(88, 112),
 			font: Theme.fonts.display,
-			color: Color3.fromRGB(205, 198, 245),
-			strokeColor: Color3.fromRGB(48, 43, 82),
+			color: Color3.fromRGB(220, 220, 225),
+			strokeColor: Color3.fromRGB(55, 55, 65),
 			strokeThickness: 2,
 		}) } : {}),
 	});
