@@ -70,7 +70,9 @@ function nodeDataKey(node: UpgradeTreeNode): string {
 function nodeTitle(node: UpgradeTreeNode): string {
 	if (node.Type === "Category") return getUpgradeCategory(node.Id)?.Name ?? node.Id;
 	const def = node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
-	return def ? def.Name + " " + toRomanNumeral(node.Level ?? 1) : node.Id;
+	if (!def) return node.Id;
+	const nodeLevel = node.Level ?? 1;
+	return `${def.Name} ${toRomanNumeral(nodeLevel)}`;
 }
 
 function nodeDescription(node: UpgradeTreeNode): string {
@@ -114,15 +116,16 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		return def !== undefined && !purchased() && level() === nodeLevel - 1 && !lockedByRebirth();
 	};
 	const actionText = () => {
-		if (categoryDef) return purchased() ? "OPEN PATH" : "UNLOCK PATH";
+		if (categoryDef) return purchased() ? "OPEN MAP" : "UNLOCK PATH";
 		if (purchased()) return "OWNED";
 		if (lockedByRebirth()) return "LOCKED";
 		if (!parentPurchased()) return "LOCKED";
 		return "PURCHASE";
 	};
 	const status = () => {
+		const availability = purchased() ? "Owned" : "Available";
 		if (categoryDef) return purchased() ? "PATH UNLOCKED" : parentPurchased() ? "NEW PATH" : "LOCKED PATH";
-		if (purchased()) return "PURCHASED";
+		if (availability === "Owned") return "PURCHASED";
 		if (lockedByRebirth()) return "REQUIRES " + formatGrouped(def!.RequiredRebirths) + " REBIRTHS";
 		if (!parentPurchased()) return "PREREQUISITE REQUIRED";
 		return "AVAILABLE UPGRADE";
@@ -259,14 +262,14 @@ function UpgradeNodeCard(
 				: state.canBuy()
 					? Color3.fromRGB(45, 170, 115)
 					: Color3.fromRGB(67, 75, 105),
-		strokeColor: () => strokeColor(),
+		strokeColor: () => (purchased() ? Color3.fromRGB(105, 110, 130) : strokeColor()),
 		disabled: () => (categoryDef ? !purchased() && !state.canBuy() : !state.canBuy()),
 		onClick: () => {
 			if (categoryDef) {
 				if (purchased()) openCategory(categoryDef.Id);
 				else UpgradeController.unlockCategory(categoryDef.Id);
 			} else if (def) {
-				UpgradeController.buy(def.Name + " " + toRomanNumeral(nodeLevel));
+				UpgradeController.buy(`${def.Name} ${toRomanNumeral(nodeLevel)}`);
 			}
 		},
 	});
