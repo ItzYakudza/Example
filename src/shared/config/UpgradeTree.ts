@@ -46,13 +46,7 @@ function upgradeNodeId(id: UpgradeId, level: number): string {
  return `${id}_${toRomanNumeral(level)}`;
 }
 
-function upgradeChain(
- id: UpgradeId,
- x: number,
- y: number,
- parent?: string,
- direction: "Vertical" | "Horizontal" = "Vertical",
-): UpgradeTreeNode[] {
+function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
  const def = UPGRADES.find((upgrade) => upgrade.Id === id);
  if (!def) return [];
  const nodes: UpgradeTreeNode[] = [];
@@ -63,8 +57,8 @@ function upgradeChain(
    UpgradeId: id,
    Level: level,
    Parent: level === 1 ? parent : upgradeNodeId(id, level - 1),
-   X: direction === "Vertical" ? x : x + (level - 1) * 310,
-   Y: direction === "Vertical" ? y + (level - 1) * 250 : y,
+   X: 0,
+   Y: 0,
   });
  }
  return nodes;
@@ -84,33 +78,81 @@ export function getUpgradeCategory(id: string): UpgradeCategoryDef | undefined {
     return undefined;
 }
 
-function categoryNode(id: UpgradeCategoryId, x: number, y: number): UpgradeTreeNode {
- return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: x, Y: y };
+function categoryNode(id: UpgradeCategoryId): UpgradeTreeNode {
+ return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: 0, Y: 0 };
 }
 
-export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
- ...upgradeChain("ClickPower", 950, 80),
- ...upgradeChain("AutoClicker", 250, 80, "ClickPower_I"),
- ...upgradeChain("GemBoost", 1650, 80, "ClickPower_I"),
- ...upgradeChain("RebirthSlots", 600, 650, "AutoClicker_I"),
- categoryNode("Precision", 1300, 350),
- categoryNode("Combo", 600, 350),
- categoryNode("Fortune", 2000, 350),
-];
+function layoutTree(nodes: UpgradeTreeNode[]): readonly UpgradeTreeNode[] {
+ const children = new Map<string, UpgradeTreeNode[]>();
+ for (const node of nodes) {
+  if (!node.Parent) continue;
+  let list = children.get(node.Parent);
+  if (!list) {
+   list = [];
+   children.set(node.Parent, list);
+  }
+  list.push(node);
+ }
+
+ const rowCount = (node: UpgradeTreeNode): number => {
+  const descendants = children.get(node.Id) ?? [];
+  if (descendants.size() === 0) return 1;
+  let rows = 0;
+  for (const child of descendants) rows += rowCount(child);
+  return rows;
+ };
+
+ const place = (node: UpgradeTreeNode, depth: number, firstRow: number): number => {
+  const descendants = children.get(node.Id) ?? [];
+  node.X = 80 + depth * 380;
+  if (descendants.size() === 0) {
+   node.Y = 80 + firstRow * 290;
+   return 1;
+  }
+
+  let nextRow = firstRow;
+  let totalRows = 0;
+  for (const child of descendants) {
+   const rows = place(child, depth + 1, nextRow);
+   nextRow += rows;
+   totalRows += rows;
+  }
+  node.Y = 80 + (firstRow + (totalRows - 1) / 2) * 290;
+  return totalRows;
+ };
+
+ let nextRow = 0;
+ for (const node of nodes) {
+  if (node.Parent) continue;
+  const rows = place(node, 0, nextRow);
+  nextRow += rows + 1;
+ }
+ return nodes;
+}
+
+export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = layoutTree([
+ ...upgradeChain("ClickPower"),
+ ...upgradeChain("AutoClicker", "ClickPower_I"),
+ ...upgradeChain("GemBoost", "ClickPower_I"),
+ ...upgradeChain("RebirthSlots", "AutoClicker_I"),
+ categoryNode("Precision"),
+ categoryNode("Combo"),
+ categoryNode("Fortune"),
+]);
 
 export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeTreeNode[]> = {
- Precision: [
-  ...upgradeChain("CritChance", 650, 100),
-  ...upgradeChain("CritPower", 1070, 440, "CritChance_I"),
- ],
- Combo: [
-  ...upgradeChain("ComboPower", 650, 100),
-  ...upgradeChain("ComboKeeper", 230, 440, "ComboPower_I"),
-  ...upgradeChain("ComboSpeed", 1070, 440, "ComboPower_I"),
- ],
- Fortune: [
-  ...upgradeChain("GemFinder", 650, 100),
- ],
+ Precision: layoutTree([
+  ...upgradeChain("CritChance"),
+  ...upgradeChain("CritPower", "CritChance_I"),
+ ]),
+ Combo: layoutTree([
+  ...upgradeChain("ComboPower"),
+  ...upgradeChain("ComboKeeper", "ComboPower_I"),
+  ...upgradeChain("ComboSpeed", "ComboPower_I"),
+ ]),
+ Fortune: layoutTree([
+  ...upgradeChain("GemFinder"),
+ ]),
 };
 
 export function isUpgradeCategoryId(id: string): id is UpgradeCategoryId {
