@@ -3,7 +3,6 @@ import { Workspace } from "@rbxts/services";
 import { startUpgradeCamera, stopUpgradeCamera } from "client/controllers/UpgradeCameraController";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
-import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
@@ -24,21 +23,11 @@ const NODE_WIDTH = 250;
 const NODE_HEIGHT = 190;
 
 function cameraSettings(nodes: readonly UpgradeTreeNode[]): { center: Vector3; distance: number } {
- let minX = math.huge;
- let minY = math.huge;
- let maxX = -math.huge;
- let maxY = -math.huge;
- for (const node of nodes) {
-  minX = math.min(minX, node.X);
-  minY = math.min(minY, node.Y);
-  maxX = math.max(maxX, node.X + NODE_WIDTH);
-  maxY = math.max(maxY, node.Y + NODE_HEIGHT);
- }
- const width = maxX - minX + 160;
- const height = maxY - minY + 160;
+ const firstNode = nodes.find((node) => !node.Parent) ?? nodes[0];
+ if (!firstNode) return { center: Vector3.zero, distance: 850 };
  return {
-  center: new Vector3((minX + maxX) / 2, -(minY + maxY) / 2, 0),
-  distance: math.max(900, width / 1.02, height / 0.58),
+  center: new Vector3(firstNode.X + NODE_WIDTH / 2, -(firstNode.Y + NODE_HEIGHT / 2), 0),
+  distance: 850,
  };
 }
 
@@ -334,27 +323,32 @@ export function UpgradesPanel() {
  buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, "ComboTree");
  buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, "FortuneTree");
 
- return Window({
-  name: "UpgradesPanel",
-  title: "UPGRADE TREE",
-  size: UDim2.fromOffset(1040, 760),
-  backgroundTransparency: 0.28,
-  active: false,
-  backgroundActive: false,
-  visible: open,
-  onClose: () => {
-   selectedCategory(undefined);
-   stopUpgradeCamera();
-   UiStore.close();
-  },
-  children: [
-   header,
-   create("Frame")({
-    Name: "MapHost",
-    LayoutOrder: 2,
-    Size: UDim2.fromOffset(960, 580),
-    BackgroundTransparency: 1,
-   }),
-  ],
+ const close = () => {
+  selectedCategory(undefined);
+  stopUpgradeCamera();
+  UiStore.close();
+ };
+
+ header.Position = new UDim2(0.5, 0, 0, 145);
+ header.AnchorPoint = new Vector2(0.5, 0);
+
+ return create("Frame")({
+  Name: "UpgradesPanel",
+  Size: UDim2.fromScale(1, 1),
+  BackgroundTransparency: 1,
+  Visible: open,
+  ZIndex: 20,
+  [0]: header,
+  [1]: SimButton({
+   name: "CloseUpgradeTree",
+   text: "CLOSE",
+   size: UDim2.fromOffset(220, 58),
+   position: new UDim2(0.5, 0, 1, -28),
+   anchorPoint: new Vector2(0.5, 1),
+   textSize: 26,
+   color: Color3.fromRGB(205, 65, 65),
+   strokeColor: Color3.fromRGB(75, 25, 25),
+   onClick: close,
+  }),
  });
 }
