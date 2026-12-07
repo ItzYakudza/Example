@@ -4,7 +4,6 @@ import { Clicks } from "client/ui/screens/Clicks";
 import { EffectsLayer } from "client/ui/effects/Effects";
 import { connectFeedback } from "client/ui/effects/FeedbackEffects";
 import { CodesPanel } from "client/ui/screens/CodesPanel";
-import { EventBanner } from "client/ui/screens/EventBanner";
 import { Hud } from "client/ui/screens/Hud";
 import { RebirthPanel } from "client/ui/screens/RebirthPanel";
 import { DailyPanel } from "client/ui/screens/DailyPanel";
@@ -42,7 +41,6 @@ export function App() {
 	const upgradesPanel = UpgradesPanel();
 	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel());
 	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer());
-	const eventBanner = hideDuringUpgradeTree("EventBannerLayer", EventBanner());
 	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel());
 	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel());
 	const resetDataPanel = hideDuringUpgradeTree("ResetDataPanelLayer", ResetDataPanel());
@@ -62,7 +60,6 @@ export function App() {
 		[6]: upgradesPanel,
 		[8]: codesPanel,
 		[9]: effectsLayer,
-		[10]: eventBanner,
 		[11]: spinPanel,
 		[12]: dailyPanel,
 		[14]: resetDataPanel,
