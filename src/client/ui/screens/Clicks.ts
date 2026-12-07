@@ -1,5 +1,5 @@
 import { cleanup, create, effect, source, spring } from "@rbxts/vide";
-import { UserInputService, Workspace } from "@rbxts/services";
+import { RunService, UserInputService, Workspace } from "@rbxts/services";
 import { ClicksController } from "client/controllers/ClicksController";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -41,12 +41,10 @@ export function Clicks() {
 	// Локальный «тик» раз в 0.1 с: по нему пересчитывается оставшееся время,
 	// сами данные приходят с сервера
 	const tick = source(0);
-	task.spawn(() => {
-		while (true) {
-			task.wait(0.1);
-			tick(tick() + 1);
-		}
+	const timerConnection = RunService.RenderStepped.Connect((dt) => {
+		tick(tick() + dt);
 	});
+	cleanup(timerConnection);
 
 	/**
 	 * Сколько секунд осталось серии. Дедлайн приходит в серверном времени,
