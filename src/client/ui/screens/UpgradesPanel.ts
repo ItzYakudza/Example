@@ -81,13 +81,6 @@ function nodeTitle(node: UpgradeTreeNode): string {
 	return string.upper(`${def.Name} ${toRomanNumeral(nodeLevel)}`);
 }
 
-function nodeDescription(node: UpgradeTreeNode): string {
- if (node.Type === "Category") return getUpgradeCategory(node.Id)?.Description ?? "Unlock a new upgrade path";
- const def = node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
- const level = node.Level ?? 1;
- return def ? `${def.Describe(level - 1)}  →  ${def.Describe(level)}` : "";
-}
-
 function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const def: UpgradeDef | undefined = node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
 	const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
