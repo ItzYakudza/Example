@@ -96,9 +96,9 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			textSize: 25,
 			position: UDim2.fromOffset(88, 112),
 			font: Theme.fonts.display,
-			color: Color3.fromRGB(255, 220, 115),
-			strokeColor: Color3.fromRGB(35, 25, 55),
-			strokeThickness: 3,
+			color: Color3.fromRGB(205, 198, 245),
+			strokeColor: Color3.fromRGB(48, 43, 82),
+			strokeThickness: 2,
 		}) } : {}),
 	});
 }
