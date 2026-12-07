@@ -261,9 +261,12 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  }
  assert.match(tree, /MAIN_UPGRADE_TREE/);
  assert.match(tree, /CATEGORY_UPGRADE_TREES/);
- assert.match(tree, /upgradeChain\("ComboPower", 650, 100\)/);
- assert.match(tree, /upgradeChain\("ComboKeeper", 230, 440, "ComboPower_I"\)/);
- assert.match(tree, /upgradeChain\("ComboSpeed", 1070, 440, "ComboPower_I"\)/);
+ assert.match(tree, /upgradeChain\("ComboPower"\)/);
+ assert.match(tree, /upgradeChain\("ComboKeeper", "ComboPower_I"\)/);
+ assert.match(tree, /upgradeChain\("ComboSpeed", "ComboPower_I"\)/);
+ assert.match(tree, /function layoutTree\(nodes: UpgradeTreeNode\[\]\)/);
+ assert.match(tree, /node\.X = 80 \+ depth \* 380/);
+ assert.match(tree, /node\.Y = 80 \+ firstRow \* 290/);
  assert.match(panel, /MAIN_UPGRADE_TREE/);
  assert.match(panel, /OPEN MAP/);
  assert.doesNotMatch(panel, /UPGRADES\.forEach|for \(const def of UPGRADES\)/);
@@ -313,9 +316,9 @@ test("upgrade tree only allows buying the next sequential level", () => {
  const tree = read("src/shared/config/UpgradeTree.ts");
  assert.match(tree, /getUpgradeLevel\(data, node\.UpgradeId\) === node\.Level - 1/);
  assert.match(tree, /isUpgradeNodePurchased\(data, parent\)/);
- assert.match(tree, /Parent: "ClickPower_I"/);
- assert.match(tree, /Parent: "AutoClicker_I"/);
- assert.match(tree, /Parent: "GemBoost_I"/);
+ assert.match(tree, /upgradeChain\("AutoClicker", "ClickPower_I"\)/);
+ assert.match(tree, /upgradeChain\("GemBoost", "ClickPower_I"\)/);
+ assert.match(tree, /upgradeChain\("RebirthSlots", "AutoClicker_I"\)/);
 });
 
 
