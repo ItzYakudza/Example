@@ -55,14 +55,14 @@ function RebirthCard(
 
 	// появление при открытии окна
 	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 0.7);
+	const [appearScale] = spring(appearTarget, 0.13, 0.56);
 
 	const offsetTarget = source(18);
-	const [offsetY] = spring(offsetTarget, 0.18, 0.68);
+	const [offsetY] = spring(offsetTarget, 0.13, 0.56);
 
 	// hover / press
 	const hoverTarget = source(1);
-	const [hoverScale] = spring(hoverTarget, 0.1, 0.6);
+	const [hoverScale] = spring(hoverTarget, 0.09, 0.58);
 
 	
 
@@ -107,12 +107,11 @@ function RebirthCard(
 		Visible: () => optionIndex < slots(),
 		LayoutOrder: () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex) + 2,
 
-		[0]: create("UIScale")({ Scale: appearScale }),
+		[0]: create("UIScale")({ Scale: () => appearScale() * hoverScale() }),
 
 		[1]: create("TextButton")({
 			Name: "Card",
 			Size: UDim2.fromScale(1, 1),
-			Position: () => UDim2.fromOffset(0, offsetY()),
 			BackgroundColor3: () =>
 				affordable()
 					? COLOR_READY
@@ -209,7 +208,6 @@ function RebirthCard(
 				textSize: 22,
 				active: open,
 			}),
-			[8]: create("UIScale")({ Scale: hoverScale }),
 		}),
 		[2]: create("ImageButton")({
 			Name: "AutoRebirthSelected",
