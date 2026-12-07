@@ -111,7 +111,6 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 			)
 		: undefined;
 	const gems = PlayerDataStore.get<number>(["Gems"]);
-	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 
 	const level = () => ownLevel() ?? 0;
 	const parentPurchased = () =>
@@ -125,7 +124,7 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		return progress;
 	};
 	const visible = () => purchased() || parentPurchased();
-	const lockedByRebirth = () => def !== undefined && (rebirths() ?? 0) < def.RequiredRebirths;
+	const lockedByRebirth = () => false;
 	const cost = () => (def ? upgradeTierCost(def, nodeLevel, level()) : (categoryDef?.BaseCost ?? 0));
 	const canBuy = () => {
 		if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
@@ -161,7 +160,6 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const subtitle = () => {
 		if (categoryDef) return categoryDef.Description;
 		if (!def) return "";
-		if (lockedByRebirth()) return "Requires " + formatGrouped(def.RequiredRebirths) + " rebirths";
 		return purchased() ? def.Describe(targetLevel) : def.Describe(level()) + "  →  " + def.Describe(targetLevel);
 	};
 
@@ -449,7 +447,7 @@ const selectButton = create("TextButton")({
    BackgroundTransparency: 1,
    Image: "rbxassetid://100236140403901",
    ImageColor3: Color3.fromRGB(8, 10, 18),
-   ImageTransparency: () => state.parentPurchased() && !state.lockedByRebirth() ? 1 : 0.42,
+   ImageTransparency: () => state.parentPurchased() ? 1 : 0.42,
    ScaleType: Enum.ScaleType.Fit,
    ZIndex: 4,
   }),
@@ -461,7 +459,7 @@ const selectButton = create("TextButton")({
    BackgroundTransparency: 1,
    Image: Assets.lock,
    ScaleType: Enum.ScaleType.Fit,
-   ImageTransparency: () => state.parentPurchased() && !state.lockedByRebirth() ? 1 : 0,
+   ImageTransparency: () => state.parentPurchased() ? 1 : 0,
    ZIndex: 9,
   }),
   [10]: selectButton,
@@ -525,6 +523,54 @@ const selectButton = create("TextButton")({
  });
  return nodeFrame;
 }
+function MysteryNodeCard(position: Vector2, visible: () => boolean) {
+	return create("Frame")({
+		Name: "MysteryUpgrade",
+		Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
+		Position: UDim2.fromOffset(position.X, position.Y),
+		BackgroundTransparency: 1,
+		Visible: visible,
+		ZIndex: 2,
+		[0]: create("ImageLabel")({
+			Name: "MysteryFill",
+			Size: UDim2.fromOffset(168, 194),
+			Position: new UDim2(0.5, 0, 0.5, 0),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: HEX_FILL,
+			ImageColor3: Color3.fromRGB(0, 0, 0),
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 2,
+		}),
+		[1]: create("ImageLabel")({
+			Name: "MysteryFrame",
+			Size: UDim2.fromOffset(168, 194),
+			Position: new UDim2(0.5, 0, 0.5, 0),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: HEX_FRAME,
+			ImageColor3: Color3.fromRGB(95, 95, 95),
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 3,
+		}),
+		[2]: create("TextLabel")({
+			Name: "MysteryText",
+			Size: UDim2.fromOffset(150, 76),
+			Position: new UDim2(0.5, 0, 0.5, 0),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Text: "???",
+			TextColor3: Color3.fromRGB(255, 255, 255),
+			TextSize: 46,
+			FontFace: UI_FONT,
+			TextXAlignment: Enum.TextXAlignment.Center,
+			TextYAlignment: Enum.TextYAlignment.Center,
+			ZIndex: 4,
+			[0]: create("UIStroke")({ Color: Color3.fromRGB(0, 0, 0), Thickness: 2 }),
+		}),
+	});
+}
+
 function buildMap(
 	nodes: readonly UpgradeTreeNode[],
 	active: () => boolean,
@@ -543,6 +589,15 @@ function buildMap(
 	const isMainMap = nodes === MAIN_UPGRADE_TREE;
 	const hasHub = true;
 	if (!isMainMap) positions.forEach((position, id) => positions.set(id, position.add(new Vector2(HEX_STEP_X, 0))));
+	const terminalUpgradeNodes = nodes.filter((node) =>
+		node.Type === "Upgrade" && !nodes.some((candidate) => candidate.Parent === node.Id),
+	);
+	for (const node of terminalUpgradeNodes) {
+		const parent = node.Parent ? nodes.find((candidate) => candidate.Id === node.Parent) : undefined;
+		const direction = parent ? new Vector2(node.X - parent.X, node.Y - parent.Y) : new Vector2(1, 0);
+		const base = positions.get(node.Id) ?? Vector2.zero;
+		positions.set("Mystery_" + node.Id, base.add(new Vector2(direction.X * HEX_STEP_X, direction.Y * HEX_STEP_Y)));
+	}
 	const metrics = measureRadialTree(positions, hasHub);
 	const children: Record<number, Instance> = {
 		[0]: create("UIScale")({ Scale: zoom }),
@@ -701,6 +756,13 @@ function buildMap(
 			getSelectedNode,
 		);
 		nodeIndex++;
+	}
+	for (const node of terminalUpgradeNodes) {
+		const center = positions.get("Mystery_" + node.Id) ?? Vector2.zero;
+		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_WIDTH / 2;
+		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_HEIGHT / 2;
+		const parentState = nodeStates.get(node.Id);
+		children[nodeIndex++] = MysteryNodeCard(new Vector2(x, y), () => parentState?.visible() ?? false);
 	}
 
 	const canvas = create("Frame")({
