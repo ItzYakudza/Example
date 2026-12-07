@@ -84,6 +84,63 @@ export const Effects = {
 		track(label, 0.85);
 	},
 
+	/** Короткий визуальный отклик на обычный клик: мягкое кольцо и несколько искр. */
+	clickImpact(origin: UDim2) {
+		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
+
+		const ringStroke = create("UIStroke")({
+			Color: Color3.fromRGB(255, 238, 150),
+			Thickness: 4,
+			Transparency: 0.12,
+		});
+		const ring = create("Frame")({
+			Size: UDim2.fromOffset(24, 24),
+			Position: origin,
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[1]: ringStroke,
+		});
+		ring.Parent = layer;
+
+		const ringTween = new TweenInfo(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+		TweenService.Create(ring, ringTween, { Size: UDim2.fromOffset(112, 112) }).Play();
+		TweenService.Create(ringStroke, ringTween, { Transparency: 1, Thickness: 1 }).Play();
+		track(ring, 0.36);
+
+		for (let i = 0; i < 4; i++) {
+			if (alive >= MAX_ALIVE * 2) break;
+			const angle = (math.pi * 2 * i) / 4 + rng.NextNumber(-0.2, 0.2);
+			const distance = rng.NextInteger(34, 58);
+			const size = rng.NextInteger(5, 9);
+			const spark = create("Frame")({
+				Size: UDim2.fromOffset(size, size),
+				Position: origin,
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundColor3: i % 2 === 0 ? Color3.fromRGB(255, 245, 175) : Color3.fromRGB(255, 175, 65),
+				BorderSizePixel: 0,
+				Rotation: 45,
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, 2) }),
+			});
+			spark.Parent = layer;
+			const duration = 0.28;
+			const tween = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+			TweenService.Create(spark, tween, {
+				Position: new UDim2(
+					origin.X.Scale,
+					origin.X.Offset + math.cos(angle) * distance,
+					origin.Y.Scale,
+					origin.Y.Offset + math.sin(angle) * distance,
+				),
+				Size: UDim2.fromOffset(1, 1),
+				BackgroundTransparency: 1,
+				Rotation: 135,
+			}).Play();
+			track(spark, duration + 0.03);
+		}
+	},
+
 	/** Россыпь картинок (гемов) из точки: разлетаются, вращаются и тают. */
 	burst(image: string, origin: UDim2, count: number) {
 		if (layer === undefined) return;
