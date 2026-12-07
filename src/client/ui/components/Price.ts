@@ -9,6 +9,7 @@ export interface PriceProps {
 	position?: UDim2;
 	iconSize?: number;
 	textSize?: number;
+	fontFace?: Font;
 	color?: Color3 | (() => Color3);
 	strokeColor?: Color3;
 	layoutOrder?: number;
@@ -53,7 +54,7 @@ export function Price(props: PriceProps) {
 			BackgroundTransparency: 1,
 			Text: props.value,
 			TextSize: props.textSize ?? 14,
-			FontFace: Theme.fonts.bold,
+			FontFace: props.fontFace ?? Theme.fonts.bold,
 			TextColor3: () => typeIs(props.color, "function") ? props.color() : props.color ?? Color3.fromRGB(235, 238, 245),
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
