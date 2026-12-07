@@ -8,6 +8,7 @@ let previousCFrame: CFrame | undefined;
 let previousFov = 70;
 let position = new Vector3(1300, -500, -2600);
 let panning = false;
+let lastMousePosition = Vector2.zero;
 const keys = new Set<Enum.KeyCode>();
 
 function disconnect() {
@@ -52,6 +53,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
  connections.push(UserInputService.InputBegan.Connect((input, processed) => {
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
    panning = true;
+   lastMousePosition = UserInputService.GetMouseLocation();
    return;
   }
   if (processed) return;
@@ -68,11 +70,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
 
  connections.push(UserInputService.InputChanged.Connect((input) => {
   if (!camera) return;
-  if (input.UserInputType === Enum.UserInputType.MouseMovement && panning) {
-   const unitsPerPixel = (2 * math.abs(position.Z) * math.tan(math.rad(camera.FieldOfView / 2))) / math.max(camera.ViewportSize.Y, 1);
-   position = position.add(new Vector3(-input.Delta.X * unitsPerPixel, input.Delta.Y * unitsPerPixel, 0));
-   updateCamera();
-  } else if (input.UserInputType === Enum.UserInputType.MouseWheel) {
+  if (input.UserInputType === Enum.UserInputType.MouseWheel) {
    const zoom = input.Position.Z * math.max(100, math.abs(position.Z) * 0.12);
    position = new Vector3(position.X, position.Y, math.clamp(position.Z + zoom, -12000, -350));
    updateCamera();
@@ -80,7 +78,21 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
  }));
 
  connections.push(RunService.RenderStepped.Connect((dt) => {
-  if (!camera || panning) return;
+  if (!camera) return;
+
+  if (panning) {
+   const mousePosition = UserInputService.GetMouseLocation();
+   const delta = mousePosition.sub(lastMousePosition);
+   lastMousePosition = mousePosition;
+
+   if (delta.Magnitude > 0) {
+    const unitsPerPixel = (2 * math.abs(position.Z) * math.tan(math.rad(camera.FieldOfView / 2))) / math.max(camera.ViewportSize.Y, 1);
+    position = position.add(new Vector3(-delta.X * unitsPerPixel, delta.Y * unitsPerPixel, 0));
+    updateCamera();
+   }
+   return;
+  }
+
   const speed = math.max(120, math.abs(position.Z) * 0.25) * dt;
   let movement = new Vector3(0, 0, 0);
   if (keys.has(Enum.KeyCode.W)) movement = movement.add(new Vector3(0, 1, 0));
