@@ -7,7 +7,9 @@ let previousSubject: Instance | undefined;
 let previousCFrame: CFrame | undefined;
 let previousFov = 70;
 let position = new Vector3(1300, -500, -2600);
+let mouseDown = false;
 let panning = false;
+let dragStartPosition = Vector2.zero;
 let lastMousePosition = Vector2.zero;
 const keys = new Set<Enum.KeyCode>();
 
@@ -15,8 +17,8 @@ function disconnect() {
  for (const connection of connections) connection.Disconnect();
  connections = [];
  keys.clear();
+ mouseDown = false;
  panning = false;
- UserInputService.MouseBehavior = Enum.MouseBehavior.Default;
 }
 
 function updateCamera() {
@@ -33,6 +35,9 @@ export function stopUpgradeCamera() {
   camera.FieldOfView = previousFov;
  }
  camera = undefined;
+ previousType = undefined;
+ previousSubject = undefined;
+ previousCFrame = undefined;
 }
 
 export function startUpgradeCamera(center: Vector3, distance = 2600) {
@@ -52,8 +57,10 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
 
  connections.push(UserInputService.InputBegan.Connect((input, processed) => {
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
-   panning = true;
-   lastMousePosition = UserInputService.GetMouseLocation();
+   mouseDown = true;
+   panning = false;
+   dragStartPosition = UserInputService.GetMouseLocation();
+   lastMousePosition = dragStartPosition;
    return;
   }
   if (processed) return;
@@ -62,10 +69,17 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
 
  connections.push(UserInputService.InputEnded.Connect((input) => {
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
+   mouseDown = false;
    panning = false;
   } else if (input.UserInputType === Enum.UserInputType.Keyboard) {
    keys.delete(input.KeyCode);
   }
+ }));
+
+ connections.push(UserInputService.WindowFocusReleased.Connect(() => {
+  mouseDown = false;
+  panning = false;
+  keys.clear();
  }));
 
  connections.push(UserInputService.InputChanged.Connect((input) => {
@@ -80,15 +94,24 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
  connections.push(RunService.RenderStepped.Connect((dt) => {
   if (!camera) return;
 
-  if (panning) {
+  if (mouseDown) {
    const mousePosition = UserInputService.GetMouseLocation();
-   const delta = mousePosition.sub(lastMousePosition);
-   lastMousePosition = mousePosition;
+   const deltaFromStart = mousePosition.sub(dragStartPosition);
 
-   if (delta.Magnitude > 0) {
-    const unitsPerPixel = (2 * math.abs(position.Z) * math.tan(math.rad(camera.FieldOfView / 2))) / math.max(camera.ViewportSize.Y, 1);
-    position = position.add(new Vector3(-delta.X * unitsPerPixel, delta.Y * unitsPerPixel, 0));
-    updateCamera();
+   if (!panning && deltaFromStart.Magnitude >= 4) {
+    panning = true;
+    lastMousePosition = dragStartPosition;
+   }
+
+   if (panning) {
+    const delta = mousePosition.sub(lastMousePosition);
+    lastMousePosition = mousePosition;
+
+    if (delta.Magnitude > 0) {
+     const unitsPerPixel = (2 * math.abs(position.Z) * math.tan(math.rad(camera.FieldOfView / 2))) / math.max(camera.ViewportSize.Y, 1);
+     position = position.add(new Vector3(-delta.X * unitsPerPixel, delta.Y * unitsPerPixel, 0));
+     updateCamera();
+    }
    }
    return;
   }
