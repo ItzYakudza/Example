@@ -277,17 +277,18 @@ function buildMap(
  }
 
  for (const node of nodes) {
-  const part = new Instance("Part");
-  part.Name = `UpgradeAnchor_${node.Id}`;
-  part.Anchored = true;
-  part.CanCollide = false;
-  part.CanTouch = false;
-  part.CanQuery = true;
-  part.CastShadow = false;
-  part.Transparency = 1;
-  part.Size = new Vector3(NODE_WIDTH, NODE_HEIGHT, 1);
-  part.CFrame = new CFrame(node.X + NODE_WIDTH / 2, -(node.Y + NODE_HEIGHT / 2), 0);
-  part.Parent = folder;
+  const part = create("Part")({
+   Name: `UpgradeAnchor_${node.Id}`,
+   Anchored: true,
+   CanCollide: false,
+   CanTouch: false,
+   CanQuery: active,
+   CastShadow: false,
+   Transparency: 1,
+   Size: new Vector3(NODE_WIDTH, NODE_HEIGHT, 1),
+   CFrame: new CFrame(node.X + NODE_WIDTH / 2, -(node.Y + NODE_HEIGHT / 2), 0),
+   Parent: folder,
+  });
 
   const surfaceGui = create("SurfaceGui")({
    Name: `UpgradeSurface_${node.Id}`,
