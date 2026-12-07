@@ -252,16 +252,21 @@ export function Clicks() {
 
 		// Прозрачная кнопка под остальным интерфейсом: клик по свободному месту экрана
 		// засчитывается, а ClickButton выше неё продолжает обрабатывать свой Activated.
-		[0]: create("TextButton")({
+		[0]: create("Frame")({
 			Name: "ScreenClickArea",
 			Size: UDim2.fromScale(1, 1),
 			Position: UDim2.fromScale(0, 0),
 			BackgroundTransparency: 1,
-			Text: "",
-			AutoButtonColor: false,
-			Active: true,
+			Active: false,
 			ZIndex: 0,
-			Activated: () => ClicksController.fireClick(),
+			InputBegan: (input: InputObject) => {
+				if (
+					input.UserInputType === Enum.UserInputType.MouseButton1 ||
+					input.UserInputType === Enum.UserInputType.Touch
+				) {
+					ClicksController.fireClick();
+				}
+			},
 		}),
 		[1]: clickAreaFrame,
 		[2]: AutoClickerSwitch(),
