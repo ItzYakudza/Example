@@ -227,7 +227,7 @@ function buildMap(
  openCategory: (id: UpgradeCategoryId) => void,
  mapVisible: () => boolean,
  worldRoot: Folder,
- guiRoot: Folder,
+ playerGui: PlayerGui,
  name: string,
 ) {
  const active = () => open() && mapVisible();
@@ -294,7 +294,7 @@ function buildMap(
   create("SurfaceGui")({
    Name: `UpgradeSurface_${node.Id}`,
    Adornee: part,
-   Parent: guiRoot,
+   Parent: playerGui,
    Face: Enum.NormalId.Front,
    SizingMode: Enum.SurfaceGuiSizingMode.PixelsPerStud,
    PixelsPerStud: 1,
@@ -321,12 +321,9 @@ export function UpgradesPanel() {
  cleanup(() => worldTree.Destroy());
 
  const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
- const previousGui = playerGui.FindFirstChild("UpgradeTreeSurfaces");
- if (previousGui) previousGui.Destroy();
- const guiRoot = new Instance("Folder");
- guiRoot.Name = "UpgradeTreeSurfaces";
- guiRoot.Parent = playerGui;
- cleanup(() => guiRoot.Destroy());
+ for (const child of playerGui.GetChildren()) {
+  if (child.IsA("SurfaceGui") && string.sub(child.Name, 1, 15) === "UpgradeSurface_") child.Destroy();
+ }
 
  effect(() => {
   const category = selectedCategory();
@@ -369,10 +366,10 @@ export function UpgradesPanel() {
   }),
  });
 
- buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, guiRoot, "MainTree");
- buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, guiRoot, "PrecisionTree");
- buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, guiRoot, "ComboTree");
- buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, guiRoot, "FortuneTree");
+ buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, playerGui, "MainTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, playerGui, "PrecisionTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, playerGui, "ComboTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, playerGui, "FortuneTree");
 
  const close = () => {
   selectedCategory(undefined);
