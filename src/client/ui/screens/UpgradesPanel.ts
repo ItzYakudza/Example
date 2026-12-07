@@ -19,8 +19,8 @@ import {
 } from "shared/config/UpgradeTree";
 import { formatGrouped } from "shared/utils/FormatNumber";
 
-const NODE_SIZE = 112;
-const DIAMOND_SIZE = 78;
+const NODE_SIZE = 190;
+const DIAMOND_SIZE = 66;
 const CANVAS_PADDING = 220;
 const RADIAL_LEVEL_SPACING = 235;
 const HEADER_HEIGHT = 58;
@@ -217,59 +217,144 @@ function raiseZIndex(instance: Instance, value: number) {
 	}
 }
 
-function ConnectionLine(
-	parent: UpgradeTreeNode,
-	child: UpgradeTreeNode,
-	positions: Map<string, Vector2>,
-	metrics: CanvasMetrics,
+function UpgradeNodeCard(
+	node: UpgradeTreeNode,
+	position: Vector2,
 	index: number,
 	active: () => boolean,
+	selectNode: (id: string) => void,
+	setHoveredNode: (id: string | undefined) => void,
 ) {
-	const parentPosition = positions.get(parent.Id) ?? Vector2.zero;
-	const childPosition = positions.get(child.Id) ?? Vector2.zero;
-	const fromX = CANVAS_PADDING + parentPosition.X - metrics.minX;
-	const fromY = CANVAS_PADDING + parentPosition.Y - metrics.minY;
-	const toX = CANVAS_PADDING + childPosition.X - metrics.minX;
-	const toY = CANVAS_PADDING + childPosition.Y - metrics.minY;
-	const dx = toX - fromX;
-	const dy = toY - fromY;
-	const centerDistance = math.max(math.sqrt(dx * dx + dy * dy), 1);
-	const ux = dx / centerDistance;
-	const uy = dy / centerDistance;
-	const edgeOffset = NODE_SIZE * 0.48;
-	const lineLength = math.max(centerDistance - edgeOffset * 2, 1);
-	const angle = math.deg(math.atan2(dy, dx));
-	const revealTarget = source(0);
-	const [reveal] = spring(revealTarget, 0.16, 0.72);
-	const activeTarget = source(0);
-	const [activeBlend] = spring(activeTarget, 0.16, 0.72);
-	const childActiveTarget = source(0);
-	const [childActive] = spring(childActiveTarget, 0.16, 0.72);
-	const parentState = getNodeState(parent, active);
-	const childState = getNodeState(child, active);
+	const state = getNodeState(node, active);
+	const appearTarget = source(0);
+	const [appearScale] = spring(appearTarget, 0.18, 0.7);
+	const revealTarget = source(18);
+	const [revealY] = spring(revealTarget, 0.18, 0.68);
+	let alive = true;
+	let hasAppeared = false;
+
+	cleanup(() => {
+		alive = false;
+	});
 
 	effect(() => {
-		activeTarget(parentState.purchased() ? 1 : 0);
-		childActiveTarget(childState.purchased() ? 1 : 0);
+		if (!state.visible() || hasAppeared) return;
+		hasAppeared = true;
+		task.delay(math.min(index, 12) * 0.045, () => {
+			if (!alive || !state.visible()) return;
+			appearTarget(1);
+			revealTarget(0);
+		});
 	});
-	task.delay(index * 0.025, () => revealTarget(1));
+
+	const palette: Record<string, { icon: string }> = {
+		ClickPower: { icon: Assets.clickButton },
+		AutoClicker: { icon: Assets.clock },
+		GemBoost: { icon: Assets.gem },
+		RebirthSlots: { icon: Assets.rebirth },
+		CritChance: { icon: Assets.crit },
+		CritPower: { icon: Assets.dice },
+		ComboPower: { icon: Assets.hearth },
+		ComboKeeper: { icon: Assets.clock },
+		ComboSpeed: { icon: Assets.clickButton },
+		GemFinder: { icon: Assets.gem },
+	};
+	const paletteEntry = node.UpgradeId ? palette[node.UpgradeId] : undefined;
+	const iconImage = paletteEntry?.icon ?? Assets.upgrades;
 
 	return create("Frame")({
-		Name: "Connection_" + child.Id,
-		AnchorPoint: new Vector2(0, 0.5),
-		Size: UDim2.fromOffset(lineLength, 3),
-		Position: UDim2.fromOffset(fromX + ux * edgeOffset, fromY + uy * edgeOffset),
-		Rotation: angle,
-		BackgroundColor3: () =>
-			parentState.purchased() && childState.purchased()
-				? Color3.fromRGB(126, 242, 255)
-				: parentState.purchased()
-					? Color3.fromRGB(74, 175, 202)
-					: Color3.fromRGB(43, 67, 95),
-		BackgroundTransparency: () => 1 - reveal() * (0.52 + activeBlend() * 0.32 + childActive() * 0.16),
-		BorderSizePixel: 0,
-		ZIndex: 1,
-		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+		Name: node.Id,
+		Size: UDim2.fromOffset(NODE_SIZE, NODE_SIZE),
+		Position: () => UDim2.fromOffset(position.X, position.Y + revealY()),
+		BackgroundTransparency: 1,
+		Visible: state.visible,
+		ZIndex: 2,
+		[0]: create("UIScale")({ Scale: appearScale }),
+		[1]: create("Frame")({
+			Name: "Diamond",
+			Size: UDim2.fromOffset(DIAMOND_SIZE, DIAMOND_SIZE),
+			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE) / 2, 4),
+			Rotation: 45,
+			BackgroundColor3: Color3.fromRGB(27, 27, 29),
+			BorderSizePixel: 0,
+			ZIndex: 2,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 6) }),
+			[1]: create("UIStroke")({
+				Color: Color3.fromRGB(76, 76, 79),
+				Thickness: 1.5,
+				Transparency: 0.08,
+			}),
+		}),
+		[2]: create("ImageLabel")({
+			Name: "UpgradeIcon",
+			Size: UDim2.fromOffset(36, 36),
+			Position: UDim2.fromOffset((NODE_SIZE - 36) / 2, 19),
+			BackgroundTransparency: 1,
+			Image: iconImage,
+			ScaleType: Enum.ScaleType.Fit,
+			ImageColor3: Color3.fromRGB(235, 235, 235),
+			ZIndex: 3,
+		}),
+		[3]: create("TextLabel")({
+			Name: "OwnedStatus",
+			Size: UDim2.fromOffset(NODE_SIZE - 8, 18),
+			Position: UDim2.fromOffset(4, 78),
+			BackgroundTransparency: 1,
+			Text: () => state.purchased() ? "OWNED" : state.lockedByRebirth() || !state.parentPurchased() ? "LOCKED" : "AVAILABLE",
+			TextColor3: () => state.purchased() ? Color3.fromRGB(185, 185, 185) : Color3.fromRGB(145, 145, 145),
+			TextSize: 11,
+			FontFace: Theme.fonts.bold,
+			ZIndex: 3,
+		}),
+		[4]: create("TextLabel")({
+			Name: "UpgradeName",
+			Size: UDim2.fromOffset(NODE_SIZE, 30),
+			Position: UDim2.fromOffset(0, 96),
+			BackgroundTransparency: 1,
+			Text: nodeTitle(node),
+			TextColor3: Color3.fromRGB(225, 225, 225),
+			TextSize: 13,
+			FontFace: Theme.fonts.bold,
+			TextWrapped: true,
+			ZIndex: 3,
+		}),
+		[5]: create("Frame")({
+			Name: "GemCost",
+			Size: UDim2.fromOffset(NODE_SIZE, 24),
+			Position: UDim2.fromOffset(0, 128),
+			BackgroundTransparency: 1,
+			ZIndex: 3,
+			[0]: create("ImageLabel")({
+				Size: UDim2.fromOffset(17, 17),
+				Position: UDim2.fromOffset(43, 3),
+				BackgroundTransparency: 1,
+				Image: Assets.gem,
+				ScaleType: Enum.ScaleType.Fit,
+				ZIndex: 4,
+			}),
+			[1]: create("TextLabel")({
+				Size: UDim2.fromOffset(88, 22),
+				Position: UDim2.fromOffset(64, 1),
+				BackgroundTransparency: 1,
+				Text: () => state.purchased() ? "OWNED" : formatGrouped(state.cost()),
+				TextColor3: Color3.fromRGB(205, 205, 205),
+				TextSize: 13,
+				FontFace: Theme.fonts.bold,
+				TextXAlignment: Enum.TextXAlignment.Left,
+				ZIndex: 4,
+			}),
+		}),
+		[6]: create("TextButton")({
+			Name: "Select",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			Text: "",
+			AutoButtonColor: false,
+			ZIndex: 5,
+			Activated: () => selectNode(node.Id),
+			MouseEnter: () => setHoveredNode(node.Id),
+			MouseLeave: () => setHoveredNode(undefined),
+		}),
 	});
 }
 
@@ -319,8 +404,6 @@ function UpgradeNodeCard(
 	};
 	const categoryPalette = { fill: Color3.fromRGB(105, 83, 166), stroke: Color3.fromRGB(190, 164, 255), icon: Assets.upgrades };
 	const paletteEntry = upgradeId ? palette[upgradeId] : categoryPalette;
-	const cardColor = () => paletteEntry.fill;
-	const strokeColor = () => purchased() ? Color3.fromRGB(255, 255, 255) : paletteEntry.stroke;
 	const iconImage = paletteEntry.icon;
 
 	return create("Frame")({
@@ -395,17 +478,6 @@ function buildMap(
 	const children: Record<number, Instance> = {
 		[0]: create("UIScale")({ Scale: zoom }),
 	};
-	const idToNode = new Map<string, UpgradeTreeNode>();
-	for (const node of nodes) idToNode.set(node.Id, node);
-
-	let edgeIndex = 1;
-	for (const node of nodes) {
-		if (!node.Parent) continue;
-		const parent = idToNode.get(node.Parent);
-		if (!parent) continue;
-		children[edgeIndex] = ConnectionLine(parent, node, positions, metrics, edgeIndex, active);
-		edgeIndex++;
-	}
 
 	let nodeIndex = 100;
 	for (const node of nodes) {
@@ -460,39 +532,13 @@ export function UpgradesPanel() {
 
 	const gemsSource = PlayerDataStore.getWhen<number>(open, ["Gems"]);
 
-	const viewportChildren: Record<number, Instance> = {
-		[0]: create("UIGradient")({
-			Rotation: 125,
-			Color: new ColorSequence([
-				new ColorSequenceKeypoint(0, Color3.fromRGB(15, 38, 65)),
-				new ColorSequenceKeypoint(0.48, Color3.fromRGB(8, 19, 39)),
-				new ColorSequenceKeypoint(1, Color3.fromRGB(4, 9, 22)),
-			]),
-		}),
-	};
-
-	// Fixed constellation points add depth without external assets.
-	for (let index = 0; index < 34; index++) {
-		const x = (index * 173 + 47) % 1370;
-		const y = (index * 97 + 29) % 760;
-		const diameter = index % 7 === 0 ? 4 : 2;
-		viewportChildren[index + 1] = create("Frame")({
-			Name: "Star_" + index,
-			Size: UDim2.fromOffset(diameter, diameter),
-			Position: UDim2.fromOffset(x, y),
-			BackgroundColor3: Color3.fromRGB(114, 180, 220),
-			BackgroundTransparency: index % 3 === 0 ? 0.42 : 0.72,
-			BorderSizePixel: 0,
-			ZIndex: 0,
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		});
-	}
+	const viewportChildren: Record<number, Instance> = {};
 
 	const viewport = create("Frame")({
 		Name: "TreeViewport",
 		Size: new UDim2(1, 0, 1, -HEADER_HEIGHT),
 		Position: UDim2.fromOffset(0, HEADER_HEIGHT),
-		BackgroundColor3: Color3.fromRGB(5, 11, 25),
+		BackgroundColor3: Color3.fromRGB(18, 18, 19),
 		BackgroundTransparency: 0.12,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
@@ -504,12 +550,12 @@ export function UpgradesPanel() {
 	const titleBar = create("Frame")({
 		Name: "TreeHeader",
 		Size: new UDim2(1, 0, 0, HEADER_HEIGHT),
-		BackgroundColor3: Color3.fromRGB(8, 15, 31),
+		BackgroundColor3: Color3.fromRGB(22, 22, 23),
 		BackgroundTransparency: 0.04,
 		BorderSizePixel: 0,
 		ZIndex: 5,
 		[0]: create("UIStroke")({
-			Color: Color3.fromRGB(61, 143, 177),
+			Color: Color3.fromRGB(63, 63, 65),
 			Transparency: 0.75,
 			Thickness: 1,
 		}),
@@ -530,8 +576,8 @@ export function UpgradesPanel() {
 		}),
 		[2]: create("ImageLabel")({
 			Name: "GemIcon",
-			Size: UDim2.fromOffset(30, 30),
-			Position: new UDim2(1, -284, 0.5, 0),
+			Size: UDim2.fromOffset(26, 26),
+			Position: new UDim2(1, -282, 0.5, 0),
 			AnchorPoint: new Vector2(1, 0.5),
 			BackgroundTransparency: 1,
 			Image: Assets.gem,
@@ -545,8 +591,8 @@ export function UpgradesPanel() {
 			AnchorPoint: new Vector2(1, 0.5),
 			BackgroundTransparency: 1,
 			Text: () => formatGrouped(gemsSource() ?? 0),
-			TextColor3: Color3.fromRGB(111, 225, 255),
-			TextSize: 24,
+			TextColor3: Color3.fromRGB(225, 225, 225),
+			TextSize: 22,
 			FontFace: Theme.fonts.display,
 			TextXAlignment: Enum.TextXAlignment.Right,
 			ZIndex: 6,
@@ -571,38 +617,30 @@ export function UpgradesPanel() {
 
 	const detailPanel = create("Frame")({
 		Name: "SkillDetailPanel",
-		Size: new UDim2(0, 310, 0, 330),
-		Position: new UDim2(1, -18, 0, HEADER_HEIGHT + 18),
-		AnchorPoint: new Vector2(1, 0),
-		BackgroundColor3: Color3.fromRGB(9, 17, 31),
+		Size: new UDim2(0.34, -24, 0.82, 0),
+		Position: new UDim2(1, -16, 0.5, HEADER_HEIGHT / 2),
+		AnchorPoint: new Vector2(1, 0.5),
+		BackgroundColor3: Color3.fromRGB(25, 25, 26),
 		BackgroundTransparency: 0.035,
 		BorderSizePixel: 0,
 		Visible: () => selectedNodeId() !== undefined,
 		ZIndex: 10,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(76, 184, 206),
+			Color: Color3.fromRGB(78, 78, 80),
 			Transparency: 0.35,
 			Thickness: 1.5,
 		}),
-		[2]: create("Frame")({
-			Name: "PreviewStripe",
-			Size: new UDim2(1, -16, 0, 6),
-			Position: UDim2.fromOffset(8, 8),
-			BackgroundColor3: Color3.fromRGB(76, 210, 221),
-			BorderSizePixel: 0,
-			ZIndex: 11,
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		}),
+
 		[3]: create("TextButton")({
 			Name: "Close",
 			Size: UDim2.fromOffset(28, 28),
 			Position: new UDim2(1, -10, 0, 16),
 			AnchorPoint: new Vector2(1, 0),
-			BackgroundColor3: Color3.fromRGB(26, 43, 60),
+			BackgroundColor3: Color3.fromRGB(48, 48, 50),
 			BorderSizePixel: 0,
 			Text: "×",
-			TextColor3: Color3.fromRGB(215, 232, 242),
+			TextColor3: Color3.fromRGB(225, 225, 225),
 			TextSize: 20,
 			FontFace: Theme.fonts.bold,
 			ZIndex: 12,
@@ -619,7 +657,7 @@ export function UpgradesPanel() {
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				return node ? (node.Type === "Category" ? "SPECIALIZATION PATH" : "UPGRADE NODE") : "";
 			},
-			TextColor3: Color3.fromRGB(115, 182, 208),
+			TextColor3: Color3.fromRGB(170, 170, 172),
 			TextSize: 11,
 			FontFace: Theme.fonts.bold,
 			TextXAlignment: Enum.TextXAlignment.Left,
@@ -635,7 +673,7 @@ export function UpgradesPanel() {
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				return node ? nodeTitle(node) : "";
 			},
-			TextColor3: Color3.fromRGB(240, 248, 255),
+			TextColor3: Color3.fromRGB(238, 238, 238),
 			TextSize: 22,
 			FontFace: Theme.fonts.display,
 			TextWrapped: true,
@@ -653,7 +691,7 @@ export function UpgradesPanel() {
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				return node ? nodeDescription(node) : "";
 			},
-			TextColor3: Color3.fromRGB(190, 211, 230),
+			TextColor3: Color3.fromRGB(195, 195, 197),
 			TextSize: 14,
 			FontFace: Theme.fonts.regular,
 			TextWrapped: true,
@@ -673,7 +711,7 @@ export function UpgradesPanel() {
 				const state = getNodeState(node, open);
 				return state.status();
 			},
-			TextColor3: Color3.fromRGB(139, 197, 221),
+			TextColor3: Color3.fromRGB(170, 170, 172),
 			TextSize: 12,
 			FontFace: Theme.fonts.bold,
 			TextXAlignment: Enum.TextXAlignment.Left,
@@ -691,7 +729,7 @@ export function UpgradesPanel() {
 				const state = getNodeState(node, open);
 				return state.purchased() ? "ALREADY OWNED" : "COST  " + formatGrouped(state.cost()) + " GEMS";
 			},
-			TextColor3: Color3.fromRGB(117, 226, 255),
+			TextColor3: Color3.fromRGB(220, 220, 220),
 			TextSize: 17,
 			FontFace: Theme.fonts.display,
 			TextXAlignment: Enum.TextXAlignment.Left,
@@ -709,8 +747,8 @@ export function UpgradesPanel() {
 			position: new UDim2(0.5, 0, 1, -12),
 			anchorPoint: new Vector2(0.5, 1),
 			textSize: 20,
-			color: Color3.fromRGB(42, 145, 137),
-			strokeColor: Color3.fromRGB(20, 65, 73),
+			color: Color3.fromRGB(75, 75, 77),
+			strokeColor: Color3.fromRGB(34, 34, 36),
 			disabled: () => {
 				const id = selectedNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
@@ -729,40 +767,6 @@ export function UpgradesPanel() {
 					if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
 				}
 			},
-		}),
-	});
-
-	const tooltip = create("Frame")({
-		Name: "HoverTooltip",
-		Size: new UDim2(0, 280, 0, 66),
-		Position: UDim2.fromOffset(14, HEADER_HEIGHT + 14),
-		BackgroundColor3: Color3.fromRGB(8, 18, 34),
-		BackgroundTransparency: 0.08,
-		BorderSizePixel: 0,
-		Visible: () => hoveredNodeId() !== undefined && selectedNodeId() === undefined,
-		ZIndex: 8,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(64, 154, 190),
-			Transparency: 0.45,
-			Thickness: 1,
-		}),
-		[2]: create("TextLabel")({
-			Size: new UDim2(1, -16, 1, -12),
-			Position: UDim2.fromOffset(8, 6),
-			BackgroundTransparency: 1,
-			Text: () => {
-				const id = hoveredNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? nodeTitle(node) + "\n" + nodeDescription(node) : "";
-			},
-			TextColor3: Color3.fromRGB(205, 229, 244),
-			TextSize: 13,
-			FontFace: Theme.fonts.regular,
-			TextWrapped: true,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			TextYAlignment: Enum.TextYAlignment.Center,
-			ZIndex: 9,
 		}),
 	});
 
@@ -894,15 +898,15 @@ export function UpgradesPanel() {
 	const background = create("Frame")({
 		Name: "ConstellationBackground",
 		Size: UDim2.fromScale(1, 1),
-		BackgroundColor3: Color3.fromRGB(4, 9, 23),
+		BackgroundColor3: Color3.fromRGB(16, 16, 17),
 		BorderSizePixel: 0,
 		ZIndex: 0,
 		[0]: create("UIGradient")({
 			Rotation: 115,
 			Color: new ColorSequence([
-				new ColorSequenceKeypoint(0, Color3.fromRGB(13, 34, 61)),
-				new ColorSequenceKeypoint(0.5, Color3.fromRGB(7, 16, 35)),
-				new ColorSequenceKeypoint(1, Color3.fromRGB(3, 7, 19)),
+				new ColorSequenceKeypoint(0, Color3.fromRGB(28, 28, 29)),
+				new ColorSequenceKeypoint(0.5, Color3.fromRGB(20, 20, 21)),
+				new ColorSequenceKeypoint(1, Color3.fromRGB(14, 14, 15)),
 			]),
 		}),
 	});
@@ -917,6 +921,5 @@ export function UpgradesPanel() {
 		[1]: viewport,
 		[2]: titleBar,
 		[4]: detailPanel,
-		[5]: tooltip,
 	});
 }
