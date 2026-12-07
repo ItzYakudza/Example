@@ -23,6 +23,7 @@ export function connectFeedback() {
 
 		if (key === "Clicks") {
 			const shift = clickAreaShift();
+			Effects.clickImpact(new UDim2(0.5, shift.X, 1, 22 + shift.Y));
 			Effects.floatText(
 				`+${formatCompact(delta)}`,
 				new UDim2(0.5, shift.X + math.random(-70, 70), 1, -300 + shift.Y),
