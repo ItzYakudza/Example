@@ -25,16 +25,6 @@ export function Clicks() {
 	const clickPowerLevel = PlayerDataStore.get<number>(["Upgrades", "ClickPower"]);
 	const pets = PlayerDataStore.get<Parameters<typeof equippedPetMultiplier>[0]>(["Pets"]);
 
-	// Множитель глобального события синхронизируется с тем же событием, которое показывает EventBanner.
-	const initialEvent = EventsController.getEvent();
-	const eventMultiplier = source(initialEvent?.Multiplier ?? 1);
-	const eventEndsAt = source(initialEvent?.EndsAt ?? 0);
-	const disconnectGlobalEvent = EventsController.onGlobalEvent.connect((state) => {
-		eventMultiplier(state?.Multiplier ?? 1);
-		eventEndsAt(state?.EndsAt ?? 0);
-	});
-	cleanup(disconnectGlobalEvent);
-
 	// Комбо рисуем строго по состоянию сервера: он считает серию и присылает
 	// ComboCount + ComboExpiresAt. Локального счёта больше нет, поэтому экран
 	// не может разойтись с тем, что сервер реально платит.
@@ -80,11 +70,9 @@ export function Clicks() {
 	 */
 	const displayedClickAmount = () => {
 		tick();
-		const globalMultiplier = eventEndsAt() > os.clock() ? eventMultiplier() : 1;
 		return (
 			clickAmount(rebirths() ?? 0, clickPowerLevel() ?? 0) *
 			equippedPetMultiplier(pets() ?? []) *
-			globalMultiplier *
 			multiplier(liveCombo())
 		);
 	};
