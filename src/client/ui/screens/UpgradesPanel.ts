@@ -152,10 +152,10 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		return (gems() ?? 0) < cost() ? "NEED GEMS" : "READY";
 	};
 	const statusColor = () => {
-		if (purchased()) return Color3.fromRGB(165, 175, 185);
-		if (canBuy()) return Color3.fromRGB(105, 235, 145);
-		if (lockedByRebirth() || !parentPurchased()) return Color3.fromRGB(230, 125, 125);
-		return Color3.fromRGB(255, 205, 105);
+		if (purchased()) return Color3.fromRGB(155, 160, 170);
+		if (canBuy()) return Color3.fromRGB(130, 180, 140);
+		if (lockedByRebirth() || !parentPurchased()) return Color3.fromRGB(180, 125, 125);
+		return Color3.fromRGB(180, 155, 105);
 	};
 	const subtitle = () => {
 		if (categoryDef) return categoryDef.Description;
@@ -383,8 +383,8 @@ const selectButton = create("TextButton")({
   }),
   [4]: create("ImageLabel")({
    Name: "UpgradeIcon",
-   Size: UDim2.fromOffset(82, 82),
-   Position: UDim2.fromOffset((NODE_WIDTH - 82) / 2, 42),
+   Size: UDim2.fromOffset(76, 76),
+   Position: UDim2.fromOffset((NODE_WIDTH - 76) / 2, 40),
    BackgroundTransparency: 1,
    Image: nodeIcon,
    ScaleType: Enum.ScaleType.Fit,
@@ -397,7 +397,7 @@ const selectButton = create("TextButton")({
      Position: UDim2.fromOffset((NODE_WIDTH - 144) / 2, 13),
    BackgroundTransparency: 1,
    Text: () => node.Type === "Category" ? (state.purchased() ? "PATH OPEN" : "OPEN PATH") : state.purchased() ? "OWNED" : "UPGRADE",
-   TextColor3: () => state.canBuy() ? Color3.fromRGB(205, 255, 205) : state.purchased() ? Color3.fromRGB(255, 240, 175) : state.statusColor(),
+   TextColor3: () => state.canBuy() ? Color3.fromRGB(190, 210, 190) : state.purchased() ? Color3.fromRGB(195, 180, 140) : state.statusColor(),
    TextSize: 13,
      FontFace: UI_FONT,
      TextWrapped: false,
@@ -439,7 +439,7 @@ const selectButton = create("TextButton")({
       Position: UDim2.fromOffset(24, 1),
     BackgroundTransparency: 1,
     Text: () => state.purchased() ? "OWNED" : formatGrouped(state.cost()),
-    TextColor3: () => state.canBuy() ? Color3.fromRGB(160, 255, 175) : Color3.fromRGB(220, 220, 235),
+    TextColor3: () => state.canBuy() ? Color3.fromRGB(150, 190, 155) : Color3.fromRGB(195, 198, 205),
     TextSize: 13,
       FontFace: UI_FONT,
       TextXAlignment: Enum.TextXAlignment.Left,
@@ -626,7 +626,7 @@ function buildMap(
     Position: UDim2.fromOffset(20, 20),
 				BackgroundTransparency: 1,
 				Text: () => "LV " + totalTierProgress() + " / " + totalTierCount,
-				TextColor3: Color3.fromRGB(255, 250, 200),
+				TextColor3: Color3.fromRGB(190, 175, 135),
 				TextSize: 20,
     FontFace: UI_FONT,
     ZIndex: 9,
@@ -655,7 +655,7 @@ function buildMap(
 				[1]: create("Frame")({
 					Name: "Fill",
 					Size: () => UDim2.fromScale(totalTierCount > 0 ? math.clamp(totalTierProgress() / totalTierCount, 0, 1) : 0, 1),
-					BackgroundColor3: Color3.fromRGB(255, 215, 90),
+					BackgroundColor3: Color3.fromRGB(165, 140, 90),
 					BorderSizePixel: 0,
 					ZIndex: 10,
 					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
