@@ -28,7 +28,7 @@ import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
-const CANVAS_PADDING = 48;
+const CANVAS_PADDING = 72;
 const HEX_FILL = "rbxassetid://100236140403901";
 const HEX_FRAME = "rbxassetid://117026475691862";
 const HEX_GLOW = "rbxassetid://102527559853138";
@@ -46,8 +46,8 @@ interface CanvasMetrics {
 	minY: number;
 }
 
-const HEX_STEP_X = 150;
-const HEX_STEP_Y = 130;
+const HEX_STEP_X = 175;
+const HEX_STEP_Y = 150;
 
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
 	const positions = new Map<string, Vector2>();
@@ -431,6 +431,7 @@ const selectButton = create("TextButton")({
   }),
   [7]: Price({
    name: "UpgradePrice",
+   zIndex: 12,
    position: new UDim2(0.5, 0, 0, 180),
    icon: Assets.gem,
    value: () => formatGrouped(state.cost()),
@@ -804,8 +805,11 @@ export function UpgradesPanel() {
 			value: () => formatCompact(gemsSource() ?? 0),
 			scale: () => 1,
 			width: 238,
-			gradient: Theme.gradients.gloss,
-			strokeColor: Color3.fromRGB(8, 8, 9),
+			gradient: new ColorSequence(Color3.fromRGB(190, 250, 255), Color3.fromRGB(40, 170, 240)),
+			strokeColor: Color3.fromRGB(0, 40, 75),
+			autoWidth: true,
+			anchorPoint: new Vector2(1, 0),
+			position: UDim2.fromScale(1, 0),
 			valueAlignment: Enum.TextXAlignment.Right,
 			captionAlignment: Enum.TextXAlignment.Right,
 		}),
@@ -879,7 +883,7 @@ export function UpgradesPanel() {
 		canvasHeight = map.height;
 		const availableWidth = math.max(320, width - 48);
 		const availableHeight = math.max(240, height - 132);
-		const initialZoom = math.clamp(math.min((width - 24) / map.width, (height - 108) / map.height), MIN_ZOOM, 1.35);
+		const initialZoom = math.clamp(math.min(availableWidth / map.width, availableHeight / map.height), MIN_ZOOM, 1.2);
 		const centeredPanX = -(map.rootX - map.width / 2) * initialZoom;
 		const centeredPanY = -(map.rootY - map.height / 2) * initialZoom;
 		zoom(initialZoom * 0.55);
