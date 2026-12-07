@@ -174,7 +174,7 @@ export function Clicks() {
 		[4]: create("TextLabel")({
 			Name: "AverageCPS",
 			Size: UDim2.fromOffset(240, 30),
-			Position: new UDim2(0.5, 0, 0, -48),
+			Position: new UDim2(0.5, 0, 0, -66),
 			AnchorPoint: new Vector2(0.5, 1),
 			BackgroundTransparency: 1,
 			Text: () => `CPS ${formatNumber(cps(), { decimals: 1 })}`,
