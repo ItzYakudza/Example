@@ -7,6 +7,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import { Assets } from "client/ui/theme/Assets";
+import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { getUpgrade, UpgradeDef, upgradeCost } from "shared/config/Upgrades";
 import {
 	CATEGORY_UPGRADE_TREES,
@@ -245,8 +246,7 @@ function UpgradeNodeCard(
  const [appearScale] = spring(appearTarget, 0.18, 0.7);
  const revealTarget = source(18);
  const [revealY] = spring(revealTarget, 0.18, 0.68);
- const buttonTarget = source(1);
- const [buttonScale] = spring(buttonTarget, 0.18, 0.72);
+ const buttonAnimation = useButtonAnimation();
  let alive = true;
  let hasAppeared = false;
  cleanup(() => { alive = false; });
@@ -419,7 +419,7 @@ function UpgradeNodeCard(
    Text: "",
    AutoButtonColor: false,
    ZIndex: 10,
-   [0]: create("UIScale")({ Scale: buttonScale }),
+   [0]: create("UIScale")({ Scale: buttonAnimation.scale }),
    Activated: () => {
     if (!canSelect()) return;
     selectNode(UserInputService.GetLastInputType() === Enum.UserInputType.Touch ? node.Id : undefined);
@@ -431,10 +431,10 @@ function UpgradeNodeCard(
      if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
     }
    },
-   MouseEnter: () => { buttonTarget(1.07); setHoveredNode(node.Id); },
-   MouseLeave: () => { buttonTarget(1); setHoveredNode(undefined); },
-   MouseButton1Down: () => buttonTarget(0.93),
-   MouseButton1Up: () => buttonTarget(1.04),
+   MouseEnter: () => { buttonAnimation.hover(); setHoveredNode(node.Id); },
+   MouseLeave: () => { buttonAnimation.idle(); setHoveredNode(undefined); },
+   MouseButton1Down: () => buttonAnimation.press(),
+   MouseButton1Up: () => buttonAnimation.hover(),
   }),
  });
 }
@@ -541,7 +541,8 @@ export function UpgradesPanel() {
 		AnchorPoint: new Vector2(1, 0),
 		BackgroundTransparency: 1,
 		ZIndex: 30,
-		[0]: CounterDisplay({
+		[0]: create("UIScale")({ Scale: 0.68 }),
+		[1]: CounterDisplay({
 			name: "GemCounterDisplay",
 			caption: "GEMS",
 			icon: Assets.gem,
@@ -553,6 +554,7 @@ export function UpgradesPanel() {
 		}),
 	});
 
+	const detailScale = source(1);
 	const detailPanel = create("Frame")({
 		Name: "SkillInfo",
 		Size: UDim2.fromOffset(620, 260),
@@ -756,6 +758,7 @@ export function UpgradesPanel() {
 			TextXAlignment: Enum.TextXAlignment.Left,
 			ZIndex: 55,
 		}),
+		[13]: create("UIScale")({ Scale: detailScale }),
 	});
 
 	const bottomClose = SimButton({
@@ -981,7 +984,7 @@ export function UpgradesPanel() {
 		if (x + 620 * scale > viewportSize.X) x = pointer.X - 648 * scale;
 		y = math.clamp(y, 10, viewportSize.Y - 260 * scale - 10);
 		detailPanel.Position = UDim2.fromOffset(x, y);
-		detailPanel.Size = UDim2.fromOffset(620 * scale, 260 * scale);
+		detailScale(scale);
 	});
 	cleanup(() => infoFollow.Disconnect());
 
