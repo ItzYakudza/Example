@@ -269,7 +269,7 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /const HEX_STEP_X = 137/);
  assert.match(panel, /const HEX_STEP_Y = 157/);
  assert.match(panel, /Name: "LockedShade",[\s\S]*?ZIndex: 4/);
- assert.match(panel, /Name: "UpgradeName",[\s\S]*?TextYAlignment: Enum\.TextYAlignment\\.Center/);
+ assert.match(panel, /Name: "UpgradeName",[\s\S]*?TextYAlignment: Enum\.TextYAlignment\.Center/);
  assert.match(panel, /Name: "NodeLevel",[\s\S]*?ZIndex: 11/);
  assert.match(panel, /const NODE_WIDTH = 148/);
  assert.match(panel, /const NODE_HEIGHT = 168/);
