@@ -227,8 +227,8 @@ test("upgrade tree buttons support custom gradients and dark outlines", () => {
  const upgrades = read("src/client/ui/screens/UpgradesPanel.ts");
  assert.match(simButton, /gradient\?: ColorSequence/);
  assert.match(simButton, /Color: props\.gradient \?\?/);
- assert.match(upgrades, /gradient: new ColorSequence\(Color3\.fromRGB\(245, 104, 104\)/);
- assert.match(upgrades, /strokeColor: Color3\.fromRGB\(5, 5, 6\)/);
+ assert.match(upgrades, /gradient: Theme\.gradients\.red/);
+ assert.match(upgrades, /strokeColor: Theme\.colors\.outline/);
 });
 
 
