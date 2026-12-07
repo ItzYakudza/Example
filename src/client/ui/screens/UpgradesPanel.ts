@@ -463,8 +463,8 @@ const selectButton = create("TextButton")({
   [10]: selectButton,
   [11]: create("Frame")({
    Name: "AvailableBadge",
-   Size: UDim2.fromOffset(34, 34),
-   Position: new UDim2(1, -18, 0, 20),
+   Size: UDim2.fromOffset(30, 30),
+   Position: new UDim2(0.5, 58, 0, 48),
    AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundColor3: Color3.fromRGB(255, 255, 255),
    BorderSizePixel: 0,
