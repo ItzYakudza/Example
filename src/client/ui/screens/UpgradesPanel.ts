@@ -329,7 +329,7 @@ export function UpgradesPanel() {
   UiStore.close();
  };
 
- header.Position = new UDim2(0.5, 0, 0, 24);
+ header.Position = new UDim2(0.5, 0, 0, 145);
  header.AnchorPoint = new Vector2(0.5, 0);
 
  return create("Frame")({
