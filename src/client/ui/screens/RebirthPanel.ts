@@ -48,7 +48,7 @@ function RebirthCard(
 	let insufficientPulseGeneration = 0;
 
 	// Индекс фактической позиции карточки сверху вниз — для каскадной анимации.
-	const animationIndex = () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex);
+	const animationIndex = () => (descending() ? slots() - 1 - optionIndex : optionIndex);
 
 	// появление при открытии окна
 	const appearTarget = source(0);
@@ -78,7 +78,7 @@ function RebirthCard(
 			const delayIndex = animationIndex();
 			appearTarget(0);
 			offsetTarget(18);
-			task.delay(delayIndex * 0.035, () => {
+			task.delay(delayIndex * (0.5 / math.max(slots() - 1, 1)), () => {
 				if (!open()) return;
 				appearTarget(1);
 				offsetTarget(0);
