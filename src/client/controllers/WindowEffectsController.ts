@@ -1,6 +1,6 @@
 import { TweenService, Workspace } from "@rbxts/services";
 
-const activeWindows = new Set<object>();
+const activeWindows = new Map<object, true>();
 const originalFov = new Map<Camera, number>();
 const activeTweens = new Map<Camera, Tween>();
 let updateGeneration = 0;
@@ -26,7 +26,7 @@ function tweenFov(camera: Camera, target: number, onComplete?: () => void) {
 
 /** Keeps modal camera zoom shared across all Window instances. */
 export function setWindowOpen(token: object, isOpen: boolean) {
-	if (isOpen) activeWindows.add(token);
+	if (isOpen) activeWindows.set(token, true);
 	else activeWindows.delete(token);
 
 	const generation = ++updateGeneration;
