@@ -5,6 +5,7 @@ import { SimButton } from "client/ui/components/SimButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
+import { Assets } from "client/ui/theme/Assets";
 import { getUpgrade, UpgradeDef, upgradeCost } from "shared/config/Upgrades";
 import {
 	CATEGORY_UPGRADE_TREES,
@@ -23,7 +24,7 @@ const DIAMOND_SIZE = 78;
 const CANVAS_PADDING = 220;
 const RADIAL_LEVEL_SPACING = 235;
 const HEADER_HEIGHT = 58;
-const FOOTER_HEIGHT = 76;
+const FOOTER_HEIGHT = 0;
 const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 2.4;
 
@@ -305,18 +306,24 @@ function UpgradeNodeCard(
 	});
 
 	const purchased = state.purchased;
-	const cardColor = () => {
-		if (purchased()) return Color3.fromRGB(22, 92, 91);
-		if (state.lockedByRebirth() || !state.parentPurchased()) return Color3.fromRGB(19, 30, 53);
-		return Color3.fromRGB(29, 57, 85);
+	const upgradeId = node.UpgradeId;
+	const palette: Record<string, { fill: Color3; stroke: Color3; icon: string }> = {
+		ClickPower: { fill: Color3.fromRGB(48, 91, 194), stroke: Color3.fromRGB(112, 165, 255), icon: Assets.clickButton },
+		AutoClicker: { fill: Color3.fromRGB(25, 137, 117), stroke: Color3.fromRGB(100, 232, 194), icon: Assets.clock },
+		GemBoost: { fill: Color3.fromRGB(25, 116, 153), stroke: Color3.fromRGB(100, 218, 255), icon: Assets.gem },
+		RebirthSlots: { fill: Color3.fromRGB(125, 72, 177), stroke: Color3.fromRGB(205, 151, 255), icon: Assets.rebirth },
+		CritChance: { fill: Color3.fromRGB(174, 83, 48), stroke: Color3.fromRGB(255, 167, 112), icon: Assets.crit },
+		CritPower: { fill: Color3.fromRGB(178, 54, 82), stroke: Color3.fromRGB(255, 133, 160), icon: Assets.dice },
+		ComboPower: { fill: Color3.fromRGB(164, 105, 36), stroke: Color3.fromRGB(255, 202, 112), icon: Assets.hearth },
+		ComboKeeper: { fill: Color3.fromRGB(44, 132, 92), stroke: Color3.fromRGB(128, 235, 167), icon: Assets.clock },
+		ComboSpeed: { fill: Color3.fromRGB(53, 112, 172), stroke: Color3.fromRGB(126, 194, 255), icon: Assets.clickButton },
+		GemFinder: { fill: Color3.fromRGB(25, 143, 151), stroke: Color3.fromRGB(111, 245, 231), icon: Assets.gem },
 	};
-	const strokeColor = () => {
-		if (purchased()) return Color3.fromRGB(112, 245, 218);
-		if (state.lockedByRebirth() || !state.parentPurchased()) return Color3.fromRGB(65, 83, 122);
-		return Color3.fromRGB(93, 184, 232);
-	};
-	const title = categoryDef?.Name ?? def?.Name ?? node.Id;
-	const rank = categoryDef ? "PATH" : toRomanNumeral(nodeLevel);
+	const categoryPalette = { fill: Color3.fromRGB(105, 83, 166), stroke: Color3.fromRGB(190, 164, 255), icon: Assets.upgrades };
+	const paletteEntry = upgradeId ? palette[upgradeId] : categoryPalette;
+	const cardColor = () => purchased() ? Color3.fromRGB(22, 92, 91) : paletteEntry.fill;
+	const strokeColor = () => purchased() ? Color3.fromRGB(139, 255, 224) : paletteEntry.stroke;
+	const iconImage = paletteEntry.icon;
 
 	return create("Frame")({
 		Name: node.Id,
@@ -352,34 +359,17 @@ function UpgradeNodeCard(
 				]),
 			}),
 		}),
-		[2]: create("TextLabel")({
-			Name: "NodeTitle",
-			Size: UDim2.fromOffset(76, 38),
-			Position: UDim2.fromOffset(18, 30),
+		[2]: create("ImageLabel")({
+			Name: "UpgradeIcon",
+			Size: UDim2.fromOffset(46, 46),
+			Position: UDim2.fromOffset((NODE_SIZE - 46) / 2, (NODE_SIZE - 46) / 2),
 			BackgroundTransparency: 1,
-			Text: title,
-			TextColor3: Color3.fromRGB(241, 249, 255),
-			TextSize: 13,
-			FontFace: Theme.fonts.bold,
-			TextWrapped: true,
-			TextTruncate: Enum.TextTruncate.AtEnd,
-			TextXAlignment: Enum.TextXAlignment.Center,
-			TextYAlignment: Enum.TextYAlignment.Center,
+			Image: iconImage,
+			ScaleType: Enum.ScaleType.Fit,
+			ImageColor3: Color3.fromRGB(255, 255, 255),
 			ZIndex: 3,
 		}),
-		[3]: create("TextLabel")({
-			Name: "NodeRank",
-			Size: UDim2.fromOffset(64, 18),
-			Position: UDim2.fromOffset(24, 67),
-			BackgroundTransparency: 1,
-			Text: () => purchased() ? "✓ " + rank : rank,
-			TextColor3: () => purchased() ? Color3.fromRGB(139, 255, 224) : Color3.fromRGB(142, 205, 239),
-			TextSize: 12,
-			FontFace: Theme.fonts.display,
-			TextXAlignment: Enum.TextXAlignment.Center,
-			ZIndex: 3,
-		}),
-		[4]: create("TextButton")({
+		[3]: create("TextButton")({
 			Name: "Select",
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
@@ -471,7 +461,6 @@ export function UpgradesPanel() {
 	}
 
 	const gemsSource = PlayerDataStore.getWhen<number>(open, ["Gems"]);
-	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
 
 	const viewportChildren: Record<number, Instance> = {
 		[0]: create("UIGradient")({
@@ -503,7 +492,7 @@ export function UpgradesPanel() {
 
 	const viewport = create("Frame")({
 		Name: "TreeViewport",
-		Size: new UDim2(1, 0, 1, -(HEADER_HEIGHT + FOOTER_HEIGHT)),
+		Size: new UDim2(1, 0, 1, -HEADER_HEIGHT),
 		Position: UDim2.fromOffset(0, HEADER_HEIGHT),
 		BackgroundColor3: Color3.fromRGB(5, 11, 25),
 		BackgroundTransparency: 0.12,
@@ -526,52 +515,12 @@ export function UpgradesPanel() {
 			Transparency: 0.75,
 			Thickness: 1,
 		}),
-		[1]: create("TextLabel")({
-			Name: "Title",
-			Size: UDim2.fromOffset(520, 34),
-			Position: UDim2.fromOffset(22, 5),
-			BackgroundTransparency: 1,
-			Text: "UPGRADE CONSTELLATION",
-			TextColor3: Color3.fromRGB(235, 246, 255),
-			TextSize: 25,
-			FontFace: Theme.fonts.display,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 6,
-		}),
-		[2]: create("TextLabel")({
-			Name: "MapTitle",
-			Size: UDim2.fromOffset(360, 20),
-			Position: UDim2.fromOffset(24, 35),
-			BackgroundTransparency: 1,
-			Text: () => {
-				const id = selectedCategory();
-				return id ? (getUpgradeCategory(id)?.Name ?? "SPECIALIZATION") : "MAIN UPGRADE TREE";
-			},
-			TextColor3: Color3.fromRGB(109, 192, 219),
-			TextSize: 12,
-			FontFace: Theme.fonts.bold,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 6,
-		}),
-		[3]: create("TextLabel")({
-			Name: "ControlsHint",
-			Size: UDim2.fromOffset(210, 24),
-			Position: new UDim2(1, -280, 0, 17),
-			BackgroundTransparency: 1,
-			Text: "DRAG TO MOVE   •   SCROLL TO ZOOM",
-			TextColor3: Color3.fromRGB(117, 147, 177),
-			TextSize: 12,
-			FontFace: Theme.fonts.bold,
-			TextXAlignment: Enum.TextXAlignment.Right,
-			ZIndex: 6,
-		}),
-		[4]: SimButton({
-			name: "BackToMainTree",
-			text: "MAIN TREE",
-			size: UDim2.fromOffset(122, 38),
-			position: new UDim2(1, -140, 0.5, 0),
-			anchorPoint: new Vector2(1, 0.5),
-			textSize: 16,
+		[1]: SimButton({
+			name: "Back",
+			text: "BACK",
+			size: UDim2.fromOffset(104, 38),
+			position: UDim2.fromOffset(16, 10),
+			textSize: 17,
 			color: Color3.fromRGB(42, 112, 133),
 			strokeColor: Color3.fromRGB(20, 52, 72),
 			visible: () => selectedCategory() !== undefined,
@@ -581,7 +530,30 @@ export function UpgradesPanel() {
 				hoveredNodeId(undefined);
 			},
 		}),
-		[5]: SimButton({
+		[2]: create("ImageLabel")({
+			Name: "GemIcon",
+			Size: UDim2.fromOffset(30, 30),
+			Position: new UDim2(1, -284, 0.5, 0),
+			AnchorPoint: new Vector2(1, 0.5),
+			BackgroundTransparency: 1,
+			Image: Assets.gem,
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 6,
+		}),
+		[3]: create("TextLabel")({
+			Name: "GemBalance",
+			Size: UDim2.fromOffset(150, 36),
+			Position: new UDim2(1, -246, 0.5, 0),
+			AnchorPoint: new Vector2(1, 0.5),
+			BackgroundTransparency: 1,
+			Text: () => formatGrouped(gemsSource() ?? 0),
+			TextColor3: Color3.fromRGB(111, 225, 255),
+			TextSize: 24,
+			FontFace: Theme.fonts.display,
+			TextXAlignment: Enum.TextXAlignment.Right,
+			ZIndex: 6,
+		}),
+		[4]: SimButton({
 			name: "CloseUpgradeTree",
 			text: "CLOSE",
 			size: UDim2.fromOffset(110, 38),
@@ -596,83 +568,6 @@ export function UpgradesPanel() {
 				hoveredNodeId(undefined);
 				UiStore.close();
 			},
-		}),
-	});
-
-	const footer = create("Frame")({
-		Name: "TreeFooter",
-		AnchorPoint: new Vector2(0, 1),
-		Position: new UDim2(0, 0, 1, 0),
-		Size: new UDim2(1, 0, 0, FOOTER_HEIGHT),
-		BackgroundColor3: Color3.fromRGB(7, 14, 28),
-		BackgroundTransparency: 0.03,
-		BorderSizePixel: 0,
-		ZIndex: 5,
-		[0]: create("UIStroke")({
-			Color: Color3.fromRGB(60, 130, 166),
-			Transparency: 0.72,
-			Thickness: 1,
-		}),
-		[1]: create("TextLabel")({
-			Name: "BalanceLabel",
-			Size: UDim2.fromOffset(160, 18),
-			Position: UDim2.fromOffset(22, 10),
-			BackgroundTransparency: 1,
-			Text: "AVAILABLE GEMS",
-			TextColor3: Color3.fromRGB(115, 166, 195),
-			TextSize: 11,
-			FontFace: Theme.fonts.bold,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 6,
-		}),
-		[2]: create("TextLabel")({
-			Name: "GemBalance",
-			Size: UDim2.fromOffset(180, 34),
-			Position: UDim2.fromOffset(20, 28),
-			BackgroundTransparency: 1,
-			Text: () => formatGrouped(gemsSource() ?? 0),
-			TextColor3: Color3.fromRGB(111, 225, 255),
-			TextSize: 27,
-			FontFace: Theme.fonts.display,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 6,
-		}),
-		[3]: create("TextLabel")({
-			Name: "RebirthLabel",
-			Size: UDim2.fromOffset(160, 18),
-			Position: UDim2.fromOffset(220, 10),
-			BackgroundTransparency: 1,
-			Text: "REBIRTHS",
-			TextColor3: Color3.fromRGB(115, 166, 195),
-			TextSize: 11,
-			FontFace: Theme.fonts.bold,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 6,
-		}),
-		[4]: create("TextLabel")({
-			Name: "RebirthBalance",
-			Size: UDim2.fromOffset(180, 34),
-			Position: UDim2.fromOffset(218, 28),
-			BackgroundTransparency: 1,
-			Text: () => formatGrouped(rebirthsSource() ?? 0),
-			TextColor3: Color3.fromRGB(207, 184, 255),
-			TextSize: 27,
-			FontFace: Theme.fonts.display,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 6,
-		}),
-		[5]: create("TextLabel")({
-			Name: "FooterHint",
-			Size: UDim2.fromOffset(420, 28),
-			Position: new UDim2(1, -22, 0.5, 0),
-			AnchorPoint: new Vector2(1, 0.5),
-			BackgroundTransparency: 1,
-			Text: "Select a node to inspect its effect",
-			TextColor3: Color3.fromRGB(113, 144, 174),
-			TextSize: 13,
-			FontFace: Theme.fonts.regular,
-			TextXAlignment: Enum.TextXAlignment.Right,
-			ZIndex: 6,
 		}),
 	});
 
@@ -1023,7 +918,6 @@ export function UpgradesPanel() {
 		[0]: background,
 		[1]: viewport,
 		[2]: titleBar,
-		[3]: footer,
 		[4]: detailPanel,
 		[5]: tooltip,
 	});
