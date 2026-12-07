@@ -1,6 +1,5 @@
 import { PlayerData, PetRecord } from "shared/data/PlayerData";
 import { isRebirthOption } from "shared/config/Economy";
-import { isUpgradeId } from "shared/config/Upgrades";
 import { isUpgradeCategoryId } from "shared/config/UpgradeTree";
 import { HATCH_COUNTS, getEgg } from "shared/config/Pets";
 import { RateLimit } from "shared/utils/RateLimiter";
@@ -32,7 +31,7 @@ export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapsh
 type Validator<A extends unknown[]>=(args:unknown[])=>args is A;
 export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validator<ServerEvents[K]>}={
  ResetData:(a):a is []=>a.size()===0, Click:(a):a is []=>a.size()===0,
- BuyUpgrade:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&isUpgradeId(a[0]),
+ BuyUpgrade:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()>0&&(a[0] as string).size()<=100,
  UnlockUpgradeCategory:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&isUpgradeCategoryId(a[0] as string),
  SetAuto:(a):a is [string,boolean]=>a.size()===2&&(a[0]==="Free"||a[0]==="Fast")&&typeIs(a[1],"boolean"),
  SetAutoRebirth:(a):a is [boolean]=>a.size()===1&&typeIs(a[0],"boolean"),

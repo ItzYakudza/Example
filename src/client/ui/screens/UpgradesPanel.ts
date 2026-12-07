@@ -158,7 +158,7 @@ function TreeNode(
      if (purchased()) openCategory(categoryDef.Id);
      else UpgradeController.unlockCategory(categoryDef.Id);
     } else if (def) {
-     UpgradeController.buy(node.Id);
+     UpgradeController.buy(`${def.Name} ${toRomanNumeral(nodeLevel)}`);
     }
    },
   }),

@@ -3,6 +3,7 @@ import { ServiceModule } from "shared/Bootstrap";
 import { getUpgrade, upgradeCost } from "shared/config/Upgrades";
 import {
  canAccessUpgradeNode,
+ getUpgradeNodeByName,
  categoryUpgradeKey,
  getUpgradeCategory,
  getUpgradeNode,
@@ -16,7 +17,7 @@ import { ownsPass } from "shared/config/Monetization";
 
 /** Gem purchases, category unlocks and auto-clicker settings. All checks are server-side. */
 export const UpgradeService: ServiceModule & {
- buy(player: Player, nodeId: string): boolean;
+ buy(player: Player, upgradeName: string): boolean;
  unlockCategory(player: Player, id: UpgradeCategoryId): boolean;
  setAuto(player: Player, which: "Free" | "Fast", enabled: boolean): boolean;
 } = {
@@ -24,9 +25,9 @@ export const UpgradeService: ServiceModule & {
  DependsOn: ["PlayerDataService"],
 
  Init() {
-  Network.onServer("BuyUpgrade", (player, nodeId) => {
-   if (!typeIs(nodeId, "string")) return;
-   this.buy(player, nodeId);
+  Network.onServer("BuyUpgrade", (player, upgradeName) => {
+   if (!typeIs(upgradeName, "string")) return;
+   this.buy(player, upgradeName);
   });
   Network.onServer("UnlockUpgradeCategory", (player, id) => {
    if (!typeIs(id, "string") || !isUpgradeCategoryId(id)) return;
@@ -38,12 +39,12 @@ export const UpgradeService: ServiceModule & {
   });
  },
 
- buy(player: Player, nodeId: string): boolean {
-  const node = getUpgradeNode(nodeId);
+ buy(player: Player, upgradeName: string): boolean {
+  const node = getUpgradeNodeByName(upgradeName);
   const def = node?.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
   const data = PlayerDataService.getData(player);
   if (!node || node.Type !== "Upgrade" || !def || !node.Level || !data) return false;
-  if (!canAccessUpgradeNode(data, nodeId)) return false;
+  if (!canAccessUpgradeNode(data, node.Id)) return false;
   if (data.Rebirths < def.RequiredRebirths) return false;
 
   const level = node.Level - 1;

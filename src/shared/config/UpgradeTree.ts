@@ -118,6 +118,14 @@ export function categoryUpgradeKey(id: UpgradeCategoryId): string {
  return `Category_${id}`;
 }
 
+export function getUpgradeNodeByName(name: string): UpgradeTreeNode | undefined {
+ let result: UpgradeTreeNode | undefined;
+ const scan = (nodes: readonly UpgradeTreeNode[]) => { for (const node of nodes) { if (node.Type !== "Upgrade" || !node.UpgradeId || !node.Level) continue; const def = UPGRADES.find((upgrade) => upgrade.Id === node.UpgradeId); if (def && `${def.Name} ${toRomanNumeral(node.Level)}` === name) { if (result) return false; result = node; } } return true; };
+ if (!scan(MAIN_UPGRADE_TREE)) return undefined;
+ for (const category of UPGRADE_CATEGORIES) if (!scan(CATEGORY_UPGRADE_TREES[category.Id])) return undefined;
+ return result;
+}
+
 export function getUpgradeNode(id: string): UpgradeTreeNode | undefined {
  for (const node of MAIN_UPGRADE_TREE) if (node.Id === id) return node;
  for (const category of UPGRADE_CATEGORIES) {
@@ -162,3 +170,58 @@ export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
  }
  return getUpgradeLevel(data, node.UpgradeId) === node.Level - 1;
 }
+
+
+export function validateUpgradeTree(): string[] {
+ const errors: string[] = [];
+ const nodes: UpgradeTreeNode[] = [];
+ const mapById = new Map<string, string>();
+ const addMap = (map: string, entries: readonly UpgradeTreeNode[]) => { for (const node of entries) { if (mapById.has(node.Id)) errors.push("Duplicate node ID: " + node.Id); else mapById.set(node.Id, map); nodes.push(node); } };
+ addMap("Main", MAIN_UPGRADE_TREE);
+ for (const category of UPGRADE_CATEGORIES) addMap(category.Id, CATEGORY_UPGRADE_TREES[category.Id]);
+ const byId = new Map<string, UpgradeTreeNode>();
+ const names = new Set<string>();
+ const coverage = new Map<UpgradeId, Set<number>>();
+ for (const node of nodes) byId.set(node.Id, node);
+ for (const node of nodes) {
+  if (node.X < 0 || node.Y < 0 || node.X % 1 !== 0 || node.Y % 1 !== 0) errors.push("Invalid coordinates: " + node.Id);
+  if (node.Type === "Upgrade") {
+   const def = node.UpgradeId ? UPGRADES.find((upgrade) => upgrade.Id === node.UpgradeId) : undefined;
+   if (!def) errors.push("Unknown upgrade: " + node.Id);
+   if (!node.Level || node.Level < 1 || node.Level % 1 !== 0 || (def && node.Level > def.MaxLevel)) errors.push("Invalid level: " + node.Id);
+   if (def && node.Level) {
+    const name = def.Name + " " + toRomanNumeral(node.Level);
+    if (names.has(name)) errors.push("Duplicate display name: " + name);
+    names.add(name);
+    let set = coverage.get(def.Id);
+    if (!set) { set = new Set<number>(); coverage.set(def.Id, set); }
+    if (set.has(node.Level)) errors.push("Duplicate upgrade level: " + node.Id);
+    set.add(node.Level);
+   }
+  } else if (!getUpgradeCategory(node.Id)) errors.push("Unknown category: " + node.Id);
+  if (node.Parent) {
+   const parent = byId.get(node.Parent);
+   if (!parent) errors.push("Missing parent " + node.Parent + " for " + node.Id);
+   else if (mapById.get(parent.Id) !== mapById.get(node.Id)) errors.push("Cross-map edge: " + parent.Id + " -> " + node.Id);
+  }
+ }
+ for (const def of UPGRADES) {
+  const set = coverage.get(def.Id);
+  if (!set || set.size() !== def.MaxLevel) errors.push("Incomplete level coverage: " + def.Id);
+  else for (let level = 1; level <= def.MaxLevel; level++) if (!set.has(level)) errors.push("Missing level " + def.Id + " " + level);
+ }
+ const visiting = new Set<string>();
+ const visited = new Set<string>();
+ const visit = (id: string) => {
+  if (visiting.has(id)) { errors.push("Cycle detected at " + id); return; }
+  if (visited.has(id)) return;
+  visiting.add(id);
+  const parent = byId.get(id)?.Parent;
+  if (parent && byId.has(parent)) visit(parent);
+  visiting.delete(id); visited.add(id);
+ };
+ for (const node of nodes) visit(node.Id);
+ return errors;
+}
+const upgradeTreeErrors = validateUpgradeTree();
+assert(upgradeTreeErrors.size() === 0, "[UpgradeTree] Invalid graph: " + upgradeTreeErrors.join("; "));
