@@ -231,6 +231,7 @@ export function RebirthPanel() {
 	const rebirths = () => rebirthsSource() ?? 0;
 	const slots = () => rebirthSlots(slotsSource() ?? 0);
 	const autoRebirthSource = PlayerDataStore.get<boolean>(["AutoRebirth", "Enabled"]);
+	const autoRebirthPriceSource = source<number | undefined>(undefined);
 	const descendingSource = source(false);
 	const selectedRebirthSource = PlayerDataStore.get<number>(["AutoRebirth", "RebirthCount"]);
 	const gamePassesSource = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
@@ -243,6 +244,11 @@ export function RebirthPanel() {
 	const orderRotationTarget = source(0);
 	const [orderRotation] = spring(orderRotationTarget, 0.14, 0.55);
 	effect(() => orderRotationTarget(descending() ? 180 : 0));
+	effect(() => {
+		if (open() && autoRebirthPriceSource() === undefined) {
+			PurchaseController.getGamePassPrice("AutoRebirth", (price) => autoRebirthPriceSource(price));
+		}
+	});
 
 	const cards: Record<number, Instance> = {
 		[0]: create("UIGridLayout")({
@@ -323,10 +329,27 @@ export function RebirthPanel() {
 				LayoutOrder: 2,
 				BackgroundTransparency: 1,
 
-				[0]: create("TextButton")({
-					Name: "AutoRebirth",
-					Size: UDim2.fromOffset(220, 40),
-					Position: UDim2.fromOffset(8, 2),
+				[0]: create("TextLabel")({
+					Name: "AutoRebirthLabel",
+					Size: new UDim2(1, -205, 1, 0),
+					Position: UDim2.fromOffset(8, 0),
+					BackgroundTransparency: 1,
+					Text: "AUTO REBIRTH",
+					TextSize: 24,
+					FontFace: Theme.fonts.display,
+					TextColor3: Color3.fromRGB(255, 255, 255),
+					TextXAlignment: Enum.TextXAlignment.Left,
+					[0]: create("UIStroke")({
+						Color: Theme.colors.textOutline,
+						Thickness: 3,
+						LineJoinMode: Enum.LineJoinMode.Bevel,
+					}),
+				}),
+				[1]: create("TextButton")({
+					Name: "AutoRebirthButton",
+					Size: UDim2.fromOffset(180, 40),
+					Position: new UDim2(1, -8, 0, 2),
+					AnchorPoint: new Vector2(1, 0),
 					BackgroundColor3: Color3.fromRGB(255, 255, 255),
 					BorderSizePixel: 0,
 					AutoButtonColor: false,
@@ -341,56 +364,82 @@ export function RebirthPanel() {
 					MouseButton1Up: autoRebirthAnimation.hover,
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
 					[1]: create("UIStroke")({
-						Color: Color3.fromRGB(25, 35, 25),
+						Color: Theme.colors.outline,
 						Thickness: 3,
 						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 					}),
 					[2]: create("UIGradient")({
-						Color: Theme.gradients.blue,
+						Color: () => ownsAutoRebirth()
+							? autoRebirth() ? Theme.gradients.green : Theme.gradients.red
+							: Theme.gradients.green,
 						Rotation: 90,
 					}),
-					[3]: create("ImageLabel")({
-						Name: "Icon",
-						Size: UDim2.fromOffset(28, 28),
-						Position: UDim2.fromOffset(8, 6),
+					[3]: create("TextLabel")({
+						Name: "State",
+						Size: UDim2.fromScale(1, 1),
 						BackgroundTransparency: 1,
-						Image: Assets.autoRebirth,
-						ScaleType: Enum.ScaleType.Fit,
+						Text: () => autoRebirth() ? "ON" : "OFF",
+						Visible: ownsAutoRebirth,
+						TextSize: 25,
+						FontFace: Theme.fonts.display,
+						TextColor3: Color3.fromRGB(255, 255, 255),
 						ZIndex: 2,
+						[0]: create("UIStroke")({
+							Color: Theme.colors.textOutline,
+							Thickness: 3,
+							LineJoinMode: Enum.LineJoinMode.Bevel,
+						}),
 					}),
 					[4]: create("TextLabel")({
-						Name: "Label",
-						Size: UDim2.fromScale(1, 1),
-						Position: UDim2.fromOffset(0, 0),
+						Name: "PriceCaption",
+						Size: UDim2.fromOffset(62, 40),
+						Position: UDim2.fromOffset(10, 0),
 						BackgroundTransparency: 1,
-						Text: "AUTO REBIRTH",
+						Text: "PRICE",
+						Visible: () => !ownsAutoRebirth(),
 						TextSize: 17,
 						FontFace: Theme.fonts.display,
 						TextColor3: Color3.fromRGB(255, 255, 255),
-						TextXAlignment: Enum.TextXAlignment.Center,
+						TextXAlignment: Enum.TextXAlignment.Left,
 						ZIndex: 2,
 						[0]: create("UIStroke")({
-							Color: Color3.fromRGB(25, 35, 25),
+							Color: Theme.colors.textOutline,
 							Thickness: 2,
 							LineJoinMode: Enum.LineJoinMode.Bevel,
 						}),
 					}),
-					[5]: create("Frame")({
-						Name: "State",
-						Size: UDim2.fromOffset(20, 20),
-						Position: new UDim2(1, -16, 0.5, 0),
-						AnchorPoint: new Vector2(0.5, 0.5),
-						BackgroundColor3: () => !ownsAutoRebirth()
-							? Color3.fromRGB(180, 180, 180)
-							: autoRebirth()
-								? Color3.fromRGB(90, 255, 75)
-								: Color3.fromRGB(255, 85, 85),
-						BorderSizePixel: 0,
-						ZIndex: 3,
-						[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-						[1]: create("UIStroke")({ Color: Color3.fromRGB(25, 35, 25), Thickness: 1 }),
+					[5]: create("ImageLabel")({
+						Name: "RobuxIcon",
+						Size: UDim2.fromOffset(23, 23),
+						Position: UDim2.fromOffset(77, 8),
+						BackgroundTransparency: 1,
+						Image: Assets.robux,
+						ScaleType: Enum.ScaleType.Fit,
+						Visible: () => !ownsAutoRebirth(),
+						ZIndex: 2,
 					}),
-					[6]: create("UIScale")({ Scale: autoRebirthAnimation.scale }),
+					[6]: create("TextLabel")({
+						Name: "PriceValue",
+						Size: new UDim2(1, -108, 1, 0),
+						Position: UDim2.fromOffset(104, 0),
+						BackgroundTransparency: 1,
+						Text: () => {
+							const price = autoRebirthPriceSource();
+						return price !== undefined ? formatGrouped(price) : "...";
+						},
+						Visible: () => !ownsAutoRebirth(),
+						TextSize: 20,
+						FontFace: Theme.fonts.display,
+						TextColor3: Color3.fromRGB(255, 255, 255),
+						TextXAlignment: Enum.TextXAlignment.Left,
+						ZIndex: 2,
+						[0]: create("UIStroke")({
+							Color: Theme.colors.textOutline,
+							Thickness: 2,
+							LineJoinMode: Enum.LineJoinMode.Bevel,
+						}),
+					}),
+					[7]: create("UIScale")({ Scale: autoRebirthAnimation.scale }),
 				}),
 
 				[1]: create("ImageButton")({
