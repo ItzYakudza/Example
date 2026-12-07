@@ -4,6 +4,7 @@ import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
+import { Price } from "client/ui/components/Price";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
@@ -396,7 +397,7 @@ const selectButton = create("TextButton")({
     Size: UDim2.fromOffset(144, 20),
      Position: UDim2.fromOffset((NODE_WIDTH - 144) / 2, 13),
    BackgroundTransparency: 1,
-   Text: () => node.Type === "Category" ? (state.purchased() ? "PATH OPEN" : "OPEN PATH") : state.purchased() ? "OWNED" : "UPGRADE",
+   Text: node.Type === "Category" ? "OPEN PATH" : "UPGRADE",
    TextColor3: () => state.canBuy() ? Color3.fromRGB(190, 210, 190) : state.purchased() ? Color3.fromRGB(195, 180, 140) : state.statusColor(),
    TextSize: 13,
      FontFace: UI_FONT,
@@ -421,33 +422,31 @@ const selectButton = create("TextButton")({
     ZIndex: 11,
     [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
   }),
-  [7]: create("Frame")({
-   Name: "GemCost",
-    Size: UDim2.fromOffset(146, 24),
-     Position: UDim2.fromOffset((NODE_WIDTH - 146) / 2, 168),
-    BackgroundTransparency: 1,
-    ZIndex: 11,
-   [0]: create("ImageLabel")({
-     Size: UDim2.fromOffset(20, 20),
-      Position: UDim2.fromOffset(0, 2),
-    BackgroundTransparency: 1,
-    Image: Assets.gem,
-    ScaleType: Enum.ScaleType.Fit,
-     ZIndex: 12,
-    }),
-    [1]: create("TextLabel")({
-     Size: UDim2.fromOffset(122, 22),
-      Position: UDim2.fromOffset(24, 1),
-    BackgroundTransparency: 1,
-    Text: () => state.purchased() ? "OWNED" : formatGrouped(state.cost()),
-    TextColor3: () => state.canBuy() ? Color3.fromRGB(150, 190, 155) : Color3.fromRGB(195, 198, 205),
-    TextSize: 13,
-      FontFace: UI_FONT,
-      TextXAlignment: Enum.TextXAlignment.Left,
-     TextYAlignment: Enum.TextYAlignment.Center,
-     ZIndex: 12,
-     [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
-   }),
+  [7]: Price({
+   name: "UpgradePrice",
+   icon: Assets.gem,
+   value: () => formatGrouped(state.cost()),
+   height: 24,
+   iconSize: 20,
+   textSize: 13,
+   color: () => state.canBuy() ? Color3.fromRGB(150, 190, 155) : Color3.fromRGB(195, 198, 205),
+   visible: () => !state.purchased(),
+  }),
+  [10]: create("TextLabel")({
+   Name: "Owned",
+   Size: UDim2.fromOffset(146, 24),
+   Position: new UDim2(0.5, 0, 0, 180),
+   AnchorPoint: new Vector2(0.5, 0.5),
+   BackgroundTransparency: 1,
+   Text: "OWNED",
+   TextColor3: Color3.fromRGB(195, 180, 140),
+   TextSize: 14,
+   FontFace: UI_FONT,
+   TextXAlignment: Enum.TextXAlignment.Center,
+   TextYAlignment: Enum.TextYAlignment.Center,
+   Visible: () => state.purchased() && node.Type !== "Category",
+   ZIndex: 12,
+   [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
   }),
   [8]: create("ImageLabel")({
    Name: "LockedShade",
