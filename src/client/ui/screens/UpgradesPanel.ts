@@ -1,5 +1,5 @@
 import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
-import { UserInputService } from "@rbxts/services";
+import { RunService, UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
@@ -27,7 +27,7 @@ const HEX_FILL = "rbxassetid://100236140403901";
 const HEX_FRAME = "rbxassetid://117026475691862";
 const HEX_GLOW = "rbxassetid://102527559853138";
 const STUD_TEXTURE = "rbxassetid://112234904981076";
-const HEADER_HEIGHT = 92;
+const HEADER_HEIGHT = 0;
 const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 2.4;
 
@@ -38,71 +38,65 @@ interface CanvasMetrics {
 	minY: number;
 }
 
-const RADIAL_LEVEL_SPACING = 235;
+const HEX_STEP_X = 114;
+const HEX_STEP_Y = 132;
 
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
- const childrenByParent = new Map<string, UpgradeTreeNode[]>();
- const roots: UpgradeTreeNode[] = [];
+	const children = new Map<string, UpgradeTreeNode[]>();
+	const roots: UpgradeTreeNode[] = [];
+	for (const node of nodes) {
+		if (!node.Parent) roots.push(node);
+		else {
+			const list = children.get(node.Parent) ?? [];
+			list.push(node);
+			children.set(node.Parent, list);
+		}
+	}
 
- for (const node of nodes) {
-  if (!node.Parent) {
-   roots.push(node);
-   continue;
-  }
-  let children = childrenByParent.get(node.Parent);
-  if (!children) {
-   children = [];
-   childrenByParent.set(node.Parent, children);
-  }
-  children.push(node);
- }
+	const positions = new Map<string, Vector2>();
+	const occupied = new Set<string>();
+	const directions = [
+		new Vector2(1, 0), new Vector2(0.5, 1), new Vector2(-0.5, 1),
+		new Vector2(-1, 0), new Vector2(-0.5, -1), new Vector2(0.5, -1),
+	];
+	const keyOf = (q: number, r: number) => `${q}:${r}`;
+	const place = (node: UpgradeTreeNode, q: number, r: number, direction: number) => {
+		let candidateQ = q;
+		let candidateR = r;
+		let candidateKey = keyOf(candidateQ, candidateR);
+		if (occupied.has(candidateKey)) {
+			for (let offset = 1; offset <= 6; offset++) {
+				const candidateDirection = (direction + offset) % 6;
+				const candidate = directions[candidateDirection];
+				candidateQ = q + candidate.X;
+				candidateR = r + candidate.Y;
+				candidateKey = keyOf(candidateQ, candidateR);
+				if (!occupied.has(candidateKey)) break;
+			}
+		}
+		occupied.add(candidateKey);
+		positions.set(node.Id, new Vector2(candidateQ * HEX_STEP_X, candidateR * HEX_STEP_Y));
+		const descendants = children.get(node.Id) ?? [];
+		for (let index = 0; index < descendants.size(); index++) {
+			let nextDirection = direction;
+			if (descendants.size() > 1) {
+				const spread = [ -2, -1, 1, 2, 0, 3 ];
+				nextDirection = (direction + spread[index % spread.size()] + 6) % 6;
+			}
+			const vector = directions[nextDirection];
+			place(descendants[index], candidateQ + vector.X, candidateR + vector.Y, nextDirection);
+		}
+	};
 
- const positions = new Map<string, Vector2>();
- const place = (node: UpgradeTreeNode, depth: number, startAngle: number, endAngle: number) => {
-  const angle = (startAngle + endAngle) / 2;
-  positions.set(
-   node.Id,
-   depth === 0
-    ? Vector2.zero
-    : new Vector2(
-      math.cos(angle) * depth * RADIAL_LEVEL_SPACING,
-      math.sin(angle) * depth * RADIAL_LEVEL_SPACING,
-     ),
-  );
-
-  const children = childrenByParent.get(node.Id) ?? [];
-  if (children.size() === 0) return;
-  const sectorSize = (endAngle - startAngle) / children.size();
-  for (let index = 0; index < children.size(); index++) {
-   place(children[index], depth + 1, startAngle + sectorSize * index, startAngle + sectorSize * (index + 1));
-  }
- };
-
- if (roots.size() === 1) {
-  place(roots[0], 0, -math.pi / 2, (3 * math.pi) / 2);
- } else if (roots.size() > 1) {
-  const sectorSize = (2 * math.pi) / roots.size();
-  for (let index = 0; index < roots.size(); index++) {
-   const angle = -math.pi / 2 + sectorSize * (index + 0.5);
-   const root = roots[index];
-   positions.set(
-    root.Id,
-    new Vector2(math.cos(angle) * RADIAL_LEVEL_SPACING, math.sin(angle) * RADIAL_LEVEL_SPACING),
-   );
-   const children = childrenByParent.get(root.Id) ?? [];
-   const childSector = sectorSize / math.max(children.size(), 1);
-   for (let childIndex = 0; childIndex < children.size(); childIndex++) {
-    place(
-     children[childIndex],
-     2,
-     angle - sectorSize / 2 + childSector * childIndex,
-     angle - sectorSize / 2 + childSector * (childIndex + 1),
-    );
-   }
-  }
- }
-
- return positions;
+	if (roots.size() === 1) place(roots[0], 0, 0, 0);
+	else {
+		for (let index = 0; index < roots.size(); index++) {
+			const direction = math.floor(index * 6 / roots.size());
+			const vector = directions[direction];
+			place(roots[index], vector.X * 2, vector.Y * 2, direction);
+		}
+	}
+	return positions;
 }
 
 function measureRadialTree(positions: Map<string, Vector2>): CanvasMetrics {
@@ -251,6 +245,8 @@ function UpgradeNodeCard(
  const [appearScale] = spring(appearTarget, 0.18, 0.7);
  const revealTarget = source(18);
  const [revealY] = spring(revealTarget, 0.18, 0.68);
+ const buttonTarget = source(1);
+ const [buttonScale] = spring(buttonTarget, 0.18, 0.72);
  let alive = true;
  let hasAppeared = false;
  cleanup(() => { alive = false; });
@@ -423,6 +419,7 @@ function UpgradeNodeCard(
    Text: "",
    AutoButtonColor: false,
    ZIndex: 10,
+   [0]: create("UIScale")({ Scale: buttonScale }),
    Activated: () => {
     if (!canSelect()) return;
     selectNode(UserInputService.GetLastInputType() === Enum.UserInputType.Touch ? node.Id : undefined);
@@ -434,8 +431,10 @@ function UpgradeNodeCard(
      if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
     }
    },
-   MouseEnter: () => setHoveredNode(node.Id),
-   MouseLeave: () => setHoveredNode(undefined),
+   MouseEnter: () => { buttonTarget(1.07); setHoveredNode(node.Id); },
+   MouseLeave: () => { buttonTarget(1); setHoveredNode(undefined); },
+   MouseButton1Down: () => buttonTarget(0.93),
+   MouseButton1Up: () => buttonTarget(1.04),
   }),
  });
 }
@@ -457,27 +456,6 @@ function buildMap(
 		[0]: create("UIScale")({ Scale: zoom }),
 	};
 
-	let lineIndex = 1;
-	for (const node of nodes) {
-		if (!node.Parent) continue;
-		const from = positions.get(node.Parent);
-		const to = positions.get(node.Id);
-		if (!from || !to) continue;
-		const delta = to.sub(from);
-		const length = delta.Magnitude;
-		if (length <= 0) continue;
-		children[lineIndex++] = create("Frame")({
-			Name: `Connection_${node.Parent}_${node.Id}`,
-			AnchorPoint: new Vector2(0, 0.5),
-			Position: UDim2.fromOffset(CANVAS_PADDING + from.X - metrics.minX, CANVAS_PADDING + from.Y - metrics.minY),
-			Size: UDim2.fromOffset(length, 3),
-			Rotation: math.atan2(delta.Y, delta.X) * 180 / math.pi,
-			BackgroundColor3: Color3.fromRGB(205, 213, 225),
-			BackgroundTransparency: 0.32,
-			BorderSizePixel: 0,
-			ZIndex: 1,
-		});
-	}
 
 	const nodeStates = new Map<string, ReturnType<typeof getNodeState>>();
 	let nodeIndex = 100;
@@ -545,8 +523,8 @@ export function UpgradesPanel() {
 
 	const viewport = create("Frame")({
 		Name: "TreeViewport",
-		Size: new UDim2(1, 0, 1, -HEADER_HEIGHT),
-		Position: UDim2.fromOffset(0, HEADER_HEIGHT),
+		Size: UDim2.fromScale(1, 1),
+		Position: UDim2.fromScale(0, 0),
 		BackgroundColor3: Color3.fromRGB(7, 10, 20),
 		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
@@ -556,266 +534,227 @@ export function UpgradesPanel() {
 		...viewportChildren,
 	});
 
-	const titleBar = create("Frame")({
-		Name: "TreeHeader",
-		Size: new UDim2(1, 0, 0, HEADER_HEIGHT),
-		BackgroundColor3: Color3.fromRGB(10, 14, 26),
-		BackgroundTransparency: 0,
-		BorderSizePixel: 0,
-		ZIndex: 5,
-		[0]: create("UIStroke")({
-			Color: Color3.fromRGB(63, 63, 65),
-			Transparency: 0.75,
-			Thickness: 1,
-		}),
-		[1]: SimButton({
-			name: "Back",
-			text: "BACK",
-			size: UDim2.fromOffset(132, 48),
-			position: UDim2.fromOffset(18, 22),
-			textSize: 20,
-			color: Color3.fromRGB(35, 145, 72),
-			gradient: new ColorSequence(Color3.fromRGB(104, 230, 132), Color3.fromRGB(24, 112, 54)),
+	const gemsCounter = create("Frame")({
+		Name: "GemCounter",
+		Size: UDim2.fromOffset(238, 84),
+		Position: new UDim2(1, -24, 0, 18),
+		AnchorPoint: new Vector2(1, 0),
+		BackgroundTransparency: 1,
+		ZIndex: 30,
+		[0]: CounterDisplay({
+			name: "GemCounterDisplay",
+			caption: "GEMS",
+			icon: Assets.gem,
+			value: () => formatCompact(gemsSource() ?? 0),
+			scale: () => 1,
+			width: 238,
+			gradient: new ColorSequence(Color3.fromRGB(245, 245, 245), Color3.fromRGB(165, 165, 165)),
 			strokeColor: Color3.fromRGB(8, 8, 9),
-			visible: () => selectedCategory() !== undefined,
-			onClick: () => {
-				selectedCategory(undefined);
-				selectedNodeId(undefined);
-				hoveredNodeId(undefined);
-			},
-		}),
-		[2]: create("Frame")({
-			Name: "GemCounter",
-			Size: UDim2.fromOffset(238, 84),
-			Position: new UDim2(0.5, 0, 0.5, 0),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			ZIndex: 6,
-			[0]: create("Frame")({
-				Name: "CounterScale",
-				Size: UDim2.fromOffset(340, 120),
-				Position: UDim2.fromScale(0.5, 0.5),
-				AnchorPoint: new Vector2(0.5, 0.5),
-				BackgroundTransparency: 1,
-				ZIndex: 6,
-				[0]: create("UIScale")({ Scale: 0.68 }),
-				[1]: CounterDisplay({
-					name: "GemCounterDisplay",
-					caption: "GEMS",
-					icon: Assets.gem,
-					value: () => formatCompact(gemsSource() ?? 0),
-					scale: () => 1,
-					width: 340,
-					gradient: new ColorSequence(Color3.fromRGB(245, 245, 245), Color3.fromRGB(165, 165, 165)),
-					strokeColor: Color3.fromRGB(8, 8, 9),
-				}),
-			}),
-		}),
-		[3]: create("Frame")({
-			Name: "TreeHeading",
-			Size: UDim2.fromOffset(330, 64),
-			Position: UDim2.fromOffset(24, 14),
-			BackgroundTransparency: 1,
-			Visible: () => selectedCategory() === undefined,
-			ZIndex: 6,
-			[0]: create("TextLabel")({
-				Size: UDim2.fromScale(1, 0.62),
-				BackgroundTransparency: 1,
-				Text: "UPGRADE TREE",
-				TextColor3: Color3.fromRGB(245, 240, 255),
-				TextSize: 28,
-				FontFace: Theme.fonts.display,
-				TextXAlignment: Enum.TextXAlignment.Left,
-				ZIndex: 7,
-			}),
-			[1]: create("TextLabel")({
-				Size: UDim2.fromScale(1, 0.35),
-				Position: UDim2.fromScale(0, 0.62),
-				BackgroundTransparency: 1,
-				Text: "BUILD YOUR OWN CLICK EMPIRE",
-				TextColor3: Color3.fromRGB(155, 145, 180),
-				TextSize: 11,
-				FontFace: Theme.fonts.bold,
-				TextXAlignment: Enum.TextXAlignment.Left,
-				ZIndex: 7,
-			}),
 		}),
 	});
 
 	const detailPanel = create("Frame")({
-		Name: "SkillDetailPanel",
-		Size: new UDim2(0.4, -24, 0.86, 0),
-		Position: new UDim2(1, -16, 0.5, HEADER_HEIGHT / 2),
-		AnchorPoint: new Vector2(1, 0.5),
-		BackgroundColor3: Color3.fromRGB(15, 19, 34),
-		BackgroundTransparency: 0.035,
+		Name: "SkillInfo",
+		Size: UDim2.fromOffset(620, 260),
+		Position: UDim2.fromOffset(0, 0),
+		BackgroundColor3: Color3.fromRGB(24, 24, 34),
+		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
 		Visible: () => detailNodeId() !== undefined,
-		ZIndex: 10,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(170, 145, 255),
-			Transparency: 0.28,
-			Thickness: 2,
-		}),
-		[2]: create("ImageLabel")({
+		ZIndex: 50,
+		[0]: create("ImageLabel")({
 			Name: "StudTexture",
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
 			Image: STUD_TEXTURE,
-			ImageTransparency: 0.88,
+			ImageTransparency: 0.85,
 			ScaleType: Enum.ScaleType.Tile,
-			TileSize: UDim2.fromOffset(74, 74),
-			ZIndex: 10,
+			TileSize: UDim2.fromOffset(75, 75),
+			ZIndex: 50,
 		}),
-		[3]: create("ImageLabel")({
-			Name: "DetailHexGlow",
-			Size: UDim2.fromOffset(190, 220),
-			Position: UDim2.fromOffset(82, 190),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Thickness: 3 }),
+		[2]: create("ImageLabel")({
+			Name: "DetailGlow",
+			Size: UDim2.fromOffset(230, 230),
+			Position: UDim2.fromOffset(122, 130),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Image: HEX_GLOW,
-			ImageColor3: Color3.fromRGB(180, 130, 255),
-			ImageTransparency: 0.28,
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 11,
+			ImageColor3: Color3.fromRGB(210, 140, 255),
+			ImageTransparency: 0.35,
+			ZIndex: 51,
 		}),
-		[4]: create("ImageLabel")({
+		[3]: create("ImageLabel")({
 			Name: "DetailHex",
-			Size: UDim2.fromOffset(142, 164),
-			Position: UDim2.fromOffset(82, 190),
+			Size: UDim2.fromOffset(196, 226),
+			Position: UDim2.fromOffset(122, 130),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Image: HEX_FILL,
 			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 12,
+			ZIndex: 52,
 			[0]: create("UIGradient")({
 				Rotation: 90,
-				Color: new ColorSequence(Color3.fromRGB(205, 160, 255), Color3.fromRGB(95, 45, 170)),
+				Color: new ColorSequence(Color3.fromRGB(210, 140, 255), Color3.fromRGB(110, 30, 200)),
 			}),
 		}),
-		[5]: create("ImageLabel")({
+		[4]: create("ImageLabel")({
 			Name: "DetailHexFrame",
-			Size: UDim2.fromOffset(142, 164),
-			Position: UDim2.fromOffset(82, 190),
+			Size: UDim2.fromOffset(196, 226),
+			Position: UDim2.fromOffset(122, 130),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Image: HEX_FRAME,
-			ImageColor3: Color3.fromRGB(245, 240, 255),
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 13,
+			ZIndex: 53,
 		}),
-		[6]: create("ImageLabel")({
+		[5]: create("ImageLabel")({
 			Name: "DetailIcon",
-			Size: UDim2.fromOffset(76, 76),
-			Position: UDim2.fromOffset(82, 178),
+			Size: UDim2.fromOffset(140, 140),
+			Position: UDim2.fromOffset(122, 130),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Image: Assets.upgrades,
-			ImageColor3: Color3.fromRGB(250, 250, 255),
 			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 14,
+			ZIndex: 54,
 		}),
-
-		[7]: create("TextLabel")({
-			Name: "NodeType",
-			Size: new UDim2(1, -188, 0, 20),
-			Position: UDim2.fromOffset(174, 26),
+		[6]: create("TextLabel")({
+			Name: "DetailTitle",
+			Size: UDim2.fromOffset(350, 42),
+			Position: UDim2.fromOffset(238, 12),
 			BackgroundTransparency: 1,
 			Text: () => {
 				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? (node.Type === "Category" ? "SPECIALIZATION PATH" : "UPGRADE NODE") : "";
+				return node ? string.upper(nodeTitle(node)) : "";
+			},
+			TextColor3: Color3.fromRGB(255, 255, 255),
+			TextSize: 30,
+			FontFace: Theme.fonts.display,
+			TextXAlignment: Enum.TextXAlignment.Left,
+			ZIndex: 55,
+		}),
+		[7]: create("TextLabel")({
+			Name: "DetailPath",
+			Size: UDim2.fromOffset(350, 24),
+			Position: UDim2.fromOffset(238, 52),
+			BackgroundTransparency: 1,
+			Text: () => {
+				const id = detailNodeId();
+				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
+				return node ? (node.Type === "Category" ? "SPECIALIZATION PATH" : "UPGRADE PATH") : "";
 			},
 			TextColor3: Color3.fromRGB(170, 170, 172),
-			TextSize: 11,
+			TextSize: 16,
 			FontFace: Theme.fonts.bold,
 			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 12,
+			ZIndex: 55,
 		}),
-		[8]: create("TextLabel")({
-			Name: "Title",
-			Size: new UDim2(1, -188, 0, 48),
-			Position: UDim2.fromOffset(174, 49),
-			BackgroundTransparency: 1,
-			Text: () => {
-				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? nodeTitle(node) : "";
-			},
-			TextColor3: Color3.fromRGB(238, 238, 238),
-			TextSize: 22,
-			FontFace: Theme.fonts.display,
-			TextWrapped: true,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			TextYAlignment: Enum.TextYAlignment.Top,
-			ZIndex: 12,
+		[8]: create("Frame")({
+			Name: "LevelBar",
+			Size: UDim2.fromOffset(356, 26),
+			Position: UDim2.fromOffset(238, 84),
+			BackgroundColor3: Color3.fromRGB(45, 45, 60),
+			BorderSizePixel: 0,
+			ZIndex: 55,
+			[0]: create("Frame")({
+				Name: "Fill",
+				Size: () => {
+					const id = detailNodeId();
+					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
+					const state = id ? currentNodeStates.get(id) : undefined;
+					if (!node || !state || node.Type !== "Upgrade") return UDim2.fromScale(state?.purchased() ? 1 : 0, 1);
+					return UDim2.fromScale(math.clamp(state.level() / math.max(state.nodeLevel, 1), 0, 1), 1);
+				},
+				BackgroundColor3: Color3.fromRGB(165, 100, 255),
+				BorderSizePixel: 0,
+				ZIndex: 56,
+			}),
+			[1]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Thickness: 2 }),
+			[2]: create("TextLabel")({
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: () => {
+					const id = detailNodeId();
+					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
+					const state = id ? currentNodeStates.get(id) : undefined;
+					return node && state ? (node.Type === "Category" ? (state.purchased() ? "UNLOCKED" : "NOT UNLOCKED") : "LEVEL " + state.level() + " / " + state.nodeLevel) : "";
+				},
+				TextColor3: Color3.fromRGB(255, 255, 255),
+				TextSize: 16,
+				FontFace: Theme.fonts.bold,
+				ZIndex: 57,
+			}),
 		}),
 		[9]: create("TextLabel")({
-			Name: "Description",
-			Size: new UDim2(1, -188, 0, 76),
-			Position: UDim2.fromOffset(174, 105),
+			Name: "Now",
+			Size: UDim2.fromOffset(356, 24),
+			Position: UDim2.fromOffset(238, 126),
 			BackgroundTransparency: 1,
 			Text: () => {
 				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? nodeDescription(node) : "";
+				const state = id ? currentNodeStates.get(id) : undefined;
+				return node && state ? "NOW:  " + nodeDescription(node) : "";
 			},
-			TextColor3: Color3.fromRGB(195, 195, 197),
+			TextColor3: Color3.fromRGB(220, 220, 220),
 			TextSize: 14,
 			FontFace: Theme.fonts.regular,
-			TextWrapped: true,
 			TextXAlignment: Enum.TextXAlignment.Left,
-			TextYAlignment: Enum.TextYAlignment.Top,
-			ZIndex: 12,
+			TextWrapped: true,
+			ZIndex: 55,
 		}),
 		[10]: create("TextLabel")({
+			Name: "Next",
+			Size: UDim2.fromOffset(356, 24),
+			Position: UDim2.fromOffset(238, 154),
+			BackgroundTransparency: 1,
+			Text: () => {
+				const id = detailNodeId();
+				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
+				const state = id ? currentNodeStates.get(id) : undefined;
+				return node && state ? (state.purchased() ? "OWNED" : "NEXT:  " + state.subtitle()) : "";
+			},
+			TextColor3: Color3.fromRGB(120, 255, 120),
+			TextSize: 14,
+			FontFace: Theme.fonts.regular,
+			TextXAlignment: Enum.TextXAlignment.Left,
+			TextWrapped: true,
+			ZIndex: 55,
+		}),
+		[11]: create("TextLabel")({
+			Name: "Cost",
+			Size: UDim2.fromOffset(356, 24),
+			Position: UDim2.fromOffset(238, 184),
+			BackgroundTransparency: 1,
+			Text: () => {
+				const id = detailNodeId();
+				const state = id ? currentNodeStates.get(id) : undefined;
+				return state ? (state.purchased() ? "" : "COST:  " + formatGrouped(state.cost()) + " GEMS") : "";
+			},
+			TextColor3: () => {
+				const id = detailNodeId();
+				const state = id ? currentNodeStates.get(id) : undefined;
+				return state && state.canBuy() ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 110, 110);
+			},
+			TextSize: 16,
+			FontFace: Theme.fonts.bold,
+			TextXAlignment: Enum.TextXAlignment.Left,
+			ZIndex: 55,
+		}),
+		[12]: create("TextLabel")({
 			Name: "Requirement",
-			Size: new UDim2(1, -188, 0, 24),
-			Position: UDim2.fromOffset(174, 190),
+			Size: UDim2.fromOffset(356, 24),
+			Position: UDim2.fromOffset(238, 218),
 			BackgroundTransparency: 1,
 			Text: () => {
 				const id = detailNodeId();
 				return id ? currentNodeStates.get(id)?.status() ?? "" : "";
 			},
-			TextColor3: () => {
-				const id = detailNodeId();
-				return id ? currentNodeStates.get(id)?.statusColor() ?? Color3.fromRGB(170, 170, 172) : Color3.fromRGB(170, 170, 172);
-			},
-			TextSize: 12,
+			TextColor3: Color3.fromRGB(255, 110, 110),
+			TextSize: 13,
 			FontFace: Theme.fonts.bold,
 			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 12,
-		}),
-		[11]: create("Frame")({
-			Name: "Cost",
-			Size: UDim2.fromOffset(250, 32),
-			Position: UDim2.fromOffset(174, 218),
-			BackgroundTransparency: 1,
-			ZIndex: 12,
-			[0]: create("ImageLabel")({
-				Size: UDim2.fromOffset(24, 24),
-				Position: UDim2.fromOffset(0, 3),
-				BackgroundTransparency: 1,
-				Image: Assets.gem,
-				ScaleType: Enum.ScaleType.Fit,
-				ZIndex: 13,
-			}),
-			[1]: create("TextLabel")({
-				Size: UDim2.fromOffset(210, 32),
-				Position: UDim2.fromOffset(32, 0),
-				BackgroundTransparency: 1,
-				Text: () => {
-					const id = detailNodeId();
-					const state = id ? currentNodeStates.get(id) : undefined;
-					return state ? (state.purchased() ? "OWNED" : formatGrouped(state.cost()) + " GEMS") : "";
-				},
-				TextColor3: Color3.fromRGB(220, 220, 220),
-				TextSize: 17,
-				FontFace: Theme.fonts.display,
-				TextXAlignment: Enum.TextXAlignment.Left,
-				ZIndex: 13,
-			}),
+			ZIndex: 55,
 		}),
 	});
 
@@ -1032,6 +971,20 @@ export function UpgradesPanel() {
 		pinchStartDistance = 0;
 	});
 
+	const infoFollow = RunService.RenderStepped.Connect(() => {
+		if (!open() || !detailNodeId()) return;
+		const pointer = UserInputService.GetMouseLocation();
+		const viewportSize = workspace.CurrentCamera?.ViewportSize ?? new Vector2(1280, 720);
+		const scale = math.clamp(viewportSize.Y / 1080, 0.5, 1.4);
+		let x = pointer.X + 28;
+		let y = pointer.Y - 130 * scale;
+		if (x + 620 * scale > viewportSize.X) x = pointer.X - 648 * scale;
+		y = math.clamp(y, 10, viewportSize.Y - 260 * scale - 10);
+		detailPanel.Position = UDim2.fromOffset(x, y);
+		detailPanel.Size = UDim2.fromOffset(620 * scale, 260 * scale);
+	});
+	cleanup(() => infoFollow.Disconnect());
+
 	const zoomBy = (factor: number) => {
 		const oldZoom = zoom();
 		const newZoom = math.clamp(oldZoom * factor, MIN_ZOOM, MAX_ZOOM);
@@ -1124,14 +1077,6 @@ export function UpgradesPanel() {
 			TileSize: UDim2.fromOffset(110, 110),
 			ZIndex: 0,
 		}),
-		[1]: create("Frame")({
-			Name: "AmbientGlow",
-			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: Color3.fromRGB(72, 48, 132),
-			BackgroundTransparency: 0.94,
-			BorderSizePixel: 0,
-			ZIndex: 0,
-		}),
 	});
 
 	return create("Frame")({
@@ -1142,9 +1087,8 @@ export function UpgradesPanel() {
 		ZIndex: 20,
 		[0]: background,
 		[1]: viewport,
-		[2]: titleBar,
-		[3]: zoomControls,
-		[4]: detailPanel,
-		[5]: bottomClose,
+		[2]: detailPanel,
+		[3]: bottomClose,
+		[4]: gemsCounter,
 	});
 }
