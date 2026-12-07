@@ -270,6 +270,7 @@ function buildMap(
     PixelsPerStud: 1,
     LightInfluence: 0,
     AlwaysOnTop: true,
+    Active: true,
     Enabled: active,
     ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
     [0]: TreeNode(node, active, openCategory),
