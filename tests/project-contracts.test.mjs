@@ -474,5 +474,5 @@ test("overlay supports icon-only and icon-text blocks with configurable icon sid
  assert.match(overlay, /Name: "Icon"/);
  assert.match(overlay, /Image: options\.icon/);
  assert.match(overlay, /options\.iconSide === "Right" \? 2 : 0/);
- assert.match(overlay, /text\.length > 0/);
+ assert.match(overlay, /text !== ""/);
 });
