@@ -15,6 +15,8 @@ export interface IconButtonProps {
 	layoutOrder?: number;
 	/** Красный бейдж «!»: показывается, пока вернётся true (например, можно сделать реберт). */
 	badge?: () => boolean;
+	/** Optional numeric badge content, hidden when it resolves to an empty string. */
+	badgeText?: () => string;
 }
 
 /** Кнопка-иконка с подписью в стиле симулятора: пружинит при наведении и нажатии, бейдж «подпрыгивает». */
@@ -101,14 +103,15 @@ export function IconButton(props: IconButtonProps) {
 	};
 
 	const badge = props.badge;
-	if (badge !== undefined) {
+	const badgeText = props.badgeText;
+	if (badge !== undefined || badgeText !== undefined) {
 		kids[3] = create("Frame")({
 			Name: "Badge",
 			Size: UDim2.fromOffset(34, 34),
 			Position: UDim2.fromOffset(94, 0),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
-			Visible: badge,
+			Visible: () => (badge?.() ?? false) || (badgeText?.() ?? "") !== "",
 			ZIndex: 3,
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
@@ -124,7 +127,7 @@ export function IconButton(props: IconButtonProps) {
 			[3]: create("TextLabel")({
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
-				Text: "!",
+				Text: () => badgeText?.() ?? "!",
 				TextSize: 24,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
