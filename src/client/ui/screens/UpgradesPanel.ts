@@ -21,9 +21,8 @@ import {
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
 const NODE_SIZE = 132;
-const DIAMOND_SIZE = 66;
-const CANVAS_PADDING = 180;
-const RADIAL_LEVEL_SPACING = 96;
+const DIAMOND_SIZE = 84;
+const CANVAS_PADDING = 240;
 const HEADER_HEIGHT = 92;
 const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 2.4;
@@ -36,68 +35,9 @@ interface CanvasMetrics {
 }
 
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
-	const childrenByParent = new Map<string, UpgradeTreeNode[]>();
-	const roots: UpgradeTreeNode[] = [];
-
-	for (const node of nodes) {
-		if (!node.Parent) {
-			roots.push(node);
-			continue;
-		}
-		let children = childrenByParent.get(node.Parent);
-		if (!children) {
-			children = [];
-			childrenByParent.set(node.Parent, children);
-		}
-		children.push(node);
-	}
-
-	const positions = new Map<string, Vector2>();
-	const place = (node: UpgradeTreeNode, depth: number, startAngle: number, endAngle: number) => {
-		const angle = (startAngle + endAngle) / 2;
-		positions.set(
-			node.Id,
-			depth === 0
-				? Vector2.zero
-				: new Vector2(
-						math.cos(angle) * depth * RADIAL_LEVEL_SPACING,
-						math.sin(angle) * depth * RADIAL_LEVEL_SPACING,
-					),
-		);
-
-		const children = childrenByParent.get(node.Id) ?? [];
-		if (children.size() === 0) return;
-		const sectorSize = (endAngle - startAngle) / children.size();
-		for (let index = 0; index < children.size(); index++) {
-			place(children[index], depth + 1, startAngle + sectorSize * index, startAngle + sectorSize * (index + 1));
-		}
-	};
-
-	if (roots.size() === 1) {
-		place(roots[0], 0, -math.pi / 2, (3 * math.pi) / 2);
-	} else if (roots.size() > 1) {
-		const sectorSize = (2 * math.pi) / roots.size();
-		for (let index = 0; index < roots.size(); index++) {
-			const angle = -math.pi / 2 + sectorSize * (index + 0.5);
-			const root = roots[index];
-			positions.set(
-				root.Id,
-				new Vector2(math.cos(angle) * RADIAL_LEVEL_SPACING, math.sin(angle) * RADIAL_LEVEL_SPACING),
-			);
-			const children = childrenByParent.get(root.Id) ?? [];
-			const childSector = sectorSize / math.max(children.size(), 1);
-			for (let childIndex = 0; childIndex < children.size(); childIndex++) {
-				place(
-					children[childIndex],
-					2,
-					angle - sectorSize / 2 + childSector * childIndex,
-					angle - sectorSize / 2 + childSector * (childIndex + 1),
-				);
-			}
-		}
-	}
-
-	return positions;
+ const positions = new Map<string, Vector2>();
+ for (const node of nodes) positions.set(node.Id, new Vector2(node.X, node.Y));
+ return positions;
 }
 
 function measureRadialTree(positions: Map<string, Vector2>): CanvasMetrics {
@@ -273,7 +213,7 @@ function UpgradeNodeCard(
 		ZIndex: 2,
 		[0]: create("UIScale")({ Scale: appearScale }),
 		[1]: create("Frame")({
-			Name: "Diamond",
+			Name: "Hexagon",
 			Size: UDim2.fromOffset(DIAMOND_SIZE, DIAMOND_SIZE),
 			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE) / 2, 4),
 			Rotation: 45,
@@ -386,6 +326,28 @@ function buildMap(
 		[0]: create("UIScale")({ Scale: zoom }),
 	};
 
+	let lineIndex = 1;
+	for (const node of nodes) {
+		if (!node.Parent) continue;
+		const from = positions.get(node.Parent);
+		const to = positions.get(node.Id);
+		if (!from || !to) continue;
+		const delta = to.sub(from);
+		const length = delta.Magnitude;
+		if (length <= 0) continue;
+		children[lineIndex++] = create("Frame")({
+			Name: `Connection_${node.Parent}_${node.Id}`,
+			AnchorPoint: new Vector2(0, 0.5),
+			Position: UDim2.fromOffset(CANVAS_PADDING + from.X - metrics.minX, CANVAS_PADDING + from.Y - metrics.minY),
+			Size: UDim2.fromOffset(length, 3),
+			Rotation: math.atan2(delta.Y, delta.X) * 180 / math.pi,
+			BackgroundColor3: Color3.fromRGB(205, 213, 225),
+			BackgroundTransparency: 0.32,
+			BorderSizePixel: 0,
+			ZIndex: 1,
+		});
+	}
+
 	let nodeIndex = 100;
 	for (const node of nodes) {
 		const center = positions.get(node.Id) ?? Vector2.zero;
@@ -447,8 +409,8 @@ export function UpgradesPanel() {
 		Name: "TreeViewport",
 		Size: new UDim2(1, 0, 1, -HEADER_HEIGHT),
 		Position: UDim2.fromOffset(0, HEADER_HEIGHT),
-		BackgroundColor3: Color3.fromRGB(18, 18, 19),
-		BackgroundTransparency: 0.12,
+		BackgroundColor3: Color3.fromRGB(10, 14, 26),
+		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
 		Active: true,
@@ -459,8 +421,8 @@ export function UpgradesPanel() {
 	const titleBar = create("Frame")({
 		Name: "TreeHeader",
 		Size: new UDim2(1, 0, 0, HEADER_HEIGHT),
-		BackgroundColor3: Color3.fromRGB(22, 22, 23),
-		BackgroundTransparency: 0.04,
+		BackgroundColor3: Color3.fromRGB(10, 14, 26),
+		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
 		ZIndex: 5,
 		[0]: create("UIStroke")({
@@ -782,17 +744,10 @@ export function UpgradesPanel() {
 	const background = create("Frame")({
 		Name: "ConstellationBackground",
 		Size: UDim2.fromScale(1, 1),
-		BackgroundColor3: Color3.fromRGB(16, 16, 17),
+		BackgroundColor3: Color3.fromRGB(10, 14, 26),
 		BorderSizePixel: 0,
 		ZIndex: 0,
-		[0]: create("UIGradient")({
-			Rotation: 115,
-			Color: new ColorSequence([
-				new ColorSequenceKeypoint(0, Color3.fromRGB(28, 28, 29)),
-				new ColorSequenceKeypoint(0.5, Color3.fromRGB(20, 20, 21)),
-				new ColorSequenceKeypoint(1, Color3.fromRGB(14, 14, 15)),
-			]),
-		}),
+
 	});
 
 	return create("Frame")({
