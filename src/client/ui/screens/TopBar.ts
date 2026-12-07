@@ -50,7 +50,7 @@ export function TopBar() {
 	const gems = useAnimatedStat("Gems");
 	const cps = source(0);
 	const cpsSamples: { At: number; Gain: number }[] = [];
-	const cpsWindow = 1;
+	const cpsWindow = 5;
 	let lastClicks: number | undefined = PlayerDataController.get<number>(["Clicks"]);
 
 	// CPS считается по реальным серверным изменениям Clicks, а не по редкому polling store.
@@ -81,7 +81,7 @@ export function TopBar() {
 
 	task.spawn(() => {
 		while (cpsAlive) {
-			task.wait(0.5);
+			task.wait(0.1);
 			const now = os.clock();
 			let gained = 0;
 
@@ -90,7 +90,7 @@ export function TopBar() {
 			}
 			for (const sample of cpsSamples) gained += sample.Gain;
 
-			cps(gained);
+			cps(gained / cpsWindow);
 		}
 	});
 	return create("Frame")({
