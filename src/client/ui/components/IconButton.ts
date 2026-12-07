@@ -110,8 +110,8 @@ export function IconButton(props: IconButtonProps) {
 		const pulse = create("Frame")({
 			Name: "BadgePulse",
 			Size: UDim2.fromOffset(34, 34),
-			Position: UDim2.fromScale(0.5, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
+			Position: new UDim2(1, 0, 0, 17),
+			AnchorPoint: new Vector2(1, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: 0.48,
 			BorderSizePixel: 0,
@@ -123,7 +123,9 @@ export function IconButton(props: IconButtonProps) {
 		kids[3] = create("Frame")({
 			Name: "BadgeContainer",
 			Size: UDim2.fromOffset(34, 34),
-			Position: UDim2.fromOffset(94, 0),
+			Position: UDim2.fromOffset(128, 0),
+			AnchorPoint: new Vector2(1, 0),
+			AutomaticSize: Enum.AutomaticSize.X,
 			BackgroundTransparency: 1,
 			Visible: badgeVisible,
 			ZIndex: 3,
@@ -131,8 +133,9 @@ export function IconButton(props: IconButtonProps) {
 			[1]: create("Frame")({
 				Name: "Badge",
 				Size: UDim2.fromOffset(34, 34),
-				Position: UDim2.fromScale(0.5, 0.5),
-				AnchorPoint: new Vector2(0.5, 0.5),
+				Position: new UDim2(1, 0, 0.5, 0),
+				AnchorPoint: new Vector2(1, 0.5),
+				AutomaticSize: Enum.AutomaticSize.X,
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
 				BorderSizePixel: 0,
 				ZIndex: 3,
@@ -146,8 +149,13 @@ export function IconButton(props: IconButtonProps) {
 					Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
 					Rotation: 90,
 				}),
+				[2]: create("UIPadding")({
+					PaddingLeft: new UDim(0, 8),
+					PaddingRight: new UDim(0, 8),
+				}),
 				[3]: create("TextLabel")({
-					Size: UDim2.fromScale(1, 1),
+					Size: UDim2.fromOffset(0, 34),
+					AutomaticSize: Enum.AutomaticSize.X,
 					BackgroundTransparency: 1,
 					Text: () => badgeText?.() ?? "!",
 					TextSize: 24,
