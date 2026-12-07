@@ -51,7 +51,6 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
 
  connections.push(UserInputService.InputBegan.Connect((input, processed) => {
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
-   if (processed) return;
    panning = true;
    return;
   }
