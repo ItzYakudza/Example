@@ -403,7 +403,7 @@ const selectButton = create("TextButton")({
      Position: new UDim2(0.5, 0, 0, 23),
      AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
-   Text: node.Type === "Category" ? "OPEN PATH" : "UPGRADE",
+   Text: () => node.Type === "Category" ? (state.purchased() ? "PATH OPEN" : "OPEN PATH") : "UPGRADE",
    TextColor3: () => state.canBuy() ? Color3.fromRGB(190, 210, 190) : state.purchased() ? Color3.fromRGB(195, 180, 140) : state.statusColor(),
    TextSize: 13,
      FontFace: UI_FONT,
