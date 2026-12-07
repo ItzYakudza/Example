@@ -26,7 +26,7 @@ const CANVAS_PADDING = 180;
 const SIDEBAR_WIDTH = 208;
 const HEADER_HEIGHT = 58;
 const FOOTER_HEIGHT = 76;
-const MIN_ZOOM = 0.35;
+const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 2.4;
 
 interface CanvasMetrics {
@@ -1024,14 +1024,18 @@ export function UpgradesPanel() {
 		const fallbackSize = Workspace.CurrentCamera?.ViewportSize ?? new Vector2(1280, 720);
 		const width = viewportSize.X > 0 ? viewportSize.X : fallbackSize.X - SIDEBAR_WIDTH;
 		const height = viewportSize.Y > 0 ? viewportSize.Y : fallbackSize.Y - HEADER_HEIGHT - FOOTER_HEIGHT;
-		const fittedZoom = math.clamp(
-			math.min(width / map.width, height / map.height) * 0.9,
-			MIN_ZOOM,
-			1.15,
-		);
-		zoom(fittedZoom);
-		panX((width - map.width * fittedZoom) / 2);
-		panY((height - map.height * fittedZoom) / 2);
+		const firstNode = currentNodes.find((node) => !node.Parent) ?? currentNodes[0];
+		const metrics = measureTree(currentNodes);
+		const centerX = firstNode
+			? CANVAS_PADDING + firstNode.X - metrics.minX + NODE_WIDTH / 2
+			: map.width / 2;
+		const centerY = firstNode
+			? CANVAS_PADDING + firstNode.Y - metrics.minY + NODE_HEIGHT / 2
+			: map.height / 2;
+		const initialZoom = 0.8;
+		zoom(initialZoom);
+		panX(width / 2 - centerX * initialZoom);
+		panY(height / 2 - centerY * initialZoom);
 	});
 
 	cleanup(() => {
