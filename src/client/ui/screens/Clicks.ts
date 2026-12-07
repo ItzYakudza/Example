@@ -1,5 +1,5 @@
 import { cleanup, create, effect, source, spring } from "@rbxts/vide";
-import { Workspace } from "@rbxts/services";
+import { UserInputService, Workspace } from "@rbxts/services";
 import { ClicksController } from "client/controllers/ClicksController";
 import { EventsController } from "client/controllers/EventsController";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
@@ -245,32 +245,27 @@ export function Clicks() {
 		}),
 	});
 
+	// Клик по свободной области обрабатывается глобально, не перекрывая стандартный ввод камеры.
+	// Если Roblox уже передал ввод GUI-кнопке/окну, не засчитываем второй клик.
+	const freeAreaClickConnection = UserInputService.InputBegan.Connect((input, gameProcessedEvent) => {
+		if (gameProcessedEvent) return;
+		if (
+			input.UserInputType === Enum.UserInputType.MouseButton1 ||
+			input.UserInputType === Enum.UserInputType.Touch
+		) {
+			ClicksController.fireClick();
+		}
+	});
+	cleanup(freeAreaClickConnection);
+
 	return create("Frame")({
 		Name: "Clicks",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
 
-		// Прозрачная кнопка под остальным интерфейсом: клик по свободному месту экрана
-		// засчитывается, а ClickButton выше неё продолжает обрабатывать свой Activated.
-		[0]: create("Frame")({
-			Name: "ScreenClickArea",
-			Size: UDim2.fromScale(1, 1),
-			Position: UDim2.fromScale(0, 0),
-			BackgroundTransparency: 1,
-			Active: false,
-			ZIndex: 0,
-			InputBegan: (input: InputObject) => {
-				if (
-					input.UserInputType === Enum.UserInputType.MouseButton1 ||
-					input.UserInputType === Enum.UserInputType.Touch
-				) {
-					ClicksController.fireClick();
-				}
-			},
-		}),
-		[1]: clickAreaFrame,
-		[2]: AutoClickerSwitch(),
-		[3]: comboFrame,
+		[0]: clickAreaFrame,
+		[1]: AutoClickerSwitch(),
+		[2]: comboFrame,
 
 	});
 }
