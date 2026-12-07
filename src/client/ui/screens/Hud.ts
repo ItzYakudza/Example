@@ -39,10 +39,9 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
  * Бейдж «!» горит, когда можно сделать реберт или купить апгрейд.
  */
 export function Hud() {
-
+	const clicks = PlayerDataStore.get<number>(["Clicks"]);
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 	const gems = PlayerDataStore.get<number>(["Gems"]);
-	// Бейдж учитывает реальные условия покупки: уровень, зависимости, ребёрты и цену.
 	const upgrades = PlayerDataStore.get<UpgradeProgress>(["Upgrades"]);
 
 	const nextFreeSpin = PlayerDataStore.get<number>(["NextFreeSpin"]);
