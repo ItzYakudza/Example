@@ -242,7 +242,19 @@ export function validateUpgradeTree(): string[] {
  const errors: string[] = [];
  const nodes: UpgradeTreeNode[] = [];
  const mapById = new Map<string, string>();
- const addMap = (map: string, entries: readonly UpgradeTreeNode[]) => { for (const node of entries) { if (mapById.has(node.Id)) errors.push("Duplicate node ID: " + node.Id); else mapById.set(node.Id, map); nodes.push(node); } };
+ const occupiedByMap = new Map<string, Set<string>>();
+ const addMap = (map: string, entries: readonly UpgradeTreeNode[]) => {
+  let occupied = occupiedByMap.get(map);
+  if (!occupied) { occupied = new Set<string>(); occupiedByMap.set(map, occupied); }
+  for (const node of entries) {
+   if (mapById.has(node.Id)) errors.push("Duplicate node ID: " + node.Id);
+   else mapById.set(node.Id, map);
+   const coordinate = node.X + ":" + node.Y;
+   if (occupied.has(coordinate)) errors.push("Overlapping nodes at " + coordinate + " in " + map);
+   occupied.add(coordinate);
+   nodes.push(node);
+  }
+ };
  addMap("Main", MAIN_UPGRADE_TREE);
  for (const category of UPGRADE_CATEGORIES) addMap(category.Id, CATEGORY_UPGRADE_TREES[category.Id]);
  const byId = new Map<string, UpgradeTreeNode>();
@@ -269,6 +281,12 @@ export function validateUpgradeTree(): string[] {
    const parent = byId.get(node.Parent);
    if (!parent) errors.push("Missing parent " + node.Parent + " for " + node.Id);
    else if (mapById.get(parent.Id) !== mapById.get(node.Id)) errors.push("Cross-map edge: " + parent.Id + " -> " + node.Id);
+   else {
+    const dx = node.X - parent.X;
+    const dy = node.Y - parent.Y;
+    const adjacent = (math.abs(dx) === 1 && dy === 0) || (dx === 0 && math.abs(dy) === 1) || (math.abs(dx) === 1 && math.abs(dy) === 1 && dx + dy === 0);
+    if (!adjacent) errors.push("Non-adjacent hex edge: " + parent.Id + " -> " + node.Id);
+   }
   }
  }
  for (const def of UPGRADES) {
