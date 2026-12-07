@@ -359,5 +359,5 @@ test("upgrade tree supports touch panning without accidental purchases", () => {
  assert.match(panel, /draggedThisPress\(true\)/);
  assert.match(panel, /if \(!canSelect\(\)\) return/);
  assert.match(panel, /UserInputService\.GetLastInputType\(\) === Enum\.UserInputType\.Touch/);
- assert.match(panel, /Text: state\.status/);
+ assert.match(panel, /currentNodeStates\.get\(id\)\?\.status\(\)/);
 });
