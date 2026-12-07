@@ -132,12 +132,6 @@ function nodeTitle(node: UpgradeTreeNode): string {
 	return `${def.Name} ${toRomanNumeral(nodeLevel)}`;
 }
 
-function nodeDescription(node: UpgradeTreeNode): string {
-	if (node.Type === "Category") return getUpgradeCategory(node.Id)?.Description ?? "Unlock a new upgrade path";
-	const def = node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
-	return def ? def.Describe(node.Level ?? 1) : "";
-}
-
 function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const def: UpgradeDef | undefined = node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
 	const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
@@ -180,12 +174,23 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		return "PURCHASE";
 	};
 	const status = () => {
-		const availability = purchased() ? "Owned" : "Available";
-		if (categoryDef) return purchased() ? "PATH UNLOCKED" : parentPurchased() ? "NEW PATH" : "LOCKED PATH";
-		if (availability === "Owned") return "PURCHASED";
-		if (lockedByRebirth()) return "REQUIRES " + formatGrouped(def!.RequiredRebirths) + " REBIRTHS";
+		if (purchased()) return categoryDef ? "PATH UNLOCKED" : "OWNED";
 		if (!parentPurchased()) return "PREREQUISITE REQUIRED";
-		return "AVAILABLE UPGRADE";
+		if (lockedByRebirth()) return "REQUIRES " + formatGrouped(def!.RequiredRebirths) + " REBIRTHS";
+		if ((gems() ?? 0) < cost()) return "NEED " + formatGrouped(cost() - (gems() ?? 0)) + " MORE GEMS";
+		return categoryDef ? "READY TO UNLOCK" : "READY TO PURCHASE";
+	};
+	const nodeStatus = () => {
+		if (purchased()) return "OWNED";
+		if (!parentPurchased()) return "LOCKED";
+		if (lockedByRebirth()) return "REBIRTH LOCK";
+		return (gems() ?? 0) < cost() ? "NEED GEMS" : "READY";
+	};
+	const statusColor = () => {
+		if (purchased()) return Color3.fromRGB(165, 175, 185);
+		if (canBuy()) return Color3.fromRGB(105, 235, 145);
+		if (lockedByRebirth() || !parentPurchased()) return Color3.fromRGB(230, 125, 125);
+		return Color3.fromRGB(255, 205, 105);
 	};
 	const subtitle = () => {
 		if (categoryDef) return categoryDef.Description;
@@ -207,6 +212,8 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		canBuy,
 		actionText,
 		status,
+		nodeStatus,
+		statusColor,
 		subtitle,
 		gems,
 	};
@@ -226,6 +233,7 @@ function UpgradeNodeCard(
 	active: () => boolean,
 	selectNode: (id: string) => void,
 	setHoveredNode: (id: string | undefined) => void,
+	canSelect: () => boolean,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 ) {
 	const state = getNodeState(node, active);
@@ -303,8 +311,8 @@ function UpgradeNodeCard(
 			Size: UDim2.fromOffset(NODE_SIZE - 4, 16),
 			Position: UDim2.fromOffset(2, 88),
 			BackgroundTransparency: 1,
-			Text: () => state.purchased() ? "OWNED" : state.lockedByRebirth() || !state.parentPurchased() ? "LOCKED" : "AVAILABLE",
-			TextColor3: () => state.purchased() ? Color3.fromRGB(185, 185, 185) : Color3.fromRGB(145, 145, 145),
+			Text: state.nodeStatus,
+			TextColor3: state.statusColor,
 			TextSize: 11,
 			FontFace: Theme.fonts.bold,
 			ZIndex: 3,
@@ -356,7 +364,8 @@ function UpgradeNodeCard(
 			AutoButtonColor: false,
 			ZIndex: 5,
 			Activated: () => {
-				selectNode(node.Id);
+				if (!canSelect()) return;
+				selectNode(UserInputService.GetLastInputType() === Enum.UserInputType.Touch ? node.Id : undefined);
 				if (node.Type === "Category") {
 					if (state.purchased()) selectedCategoryForNode(node.Id as UpgradeCategoryId);
 					else UpgradeController.unlockCategory(node.Id as UpgradeCategoryId);
@@ -377,6 +386,7 @@ function buildMap(
 	selectNode: (id: string) => void,
 	setHoveredNode: (id: string | undefined) => void,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
+	canSelect: () => boolean,
 	zoom: () => number,
 	panX: () => number,
 	panY: () => number,
@@ -453,6 +463,7 @@ export function UpgradesPanel() {
 	const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
 	const selectedNodeId = source<string | undefined>(undefined);
 	const hoveredNodeId = source<string | undefined>(undefined);
+	const draggedThisPress = source(false);
 	const zoom = source(1);
 	const panX = source(0);
 	const panY = source(0);
@@ -462,7 +473,7 @@ export function UpgradesPanel() {
 	}
 
 	const gemsSource = PlayerDataStore.getWhen<number>(open, ["Gems"]);
-	const detailNodeId = () => hoveredNodeId();
+	const detailNodeId = () => hoveredNodeId() ?? selectedNodeId();
 
 	const viewportChildren: Record<number, Instance> = {};
 
@@ -595,7 +606,7 @@ export function UpgradesPanel() {
 			Text: () => {
 				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? nodeDescription(node) : "";
+				return node ? getNodeState(node, open).subtitle() : "";
 			},
 			TextColor3: Color3.fromRGB(195, 195, 197),
 			TextSize: 14,
@@ -696,6 +707,7 @@ export function UpgradesPanel() {
 				(id) => selectedNodeId(id),
 				(id) => hoveredNodeId(id),
 				(id) => selectedCategory(id),
+				() => !draggedThisPress(),
 				zoom,
 				panX,
 				panY,
@@ -722,10 +734,11 @@ export function UpgradesPanel() {
 		disposeMap = undefined;
 	});
 
-	let mouseDown = false;
+	let pointerDown = false;
 	let panning = false;
+	let activeTouch: InputObject | undefined;
 	let dragStart = Vector2.zero;
-	let lastMouse = Vector2.zero;
+	let lastPointer = Vector2.zero;
 
 	const isInsideViewport = (position: Vector2) => {
 		const topLeft = viewport.AbsolutePosition;
@@ -739,13 +752,18 @@ export function UpgradesPanel() {
 	};
 
 	const inputBegan = UserInputService.InputBegan.Connect((input) => {
-		if (!open() || input.UserInputType !== Enum.UserInputType.MouseButton1) return;
-		const mouse = UserInputService.GetMouseLocation();
-		if (!isInsideViewport(mouse)) return;
-		mouseDown = true;
+		if (!open()) return;
+		if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
+		const pointer = input.UserInputType === Enum.UserInputType.Touch
+			? new Vector2(input.Position.X, input.Position.Y)
+			: UserInputService.GetMouseLocation();
+		if (!isInsideViewport(pointer)) return;
+		pointerDown = true;
+		activeTouch = input.UserInputType === Enum.UserInputType.Touch ? input : undefined;
 		panning = false;
-		dragStart = mouse;
-		lastMouse = mouse;
+		draggedThisPress(false);
+		dragStart = pointer;
+		lastPointer = pointer;
 	});
 	const inputChanged = UserInputService.InputChanged.Connect((input) => {
 		if (!open()) return;
@@ -768,29 +786,36 @@ export function UpgradesPanel() {
 			return;
 		}
 
-		if (input.UserInputType === Enum.UserInputType.MouseMovement && mouseDown) {
-			const mouse = UserInputService.GetMouseLocation();
-			if (!panning && mouse.sub(dragStart).Magnitude >= 4) {
-				panning = true;
-				lastMouse = dragStart;
-			}
-			if (!panning) return;
+		const isMouseMove = input.UserInputType === Enum.UserInputType.MouseMovement && pointerDown && activeTouch === undefined;
+		const isTouchMove = input.UserInputType === Enum.UserInputType.Touch && pointerDown && activeTouch === input;
+		if (!isMouseMove && !isTouchMove) return;
 
-			const delta = mouse.sub(lastMouse);
-			lastMouse = mouse;
-			panX(panX() + delta.X);
-			panY(panY() + delta.Y);
+		const pointer = isTouchMove
+			? new Vector2(input.Position.X, input.Position.Y)
+			: UserInputService.GetMouseLocation();
+		if (!panning && pointer.sub(dragStart).Magnitude >= 6) {
+			panning = true;
+			draggedThisPress(true);
+			lastPointer = dragStart;
 		}
+		if (!panning) return;
+
+		const delta = pointer.sub(lastPointer);
+		lastPointer = pointer;
+		panX(panX() + delta.X);
+		panY(panY() + delta.Y);
 	});
 	const inputEnded = UserInputService.InputEnded.Connect((input) => {
-		if (input.UserInputType === Enum.UserInputType.MouseButton1) {
-			mouseDown = false;
+		if (input.UserInputType === Enum.UserInputType.MouseButton1 || (input.UserInputType === Enum.UserInputType.Touch && activeTouch === input)) {
+			pointerDown = false;
 			panning = false;
+			activeTouch = undefined;
 		}
 	});
 	const focusReleased = UserInputService.WindowFocusReleased.Connect(() => {
-		mouseDown = false;
+		pointerDown = false;
 		panning = false;
+		activeTouch = undefined;
 	});
 
 	cleanup(() => {
@@ -798,8 +823,9 @@ export function UpgradesPanel() {
 		inputChanged.Disconnect();
 		inputEnded.Disconnect();
 		focusReleased.Disconnect();
-		mouseDown = false;
+		pointerDown = false;
 		panning = false;
+		activeTouch = undefined;
 	});
 
 	const background = create("Frame")({
