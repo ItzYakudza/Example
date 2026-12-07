@@ -514,15 +514,33 @@ const selectButton = create("TextButton")({
  });
  return nodeFrame;
 }
-function MysteryNodeCard(position: Vector2, visible: () => boolean) {
+function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay = 0) {
+	const appearTarget = source(0);
+	const [appearScale] = spring(appearTarget, 0.18, 0.7);
+	const revealTarget = source(18);
+	const [revealY] = spring(revealTarget, 0.18, 0.68);
+	let alive = true;
+	let hasAppeared = false;
+	cleanup(() => { alive = false; });
+	effect(() => {
+		if (!visible() || hasAppeared) return;
+		hasAppeared = true;
+		task.delay(appearDelay, () => {
+			if (!alive || !visible()) return;
+			appearTarget(1);
+			revealTarget(0);
+		});
+	});
 	return create("Frame")({
 		Name: "MysteryUpgrade",
 		Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
-		Position: UDim2.fromOffset(position.X, position.Y),
+		AnchorPoint: new Vector2(0.5, 0.5),
+		Position: () => UDim2.fromOffset(position.X + NODE_WIDTH / 2, position.Y + revealY() + NODE_HEIGHT / 2),
 		BackgroundTransparency: 1,
 		Visible: visible,
 		ZIndex: 2,
-		[0]: create("ImageLabel")({
+		[0]: create("UIScale")({ Scale: appearScale }),
+		[1]: create("ImageLabel")({
 			Name: "MysteryFill",
 			Size: UDim2.fromOffset(168, 194),
 			Position: new UDim2(0.5, 0, 0.5, 0),
@@ -533,7 +551,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean) {
 			ScaleType: Enum.ScaleType.Fit,
 			ZIndex: 2,
 		}),
-		[1]: create("ImageLabel")({
+		[2]: create("ImageLabel")({
 			Name: "MysteryFrame",
 			Size: UDim2.fromOffset(168, 194),
 			Position: new UDim2(0.5, 0, 0.5, 0),
@@ -544,7 +562,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean) {
 			ScaleType: Enum.ScaleType.Fit,
 			ZIndex: 3,
 		}),
-		[2]: create("TextLabel")({
+		[3]: create("TextLabel")({
 			Name: "MysteryText",
 			Size: UDim2.fromOffset(150, 76),
 			Position: new UDim2(0.5, 0, 0.5, 0),
@@ -751,10 +769,11 @@ function buildMap(
 		const state = nodeStates.get(node.Id)!;
 		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_WIDTH / 2;
 		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_HEIGHT / 2;
+		const nodePosition = new Vector2(x, y);
 		children[nodeIndex] = UpgradeNodeCard(
 			node,
 			state,
-			new Vector2(x, y),
+			nodePosition,
 			revealDelays.get(node.Id) ?? 0,
 			selectNode,
 			canSelect,
@@ -764,12 +783,24 @@ function buildMap(
 			() => revealMystery.get(node.Id)?.(),
 		);
 		nodeIndex++;
+
+		// Show the next unpurchased upgrade as a mystery until its prerequisite is bought.
+		if (node.Type === "Upgrade" && node.Parent) {
+			children[nodeIndex++] = MysteryNodeCard(
+				nodePosition,
+				() => !state.visible() && !state.purchased(),
+			);
+		}
 	}
 	for (const node of terminalUpgradeNodes) {
 		const center = positions.get("Mystery_" + node.Id) ?? Vector2.zero;
 		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_WIDTH / 2;
 		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_HEIGHT / 2;
-		children[nodeIndex++] = MysteryNodeCard(new Vector2(x, y), mysteryVisible.get(node.Id) ?? (() => false));
+		children[nodeIndex++] = MysteryNodeCard(
+			new Vector2(x, y),
+			mysteryVisible.get(node.Id) ?? (() => false),
+			(revealDelays.get(node.Id) ?? 0) + 0.12,
+		);
 	}
 
 	const canvas = create("Frame")({
