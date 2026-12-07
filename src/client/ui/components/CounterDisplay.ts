@@ -12,6 +12,9 @@ export interface CounterDisplayProps {
 	/** Градиент заливки числа сверху вниз. */
 	gradient: ColorSequence;
 	strokeColor: Color3;
+	autoWidth?: boolean;
+	anchorPoint?: Vector2;
+	position?: UDim2;
 	valueAlignment?: Enum.TextXAlignment;
 	captionAlignment?: Enum.TextXAlignment;
 	layoutOrder?: number;
@@ -25,7 +28,10 @@ export interface CounterDisplayProps {
 export function CounterDisplay(props: CounterDisplayProps) {
 	return create("Frame")({
 		Name: props.name,
-		Size: UDim2.fromOffset(props.width, 120),
+		Size: props.autoWidth ? UDim2.fromOffset(0, 120) : UDim2.fromOffset(props.width, 120),
+		AutomaticSize: props.autoWidth ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
+		Position: props.position ?? UDim2.fromOffset(0, 0),
+		AnchorPoint: props.anchorPoint ?? Vector2.zero,
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
 		Visible: props.visible ?? true,
@@ -44,7 +50,8 @@ export function CounterDisplay(props: CounterDisplayProps) {
 
 		[2]: create("TextLabel")({
 			Name: "Caption",
-			Size: new UDim2(1, -88, 0, 36),
+			Size: props.autoWidth ? UDim2.fromOffset(0, 36) : new UDim2(1, -88, 0, 36),
+			AutomaticSize: props.autoWidth ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
 			Position: UDim2.fromOffset(88, 0),
 			BackgroundTransparency: 1,
 			Text: props.caption,
@@ -62,7 +69,8 @@ export function CounterDisplay(props: CounterDisplayProps) {
 
 		[3]: create("TextLabel")({
 			Name: "Value",
-			Size: new UDim2(1, -88, 0, 84),
+			Size: props.autoWidth ? UDim2.fromOffset(0, 84) : new UDim2(1, -88, 0, 84),
+			AutomaticSize: props.autoWidth ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
 			Position: UDim2.fromOffset(88, 32),
 			BackgroundTransparency: 1,
 			Text: props.value,
