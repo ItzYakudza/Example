@@ -15,6 +15,7 @@ export interface PriceProps {
 	strokeThickness?: number;
 	layoutOrder?: number;
 	visible?: boolean | (() => boolean);
+	zIndex?: number;
 }
 
 /** Compact currency label. Width follows its text; icon and value stay vertically centered. */
@@ -28,6 +29,7 @@ export function Price(props: PriceProps) {
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
 		Visible: props.visible ?? true,
+		ZIndex: props.zIndex ?? 1,
 
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
@@ -47,6 +49,7 @@ export function Price(props: PriceProps) {
 			Image: props.icon,
 			ScaleType: Enum.ScaleType.Fit,
 			LayoutOrder: 1,
+			ZIndex: (props.zIndex ?? 1) + 1,
 		}),
 		[3]: create("TextLabel")({
 			Name: "Value",
@@ -61,6 +64,7 @@ export function Price(props: PriceProps) {
 			TextYAlignment: Enum.TextYAlignment.Center,
 			TextWrapped: false,
 			LayoutOrder: 2,
+			ZIndex: (props.zIndex ?? 1) + 1,
 			[0]: create("UIStroke")({
 				Color: props.strokeColor ?? Theme.colors.textOutline,
 				Thickness: props.strokeThickness ?? 1.5,
