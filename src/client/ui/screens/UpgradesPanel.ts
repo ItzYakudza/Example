@@ -20,8 +20,8 @@ import {
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
-const NODE_SIZE = 156;
-const DIAMOND_SIZE = 112;
+const NODE_WIDTH = 156;
+const NODE_HEIGHT = 210;
 const CANVAS_PADDING = 260;
 const HEX_FILL = "rbxassetid://100236140403901";
 const HEX_FRAME = "rbxassetid://117026475691862";
@@ -304,7 +304,7 @@ function UpgradeNodeCard(
    Size: UDim2.fromOffset(190, 188),
    Position: UDim2.fromOffset((NODE_WIDTH - 190) / 2, -18),
    BackgroundTransparency: 1,
-   Image: "rbxassetid://102527559853138",
+   Image: HEX_GLOW,
    ImageColor3: colors.glow,
    ImageTransparency: () => state.canBuy() ? 0.12 : state.purchased() ? 0.52 : 0.82,
    ScaleType: Enum.ScaleType.Fit,
@@ -315,7 +315,7 @@ function UpgradeNodeCard(
    Size: UDim2.fromOffset(132, 152),
    Position: UDim2.fromOffset((NODE_WIDTH - 132) / 2, 0),
    BackgroundTransparency: 1,
-   Image: "rbxassetid://100236140403901",
+   Image: HEX_FILL,
    ImageColor3: Color3.fromRGB(255, 255, 255),
    ScaleType: Enum.ScaleType.Fit,
    ZIndex: 2,
@@ -329,7 +329,7 @@ function UpgradeNodeCard(
    Size: UDim2.fromOffset(132, 152),
    Position: UDim2.fromOffset((NODE_WIDTH - 132) / 2, 0),
    BackgroundTransparency: 1,
-   Image: "rbxassetid://117026475691862",
+   Image: HEX_FRAME,
    ImageColor3: Color3.fromRGB(255, 255, 255),
    ImageTransparency: () => state.canBuy() ? 0 : 0.16,
    ScaleType: Enum.ScaleType.Fit,
@@ -485,8 +485,8 @@ function buildMap(
 		const center = positions.get(node.Id) ?? Vector2.zero;
 		const state = getNodeState(node, active);
 		nodeStates.set(node.Id, state);
-		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_SIZE / 2;
-		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_SIZE / 2;
+		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_WIDTH / 2;
+		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_HEIGHT / 2;
 		children[nodeIndex] = UpgradeNodeCard(
 			node,
 			state,
