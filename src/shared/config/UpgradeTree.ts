@@ -107,7 +107,7 @@ const MAIN_SPECIAL_POSITIONS: Record<UpgradeCategoryId, Vector2> = {
  Fortune: new Vector2(500, 165),
 };
 
-function applyManualLayout(nodes: UpgradeTreeNode[], categoryTree = false): readonly UpgradeTreeNode[] {
+function applyManualLayout(nodes: UpgradeTreeNode[]): readonly UpgradeTreeNode[] {
  for (const node of nodes) {
   if (node.Type === "Category") {
    const position = MAIN_SPECIAL_POSITIONS[node.Id as UpgradeCategoryId];
@@ -143,7 +143,7 @@ export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeT
  Precision: applyManualLayout([
   ...upgradeChain("CritChance"),
   ...upgradeChain("CritPower", "CritChance_I"),
- ], true),
+ ]),
  Combo: applyManualLayout([
   ...upgradeChain("ComboPower"),
   ...upgradeChain("ComboKeeper", "ComboPower_I"),
