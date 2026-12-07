@@ -322,6 +322,7 @@ export function RebirthPanel() {
 		size: UDim2.fromOffset(800, 600),
 		visible: UiStore.isOpen("rebirth"),
 		onClose: () => UiStore.close(),
+		instantClose: UiStore.isInstantClosing("rebirth"),
 		children: [
 			create("TextLabel")({
 				Name: "Summary",
