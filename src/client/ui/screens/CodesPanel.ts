@@ -60,6 +60,7 @@ export function CodesPanel() {
 		size: UDim2.fromOffset(640, 400),
 		visible: UiStore.isOpen("codes"),
 		onClose: () => UiStore.close(),
+		instantClose: UiStore.isInstantClosing("codes"),
 		children: [
 			box,
 
