@@ -45,7 +45,7 @@ const HEX_STEP_Y = 132;
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
 	const positions = new Map<string, Vector2>();
 	for (const node of nodes) {
-		positions.set(node.Id, new Vector2(node.X * HEX_STEP_X, node.Y * HEX_STEP_Y));
+		positions.set(node.Id, new Vector2((node.X + node.Y * 0.5) * HEX_STEP_X, node.Y * HEX_STEP_Y));
 	}
 	return positions;
 }
