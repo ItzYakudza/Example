@@ -337,8 +337,9 @@ const selectButton = create("TextButton")({
  const badgePulse = create("Frame")({
   Name: "AvailableBadgePulse",
   Size: UDim2.fromOffset(30, 30),
-  Position: new UDim2(0.5, 58, 0, 48),
-  AnchorPoint: new Vector2(0.5, 0.5),
+  Position: new UDim2(0.5, 73, 0, 48),
+  AnchorPoint: new Vector2(1, 0.5),
+  AutomaticSize: Enum.AutomaticSize.X,
   BackgroundColor3: Color3.fromRGB(255, 255, 255),
   BackgroundTransparency: 0.48,
   BorderSizePixel: 0,
@@ -479,8 +480,9 @@ const selectButton = create("TextButton")({
   [12]: create("Frame")({
    Name: "AvailableBadge",
    Size: UDim2.fromOffset(30, 30),
-   Position: new UDim2(0.5, 58, 0, 48),
-   AnchorPoint: new Vector2(0.5, 0.5),
+   Position: new UDim2(0.5, 73, 0, 48),
+   AnchorPoint: new Vector2(1, 0.5),
+   AutomaticSize: Enum.AutomaticSize.X,
    BackgroundColor3: Color3.fromRGB(255, 255, 255),
    BorderSizePixel: 0,
    Visible: () => node.Type === "Category" ? state.availableCount() > 0 : state.canBuy(),
@@ -495,12 +497,18 @@ const selectButton = create("TextButton")({
     Name: "Count",
     Size: UDim2.fromScale(1, 1),
     BackgroundTransparency: 1,
-    Text: () => node.Type === "Category" ? tostring(state.availableCount()) : "!",
+    Text: () => node.Type === "Category"
+     ? (state.availableCount() > 999 ? "999+" : tostring(state.availableCount()))
+     : "!",
     TextSize: 23,
     FontFace: UI_FONT,
     TextColor3: Color3.fromRGB(255, 255, 255),
     ZIndex: 17,
     [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
+   }),
+   [4]: create("UIPadding")({
+    PaddingLeft: new UDim(0, 8),
+    PaddingRight: new UDim(0, 8),
    }),
   }),
  });
