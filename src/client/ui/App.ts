@@ -1,4 +1,4 @@
-import { create, mount } from "@rbxts/vide";
+import { create, effect, mount } from "@rbxts/vide";
 import { Players } from "@rbxts/services";
 import { Clicks } from "client/ui/screens/Clicks";
 import { EffectsLayer } from "client/ui/effects/Effects";
@@ -17,11 +17,34 @@ import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { createUiScale } from "client/ui/utils/UiScale";
 import { ResetDataPanel } from "./screens/ResetDataPanel";
 import { PetsPanel } from "client/ui/screens/PetsPanel";
+import { UiStore } from "client/ui/stores/UiStore";
 
 export function App() {
 	PlayerDataStore.init();
 	PlayerStateStore.init();
 	connectFeedback();
+
+	const upgradesOpen = UiStore.isOpen("upgrades");
+	const clicks = Clicks();
+	const topBar = TopBar();
+	const hud = Hud();
+	const rebirthPanel = RebirthPanel();
+	const statsPanel = StatsPanel();
+	const upgradesPanel = UpgradesPanel();
+	const codesPanel = CodesPanel();
+	const effectsLayer = EffectsLayer();
+	const eventBanner = EventBanner();
+	const spinPanel = SpinPanel();
+	const dailyPanel = DailyPanel();
+	const resetDataPanel = ResetDataPanel();
+	const petsPanel = PetsPanel();
+
+	effect(() => {
+		const hide = upgradesOpen();
+		for (const layer of [clicks, hud, rebirthPanel, statsPanel, codesPanel, effectsLayer, eventBanner, spinPanel, dailyPanel, resetDataPanel, petsPanel]) {
+			(layer as GuiObject).Visible = !hide;
+		}
+	});
 
 	return create("ScreenGui")({
 		Name: "App",
@@ -29,19 +52,19 @@ export function App() {
 		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
 		IgnoreGuiInset: true,
 		[0]: createUiScale({ mode: "contain" }),
-		[1]: Clicks(),
-		[2]: TopBar(),
-		[5]: Hud(),
-		[3]: RebirthPanel(),
-		[4]: StatsPanel(),
-		[6]: UpgradesPanel(),
-		[8]: CodesPanel(),
-		[9]: EffectsLayer(),
-		[10]: EventBanner(),
-		[11]: SpinPanel(),
-		[12]: DailyPanel(),
-		[14]: ResetDataPanel(),
-		[15]: PetsPanel(),
+		[1]: clicks,
+		[2]: topBar,
+		[5]: hud,
+		[3]: rebirthPanel,
+		[4]: statsPanel,
+		[6]: upgradesPanel,
+		[8]: codesPanel,
+		[9]: effectsLayer,
+		[10]: eventBanner,
+		[11]: spinPanel,
+		[12]: dailyPanel,
+		[14]: resetDataPanel,
+		[15]: petsPanel,
 	});
 }
 
