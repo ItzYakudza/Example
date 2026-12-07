@@ -287,6 +287,8 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /measureRadialTree\(positions, hasHub\)/);
  assert.match(panel, /Name: "GemCounter"/);
  assert.match(panel, /infoFollow/);
+ assert.match(panel, /const PAN_LIMIT = 132 \* 7/);
+ assert.match(panel, /clampPan\(localMidpoint\.X - canvasX \* newZoom, newZoom\)/);
  assert.match(panel, /MAIN_UPGRADE_TREE/);
  assert.match(panel, /OPEN MAP/);
  assert.doesNotMatch(panel, /UPGRADES\.forEach|for \(const def of UPGRADES\)/);
