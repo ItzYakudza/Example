@@ -247,6 +247,9 @@ function buildMap(
   maxY = math.max(maxY, node.Y + NODE_HEIGHT);
  }
 
+ const backgroundPadding = 2400;
+ const backgroundWidth = math.max(1000, maxX - minX + backgroundPadding * 2);
+ const backgroundHeight = math.max(1000, maxY - minY + backgroundPadding * 2);
  const background = create("Part")({
   Name: "DarkBackground",
   Anchored: true,
@@ -254,11 +257,15 @@ function buildMap(
   CanTouch: false,
   CanQuery: false,
   CastShadow: false,
-  Size: new Vector3(30000, 30000, 1),
-  CFrame: new CFrame(0, 0, 8),
+  Size: new Vector3(backgroundWidth, backgroundHeight, 1),
+  CFrame: new CFrame(
+   (minX + maxX) / 2,
+   -((minY + maxY) / 2),
+   8,
+  ),
   Material: Enum.Material.Neon,
-  Color: Color3.fromRGB(40, 40, 40),
-  Transparency: () => active() ? 0.4 : 1,
+  Color: Color3.fromRGB(18, 20, 28),
+  Transparency: () => active() ? 0.08 : 1,
   Parent: folder,
  });
 
