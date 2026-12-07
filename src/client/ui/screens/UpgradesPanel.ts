@@ -338,6 +338,8 @@ export function UpgradesPanel() {
   title: "UPGRADE TREE",
   size: UDim2.fromOffset(1040, 760),
   backgroundTransparency: 0.28,
+  active: false,
+  backgroundActive: false,
   visible: open,
   onClose: () => {
    selectedCategory(undefined);
