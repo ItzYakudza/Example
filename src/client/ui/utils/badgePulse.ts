@@ -2,7 +2,7 @@ import { cleanup } from "@rbxts/vide";
 
 interface PulseEntry {
 	frame: Frame;
-	baseSize: UDim2;
+	scale: UIScale;
 	wasVisible: boolean;
 	pulseStartedAt: number;
 }
@@ -34,8 +34,8 @@ function startPulseScheduler() {
 			const now = os.clock();
 
 			for (const entry of entries) {
-				const { frame, baseSize } = entry;
-				if (!frame.Parent) {
+				const { frame, scale } = entry;
+				if (!frame.Parent || !scale.Parent) {
 					entries.delete(entry);
 					continue;
 				}
@@ -48,27 +48,21 @@ function startPulseScheduler() {
 				entry.wasVisible = visible;
 
 				if (!visible) {
-					frame.Size = baseSize;
+					scale.Scale = 1;
 					frame.BackgroundTransparency = 1;
 					continue;
 				}
 
 				const phase = (now - entry.pulseStartedAt) % PULSE_INTERVAL;
 				if (phase >= PULSE_DURATION) {
-					frame.Size = baseSize;
+					scale.Scale = 1;
 					frame.BackgroundTransparency = 1;
 					continue;
 				}
 
 				const progress = phase / PULSE_DURATION;
 				const eased = 1 - math.pow(1 - progress, 3);
-				const scale = 1 + 1.15 * eased;
-				frame.Size = new UDim2(
-					baseSize.X.Scale * scale,
-					baseSize.X.Offset * scale,
-					baseSize.Y.Scale * scale,
-					baseSize.Y.Offset * scale,
-				);
+				scale.Scale = 1 + 1.15 * eased;
 				frame.BackgroundTransparency = 0.48 + 0.52 * eased;
 			}
 
@@ -79,11 +73,16 @@ function startPulseScheduler() {
 	});
 }
 
-/** Registers a badge in the single shared scheduler; no per-badge animation loop. */
+/** Registers a badge in the single shared scheduler; UIScale preserves AutomaticSize. */
 export function attachBadgePulse(pulse: Frame) {
+	const scale = new Instance("UIScale");
+	scale.Name = "SharedPulseScale";
+	scale.Scale = 1;
+	scale.Parent = pulse;
+
 	const entry: PulseEntry = {
 		frame: pulse,
-		baseSize: pulse.Size,
+		scale,
 		wasVisible: false,
 		pulseStartedAt: os.clock(),
 	};
