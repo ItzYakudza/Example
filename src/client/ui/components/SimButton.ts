@@ -9,6 +9,7 @@ export interface SimButtonProps {
 	position?: UDim2;
 	anchorPoint?: Vector2;
 	color?: Color3 | (() => Color3);
+	gradient?: ColorSequence;
 	strokeColor?: Color3 | (() => Color3);
 	textSize?: number;
 	layoutOrder?: number;
@@ -66,7 +67,7 @@ export function SimButton(props: SimButtonProps) {
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			[2]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 190, 190)),
+				Color: props.gradient ?? new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 190, 190)),
 				Rotation: 90,
 			}),
 
