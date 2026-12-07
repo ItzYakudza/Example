@@ -114,6 +114,8 @@ export function TopBar() {
 			icon: Assets.baseCurrency,
 			value: clicks.text,
 			footerText: () => `+${formatCompact(cps())}/s`,
+			footerPosition: UDim2.fromOffset(88, 156),
+			footerAnchorPoint: new Vector2(0, 0.5),
 			scale: clicks.pulse,
 			width: 400,
 			gradient: new ColorSequence(Color3.fromRGB(255, 245, 130), Color3.fromRGB(255, 160, 30)),
