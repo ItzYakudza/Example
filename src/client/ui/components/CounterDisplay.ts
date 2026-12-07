@@ -99,6 +99,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			color: Color3.fromRGB(220, 220, 225),
 			strokeColor: Color3.fromRGB(55, 55, 65),
 			strokeThickness: 3,
+			minCharacters: 10,
 		}) } : {}),
 	});
 }
