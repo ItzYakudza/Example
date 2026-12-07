@@ -646,8 +646,8 @@ export function UpgradesPanel() {
 		}),
 		[3]: create("TextLabel")({
 			Name: "ControlsHint",
-			Size: UDim2.fromOffset(360, 24),
-			Position: new UDim2(1, -420, 0, 17),
+			Size: UDim2.fromOffset(210, 24),
+			Position: new UDim2(1, -280, 0, 17),
 			BackgroundTransparency: 1,
 			Text: "DRAG TO MOVE   •   SCROLL TO ZOOM",
 			TextColor3: Color3.fromRGB(117, 147, 177),
@@ -657,6 +657,22 @@ export function UpgradesPanel() {
 			ZIndex: 6,
 		}),
 		[4]: SimButton({
+			name: "BackToMainTree",
+			text: "MAIN TREE",
+			size: UDim2.fromOffset(122, 38),
+			position: new UDim2(1, -140, 0.5, 0),
+			anchorPoint: new Vector2(1, 0.5),
+			textSize: 16,
+			color: Color3.fromRGB(42, 112, 133),
+			strokeColor: Color3.fromRGB(20, 52, 72),
+			visible: () => selectedCategory() !== undefined,
+			onClick: () => {
+				selectedCategory(undefined);
+				selectedNodeId(undefined);
+				hoveredNodeId(undefined);
+			},
+		}),
+		[5]: SimButton({
 			name: "CloseUpgradeTree",
 			text: "CLOSE",
 			size: UDim2.fromOffset(110, 38),
