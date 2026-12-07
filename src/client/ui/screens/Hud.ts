@@ -4,7 +4,8 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { rebirthCost } from "shared/config/Economy";
-import { UPGRADES, upgradeCost } from "shared/config/Upgrades";
+import { hasAffordableUpgrade as canPurchaseUpgradeNode } from "shared/config/UpgradeTree";
+import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
 
@@ -41,15 +42,9 @@ export function Hud() {
 	const clicks = PlayerDataStore.get<number>(["Clicks"]);
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 	const gems = PlayerDataStore.get<number>(["Gems"]);
-	// Бейдж «!» зависит от всех апгрейдов сразу, но копировать таблицу незачем:
-	// считаем признак «есть что купить» прямо в выборке
-	const hasAffordableUpgrade = PlayerDataStore.pickFrom<boolean>(["Upgrades"], (data) => {
-		for (const def of UPGRADES) {
-			const level = data.Upgrades[def.Id] ?? 0;
-			if (level < def.MaxLevel && data.Gems >= upgradeCost(def, level)) return true;
-		}
-		return false;
-	});
+	// Бейдж учитывает реальные условия покупки: уровень, зависимости, ребёрты и цену.
+	const upgrades = PlayerDataStore.get<UpgradeProgress>(["Upgrades"]);
+
 	const nextFreeSpin = PlayerDataStore.get<number>(["NextFreeSpin"]);
 	const dailyStreak = PlayerDataStore.get<number>(["DailyStreak"]);
 	const lastDaily = PlayerDataStore.get<number>(["LastDaily"]);
@@ -62,7 +57,7 @@ export function Hud() {
 		return (clicks() ?? 0) >= rebirthCost(done);
 	};
 
-	const canBuyUpgrade = () => hasAffordableUpgrade() === true;
+	const canBuyUpgrade = () => canPurchaseUpgradeNode(upgrades() ?? {}, gems() ?? 0, rebirths() ?? 0);
 
 	return create("Frame")({
 		Name: "Hud",
