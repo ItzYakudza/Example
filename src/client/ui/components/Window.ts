@@ -14,6 +14,7 @@ export interface WindowProps {
 	backgroundTransparency?: number;
 	active?: boolean;
 	backgroundActive?: boolean;
+	instantClose?: () => boolean;
 }
 
 /** Модальное окно в стиле симулятора: пружина с отскоком, подъём, проявление и затемнение фона; заголовок по центру, красная кнопка закрытия. */
@@ -33,7 +34,8 @@ export function Window(props: WindowProps) {
 
 	// Прогресс открытия 0..1 с пружиной (при открытии слегка перелетает за 1 = отскок).
 	// Окно остаётся видимым, пока не доиграет закрытие.
-	const [progress] = spring(() => (props.visible() ? 1 : 0), 0.14, 0.72);
+	const [springProgress] = spring(() => (props.visible() ? 1 : 0), 0.11, 0.62);
+	const progress = () => (props.instantClose?.() ? 0 : springProgress());
 	const scale = () => 0.78 + 0.22 * progress();
 	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 36;
 
