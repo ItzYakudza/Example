@@ -1,7 +1,7 @@
 import { create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
-import { attachBadgePulse } from "client/ui/utils/badgePulse";
+import { Badge } from "client/ui/components/Badge";
 
 export interface IconButtonProps {
 	name: string;
@@ -107,82 +107,14 @@ export function IconButton(props: IconButtonProps) {
 	const badgeText = props.badgeText;
 	if (badge !== undefined || badgeText !== undefined) {
 		const badgeVisible = () => (badge?.() ?? false) || (badgeText?.() ?? "") !== "";
-		const pulse = create("Frame")({
-			Name: "BadgePulse",
-			Size: UDim2.fromOffset(34, 34),
-			Position: new UDim2(1, 0, 0, 17),
-			AnchorPoint: new Vector2(1, 0.5),
-			AutomaticSize: Enum.AutomaticSize.X,
-			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BackgroundTransparency: 0.48,
-			BorderSizePixel: 0,
-			Visible: badgeVisible,
-			ZIndex: 2,
- 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("UIPadding")({
-				PaddingLeft: new UDim(0, 8),
-				PaddingRight: new UDim(0, 8),
-			}),
-			[2]: create("TextLabel")({
-				Size: UDim2.fromOffset(0, 34),
-				AutomaticSize: Enum.AutomaticSize.X,
-				BackgroundTransparency: 1,
-				Text: () => badgeText?.() ?? "!",
-				TextTransparency: 1,
-				TextSize: 24,
-				FontFace: Theme.fonts.display,
-			}),
-		});
-		attachBadgePulse(pulse);
-		kids[3] = create("Frame")({
-			Name: "BadgeContainer",
-			Size: UDim2.fromOffset(34, 34),
-			Position: UDim2.fromOffset(128, 0),
-			AnchorPoint: new Vector2(1, 0),
-			BackgroundTransparency: 1,
-			Visible: badgeVisible,
-			ZIndex: 3,
-			[0]: pulse,
-			[1]: create("Frame")({
-				Name: "Badge",
-				Size: UDim2.fromOffset(34, 34),
-				Position: new UDim2(1, 0, 0.5, 0),
-				AnchorPoint: new Vector2(1, 0.5),
-				AutomaticSize: Enum.AutomaticSize.X,
-				BackgroundColor3: Color3.fromRGB(255, 255, 255),
-				BorderSizePixel: 0,
-				ZIndex: 3,
-
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[1]: create("UIStroke")({
-					Color: Theme.colors.outline,
-					Thickness: Theme.sizes.textStroke,
-				}),
-				[2]: create("UIGradient")({
-					Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
-					Rotation: 90,
-				}),
-				[3]: create("UIPadding")({
-					PaddingLeft: new UDim(0, 8),
-					PaddingRight: new UDim(0, 8),
-				}),
-				[4]: create("TextLabel")({
-					Size: UDim2.fromOffset(0, 34),
-					AutomaticSize: Enum.AutomaticSize.X,
-					BackgroundTransparency: 1,
-					Text: () => badgeText?.() ?? "!",
-					TextSize: 24,
-					TextXAlignment: Enum.TextXAlignment.Center,
-					TextYAlignment: Enum.TextYAlignment.Center,
-					FontFace: Theme.fonts.display,
-					TextColor3: Color3.fromRGB(255, 255, 255),
-					[0]: create("UIStroke")({
-						Color: Theme.colors.textOutline,
-						Thickness: Theme.sizes.textStroke,
-						LineJoinMode: Enum.LineJoinMode.Bevel,
-					}),
-				}),
-			}),
+		kids[3] = Badge({
+			name: "BadgeContainer",
+			position: UDim2.fromOffset(128, 17),
+			anchorPoint: new Vector2(1, 0.5),
+			visible: badgeVisible,
+			text: () => badgeText?.() ?? "!",
+			textSize: 24,
+			zIndex: 3,
 		});
 	}
 
