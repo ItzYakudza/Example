@@ -1,4 +1,4 @@
-import { GuiService, Players, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { GuiService, Players, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
 
@@ -389,6 +389,13 @@ export class OverlayObject {
 				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
 				this.UpdatePosition();
 			}
+		}));
+		let refreshElapsed = 0;
+		this.visibleConnections.push(RunService.Heartbeat.Connect((deltaTime) => {
+			refreshElapsed += deltaTime;
+			if (refreshElapsed < 0.1) return;
+			refreshElapsed = 0;
+			this.RefreshAll();
 		}));
 		this.visibleConnections.push(template.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.UpdatePosition()));
 		if (scale && scale.IsA("UIScale")) this.visibleConnections.push(scale.GetPropertyChangedSignal("Scale").Connect(() => this.UpdatePosition(true)));
