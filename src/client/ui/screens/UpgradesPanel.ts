@@ -13,7 +13,7 @@ import {
 	getUpgradeNode,
 	MAIN_UPGRADE_TREE,
 	toRomanNumeral,
-		UpgradeCategoryId,
+	UpgradeCategoryId,
 	UpgradeTreeNode,
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
