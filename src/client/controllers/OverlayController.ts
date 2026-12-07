@@ -75,7 +75,6 @@ function makeBlock(name: string, text: string, options?: OverlayBlockOptions, la
 		LayoutOrder: layoutOrder,
 		Size: new UDim2(1, 0, 0, name === "Div" ? 15 : 0),
 		AutomaticSize: name === "Div" ? Enum.AutomaticSize.None : Enum.AutomaticSize.Y,
-		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 1,
 		BackgroundColor3: options?.backgroundColor ?? Color3.fromRGB(255, 255, 255),
