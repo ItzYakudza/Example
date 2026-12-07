@@ -361,7 +361,8 @@ const selectButton = create("TextButton")({
   [2]: create("ImageLabel")({
    Name: "HexFill",
    Size: UDim2.fromOffset(168, 194),
-   Position: UDim2.fromOffset((NODE_WIDTH - 168) / 2, 8),
+   Position: new UDim2(0.5, 0, 0.5, 0),
+   AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Image: HEX_FILL,
    ImageColor3: Color3.fromRGB(255, 255, 255),
@@ -375,7 +376,8 @@ const selectButton = create("TextButton")({
   [3]: create("ImageLabel")({
    Name: "HexFrame",
    Size: UDim2.fromOffset(168, 194),
-   Position: UDim2.fromOffset((NODE_WIDTH - 168) / 2, 8),
+   Position: new UDim2(0.5, 0, 0.5, 0),
+   AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Image: HEX_FRAME,
    ImageColor3: Color3.fromRGB(255, 255, 255),
@@ -457,7 +459,8 @@ const selectButton = create("TextButton")({
   [8]: create("ImageLabel")({
    Name: "LockedShade",
    Size: UDim2.fromOffset(168, 194),
-   Position: UDim2.fromOffset((NODE_WIDTH - 168) / 2, 8),
+   Position: new UDim2(0.5, 0, 0.5, 0),
+   AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Image: "rbxassetid://100236140403901",
    ImageColor3: Color3.fromRGB(8, 10, 18),
