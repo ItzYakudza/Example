@@ -27,6 +27,7 @@ import {
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 import { UpgradeProgress } from "shared/data/PlayerData";
+import { attachBadgePulse } from "client/ui/utils/badgePulse";
 
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
@@ -339,12 +340,12 @@ const selectButton = create("TextButton")({
   Position: new UDim2(0.5, 58, 0, 48),
   AnchorPoint: new Vector2(0.5, 0.5),
   BackgroundColor3: Color3.fromRGB(255, 255, 255),
-  BackgroundTransparency: 0.62,
+  BackgroundTransparency: 0.48,
   BorderSizePixel: 0,
   Visible: () => node.Type === "Category" ? state.availableCount() > 0 : state.canBuy(),
   ZIndex: 15,
   [0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-  [1]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Transparency: 0.35, Thickness: 1.5 }),
+ 
  });
  const nodeFrame = create("Frame")({
   Name: node.Id,
@@ -503,16 +504,7 @@ const selectButton = create("TextButton")({
    }),
   }),
  });
- const badgePulseTween = TweenService.Create(
-  badgePulse,
-  new TweenInfo(1.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, false),
-  {
-   Size: UDim2.fromOffset(56, 56),
-   BackgroundTransparency: 1,
-  },
- );
- badgePulseTween.Play();
- cleanup(() => badgePulseTween.Cancel());
+ attachBadgePulse(badgePulse);
  let wasPurchased = state.purchased();
  effect(() => {
   const purchased = state.purchased();
