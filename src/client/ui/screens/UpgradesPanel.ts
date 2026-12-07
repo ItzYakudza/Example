@@ -1,11 +1,13 @@
 import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
-import { Lighting, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { Lighting, RunService, TweenService, UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
+import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
+import { Theme } from "client/ui/theme/Theme";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { getUpgrade, UpgradeDef } from "shared/config/Upgrades";
 import {
@@ -44,7 +46,7 @@ interface CanvasMetrics {
 }
 
 const HEX_STEP_X = 137;
-const HEX_STEP_Y = 157;
+const HEX_STEP_Y = 118;
 
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
 	const positions = new Map<string, Vector2>();
@@ -199,7 +201,6 @@ function UpgradeNodeCard(
  position: Vector2,
  index: number,
  selectNode: (id: string | undefined) => void,
- setHoveredNode: (id: string | undefined) => void,
  canSelect: () => boolean,
  selectedCategoryForNode: (id: UpgradeCategoryId) => void,
  spinners: UIGradient[],
@@ -257,6 +258,84 @@ function UpgradeNodeCard(
  });
  spinners.push(ringSpin);
 
+
+const selectButton = create("TextButton")({
+   Name: "Select",
+   Size: UDim2.fromOffset(132, 152),
+   Position: UDim2.fromOffset((NODE_WIDTH - 132) / 2, 8),
+   BackgroundTransparency: 1,
+   Text: "",
+   AutoButtonColor: false,
+   ZIndex: 10,
+   [0]: create("UIScale")({ Scale: buttonAnimation.scale }),
+   Activated: () => {
+    if (!canSelect()) return;
+    const touchInput = UserInputService.GetLastInputType() === Enum.UserInputType.Touch;
+    if (touchInput && getSelectedNode() !== node.Id) {
+     selectNode(node.Id);
+     return;
+    }
+    selectNode(touchInput ? node.Id : undefined);
+    if (node.Type === "Category") {
+     if (state.purchased()) selectedCategoryForNode(node.Id as UpgradeCategoryId);
+     else UpgradeController.unlockCategory(node.Id as UpgradeCategoryId);
+    } else if (node.UpgradeId && node.Level && state.canBuy()) {
+     const def = getUpgrade(node.UpgradeId);
+     if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
+    }
+   },
+   MouseEnter: () => { isHovered(true); buttonAnimation.hover(); },
+   MouseLeave: () => { isHovered(false); buttonAnimation.idle(); },
+   MouseButton1Down: () => buttonAnimation.press(),
+   MouseButton1Up: () => buttonAnimation.hover(),
+  });
+ const skillOverlay = OverlayController.Bind(selectButton, (overlay) => {
+  overlay.AddBlock("Title", string.upper(nodeTitle(node)), {
+   textSize: 26,
+   textColor: Color3.fromRGB(255, 255, 255),
+   font: Enum.Font.GothamBlack,
+  });
+  overlay.AddBlock("Path", node.Type === "Category" ? "SPECIALIZATION PATH" : "UPGRADE PATH", {
+   textSize: 14,
+   textColor: Color3.fromRGB(165, 165, 180),
+   font: Enum.Font.GothamBold,
+  });
+  overlay.AddBlock("Div");
+  overlay.AddBlock("Progress", "", {
+   textSize: 17,
+   textColor: Color3.fromRGB(210, 190, 255),
+   font: Enum.Font.GothamBold,
+  });
+  overlay.AddBlock("Now", "", { textSize: 16, textColor: Color3.fromRGB(225, 225, 230) });
+  overlay.AddBlock("Next", "", { textSize: 16, textColor: Color3.fromRGB(135, 255, 150) });
+  overlay.AddBlock("Cost", "", { textSize: 16, textColor: Color3.fromRGB(255, 225, 130) });
+  overlay.AddBlock("Requirement", "", { textSize: 14, textColor: Color3.fromRGB(255, 125, 125) });
+  overlay.SetDynamicHolder("Progress", () =>
+   node.Type === "Category"
+    ? (state.purchased() ? "PATH UNLOCKED" : "PATH LOCKED")
+    : "TIER " + state.tierProgress() + " / " + state.tierCount,
+  );
+  overlay.SetDynamicHolder("Now", () =>
+   node.Type === "Category"
+    ? "NOW: " + (state.purchased() ? "PATH UNLOCKED" : "NOT UNLOCKED")
+    : "NOW: " + (state.level() > 0 ? state.def?.Describe(state.level()) ?? "" : "NOT LEARNED YET"),
+  );
+  overlay.SetDynamicHolder("Next", () => {
+   if (state.purchased()) return node.Type === "Category" ? "PATH UNLOCKED" : "MAX LEVEL REACHED";
+   if (node.Type === "Category") return "NEXT: " + (state.categoryDef?.Description ?? "");
+   return "NEXT: " + (state.def?.Describe(state.targetLevel) ?? "");
+  });
+  overlay.SetDynamicHolder("Cost", () => {
+   if (state.purchased()) return "COST: OWNED";
+   const gems = state.gems() ?? 0;
+   const cost = state.cost();
+   return "COST: " + formatGrouped(cost) + " GEMS" + (gems < cost ? " (NEED " + formatGrouped(cost - gems) + " MORE)" : "");
+  });
+  overlay.SetDynamicHolder("Requirement", () =>
+   !state.purchased() && !state.canBuy() ? state.status() : "",
+  );
+ });
+ cleanup(() => skillOverlay.Destroy());
  const nodeFrame = create("Frame")({
   Name: node.Id,
   Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
@@ -321,12 +400,10 @@ function UpgradeNodeCard(
    TextColor3: () => state.canBuy() ? Color3.fromRGB(205, 255, 205) : state.purchased() ? Color3.fromRGB(255, 240, 175) : state.statusColor(),
    TextSize: 11,
     FontFace: UI_FONT,
-    TextScaled: true,
     TextWrapped: false,
     TextXAlignment: Enum.TextXAlignment.Center,
     TextYAlignment: Enum.TextYAlignment.Center,
     ZIndex: 11,
-    [0]: create("UITextSizeConstraint")({ MinTextSize: 8, MaxTextSize: 11 }),
   }),
   [6]: create("TextLabel")({
    Name: "UpgradeName",
@@ -338,11 +415,9 @@ function UpgradeNodeCard(
    TextSize: 12,
     FontFace: UI_FONT,
     TextWrapped: true,
-    TextScaled: true,
     TextXAlignment: Enum.TextXAlignment.Center,
     TextYAlignment: Enum.TextYAlignment.Center,
     ZIndex: 11,
-    [0]: create("UITextSizeConstraint")({ MinTextSize: 8, MaxTextSize: 12 }),
   }),
   [7]: create("Frame")({
    Name: "GemCost",
@@ -366,11 +441,9 @@ function UpgradeNodeCard(
     TextColor3: () => state.canBuy() ? Color3.fromRGB(160, 255, 175) : Color3.fromRGB(220, 220, 235),
     TextSize: 11,
      FontFace: UI_FONT,
-     TextScaled: true,
      TextXAlignment: Enum.TextXAlignment.Left,
      TextYAlignment: Enum.TextYAlignment.Center,
      ZIndex: 12,
-     [0]: create("UITextSizeConstraint")({ MinTextSize: 7, MaxTextSize: 11 }),
    }),
   }),
   [8]: create("ImageLabel")({
@@ -394,36 +467,7 @@ function UpgradeNodeCard(
    ImageTransparency: () => state.parentPurchased() && !state.lockedByRebirth() ? 1 : 0,
    ZIndex: 9,
   }),
-  [10]: create("TextButton")({
-   Name: "Select",
-   Size: UDim2.fromOffset(132, 152),
-   Position: UDim2.fromOffset((NODE_WIDTH - 132) / 2, 8),
-   BackgroundTransparency: 1,
-   Text: "",
-   AutoButtonColor: false,
-   ZIndex: 10,
-   [0]: create("UIScale")({ Scale: buttonAnimation.scale }),
-   Activated: () => {
-    if (!canSelect()) return;
-    const touchInput = UserInputService.GetLastInputType() === Enum.UserInputType.Touch;
-    if (touchInput && getSelectedNode() !== node.Id) {
-     selectNode(node.Id);
-     return;
-    }
-    selectNode(touchInput ? node.Id : undefined);
-    if (node.Type === "Category") {
-     if (state.purchased()) selectedCategoryForNode(node.Id as UpgradeCategoryId);
-     else UpgradeController.unlockCategory(node.Id as UpgradeCategoryId);
-    } else if (node.UpgradeId && node.Level && state.canBuy()) {
-     const def = getUpgrade(node.UpgradeId);
-     if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
-    }
-   },
-   MouseEnter: () => { isHovered(true); buttonAnimation.hover(); setHoveredNode(node.Id); },
-   MouseLeave: () => { isHovered(false); buttonAnimation.idle(); setHoveredNode(undefined); },
-   MouseButton1Down: () => buttonAnimation.press(),
-   MouseButton1Up: () => buttonAnimation.hover(),
-  }),
+  [10]: selectButton,
  });
  let wasPurchased = state.purchased();
  effect(() => {
@@ -489,7 +533,6 @@ function buildMap(
 	active: () => boolean,
 	spinners: UIGradient[],
 	selectNode: (id: string | undefined) => void,
-	setHoveredNode: (id: string | undefined) => void,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	getSelectedNode: () => string | undefined,
 	canSelect: () => boolean,
@@ -506,6 +549,18 @@ function buildMap(
 
 
 	const nodeStates = new Map<string, ReturnType<typeof getNodeState>>();
+	for (const node of nodes) nodeStates.set(node.Id, getNodeState(node, active));
+	let totalTierCount = 0;
+	for (const node of nodes) {
+		if (node.Type === "Upgrade" && node.Level === 1) totalTierCount += nodeStates.get(node.Id)?.tierCount ?? 0;
+	}
+	const totalTierProgress = () => {
+		let total = 0;
+		for (const node of nodes) {
+			if (node.Type === "Upgrade" && node.Level === 1) total += nodeStates.get(node.Id)?.tierProgress() ?? 0;
+		}
+		return total;
+	};
 	let nodeIndex = 100;
 	if (hasHub) {
 		const hubPosition = new Vector2(CANVAS_PADDING - metrics.minX - NODE_WIDTH / 2, CANVAS_PADDING - metrics.minY - NODE_HEIGHT / 2);
@@ -565,13 +620,7 @@ function buildMap(
 				Size: UDim2.fromOffset(100, 20),
 				Position: UDim2.fromOffset(16, 20),
 				BackgroundTransparency: 1,
-				Text: () => {
-					let total = 0;
-					for (const node of nodes) {
-						if (node.Type === "Upgrade") total += nodeStates.get(node.Id)?.level() ?? 0;
-					}
-					return "LV " + total;
-				},
+				Text: () => "LV " + totalTierProgress() + " / " + totalTierCount,
 				TextColor3: Color3.fromRGB(255, 250, 200),
 				TextSize: 18,
 				FontFace: UI_FONT,
@@ -588,12 +637,28 @@ function buildMap(
 				FontFace: UI_FONT,
 				ZIndex: 9,
 			}),
+			[6]: create("Frame")({
+				Name: "HubProgress",
+				Size: UDim2.fromOffset(88, 7),
+				Position: UDim2.fromOffset(22, 130),
+				BackgroundColor3: Color3.fromRGB(45, 38, 28),
+				BorderSizePixel: 0,
+				ZIndex: 9,
+				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+				[1]: create("Frame")({
+					Name: "Fill",
+					Size: () => UDim2.fromScale(totalTierCount > 0 ? math.clamp(totalTierProgress() / totalTierCount, 0, 1) : 0, 1),
+					BackgroundColor3: Color3.fromRGB(255, 215, 90),
+					BorderSizePixel: 0,
+					ZIndex: 10,
+					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+				}),
+			}),
 		});
 	}
 	for (const node of nodes) {
 		const center = positions.get(node.Id) ?? Vector2.zero;
-		const state = getNodeState(node, active);
-		nodeStates.set(node.Id, state);
+		const state = nodeStates.get(node.Id)!;
 		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_WIDTH / 2;
 		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_HEIGHT / 2;
 		children[nodeIndex] = UpgradeNodeCard(
@@ -602,7 +667,6 @@ function buildMap(
 			new Vector2(x, y),
 			nodeIndex - 100,
 			selectNode,
-			setHoveredNode,
 			canSelect,
 			selectedCategoryForNode,
 			spinners,
@@ -627,7 +691,6 @@ function buildMap(
 	const rootPosition = hasHub ? Vector2.zero : rootNode ? positions.get(rootNode.Id) ?? Vector2.zero : Vector2.zero;
 	return {
 		canvas,
-		states: nodeStates,
 		width: metrics.width,
 		height: metrics.height,
 		rootX: CANVAS_PADDING + rootPosition.X - metrics.minX,
@@ -652,7 +715,6 @@ export function UpgradesPanel() {
 	cleanup(() => { blur.Size = 0; });
 	const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
 	const selectedNodeId = source<string | undefined>(undefined);
-	const hoveredNodeId = source<string | undefined>(undefined);
 	const draggedThisPress = source(false);
 	const spinners: UIGradient[] = [];
 	const zoom = source(1);
@@ -668,14 +730,7 @@ export function UpgradesPanel() {
 		const limit = overflow + viewportSize * PAN_MARGIN_RATIO;
 		return math.clamp(value, -limit, limit);
 	};
-	let currentNodes: readonly UpgradeTreeNode[] = MAIN_UPGRADE_TREE;
-	let currentNodeStates = new Map<string, ReturnType<typeof getNodeState>>();
-	function getCurrentNodes(): readonly UpgradeTreeNode[] {
-		return currentNodes;
-	}
-
 	const gemsSource = PlayerDataStore.getWhen<number>(open, ["Gems"]);
-	const detailNodeId = () => hoveredNodeId() ?? selectedNodeId();
 
 	const viewportChildren: Record<number, Instance> = {};
 
@@ -712,220 +767,6 @@ export function UpgradesPanel() {
 		}),
 	});
 
-	const detailScale = source(1);
-	const detailPanel = create("Frame")({
-		Name: "SkillInfo",
-		Size: UDim2.fromOffset(760, 330),
-		Position: UDim2.fromOffset(0, 0),
-		BackgroundColor3: Color3.fromRGB(24, 24, 34),
-		BackgroundTransparency: 0,
-		BorderSizePixel: 0,
-		Visible: () => detailNodeId() !== undefined,
-		ZIndex: 50,
-		[0]: create("ImageLabel")({
-			Name: "StudTexture",
-			Size: UDim2.fromScale(1, 1),
-			BackgroundTransparency: 1,
-			Image: STUD_TEXTURE,
-			ImageTransparency: 0.85,
-			ScaleType: Enum.ScaleType.Tile,
-			TileSize: UDim2.fromOffset(75, 75),
-			ZIndex: 50,
-		}),
-		[1]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Thickness: 3 }),
-		[2]: create("ImageLabel")({
-			Name: "DetailGlow",
-			Size: UDim2.fromOffset(250, 250),
-			Position: UDim2.fromOffset(126, 165),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			Image: HEX_GLOW,
-			ImageColor3: Color3.fromRGB(210, 140, 255),
-			ImageTransparency: 0.35,
-			ZIndex: 51,
-		}),
-		[3]: create("ImageLabel")({
-			Name: "DetailHex",
-			Size: UDim2.fromOffset(208, 240),
-			Position: UDim2.fromOffset(126, 165),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			Image: HEX_FILL,
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 52,
-			[0]: create("UIGradient")({
-				Rotation: 90,
-				Color: new ColorSequence(Color3.fromRGB(210, 140, 255), Color3.fromRGB(110, 30, 200)),
-			}),
-		}),
-		[4]: create("ImageLabel")({
-			Name: "DetailHexFrame",
-			Size: UDim2.fromOffset(208, 240),
-			Position: UDim2.fromOffset(126, 165),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			Image: HEX_FRAME,
-			ZIndex: 53,
-		}),
-		[5]: create("ImageLabel")({
-			Name: "DetailIcon",
-			Size: UDim2.fromOffset(154, 154),
-			Position: UDim2.fromOffset(126, 165),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			Image: Assets.upgrades,
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 54,
-		}),
-		[6]: create("TextLabel")({
-			Name: "DetailTitle",
-			Size: UDim2.fromOffset(480, 46),
-			Position: UDim2.fromOffset(258, 16),
-			BackgroundTransparency: 1,
-			Text: () => {
-				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? string.upper(nodeTitle(node)) : "";
-			},
-			TextColor3: Color3.fromRGB(255, 255, 255),
-			TextSize: 34,
-			FontFace: UI_FONT,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 55,
-		}),
-		[7]: create("TextLabel")({
-			Name: "DetailPath",
-			Size: UDim2.fromOffset(480, 26),
-			Position: UDim2.fromOffset(258, 62),
-			BackgroundTransparency: 1,
-			Text: () => {
-				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? (node.Type === "Category" ? "SPECIALIZATION PATH" : "UPGRADE PATH") : "";
-			},
-			TextColor3: Color3.fromRGB(170, 170, 172),
-			TextSize: 18,
-			FontFace: UI_FONT,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 55,
-		}),
-		[8]: create("Frame")({
-			Name: "LevelBar",
-			Size: UDim2.fromOffset(470, 30),
-			Position: UDim2.fromOffset(258, 98),
-			BackgroundColor3: Color3.fromRGB(45, 45, 60),
-			BorderSizePixel: 0,
-			ZIndex: 55,
-			[0]: create("Frame")({
-				Name: "Fill",
-				Size: () => {
-					const id = detailNodeId();
-					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-					const state = id ? currentNodeStates.get(id) : undefined;
-					if (!node || !state || node.Type !== "Upgrade" || !state.def) return UDim2.fromScale(state?.purchased() ? 1 : 0, 1);
-					return UDim2.fromScale(math.clamp(state.tierProgress() / math.max(state.tierCount, 1), 0, 1), 1);
-				},
-				BackgroundColor3: Color3.fromRGB(165, 100, 255),
-				BorderSizePixel: 0,
-				ZIndex: 56,
-			}),
-			[1]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Thickness: 2 }),
-			[2]: create("TextLabel")({
-				Size: UDim2.fromScale(1, 1),
-				BackgroundTransparency: 1,
-				Text: () => {
-					const id = detailNodeId();
-					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-					const state = id ? currentNodeStates.get(id) : undefined;
-					return node && state ? (node.Type === "Category" ? (state.purchased() ? "UNLOCKED" : "NOT UNLOCKED") : "TIER " + state.tierProgress() + " / " + state.tierCount) : "";
-				},
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				TextSize: 18,
-				FontFace: UI_FONT,
-				ZIndex: 57,
-			}),
-		}),
-		[9]: create("TextLabel")({
-			Name: "Now",
-			Size: UDim2.fromOffset(470, 38),
-			Position: UDim2.fromOffset(258, 142),
-			BackgroundTransparency: 1,
-			Text: () => {
-				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				const state = id ? currentNodeStates.get(id) : undefined;
-				if (!node || !state) return "";
-				if (node.Type === "Category") return "NOW:  " + (state.purchased() ? "PATH UNLOCKED" : "Not unlocked yet");
-				return "NOW:  " + (state.level() > 0 ? state.def?.Describe(state.level()) ?? "" : "Not learned yet");
-			},
-			TextColor3: Color3.fromRGB(220, 220, 220),
-			TextSize: 17,
-			FontFace: UI_FONT,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			TextWrapped: true,
-			ZIndex: 55,
-		}),
-		[10]: create("TextLabel")({
-			Name: "Next",
-			Size: UDim2.fromOffset(470, 42),
-			Position: UDim2.fromOffset(258, 184),
-			BackgroundTransparency: 1,
-			Text: () => {
-				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				const state = id ? currentNodeStates.get(id) : undefined;
-				if (!node || !state) return "";
-				if (state.purchased()) return node.Type === "Category" ? "PATH UNLOCKED" : "MAX LEVEL REACHED";
-				if (node.Type === "Category") return "NEXT:  " + (state.categoryDef?.Description ?? "");
-				return "NEXT:  " + (state.def?.Describe(state.targetLevel) ?? "");
-			},
-			TextColor3: Color3.fromRGB(120, 255, 120),
-			TextSize: 17,
-			FontFace: UI_FONT,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			TextWrapped: true,
-			ZIndex: 55,
-		}),
-		[11]: create("TextLabel")({
-			Name: "Cost",
-			Size: UDim2.fromOffset(470, 32),
-			Position: UDim2.fromOffset(258, 232),
-			BackgroundTransparency: 1,
-			Text: () => {
-				const id = detailNodeId();
-				const state = id ? currentNodeStates.get(id) : undefined;
-				return state ? (state.purchased() ? "" : "COST:  " + formatGrouped(state.cost()) + " GEMS" + ((state.gems() ?? 0) < state.cost() ? "  (NEED " + formatGrouped(state.cost() - (state.gems() ?? 0)) + " MORE)" : "")) : "";
-			},
-			TextColor3: () => {
-				const id = detailNodeId();
-				const state = id ? currentNodeStates.get(id) : undefined;
-				return state && state.canBuy() ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 110, 110);
-			},
-			TextSize: 16,
-			FontFace: UI_FONT,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 55,
-		}),
-		[12]: create("TextLabel")({
-			Name: "Requirement",
-			Size: UDim2.fromOffset(470, 34),
-			Position: UDim2.fromOffset(258, 274),
-			BackgroundTransparency: 1,
-			Text: () => {
-				const id = detailNodeId();
-				const state = id ? currentNodeStates.get(id) : undefined;
-				return state && !state.purchased() && !state.canBuy() ? state.status() : "";
-			},
-			TextColor3: Color3.fromRGB(255, 110, 110),
-			TextSize: 15,
-			FontFace: UI_FONT,
-			TextWrapped: true,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 55,
-		}),
-		[13]: create("UIScale")({ Scale: detailScale }),
-	});
-
 	const bottomClose = SimButton({
 		name: "BackOrCloseUpgradeTree",
 		text: () => selectedCategory() ? "BACK" : "CLOSE",
@@ -933,18 +774,18 @@ export function UpgradesPanel() {
 		position: new UDim2(0.5, 0, 1, -18),
 		anchorPoint: new Vector2(0.5, 1),
 		textSize: 25,
-		color: Color3.fromRGB(170, 42, 48),
-		gradient: new ColorSequence(Color3.fromRGB(245, 104, 104), Color3.fromRGB(142, 24, 31)),
-		strokeColor: Color3.fromRGB(5, 5, 6),
+		color: Color3.fromRGB(255, 255, 255),
+		gradient: Theme.gradients.red,
+		strokeColor: Theme.colors.outline,
 		onClick: () => {
 			if (selectedCategory()) {
 				selectedCategory(undefined);
 				selectedNodeId(undefined);
-				hoveredNodeId(undefined);
+				OverlayController.HideAll();
 				return;
 			}
 			selectedNodeId(undefined);
-			hoveredNodeId(undefined);
+			OverlayController.HideAll();
 			UiStore.close();
 		},
 	});
@@ -954,23 +795,21 @@ export function UpgradesPanel() {
 	effect(() => {
 		const isOpen = open();
 		const category = selectedCategory();
+		OverlayController.HideAll();
 
 		disposeMap?.();
 		disposeMap = undefined;
 		spinners.clear();
 		selectedNodeId(undefined);
-		hoveredNodeId(undefined);
 
 		if (!isOpen) return;
 
-		currentNodes = category ? CATEGORY_UPGRADE_TREES[category] : MAIN_UPGRADE_TREE;
 		const [destroyMap, map] = root(() => {
 			const built = buildMap(
-				currentNodes,
+				category ? CATEGORY_UPGRADE_TREES[category] : MAIN_UPGRADE_TREE,
 				open,
 				spinners,
 				(id) => selectedNodeId(id),
-				(id) => hoveredNodeId(id),
 				(id) => selectedCategory(id),
 				() => selectedNodeId(),
 				() => !draggedThisPress(),
@@ -978,7 +817,7 @@ export function UpgradesPanel() {
 				smoothPanX,
 				smoothPanY,
 			);
-			currentNodeStates = built.states;
+
 			cleanup(() => built.canvas.Destroy());
 			return built;
 		});
@@ -1161,27 +1000,6 @@ export function UpgradesPanel() {
 		pinchStartDistance = 0;
 	});
 
-	const infoFollow = RunService.RenderStepped.Connect(() => {
-		if (!open() || !detailNodeId()) return;
-		const pointer = UserInputService.GetMouseLocation();
-		const viewportSize = Workspace.CurrentCamera?.ViewportSize ?? new Vector2(1280, 720);
-		const scale = math.clamp(viewportSize.Y / 900, 0.78, 1.2);
-		const panelWidth = 760 * scale;
-		const panelHeight = 330 * scale;
-		let x = pointer.X - panelWidth - 18 * scale;
-		let y = pointer.Y - panelHeight - 18 * scale;
-		if (UserInputService.TouchEnabled && !UserInputService.MouseEnabled) {
-			x = (viewportSize.X - panelWidth) / 2;
-			y = viewportSize.Y - panelHeight - 80 * scale;
-		} else {
-			x = math.clamp(x, 10, math.max(10, viewportSize.X - panelWidth - 10));
-			y = math.clamp(y, 10, math.max(10, viewportSize.Y - panelHeight - 10));
-		}
-		detailPanel.Position = UDim2.fromOffset(x, y);
-		detailScale(scale);
-	});
-	cleanup(() => infoFollow.Disconnect());
-
 	const spinnerConnection = RunService.RenderStepped.Connect((dt) => {
 		for (const gradient of spinners) {
 			if (gradient.Parent) gradient.Rotation = (gradient.Rotation + dt * 90) % 360;
@@ -1215,8 +1033,7 @@ export function UpgradesPanel() {
 		ZIndex: 20,
 		[0]: background,
 		[1]: viewport,
-		[2]: detailPanel,
-		[3]: bottomClose,
-		[4]: gemsCounter,
+				[2]: bottomClose,
+		[3]: gemsCounter,
 	});
 }
