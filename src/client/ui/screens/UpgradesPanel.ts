@@ -199,6 +199,7 @@ function UpgradeNodeCard(
  selectedCategoryForNode: (id: UpgradeCategoryId) => void,
  spinners: UIGradient[],
  getSelectedNode: () => string | undefined,
+ onAppearComplete: () => void,
 ) {
  const appearTarget = source(0);
  const [appearScale] = spring(appearTarget, 0.18, 0.7);
@@ -208,15 +209,25 @@ function UpgradeNodeCard(
  const isHovered = source(false);
  let alive = true;
  let hasAppeared = false;
+ let revealStarted = false;
+ let revealCompleted = false;
  cleanup(() => { alive = false; });
  effect(() => {
   if (!state.visible() || hasAppeared) return;
   hasAppeared = true;
   task.delay(appearDelay, () => {
    if (!alive || !state.visible()) return;
+   revealStarted = true;
    appearTarget(1);
    revealTarget(0);
   });
+ });
+ effect(() => {
+  const scale = appearScale();
+  const offsetY = revealY();
+  if (!revealStarted || revealCompleted || scale < 0.995 || offsetY > 0.5) return;
+  revealCompleted = true;
+  onAppearComplete();
  });
 
  const palette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
@@ -575,7 +586,11 @@ function buildMap(
 		const parent = node.Parent ? nodes.find((candidate) => candidate.Id === node.Parent) : undefined;
 		const direction = parent ? new Vector2(node.X - parent.X, node.Y - parent.Y) : new Vector2(1, 0);
 		const base = positions.get(node.Id) ?? Vector2.zero;
-		positions.set("Mystery_" + node.Id, base.add(new Vector2(direction.X * HEX_STEP_X, direction.Y * HEX_STEP_Y)));
+		const gridOffset = new Vector2(
+			(direction.X + direction.Y * 0.5) * HEX_STEP_X,
+			direction.Y * HEX_STEP_Y,
+		);
+		positions.set("Mystery_" + node.Id, base.add(gridOffset));
 	}
 	const metrics = measureRadialTree(positions, hasHub);
 	const children: Record<number, Instance> = {
@@ -584,6 +599,13 @@ function buildMap(
 
 
 	const nodeStates = new Map<string, ReturnType<typeof getNodeState>>();
+	const mysteryVisible = new Map<string, () => boolean>();
+	const revealMystery = new Map<string, () => void>();
+	for (const node of terminalUpgradeNodes) {
+		const shown = source(false);
+		mysteryVisible.set(node.Id, () => shown());
+		revealMystery.set(node.Id, () => shown(true));
+	}
 	for (const node of nodes) nodeStates.set(node.Id, getNodeState(node, active));
 	let totalTierCount = 0;
 	for (const node of nodes) {
@@ -733,6 +755,7 @@ function buildMap(
 			selectedCategoryForNode,
 			spinners,
 			getSelectedNode,
+			() => revealMystery.get(node.Id)?.(),
 		);
 		nodeIndex++;
 	}
@@ -740,8 +763,7 @@ function buildMap(
 		const center = positions.get("Mystery_" + node.Id) ?? Vector2.zero;
 		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_WIDTH / 2;
 		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_HEIGHT / 2;
-		const parentState = nodeStates.get(node.Id);
-		children[nodeIndex++] = MysteryNodeCard(new Vector2(x, y), () => parentState?.visible() ?? false);
+		children[nodeIndex++] = MysteryNodeCard(new Vector2(x, y), mysteryVisible.get(node.Id) ?? (() => false));
 	}
 
 	const canvas = create("Frame")({
