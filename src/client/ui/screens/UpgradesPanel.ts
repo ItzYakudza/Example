@@ -139,7 +139,7 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const status = () => {
 		if (purchased()) return categoryDef ? "UNLOCKED" : "";
 		if (!parentPurchased()) return "PREREQUISITE REQUIRED";
-		if ((gems() ?? 0) < cost()) return "NEED " + formatGrouped(cost() - (gems() ?? 0)) + " MORE GEMS";
+		if ((gems() ?? 0) < cost()) return "";
 		return categoryDef ? "READY TO UNLOCK" : "READY TO PURCHASE";
 	};
 	const nodeStatus = () => {
@@ -423,9 +423,9 @@ const selectButton = create("TextButton")({
    position: new UDim2(0.5, 0, 0, 174),
    icon: Assets.gem,
    value: () => formatGrouped(state.cost()),
-   height: 32,
-   iconSize: 24,
-   textSize: 15,
+   height: 40,
+   iconSize: 30,
+   textSize: 17,
    color: () => state.canBuy() ? Color3.fromRGB(150, 190, 155) : Color3.fromRGB(195, 198, 205),
    visible: true,
   }),
