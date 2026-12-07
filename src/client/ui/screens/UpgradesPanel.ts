@@ -212,6 +212,7 @@ function Connector(
   CanCollide: false,
   CanTouch: false,
   CanQuery: false,
+  CastShadow: false,
   Size: new Vector3(length, 6, 0.5),
   CFrame: new CFrame((x1 + x2) / 2, (y1 + y2) / 2, 1).mul(CFrame.Angles(0, 0, angle)),
   Material: Enum.Material.Neon,
@@ -246,31 +247,20 @@ function buildMap(
   maxY = math.max(maxY, node.Y + NODE_HEIGHT);
  }
 
- const backgroundMinX = minX - 260;
- const backgroundMaxX = maxX + 260;
- const backgroundMinY = -(maxY + 260);
- const backgroundMaxY = -(minY - 260);
- const backgroundTileSize = 1800;
-
- for (let x = backgroundMinX; x < backgroundMaxX; x += backgroundTileSize) {
-  const width = math.min(backgroundTileSize, backgroundMaxX - x);
-  for (let y = backgroundMinY; y < backgroundMaxY; y += backgroundTileSize) {
-   const height = math.min(backgroundTileSize, backgroundMaxY - y);
-   create("Part")({
-    Name: "DarkBackground",
-    Anchored: true,
-    CanCollide: false,
-    CanTouch: false,
-    CanQuery: false,
-    Size: new Vector3(width, height, 1),
-    CFrame: new CFrame(x + width / 2, y + height / 2, 8),
-    Material: Enum.Material.SmoothPlastic,
-    Color: Color3.fromRGB(40, 40, 40),
-    Transparency: () => active() ? 0.4 : 1,
-    Parent: folder,
-   });
-  }
- }
+ const background = create("Part")({
+  Name: "DarkBackground",
+  Anchored: true,
+  CanCollide: false,
+  CanTouch: false,
+  CanQuery: false,
+  CastShadow: false,
+  Size: new Vector3(30000, 30000, 1),
+  CFrame: new CFrame(0, 0, 8),
+  Material: Enum.Material.Neon,
+  Color: Color3.fromRGB(40, 40, 40),
+  Transparency: () => active() ? 0.4 : 1,
+  Parent: folder,
+ });
 
  for (const node of nodes) {
   if (node.Parent) {
@@ -286,6 +276,7 @@ function buildMap(
   part.CanCollide = false;
   part.CanTouch = false;
   part.CanQuery = true;
+  part.CastShadow = false;
   part.Transparency = 1;
   part.Size = new Vector3(NODE_WIDTH, NODE_HEIGHT, 1);
   part.CFrame = new CFrame(node.X + NODE_WIDTH / 2, -(node.Y + NODE_HEIGHT / 2), 0);
