@@ -123,11 +123,11 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	};
 	const visible = () => purchased() || parentPurchased();
 	const lockedByRebirth = () => def !== undefined && (rebirths() ?? 0) < def.RequiredRebirths;
-	const cost = () => (def ? upgradeTierCost(def, nodeLevel) : (categoryDef?.BaseCost ?? 0));
+	const cost = () => (def ? upgradeTierCost(def, nodeLevel, level()) : (categoryDef?.BaseCost ?? 0));
 	const canBuy = () => {
 		if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
 		if (categoryDef) return !purchased();
-		return def !== undefined && !purchased() && level() === previousTargetLevel && !lockedByRebirth();
+		return def !== undefined && !purchased() && level() >= previousTargetLevel && level() < targetLevel && !lockedByRebirth();
 	};
 	const actionText = () => {
 		if (categoryDef) return purchased() ? "OPEN MAP" : "UNLOCK PATH";
@@ -159,7 +159,7 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		if (categoryDef) return categoryDef.Description;
 		if (!def) return "";
 		if (lockedByRebirth()) return "Requires " + formatGrouped(def.RequiredRebirths) + " rebirths";
-		return purchased() ? def.Describe(targetLevel) : def.Describe(previousTargetLevel) + "  →  " + def.Describe(targetLevel);
+		return purchased() ? def.Describe(targetLevel) : def.Describe(level()) + "  →  " + def.Describe(targetLevel);
 	};
 
 	return {
