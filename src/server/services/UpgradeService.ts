@@ -1,6 +1,7 @@
 import { Network } from "shared/network/Network";
 import { ServiceModule } from "shared/Bootstrap";
-import { getUpgrade, upgradeCost } from "shared/config/Upgrades";
+import { getUpgrade } from "shared/config/Upgrades";
+import { upgradeTierCost } from "shared/config/UpgradeTree";
 import {
  canAccessUpgradeNode,
  getUpgradeNodeByName,
@@ -47,12 +48,13 @@ export const UpgradeService: ServiceModule & {
   if (!canAccessUpgradeNode(data, node.Id)) return false;
   if (data.Rebirths < def.RequiredRebirths) return false;
 
-  const level = node.Level - 1;
-  const cost = upgradeCost(def, level);
+  const targetLevel = node.TargetLevel;
+  if (!targetLevel) return false;
+  const cost = upgradeTierCost(def, node.Level);
   if (data.Gems < cost) return false;
 
   PlayerDataService.decrement(player, ["Gems"], cost);
-  PlayerDataService.set(player, ["Upgrades", def.Id], node.Level);
+  PlayerDataService.set(player, ["Upgrades", def.Id], targetLevel);
   return true;
  },
 
