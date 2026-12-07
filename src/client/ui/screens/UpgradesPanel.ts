@@ -111,10 +111,10 @@ function measureRadialTree(positions: Map<string, Vector2>): CanvasMetrics {
 	let maxX = 0;
 	let maxY = 0;
 	positions.forEach((position) => {
-		minX = math.min(minX, position.X - NODE_SIZE / 2);
-		minY = math.min(minY, position.Y - NODE_SIZE / 2);
-		maxX = math.max(maxX, position.X + NODE_SIZE / 2);
-		maxY = math.max(maxY, position.Y + NODE_SIZE / 2);
+		minX = math.min(minX, position.X - NODE_WIDTH / 2);
+		minY = math.min(minY, position.Y - NODE_HEIGHT / 2);
+		maxX = math.max(maxX, position.X + NODE_WIDTH / 2);
+		maxY = math.max(maxY, position.Y + NODE_HEIGHT / 2);
 	});
 	return {
 		width: maxX - minX + CANVAS_PADDING * 2,
@@ -238,180 +238,206 @@ function raiseZIndex(instance: Instance, value: number) {
 }
 
 function UpgradeNodeCard(
-	node: UpgradeTreeNode,
-	state: ReturnType<typeof getNodeState>,
-	position: Vector2,
-	index: number,
-	selectNode: (id: string | undefined) => void,
-	setHoveredNode: (id: string | undefined) => void,
-	canSelect: () => boolean,
-	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
+ node: UpgradeTreeNode,
+ state: ReturnType<typeof getNodeState>,
+ position: Vector2,
+ index: number,
+ selectNode: (id: string | undefined) => void,
+ setHoveredNode: (id: string | undefined) => void,
+ canSelect: () => boolean,
+ selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 ) {
-	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 0.7);
-	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 0.68);
-	let alive = true;
-	let hasAppeared = false;
+ const appearTarget = source(0);
+ const [appearScale] = spring(appearTarget, 0.18, 0.7);
+ const revealTarget = source(18);
+ const [revealY] = spring(revealTarget, 0.18, 0.68);
+ let alive = true;
+ let hasAppeared = false;
+ cleanup(() => { alive = false; });
+ effect(() => {
+  if (!state.visible() || hasAppeared) return;
+  hasAppeared = true;
+  task.delay(math.min(index, 12) * 0.045, () => {
+   if (!alive || !state.visible()) return;
+   appearTarget(1);
+   revealTarget(0);
+  });
+ });
 
-	cleanup(() => {
-		alive = false;
-	});
+ const palette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
+  ClickPower: { icon: Assets.clickButton, top: Color3.fromRGB(255, 226, 90), bottom: Color3.fromRGB(255, 150, 20), glow: Color3.fromRGB(255, 235, 130) },
+  AutoClicker: { icon: Assets.clock, top: Color3.fromRGB(104, 218, 255), bottom: Color3.fromRGB(15, 64, 173), glow: Color3.fromRGB(120, 220, 255) },
+  GemBoost: { icon: Assets.gem, top: Color3.fromRGB(120, 255, 120), bottom: Color3.fromRGB(20, 170, 60), glow: Color3.fromRGB(120, 255, 150) },
+  RebirthSlots: { icon: Assets.rebirth, top: Color3.fromRGB(210, 140, 255), bottom: Color3.fromRGB(110, 30, 200), glow: Color3.fromRGB(215, 150, 255) },
+  CritChance: { icon: Assets.crit, top: Color3.fromRGB(255, 110, 110), bottom: Color3.fromRGB(200, 20, 30), glow: Color3.fromRGB(255, 130, 130) },
+  CritPower: { icon: Assets.dice, top: Color3.fromRGB(255, 110, 110), bottom: Color3.fromRGB(160, 20, 55), glow: Color3.fromRGB(255, 130, 150) },
+  ComboPower: { icon: Assets.hearth, top: Color3.fromRGB(210, 140, 255), bottom: Color3.fromRGB(110, 30, 200), glow: Color3.fromRGB(220, 160, 255) },
+  ComboKeeper: { icon: Assets.clock, top: Color3.fromRGB(210, 140, 255), bottom: Color3.fromRGB(110, 30, 200), glow: Color3.fromRGB(220, 160, 255) },
+  ComboSpeed: { icon: Assets.clickButton, top: Color3.fromRGB(210, 140, 255), bottom: Color3.fromRGB(110, 30, 200), glow: Color3.fromRGB(220, 160, 255) },
+  GemFinder: { icon: Assets.gem, top: Color3.fromRGB(120, 255, 120), bottom: Color3.fromRGB(20, 170, 60), glow: Color3.fromRGB(120, 255, 150) },
+ };
+ const categoryPalette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
+  Precision: { icon: Assets.crit, top: Color3.fromRGB(255, 110, 110), bottom: Color3.fromRGB(200, 20, 30), glow: Color3.fromRGB(255, 130, 130) },
+  Combo: { icon: Assets.hearth, top: Color3.fromRGB(210, 140, 255), bottom: Color3.fromRGB(110, 30, 200), glow: Color3.fromRGB(220, 160, 255) },
+  Fortune: { icon: Assets.gem, top: Color3.fromRGB(120, 255, 120), bottom: Color3.fromRGB(20, 170, 60), glow: Color3.fromRGB(120, 255, 150) },
+ };
+ const colors = (node.Type === "Category" ? categoryPalette[node.Id] : palette[node.UpgradeId ?? ""]) ?? {
+  icon: Assets.upgrades,
+  top: Color3.fromRGB(150, 155, 175),
+  bottom: Color3.fromRGB(55, 60, 85),
+  glow: Color3.fromRGB(155, 165, 200),
+ };
+ const hexTop = () => state.purchased() ? Color3.fromRGB(255, 226, 90) : colors.top;
+ const hexBottom = () => state.purchased() ? Color3.fromRGB(255, 150, 20) : colors.bottom;
+ const nodeIcon = colors.icon;
 
-	effect(() => {
-		if (!state.visible() || hasAppeared) return;
-		hasAppeared = true;
-		task.delay(math.min(index, 12) * 0.045, () => {
-			if (!alive || !state.visible()) return;
-			appearTarget(1);
-			revealTarget(0);
-		});
-	});
-
-	const palette: Record<string, { icon: string; color: Color3; dark: Color3 }> = {
-		ClickPower: { icon: Assets.clickButton, color: Color3.fromRGB(255, 218, 104), dark: Color3.fromRGB(194, 112, 24) },
-		AutoClicker: { icon: Assets.clock, color: Color3.fromRGB(104, 218, 255), dark: Color3.fromRGB(20, 86, 164) },
-		GemBoost: { icon: Assets.gem, color: Color3.fromRGB(120, 255, 160), dark: Color3.fromRGB(20, 145, 75) },
-		RebirthSlots: { icon: Assets.rebirth, color: Color3.fromRGB(190, 145, 255), dark: Color3.fromRGB(90, 45, 170) },
-		CritChance: { icon: Assets.crit, color: Color3.fromRGB(255, 130, 130), dark: Color3.fromRGB(170, 35, 55) },
-		CritPower: { icon: Assets.dice, color: Color3.fromRGB(255, 170, 110), dark: Color3.fromRGB(170, 75, 25) },
-		ComboPower: { icon: Assets.hearth, color: Color3.fromRGB(255, 120, 185), dark: Color3.fromRGB(155, 35, 105) },
-		ComboKeeper: { icon: Assets.clock, color: Color3.fromRGB(145, 205, 255), dark: Color3.fromRGB(35, 85, 155) },
-		ComboSpeed: { icon: Assets.clickButton, color: Color3.fromRGB(155, 245, 220), dark: Color3.fromRGB(30, 125, 110) },
-		GemFinder: { icon: Assets.gem, color: Color3.fromRGB(155, 255, 125), dark: Color3.fromRGB(55, 135, 35) },
-	};
-	const paletteEntry = node.UpgradeId ? palette[node.UpgradeId] : undefined;
-	const iconImage = paletteEntry?.icon ?? Assets.upgrades;
-	const accent = paletteEntry?.color ?? Color3.fromRGB(190, 150, 255);
-	const accentDark = paletteEntry?.dark ?? Color3.fromRGB(85, 45, 155);
-
-	return create("Frame")({
-		Name: node.Id,
-		Size: UDim2.fromOffset(NODE_SIZE, NODE_SIZE),
-		Position: () => UDim2.fromOffset(position.X, position.Y + revealY()),
-		BackgroundTransparency: 1,
-		Visible: state.visible,
-		ZIndex: 2,
-		[0]: create("UIScale")({ Scale: appearScale }),
-		[1]: create("ImageLabel")({
-			Name: "HexGlow",
-			Size: UDim2.fromOffset(DIAMOND_SIZE * 1.55, DIAMOND_SIZE * 1.42),
-			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE * 1.55) / 2, -10),
-			BackgroundTransparency: 1,
-			Image: HEX_GLOW,
-			ImageColor3: accent,
-			ImageTransparency: () => state.purchased() ? 0.55 : state.canBuy() ? 0.18 : 0.72,
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 1,
-		}),
-		[2]: create("ImageLabel")({
-			Name: "Hexagon",
-			Size: UDim2.fromOffset(DIAMOND_SIZE, DIAMOND_SIZE * 1.14),
-			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE) / 2, -2),
-			BackgroundTransparency: 1,
-			Image: HEX_FILL,
-			ImageColor3: Color3.fromRGB(255, 255, 255),
-			ImageTransparency: 0.04,
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 2,
-			[0]: create("UIGradient")({
-				Rotation: 90,
-				Color: new ColorSequence(accent, accentDark),
-			}),
-		}),
-		[3]: create("ImageLabel")({
-			Name: "HexFrame",
-			Size: UDim2.fromOffset(DIAMOND_SIZE, DIAMOND_SIZE * 1.14),
-			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE) / 2, -2),
-			BackgroundTransparency: 1,
-			Image: HEX_FRAME,
-			ImageColor3: Color3.fromRGB(245, 248, 255),
-			ImageTransparency: () => state.purchased() ? 0.28 : state.canBuy() ? 0.02 : 0.42,
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 4,
-		}),
-		[4]: create("ImageLabel")({
-			Name: "UpgradeIcon",
-			Size: UDim2.fromOffset(42, 42),
-			Position: UDim2.fromOffset((NODE_SIZE - 42) / 2, 18),
-			BackgroundTransparency: 1,
-			Image: iconImage,
-			ScaleType: Enum.ScaleType.Fit,
-			ImageColor3: Color3.fromRGB(250, 250, 255),
-			ZIndex: 5,
-		}),
-		[5]: create("TextLabel")({
-			Name: "OwnedStatus",
-			Size: UDim2.fromOffset(NODE_SIZE - 4, 16),
-			Position: UDim2.fromOffset(2, 100),
-			BackgroundTransparency: 1,
-			Text: state.nodeStatus,
-			TextColor3: state.statusColor,
-			TextSize: 11,
-			FontFace: Theme.fonts.bold,
-			ZIndex: 3,
-		}),
-		[6]: create("TextLabel")({
-			Name: "UpgradeName",
-			Size: UDim2.fromOffset(NODE_SIZE, 26),
-			Position: UDim2.fromOffset(0, 116),
-			BackgroundTransparency: 1,
-			Text: nodeTitle(node),
-			TextColor3: Color3.fromRGB(225, 225, 225),
-			TextSize: 13,
-			FontFace: Theme.fonts.bold,
-			TextWrapped: true,
-			ZIndex: 3,
-		}),
-		[7]: create("Frame")({
-			Name: "GemCost",
-			Size: UDim2.fromOffset(NODE_SIZE, 20),
-			Position: UDim2.fromOffset(0, 142),
-			BackgroundTransparency: 1,
-			ZIndex: 3,
-			[0]: create("ImageLabel")({
-				Size: UDim2.fromOffset(17, 17),
-				Position: UDim2.fromOffset(20, 2),
-				BackgroundTransparency: 1,
-				Image: Assets.gem,
-				ScaleType: Enum.ScaleType.Fit,
-				ZIndex: 4,
-			}),
-			[1]: create("TextLabel")({
-				Size: UDim2.fromOffset(76, 20),
-				Position: UDim2.fromOffset(40, 0),
-				BackgroundTransparency: 1,
-				Text: () => formatGrouped(state.cost()),
-				TextColor3: Color3.fromRGB(205, 205, 205),
-				TextSize: 13,
-				FontFace: Theme.fonts.bold,
-				TextXAlignment: Enum.TextXAlignment.Left,
-				ZIndex: 4,
-			}),
-		}),
-		[8]: create("TextButton")({
-			Name: "Select",
-			Size: UDim2.fromOffset(DIAMOND_SIZE + 12, DIAMOND_SIZE * 1.14 + 12),
-			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE - 12) / 2, -8),
-			BackgroundTransparency: 1,
-			Text: "",
-			AutoButtonColor: false,
-			ZIndex: 5,
-			Activated: () => {
-				if (!canSelect()) return;
-				selectNode(UserInputService.GetLastInputType() === Enum.UserInputType.Touch ? node.Id : undefined);
-				if (node.Type === "Category") {
-					if (state.purchased()) selectedCategoryForNode(node.Id as UpgradeCategoryId);
-					else UpgradeController.unlockCategory(node.Id as UpgradeCategoryId);
-				} else if (node.UpgradeId && node.Level && state.canBuy()) {
-					const def = getUpgrade(node.UpgradeId);
-					if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
-				}
-			},
-			MouseEnter: () => setHoveredNode(node.Id),
-			MouseLeave: () => setHoveredNode(undefined),
-		}),
-	});
+ return create("Frame")({
+  Name: node.Id,
+  Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
+  Position: () => UDim2.fromOffset(position.X, position.Y + revealY()),
+  BackgroundTransparency: 1,
+  Visible: state.visible,
+  ZIndex: 2,
+  [0]: create("UIScale")({ Scale: appearScale }),
+  [1]: create("ImageLabel")({
+   Name: "HexGlow",
+   Size: UDim2.fromOffset(190, 188),
+   Position: UDim2.fromOffset((NODE_WIDTH - 190) / 2, -18),
+   BackgroundTransparency: 1,
+   Image: "rbxassetid://102527559853138",
+   ImageColor3: colors.glow,
+   ImageTransparency: () => state.canBuy() ? 0.12 : state.purchased() ? 0.52 : 0.82,
+   ScaleType: Enum.ScaleType.Fit,
+   ZIndex: 1,
+  }),
+  [2]: create("ImageLabel")({
+   Name: "HexFill",
+   Size: UDim2.fromOffset(132, 152),
+   Position: UDim2.fromOffset((NODE_WIDTH - 132) / 2, 0),
+   BackgroundTransparency: 1,
+   Image: "rbxassetid://100236140403901",
+   ImageColor3: Color3.fromRGB(255, 255, 255),
+   ScaleType: Enum.ScaleType.Fit,
+   ZIndex: 2,
+   [0]: create("UIGradient")({
+    Rotation: 90,
+    Color: () => new ColorSequence(hexTop(), hexBottom()),
+   }),
+  }),
+  [3]: create("ImageLabel")({
+   Name: "HexFrame",
+   Size: UDim2.fromOffset(132, 152),
+   Position: UDim2.fromOffset((NODE_WIDTH - 132) / 2, 0),
+   BackgroundTransparency: 1,
+   Image: "rbxassetid://117026475691862",
+   ImageColor3: Color3.fromRGB(255, 255, 255),
+   ImageTransparency: () => state.canBuy() ? 0 : 0.16,
+   ScaleType: Enum.ScaleType.Fit,
+   ZIndex: 5,
+  }),
+  [4]: create("ImageLabel")({
+   Name: "UpgradeIcon",
+   Size: UDim2.fromOffset(58, 58),
+   Position: UDim2.fromOffset((NODE_WIDTH - 58) / 2, 29),
+   BackgroundTransparency: 1,
+   Image: nodeIcon,
+   ScaleType: Enum.ScaleType.Fit,
+   ImageColor3: Color3.fromRGB(250, 250, 255),
+   ZIndex: 6,
+  }),
+  [5]: create("TextLabel")({
+   Name: "NodeLevel",
+   Size: UDim2.fromOffset(112, 22),
+   Position: UDim2.fromOffset((NODE_WIDTH - 112) / 2, 91),
+   BackgroundTransparency: 1,
+   Text: () => node.Type === "Upgrade" ? (state.purchased() ? "OWNED" : state.nodeStatus()) : state.purchased() ? "UNLOCKED" : state.nodeStatus(),
+   TextColor3: () => state.canBuy() ? Color3.fromRGB(205, 255, 205) : state.purchased() ? Color3.fromRGB(255, 240, 175) : state.statusColor(),
+   TextSize: 11,
+   FontFace: Theme.fonts.bold,
+   ZIndex: 7,
+  }),
+  [6]: create("TextLabel")({
+   Name: "UpgradeName",
+   Size: UDim2.fromOffset(NODE_WIDTH + 12, 24),
+   Position: UDim2.fromOffset(-6, 151),
+   BackgroundTransparency: 1,
+   Text: nodeTitle(node),
+   TextColor3: Color3.fromRGB(245, 245, 255),
+   TextSize: 14,
+   FontFace: Theme.fonts.bold,
+   TextWrapped: true,
+   ZIndex: 7,
+  }),
+  [7]: create("Frame")({
+   Name: "GemCost",
+   Size: UDim2.fromOffset(NODE_WIDTH, 24),
+   Position: UDim2.fromOffset(0, 177),
+   BackgroundTransparency: 1,
+   ZIndex: 7,
+   [0]: create("ImageLabel")({
+    Size: UDim2.fromOffset(18, 18),
+    Position: UDim2.fromOffset(29, 3),
+    BackgroundTransparency: 1,
+    Image: Assets.gem,
+    ScaleType: Enum.ScaleType.Fit,
+    ZIndex: 8,
+   }),
+   [1]: create("TextLabel")({
+    Size: UDim2.fromOffset(88, 22),
+    Position: UDim2.fromOffset(51, 1),
+    BackgroundTransparency: 1,
+    Text: () => state.purchased() ? "OWNED" : formatGrouped(state.cost()),
+    TextColor3: () => state.canBuy() ? Color3.fromRGB(160, 255, 175) : Color3.fromRGB(220, 220, 235),
+    TextSize: 13,
+    FontFace: Theme.fonts.bold,
+    TextXAlignment: Enum.TextXAlignment.Left,
+    ZIndex: 8,
+   }),
+  }),
+  [8]: create("ImageLabel")({
+   Name: "LockedShade",
+   Size: UDim2.fromOffset(132, 152),
+   Position: UDim2.fromOffset((NODE_WIDTH - 132) / 2, 0),
+   BackgroundTransparency: 1,
+   Image: "rbxassetid://100236140403901",
+   ImageColor3: Color3.fromRGB(8, 10, 18),
+   ImageTransparency: () => state.parentPurchased() && !state.lockedByRebirth() ? 1 : 0.42,
+   ScaleType: Enum.ScaleType.Fit,
+   ZIndex: 8,
+  }),
+  [9]: create("ImageLabel")({
+   Name: "LockIcon",
+   Size: UDim2.fromOffset(28, 28),
+   Position: UDim2.fromOffset((NODE_WIDTH - 28) / 2, 57),
+   BackgroundTransparency: 1,
+   Image: Assets.lock,
+   ScaleType: Enum.ScaleType.Fit,
+   ImageTransparency: () => state.parentPurchased() && !state.lockedByRebirth() ? 1 : 0,
+   ZIndex: 9,
+  }),
+  [10]: create("TextButton")({
+   Name: "Select",
+   Size: UDim2.fromOffset(132, 152),
+   Position: UDim2.fromOffset((NODE_WIDTH - 132) / 2, 0),
+   BackgroundTransparency: 1,
+   Text: "",
+   AutoButtonColor: false,
+   ZIndex: 10,
+   Activated: () => {
+    if (!canSelect()) return;
+    selectNode(UserInputService.GetLastInputType() === Enum.UserInputType.Touch ? node.Id : undefined);
+    if (node.Type === "Category") {
+     if (state.purchased()) selectedCategoryForNode(node.Id as UpgradeCategoryId);
+     else UpgradeController.unlockCategory(node.Id as UpgradeCategoryId);
+    } else if (node.UpgradeId && node.Level && state.canBuy()) {
+     const def = getUpgrade(node.UpgradeId);
+     if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
+    }
+   },
+   MouseEnter: () => setHoveredNode(node.Id),
+   MouseLeave: () => setHoveredNode(undefined),
+  }),
+ });
 }
 
 function buildMap(
