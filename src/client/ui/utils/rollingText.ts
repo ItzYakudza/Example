@@ -9,6 +9,7 @@ export interface RollingTextOptions {
 	strokeThickness?: number;
 	rollDuration?: number;
 	position?: UDim2;
+	anchorPoint?: Vector2;
 	/** Keeps a stable character count so value changes do not force a rebuild. */
 	minCharacters?: number;
 }
@@ -20,6 +21,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 	frame.Name = "RollingText";
 	frame.Size = UDim2.fromOffset(0, height);
 	frame.Position = options.position ?? UDim2.fromOffset(0, 0);
+	frame.AnchorPoint = options.anchorPoint ?? Vector2.zero;
 	frame.AutomaticSize = Enum.AutomaticSize.X;
 	frame.BackgroundTransparency = 1;
 
