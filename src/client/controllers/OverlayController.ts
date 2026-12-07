@@ -67,8 +67,8 @@ function getViewportScale(): number {
 }
 
 function getPointerPosition(): Vector2 {
-	const inset = GuiService.GetGuiInset()[0];
-	return pointerPosition.sub(new Vector2(inset.X, inset.Y));
+	// OverlayDebris uses IgnoreGuiInset, so pointer coordinates must stay in viewport space.
+	return pointerPosition;
 }
 
 function makeBlock(name: string, text: string, options?: OverlayBlockOptions, layoutOrder = 0): Frame {
