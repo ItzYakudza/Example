@@ -373,5 +373,5 @@ test("upgrade tree supports touch panning without accidental purchases", () => {
  assert.match(panel, /if \(!canSelect\(\)\) return/);
  assert.match(panel, /UserInputService\.GetLastInputType\(\) === Enum\.UserInputType\.Touch/);
  assert.match(panel, /getSelectedNode\(\) !== node\.Id/);
- assert.match(panel, /currentNodeStates\.get\(id\)\?\.status\(\)/);
+ assert.match(panel, /state && !state\.purchased\(\) && !state\.canBuy\(\) \? state\.status\(\) : ""/);
 });
