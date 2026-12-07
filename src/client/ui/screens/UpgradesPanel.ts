@@ -424,6 +424,7 @@ const selectButton = create("TextButton")({
   }),
   [7]: Price({
    name: "UpgradePrice",
+   position: new UDim2(0.5, 0, 0, 180),
    icon: Assets.gem,
    value: () => formatGrouped(state.cost()),
    height: 24,
