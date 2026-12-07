@@ -1,6 +1,5 @@
 import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
-import { Players, UserInputService, Workspace } from "@rbxts/services";
-import { stopUpgradeCamera } from "client/controllers/UpgradeCameraController";
+import { UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -14,8 +13,7 @@ import {
 	getUpgradeNode,
 	MAIN_UPGRADE_TREE,
 	toRomanNumeral,
-	UPGRADE_CATEGORIES,
-	UpgradeCategoryId,
+		UpgradeCategoryId,
 	UpgradeTreeNode,
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
@@ -23,7 +21,6 @@ import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 const NODE_WIDTH = 250;
 const NODE_HEIGHT = 190;
 const CANVAS_PADDING = 180;
-const SIDEBAR_WIDTH = 208;
 const HEADER_HEIGHT = 58;
 const FOOTER_HEIGHT = 76;
 const MIN_ZOOM = 0.12;
@@ -450,129 +447,7 @@ function buildMap(
 	return { canvas, width: metrics.width, height: metrics.height };
 }
 
-function CategoryPicker(
-	activeCategory: () => UpgradeCategoryId | undefined,
-	openCategory: (id: UpgradeCategoryId) => void,
-	open: () => boolean,
-) {
-	const children: Record<number, Instance> = {
-		[0]: create("UIStroke")({
-			Color: Color3.fromRGB(52, 117, 151),
-			Transparency: 0.78,
-			Thickness: 1,
-		}),
-		[1]: create("TextLabel")({
-			Name: "SectionTitle",
-			Size: new UDim2(1, -20, 0, 30),
-			Position: UDim2.fromOffset(10, 22),
-			BackgroundTransparency: 1,
-			Text: "UPGRADE PATHS",
-			TextColor3: Color3.fromRGB(171, 207, 228),
-			TextSize: 14,
-			FontFace: Theme.fonts.display,
-			TextXAlignment: Enum.TextXAlignment.Center,
-			ZIndex: 4,
-		}),
-		[2]: create("TextLabel")({
-			Name: "SectionHint",
-			Size: new UDim2(1, -22, 0, 34),
-			Position: UDim2.fromOffset(11, 52),
-			BackgroundTransparency: 1,
-			Text: "Unlock paths from the main tree",
-			TextColor3: Color3.fromRGB(104, 137, 165),
-			TextSize: 11,
-			FontFace: Theme.fonts.regular,
-			TextWrapped: true,
-			ZIndex: 4,
-		}),
-	};
-
-	const centerX = 100;
-	const centerY = 235;
-	const radius = 76;
-	const categoryCount = UPGRADE_CATEGORIES.size();
-
-	for (let index = 0; index < categoryCount; index++) {
-		const category = UPGRADE_CATEGORIES[index];
-		const angle = -math.pi / 2 + (math.pi * 2 * index) / categoryCount;
-		const x = centerX + math.cos(angle) * radius - 36;
-		const y = centerY + math.sin(angle) * radius - 36;
-		const purchasedSource = PlayerDataStore.getWhen<number>(
-			open,
-			["Upgrades", categoryUpgradeKey(category.Id)],
-		);
-		const isPurchased = () => (purchasedSource() ?? 0) > 0;
-		const isActive = () => activeCategory() === category.Id;
-
-		children[index + 3] = create("TextButton")({
-			Name: category.Id,
-			Size: UDim2.fromOffset(72, 72),
-			Position: UDim2.fromOffset(x, y),
-			BackgroundColor3: () =>
-				isActive()
-					? Color3.fromRGB(38, 125, 132)
-					: isPurchased()
-						? Color3.fromRGB(29, 82, 88)
-						: Color3.fromRGB(30, 40, 63),
-			BorderSizePixel: 0,
-			AutoButtonColor: false,
-			Text: category.Name,
-			TextColor3: () => isPurchased() ? Color3.fromRGB(229, 255, 250) : Color3.fromRGB(123, 145, 170),
-			TextSize: 11,
-			FontFace: Theme.fonts.bold,
-			TextWrapped: true,
-			ZIndex: 4,
-			Activated: () => {
-				if (isPurchased()) openCategory(category.Id);
-			},
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("UIStroke")({
-				Color: () => isActive() ? Color3.fromRGB(138, 245, 235) : isPurchased() ? Color3.fromRGB(76, 194, 180) : Color3.fromRGB(65, 87, 122),
-				Thickness: () => isActive() ? 3 : 2,
-				Transparency: () => isPurchased() ? 0.12 : 0.45,
-			}),
-		});
-	}
-
-	children[6] = create("TextLabel")({
-		Name: "CurrentPath",
-		Size: new UDim2(1, -18, 0, 50),
-		Position: UDim2.fromOffset(9, 340),
-		BackgroundTransparency: 1,
-		Text: () => {
-			const id = activeCategory();
-			return id ? (getUpgradeCategory(id)?.Name ?? id) : "MAIN TREE";
-		},
-		TextColor3: Color3.fromRGB(142, 220, 235),
-		TextSize: 17,
-		FontFace: Theme.fonts.display,
-		TextWrapped: true,
-		ZIndex: 4,
-	});
-
-	return create("Frame")({
-		Name: "CategoryPicker",
-		Size: new UDim2(0, SIDEBAR_WIDTH, 1, -(HEADER_HEIGHT + FOOTER_HEIGHT)),
-		Position: UDim2.fromOffset(0, HEADER_HEIGHT),
-		BackgroundColor3: Color3.fromRGB(8, 16, 31),
-		BackgroundTransparency: 0.08,
-		BorderSizePixel: 0,
-		ZIndex: 3,
-		...children,
-	});
-}
-
 export function UpgradesPanel() {
-	stopUpgradeCamera();
-
-	const previousTree = Workspace.FindFirstChild("ClientUpgradeTree");
-	if (previousTree) previousTree.Destroy();
-
-	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
-	for (const child of playerGui.GetChildren()) {
-		if (child.IsA("SurfaceGui") && string.sub(child.Name, 1, 15) === "UpgradeSurface_") child.Destroy();
-	}
-
 	const open = UiStore.isOpen("upgrades");
 	const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
 	const selectedNodeId = source<string | undefined>(undefined);
@@ -618,8 +493,8 @@ export function UpgradesPanel() {
 
 	const viewport = create("Frame")({
 		Name: "TreeViewport",
-		Size: new UDim2(1, -SIDEBAR_WIDTH, 1, -(HEADER_HEIGHT + FOOTER_HEIGHT)),
-		Position: UDim2.fromOffset(SIDEBAR_WIDTH, HEADER_HEIGHT),
+		Size: new UDim2(1, 0, 1, -(HEADER_HEIGHT + FOOTER_HEIGHT)),
+		Position: UDim2.fromOffset(0, HEADER_HEIGHT),
 		BackgroundColor3: Color3.fromRGB(5, 11, 25),
 		BackgroundTransparency: 0.12,
 		BorderSizePixel: 0,
@@ -713,16 +588,6 @@ export function UpgradesPanel() {
 			},
 		}),
 	});
-
-	const categoryPicker = CategoryPicker(
-		() => selectedCategory(),
-		(id) => {
-			selectedCategory(id);
-			selectedNodeId(undefined);
-			hoveredNodeId(undefined);
-		},
-		open,
-	);
 
 	const footer = create("Frame")({
 		Name: "TreeFooter",
@@ -1034,8 +899,8 @@ export function UpgradesPanel() {
 		disposeMap = destroyMap;
 
 		const viewportSize = viewport.AbsoluteSize;
-		const fallbackSize = Workspace.CurrentCamera?.ViewportSize ?? new Vector2(1280, 720);
-		const width = viewportSize.X > 0 ? viewportSize.X : fallbackSize.X - SIDEBAR_WIDTH;
+		const fallbackSize = new Vector2(1280, 720);
+		const width = viewportSize.X > 0 ? viewportSize.X : fallbackSize.X;
 		const height = viewportSize.Y > 0 ? viewportSize.Y : fallbackSize.Y - HEADER_HEIGHT - FOOTER_HEIGHT;
 		const firstNode = currentNodes.find((node) => !node.Parent) ?? currentNodes[0];
 		const metrics = measureTree(currentNodes);
@@ -1160,10 +1025,9 @@ export function UpgradesPanel() {
 		ZIndex: 20,
 		[0]: background,
 		[1]: viewport,
-		[2]: categoryPicker,
-		[3]: titleBar,
-		[4]: footer,
-		[5]: detailPanel,
-		[6]: tooltip,
+		[2]: titleBar,
+		[3]: footer,
+		[4]: detailPanel,
+		[5]: tooltip,
 	});
 }
