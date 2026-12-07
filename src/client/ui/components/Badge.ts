@@ -21,8 +21,8 @@ export function Badge(props: BadgeProps) {
 	const pulse = create("Frame")({
 		Name: "Pulse",
 		Size: UDim2.fromOffset(34, 34),
-		Position: new UDim2(1, 0, 0.5, 0),
-		AnchorPoint: new Vector2(1, 0.5),
+		Position: UDim2.fromScale(0.5, 0.5),
+		AnchorPoint: new Vector2(0.5, 0.5),
 		AutomaticSize: Enum.AutomaticSize.X,
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency: 0.48,
@@ -49,6 +49,7 @@ export function Badge(props: BadgeProps) {
 	return create("Frame")({
 		Name: props.name ?? "Badge",
 		Size: UDim2.fromOffset(34, 34),
+		AutomaticSize: Enum.AutomaticSize.X,
 		Position: props.position,
 		AnchorPoint: props.anchorPoint ?? new Vector2(1, 0.5),
 		BackgroundTransparency: 1,
@@ -58,8 +59,7 @@ export function Badge(props: BadgeProps) {
 		[1]: create("Frame")({
 			Name: "Face",
 			Size: UDim2.fromOffset(34, 34),
-			Position: new UDim2(1, 0, 0.5, 0),
-			AnchorPoint: new Vector2(1, 0.5),
+			Position: UDim2.fromScale(0, 0),
 			AutomaticSize: Enum.AutomaticSize.X,
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
