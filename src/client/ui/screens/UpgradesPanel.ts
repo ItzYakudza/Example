@@ -799,7 +799,8 @@ function buildMap(
 			const parentState = nodeStates.get(node.Parent);
 			children[nodeIndex++] = MysteryNodeCard(
 				nodePosition,
-				() => !state.visible() && !state.purchased() && (parentState?.visible() ?? false) && !(parentState?.purchased() ?? false),
+				() => active() && !state.visible() && !state.purchased() && (parentState?.visible() ?? false) && !(parentState?.purchased() ?? false),
+				(parentState ? (revealDelays.get(node.Parent!) ?? 0) : 0) + 0.12,
 			);
 		}
 	}
