@@ -345,7 +345,7 @@ test("upgrade tiers compress only long chains and preserve legacy level values",
 
 test("upgrade tree only allows buying the next sequential level", () => {
  const tree = read("src/shared/config/UpgradeTree.ts");
- assert.match(tree, /getUpgradeLevel\(data, node\.UpgradeId\) === previousTarget/);
+ assert.match(tree, /currentLevel >= previousTarget && currentLevel < targetLevel/);
  assert.match(tree, /node\.TargetLevel !== targets\[node\.Level - 1\]/);
  assert.match(tree, /isUpgradeNodePurchased\(data, parent\)/);
  assert.match(tree, /upgradeChain\("AutoClicker", "ClickPower_I"\)/);
@@ -377,7 +377,7 @@ test("upgrade availability badge respects dependencies, rebirth gates and gem co
  const hud = read("src/client/ui/screens/Hud.ts");
  assert.match(tree, /export function hasAffordableUpgrade\(/);
  assert.match(tree, /rebirths < def\.RequiredRebirths/);
- assert.match(tree, /gems < upgradeTierCost\(def, node\.Level\)/);
+ assert.match(tree, /gems < upgradeTierCost\(def, node\.Level, currentLevel\)/);
  assert.match(tree, /category\.BaseCost/);
  assert.match(hud, /canPurchaseUpgradeNode\(upgrades\(\) \?\? \{\}, gems\(\) \?\? 0, rebirths\(\) \?\? 0\)/);
 });
