@@ -10,6 +10,7 @@ export interface WindowProps {
 	onClose: () => void;
 	/** Содержимое выстраивается столбиком под заголовком. */
 	children: Instance[];
+	backgroundTransparency?: number;
 }
 
 /** Модальное окно в стиле симулятора: пружина с отскоком, подъём, проявление и затемнение фона; заголовок по центру, красная кнопка закрытия. */
@@ -52,6 +53,7 @@ export function Window(props: WindowProps) {
 			Size: UDim2.fromScale(1, 1),
 			Position: UDim2.fromScale(0, 0),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency: props.backgroundTransparency ?? 0,
 			BorderSizePixel: 0,
 			Active: true,
 			ZIndex: 0,
