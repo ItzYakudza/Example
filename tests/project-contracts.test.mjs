@@ -256,7 +256,7 @@ test("upgrade tree uses a compact radial reveal and larger muted outlined nodes"
  assert.match(panel, /visibleInRevealOrder\.sort/);
  assert.match(panel, /\(index \/ \(visibleInRevealOrder\.size\(\) - 1\)\) \* 0\.5/);
  assert.match(panel, /Theme\.colors\.textOutline/);
- assert.match(panel, /const CANVAS_PADDING = 120/);
+ assert.match(panel, /const CANVAS_PADDING = 72/);
 });
 
 test("rebirth sorting changes order without changing unlocked button availability", () => {
