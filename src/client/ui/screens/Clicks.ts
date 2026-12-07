@@ -16,8 +16,6 @@ import { formatSecMs } from "shared/utils/FormatTime";
 
 /** Нижняя часть: большая кнопка клика по центру, счётчик комбо слева и переключатель автокликера справа. */
 export function Clicks() {
-	const totalClicks = PlayerDataStore.get<number>(["Clicks"]);
-
 	// Нажатие и наведение
 	const buttonTarget = source(1);
 	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
