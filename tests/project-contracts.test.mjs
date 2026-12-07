@@ -346,7 +346,7 @@ test("upgrade tiers compress only long chains and preserve legacy level values",
 test("upgrade tree only allows buying the next sequential level", () => {
  const tree = read("src/shared/config/UpgradeTree.ts");
  assert.match(tree, /currentLevel >= previousTarget && currentLevel < targetLevel/);
- assert.match(tree, /node\.TargetLevel !== targets\[node\.Level - 1\]/);
+ assert.match(tree, /targetLevel !== targets\[node\.Level - 1\]/);
  assert.match(tree, /isUpgradeNodePurchased\(data, parent\)/);
  assert.match(tree, /upgradeChain\("AutoClicker", "ClickPower_I"\)/);
  assert.match(tree, /upgradeChain\("GemBoost", "ClickPower_I"\)/);
