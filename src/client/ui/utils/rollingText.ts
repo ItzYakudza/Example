@@ -8,6 +8,7 @@ export interface RollingTextOptions {
 	strokeColor?: Color3;
 	strokeThickness?: number;
 	rollDuration?: number;
+	position?: UDim2;
 }
 
 /** Mechanical odometer-style text: changed digits slide vertically like an old flip counter. */
@@ -15,6 +16,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 	const frame = new Instance("Frame");
 	frame.Name = "RollingText";
 	frame.Size = UDim2.fromOffset(0, options.textSize * 1.35);
+	frame.Position = options.position ?? UDim2.fromOffset(0, 0);
 	frame.AutomaticSize = Enum.AutomaticSize.X;
 	frame.BackgroundTransparency = 1;
 
@@ -88,7 +90,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 				makeGlyph(cell, nextCharacter, 0);
 				continue;
 			}
-			const direction = nextDigit >= oldDigit ? -1 : 1;
+			const direction = nextDigit >= oldDigit || (oldDigit === 9 && nextDigit === 0) ? -1 : 1;
 			const oldLabel = makeGlyph(cell, oldCharacter, 0);
 			const nextLabel = makeGlyph(cell, nextCharacter, -direction);
 			TweenService.Create(oldLabel, new TweenInfo(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
