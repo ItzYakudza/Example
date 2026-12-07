@@ -60,19 +60,38 @@ export function rebirthBatchGems(rebirths: number, count: number, gemBoostLevel 
  return math.floor(baseGems * gemMultiplier(gemBoostLevel));
 }
 
-/** Rebirth click value grows quickly for the first 100 rebirths, then at a gentler rate. */
-export function clickMultiplier(rebirths: number): number {
+/** Rebirth-only scaling grows quickly for the first 100 rebirths, then at a gentler rate. */
+export function rebirthClickMultiplier(rebirths: number): number {
  const fastRebirths = math.min(math.max(rebirths, 0), REBIRTH_FAST_GROWTH_LIMIT);
  const slowRebirths = math.max(rebirths - REBIRTH_FAST_GROWTH_LIMIT, 0);
  return 1 + fastRebirths * REBIRTH_FAST_GROWTH + slowRebirths * REBIRTH_SLOW_GROWTH;
 }
 
-export function clickAmount(rebirths: number, clickPowerLevel = 0): number {
- return clickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel);
+/**
+ * Complete click multiplier shared by the server and client.
+ * Pass comboMultiplier = 1 for automated clicks and non-combo rewards.
+ */
+export function clickMultiplier(
+ rebirths: number,
+ clickPowerLevel: number,
+ pets: PetLike[],
+ comboMultiplier = 1,
+): number {
+ return (
+  rebirthClickMultiplier(rebirths) *
+  clickPowerMultiplier(clickPowerLevel) *
+  equippedPetMultiplier(pets) *
+  comboMultiplier
+ );
 }
 
-/** Daily and Spin click bursts use the same base click value as gameplay, including equipped pets. */
+/** Base click value without pets or combo, retained for systems that need the base amount. */
+export function clickAmount(rebirths: number, clickPowerLevel = 0): number {
+ return rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel);
+}
+
+/** Daily and Spin click bursts use the same shared click formula, including equipped pets. */
 export function rewardClickAmount(rebirths: number, clickPowerLevel: number, pets: PetLike[]): number {
- return clickAmount(rebirths, clickPowerLevel) * equippedPetMultiplier(pets);
+ return clickMultiplier(rebirths, clickPowerLevel, pets);
 }
 
