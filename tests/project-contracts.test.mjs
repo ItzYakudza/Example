@@ -265,7 +265,7 @@ test("currency Price component auto-sizes and centers icon with value", () => {
  assert.match(price, /AutomaticSize: Enum\.AutomaticSize\.X/);
 });
 
-test("upgrade price disappears when purchased without an owned label", () => {
+test("upgrade price remains visible after purchase", () => {
  const panel = read("src/client/ui/screens/UpgradesPanel.ts");
  assert.match(panel, /name: "UpgradePrice"[\s\S]*?visible: \(\) => !state\.purchased\(\)/);
  assert.doesNotMatch(panel, /Name: "Owned"|Text: "OWNED"|Text: "PURCHASED"/);
