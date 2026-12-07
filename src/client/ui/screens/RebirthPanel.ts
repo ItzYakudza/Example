@@ -408,24 +408,14 @@ export function RebirthPanel() {
 							LineJoinMode: Enum.LineJoinMode.Bevel,
 						}),
 					}),
-					[5]: create("ImageLabel")({
-						Name: "RobuxIcon",
-						Size: UDim2.fromOffset(23, 23),
-						Position: UDim2.fromOffset(77, 8),
-						BackgroundTransparency: 1,
-						Image: Assets.robux,
-						ScaleType: Enum.ScaleType.Fit,
-						Visible: () => !ownsAutoRebirth(),
-						ZIndex: 2,
-					}),
-					[6]: create("TextLabel")({
+					[5]: create("TextLabel")({
 						Name: "PriceValue",
-						Size: new UDim2(1, -108, 1, 0),
-						Position: UDim2.fromOffset(104, 0),
+						Size: new UDim2(1, -85, 1, 0),
+						Position: UDim2.fromOffset(77, 0),
 						BackgroundTransparency: 1,
 						Text: () => {
 							const price = autoRebirthPriceSource();
-						return price !== undefined ? formatGrouped(price) : "...";
+							return `\u{E002}${price !== undefined ? formatGrouped(price) : "..."}`;
 						},
 						Visible: () => !ownsAutoRebirth(),
 						TextSize: 20,
