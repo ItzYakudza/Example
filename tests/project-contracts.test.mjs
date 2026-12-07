@@ -462,3 +462,17 @@ test("overlay blocks restore their options and bound objects clean up automatica
  assert.match(overlay, /RunService\.Heartbeat\.Connect/);
  assert.match(overlay, /refreshElapsed < 0\.1/);
 });
+
+
+test("overlay supports icon-only and icon-text blocks with configurable icon side", () => {
+ const overlay = read("src/client/controllers/OverlayController.ts");
+ assert.match(overlay, /icon\?: string/);
+ assert.match(overlay, /iconSize\?: number/);
+ assert.match(overlay, /iconSide\?: "Left" \| "Right"/);
+ assert.match(overlay, /public AddIconTextBlock\(name: string, text: string, icon: string/);
+ assert.match(overlay, /public AddIconBlock\(name: string, icon: string/);
+ assert.match(overlay, /Name: "Icon"/);
+ assert.match(overlay, /Image: options\.icon/);
+ assert.match(overlay, /options\.iconSide === "Right" \? 2 : 0/);
+ assert.match(overlay, /text\.length > 0/);
+});
