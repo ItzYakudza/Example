@@ -27,7 +27,7 @@ import {
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 import { UpgradeProgress } from "shared/data/PlayerData";
-import { attachBadgePulse } from "client/ui/utils/badgePulse";
+import { Badge } from "client/ui/components/Badge";
 
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
@@ -334,203 +334,19 @@ const selectButton = create("TextButton")({
   );
  });
  cleanup(() => skillOverlay.Destroy());
- const badgePulse = create("Frame")({
-  Name: "AvailableBadgePulse",
-  Size: UDim2.fromOffset(30, 30),
-  Position: new UDim2(0.5, 73, 0, 48),
-  AnchorPoint: new Vector2(1, 0.5),
-  AutomaticSize: Enum.AutomaticSize.X,
-  BackgroundColor3: Color3.fromRGB(255, 255, 255),
-  BackgroundTransparency: 0.48,
-  BorderSizePixel: 0,
-  Visible: () => (node.Type === "Category" ? state.availableCount() > 0 : state.canBuy()) && appearScale() >= 0.995,
-  ZIndex: 15,
-  [0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-  [1]: create("UIPadding")({
-   PaddingLeft: new UDim(0, 8),
-   PaddingRight: new UDim(0, 8),
-  }),
-  [2]: create("TextLabel")({
-   Size: UDim2.fromOffset(0, 30),
-   AutomaticSize: Enum.AutomaticSize.X,
-   BackgroundTransparency: 1,
-   Text: () => node.Type === "Category"
-    ? (state.availableCount() > 999 ? "999+" : tostring(state.availableCount()))
-    : "!",
-   TextTransparency: 1,
-   TextSize: 23,
-   FontFace: UI_FONT,
-  }),
+ const availabilityBadge = Badge({
+  name: "AvailableBadge",
+  position: new UDim2(0.5, 73, 0, 48),
+  anchorPoint: new Vector2(1, 0.5),
+  visible: () => (node.Type === "Category" ? state.availableCount() > 0 : state.canBuy()) && appearScale() >= 0.995,
+  text: () => node.Type === "Category"
+   ? (state.availableCount() > 999 ? "999+" : tostring(state.availableCount()))
+   : "!",
+  textSize: 23,
+  font: UI_FONT,
+  zIndex: 15,
  });
- const nodeFrame = create("Frame")({
-  Name: node.Id,
-  Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
-  AnchorPoint: new Vector2(0.5, 0.5),
-  Position: () => UDim2.fromOffset(position.X + NODE_WIDTH / 2, position.Y + revealY() + NODE_HEIGHT / 2),
-  BackgroundTransparency: 1,
-  Visible: state.visible,
-  ZIndex: 2,
-  [0]: create("UIScale")({ Scale: appearScale }),
-  [1]: create("ImageLabel")({
-   Name: "HexGlow",
-   Size: UDim2.fromOffset(238, 230),
-   Position: new UDim2(0.5, 0, 0.5, 0),
-   AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Image: HEX_GLOW,
-   ImageColor3: () => isHovered() ? Color3.fromRGB(255, 255, 255) : colors.glow,
-   ImageTransparency: () => isHovered() ? 0.05 : state.canBuy() ? 0.12 : state.purchased() ? 0.52 : 0.82,
-   ScaleType: Enum.ScaleType.Fit,
-   ZIndex: 1,
-  }),
-  [2]: create("ImageLabel")({
-   Name: "HexFill",
-   Size: UDim2.fromOffset(168, 194),
-   Position: new UDim2(0.5, 0, 0.5, 0),
-   AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Image: HEX_FILL,
-   ImageColor3: Color3.fromRGB(255, 255, 255),
-   ScaleType: Enum.ScaleType.Fit,
-   ZIndex: 2,
-   [0]: create("UIGradient")({
-    Rotation: 90,
-    Color: () => new ColorSequence(hexTop(), hexBottom()),
-   }),
-  }),
-  [3]: create("ImageLabel")({
-   Name: "HexFrame",
-   Size: UDim2.fromOffset(168, 194),
-   Position: new UDim2(0.5, 0, 0.5, 0),
-   AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Image: HEX_FRAME,
-   ImageColor3: Color3.fromRGB(255, 255, 255),
-   ImageTransparency: () => state.canBuy() ? 0 : 0.16,
-   ScaleType: Enum.ScaleType.Fit,
-   ZIndex: 5,
-   [0]: ringSpin,
-  }),
-  [4]: create("ImageLabel")({
-   Name: "UpgradeIcon",
-   Size: UDim2.fromOffset(76, 76),
-   Position: new UDim2(0.5, 0, 0, 78),
-   AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Image: nodeIcon,
-   ScaleType: Enum.ScaleType.Fit,
-   ImageColor3: Color3.fromRGB(250, 250, 255),
-   ZIndex: 6,
-  }),
-  [5]: create("TextLabel")({
-   Name: "NodeLevel",
-    Size: UDim2.fromOffset(144, 20),
-     Position: new UDim2(0.5, 0, 0, 23),
-     AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Text: "",
-   TextColor3: () => state.canBuy() ? Color3.fromRGB(190, 210, 190) : state.purchased() ? Color3.fromRGB(195, 180, 140) : state.statusColor(),
-   TextSize: 13,
-     FontFace: UI_FONT,
-     TextWrapped: false,
-    TextXAlignment: Enum.TextXAlignment.Center,
-    TextYAlignment: Enum.TextYAlignment.Center,
-    TextWrapped: false,
-    ZIndex: 11,
-    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
-  }),
-  [6]: create("TextLabel")({
-   Name: "UpgradeName",
-    Size: UDim2.fromOffset(150, 36),
-     Position: new UDim2(0.5, 0, 0, 136),
-     AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Text: nodeTitle(node),
-   TextColor3: Color3.fromRGB(245, 245, 255),
-   TextSize: 14,
-     FontFace: UI_FONT,
-     TextWrapped: true,
-    TextXAlignment: Enum.TextXAlignment.Center,
-    TextYAlignment: Enum.TextYAlignment.Center,
-    ZIndex: 11,
-    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
-  }),
-  [7]: Price({
-   name: "UpgradePrice",
-   zIndex: 12,
-   position: new UDim2(0.5, 0, 0, 160),
-   icon: Assets.gem,
-   value: () => formatCompact(state.cost()),
-   height: 40,
-   iconSize: 30,
-   textSize: 22,
-   color: Color3.fromRGB(195, 198, 205),
-   visible: () => !state.purchased(),
-  }),
-  [8]: create("ImageLabel")({
-   Name: "LockedShade",
-   Size: UDim2.fromOffset(168, 194),
-   Position: new UDim2(0.5, 0, 0.5, 0),
-   AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Image: "rbxassetid://100236140403901",
-   ImageColor3: Color3.fromRGB(8, 10, 18),
-   ImageTransparency: () => state.parentPurchased() ? 1 : 0.42,
-   ScaleType: Enum.ScaleType.Fit,
-   ZIndex: 4,
-  }),
-  [9]: create("ImageLabel")({
-   Name: "LockIcon",
-   Size: UDim2.fromOffset(38, 38),
-    Position: new UDim2(0.5, 0, 0, 101),
-    AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Image: Assets.lock,
-   ScaleType: Enum.ScaleType.Fit,
-   ImageTransparency: () => state.parentPurchased() ? 1 : 0,
-   ZIndex: 9,
-  }),
-  [10]: selectButton,
-  [11]: badgePulse,
-  [12]: create("Frame")({
-   Name: "AvailableBadge",
-   Size: UDim2.fromOffset(30, 30),
-   Position: new UDim2(0.5, 73, 0, 48),
-   AnchorPoint: new Vector2(1, 0.5),
-   AutomaticSize: Enum.AutomaticSize.X,
-   BackgroundColor3: Color3.fromRGB(255, 255, 255),
-   BorderSizePixel: 0,
-   Visible: () => node.Type === "Category" ? state.availableCount() > 0 : state.canBuy(),
-   ZIndex: 16,
-   [0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-   [1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 2 }),
-   [2]: create("UIGradient")({
-    Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
-    Rotation: 90,
-   }),
-   [3]: create("TextLabel")({
-    Name: "Count",
-    Size: UDim2.fromOffset(0, 30),
-    AutomaticSize: Enum.AutomaticSize.X,
-    BackgroundTransparency: 1,
-    TextXAlignment: Enum.TextXAlignment.Center,
-    TextYAlignment: Enum.TextYAlignment.Center,
-    Text: () => node.Type === "Category"
-     ? (state.availableCount() > 999 ? "999+" : tostring(state.availableCount()))
-     : "!",
-    TextSize: 23,
-    FontFace: UI_FONT,
-    TextColor3: Color3.fromRGB(255, 255, 255),
-    ZIndex: 17,
-    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
-   }),
-   [4]: create("UIPadding")({
-    PaddingLeft: new UDim(0, 8),
-    PaddingRight: new UDim(0, 8),
-   }),
-  }),
- });
- attachBadgePulse(badgePulse);
+
  let wasPurchased = state.purchased();
  effect(() => {
   const purchased = state.purchased();
