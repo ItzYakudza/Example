@@ -1,4 +1,4 @@
-import { create, effect, mount } from "@rbxts/vide";
+import { create, mount } from "@rbxts/vide";
 import { Players } from "@rbxts/services";
 import { Clicks } from "client/ui/screens/Clicks";
 import { EffectsLayer } from "client/ui/effects/Effects";
@@ -25,26 +25,28 @@ export function App() {
 	connectFeedback();
 
 	const upgradesOpen = UiStore.isOpen("upgrades");
-	const clicks = Clicks();
-	const topBar = TopBar();
-	const hud = Hud();
-	const rebirthPanel = RebirthPanel();
-	const statsPanel = StatsPanel();
-	const upgradesPanel = UpgradesPanel();
-	const codesPanel = CodesPanel();
-	const effectsLayer = EffectsLayer();
-	const eventBanner = EventBanner();
-	const spinPanel = SpinPanel();
-	const dailyPanel = DailyPanel();
-	const resetDataPanel = ResetDataPanel();
-	const petsPanel = PetsPanel();
+	const hideDuringUpgradeTree = (name: string, child: Instance) =>
+		create("Frame")({
+			Name: name,
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			Visible: () => !upgradesOpen(),
+			[0]: child,
+		});
 
-	effect(() => {
-		const hide = upgradesOpen();
-		for (const layer of [clicks, hud, rebirthPanel, statsPanel, codesPanel, effectsLayer, eventBanner, spinPanel, dailyPanel, resetDataPanel, petsPanel]) {
-			(layer as GuiObject).Visible = !hide;
-		}
-	});
+	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks());
+	const topBar = TopBar();
+	const hud = hideDuringUpgradeTree("HudLayer", Hud());
+	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel());
+	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel());
+	const upgradesPanel = UpgradesPanel();
+	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel());
+	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer());
+	const eventBanner = hideDuringUpgradeTree("EventBannerLayer", EventBanner());
+	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel());
+	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel());
+	const resetDataPanel = hideDuringUpgradeTree("ResetDataPanelLayer", ResetDataPanel());
+	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel());
 
 	return create("ScreenGui")({
 		Name: "App",
