@@ -342,3 +342,22 @@ test("player data v9 has typed upgrade keys and migration", () => {
  assert.match(data, /UpgradeProgress/);
  assert.match(migrations, /\[8\]: \(data\) =>/);
 });
+
+test("upgrade availability badge respects dependencies, rebirth gates and gem costs", () => {
+ const tree = read("src/shared/config/UpgradeTree.ts");
+ const hud = read("src/client/ui/screens/Hud.ts");
+ assert.match(tree, /export function hasAffordableUpgrade\(/);
+ assert.match(tree, /rebirths < def\.RequiredRebirths/);
+ assert.match(tree, /gems < upgradeCost\(def, node\.Level - 1\)/);
+ assert.match(tree, /category\.BaseCost/);
+ assert.match(hud, /canPurchaseUpgradeNode\(upgrades\(\) \?\? \{\}, gems\(\) \?\? 0, rebirths\(\) \?\? 0\)/);
+});
+
+test("upgrade tree supports touch panning without accidental purchases", () => {
+ const panel = read("src/client/ui/screens/UpgradesPanel.ts");
+ assert.match(panel, /UserInputType\.Touch/);
+ assert.match(panel, /draggedThisPress\(true\)/);
+ assert.match(panel, /if \(!canSelect\(\)\) return/);
+ assert.match(panel, /UserInputService\.GetLastInputType\(\) === Enum\.UserInputType\.Touch/);
+ assert.match(panel, /Text: state\.status/);
+});
