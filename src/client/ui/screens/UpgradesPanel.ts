@@ -29,8 +29,8 @@ const HEX_FRAME = "rbxassetid://117026475691862";
 const HEX_GLOW = "rbxassetid://102527559853138";
 const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
-const MIN_ZOOM = 0.12;
-const MAX_ZOOM = 2.4;
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 1.8;
 const UI_FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy);
 
 interface CanvasMetrics {
@@ -471,6 +471,9 @@ export function UpgradesPanel() {
 	const zoom = source(1);
 	const panX = source(0);
 	const panY = source(0);
+	const [smoothZoom] = spring(zoom, 0.18, 0.7);
+	const [smoothPanX] = spring(panX, 0.18, 0.7);
+	const [smoothPanY] = spring(panY, 0.18, 0.7);
 	let currentNodes: readonly UpgradeTreeNode[] = MAIN_UPGRADE_TREE;
 	let currentNodeStates = new Map<string, ReturnType<typeof getNodeState>>();
 	function getCurrentNodes(): readonly UpgradeTreeNode[] {
@@ -769,9 +772,9 @@ export function UpgradesPanel() {
 				(id) => hoveredNodeId(id),
 				(id) => selectedCategory(id),
 				() => !draggedThisPress(),
-				zoom,
-				panX,
-				panY,
+				smoothZoom,
+				smoothPanX,
+				smoothPanY,
 			);
 			currentNodeStates = built.states;
 			cleanup(() => built.canvas.Destroy());
