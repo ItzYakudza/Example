@@ -19,6 +19,7 @@ export interface CounterDisplayProps {
 	captionAlignment?: Enum.TextXAlignment;
 	layoutOrder?: number;
 	visible?: () => boolean;
+	footerText?: () => string;
 }
 
 /**
@@ -28,7 +29,7 @@ export interface CounterDisplayProps {
 export function CounterDisplay(props: CounterDisplayProps) {
 	return create("Frame")({
 		Name: props.name,
-		Size: props.autoWidth ? UDim2.fromOffset(0, 120) : UDim2.fromOffset(props.width, 120),
+		Size: props.autoWidth ? UDim2.fromOffset(0, props.footerText ? 150 : 120) : UDim2.fromOffset(props.width, props.footerText ? 150 : 120),
 		AutomaticSize: props.autoWidth ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
 		Position: props.position ?? UDim2.fromOffset(0, 0),
 		AnchorPoint: props.anchorPoint ?? Vector2.zero,
@@ -90,5 +91,23 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			}),
 			[2]: create("UIScale")({ Scale: props.scale }),
 		}),
+		...(props.footerText !== undefined ? { [4]: create("TextLabel")({
+			Name: "Footer",
+			Size: new UDim2(1, -88, 0, 26),
+			Position: UDim2.fromOffset(88, 112),
+			BackgroundTransparency: 1,
+			Text: props.footerText,
+			TextSize: 22,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(255, 220, 115),
+			TextXAlignment: Enum.TextXAlignment.Left,
+			TextYAlignment: Enum.TextYAlignment.Center,
+			[0]: create("UIStroke")({
+				Color: Color3.fromRGB(35, 25, 55),
+				Thickness: 3,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
+			}),
+		}) } : {}),
+
 	});
 }
