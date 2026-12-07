@@ -323,27 +323,32 @@ export function UpgradesPanel() {
  buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, "ComboTree");
  buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, "FortuneTree");
 
- return Window({
-  name: "UpgradesPanel",
-  title: "UPGRADE TREE",
-  size: UDim2.fromOffset(1040, 760),
-  backgroundTransparency: 0.28,
-  active: false,
-  backgroundActive: false,
-  visible: open,
-  onClose: () => {
-   selectedCategory(undefined);
-   stopUpgradeCamera();
-   UiStore.close();
-  },
-  children: [
-   header,
-   create("Frame")({
-    Name: "MapHost",
-    LayoutOrder: 2,
-    Size: UDim2.fromOffset(960, 580),
-    BackgroundTransparency: 1,
-   }),
-  ],
+ const close = () => {
+  selectedCategory(undefined);
+  stopUpgradeCamera();
+  UiStore.close();
+ };
+
+ header.Position = new UDim2(0.5, 0, 0, 24);
+ header.AnchorPoint = new Vector2(0.5, 0);
+
+ return create("Frame")({
+  Name: "UpgradesPanel",
+  Size: UDim2.fromScale(1, 1),
+  BackgroundTransparency: 1,
+  Visible: open,
+  ZIndex: 20,
+  [0]: header,
+  [1]: SimButton({
+   name: "CloseUpgradeTree",
+   text: "CLOSE",
+   size: UDim2.fromOffset(220, 58),
+   position: new UDim2(0.5, 0, 1, -28),
+   anchorPoint: new Vector2(0.5, 1),
+   textSize: 26,
+   color: Color3.fromRGB(205, 65, 65),
+   strokeColor: Color3.fromRGB(75, 25, 25),
+   onClick: close,
+  }),
  });
 }
