@@ -891,7 +891,7 @@ export function UpgradesPanel() {
 
 	const bottomClose = SimButton({
 		name: "BackOrCloseUpgradeTree",
-		text: () => selectedCategory() ? "CLOSE" : "BACK",
+		text: () => selectedCategory() ? "BACK" : "CLOSE",
 		size: UDim2.fromOffset(190, 54),
 		position: new UDim2(0.5, 0, 1, -18),
 		anchorPoint: new Vector2(0.5, 1),
