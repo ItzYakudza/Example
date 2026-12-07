@@ -323,7 +323,7 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /selectedCategory\(\) \? "BACK" : "CLOSE"/);
  assert.match(panel, /if \(selectedCategory\(\)\) \{[\s\S]*?selectedCategory\(undefined\);[\s\S]*?return;/);
  assert.doesNotMatch(panel, /MAX LEVEL REACHED|NOW:|NEXT:|PURCHASED/);
-  assert.match(panel, /Text: "???"/);
+  assert.ok(panel.includes('Text: "???"'));
   assert.match(panel, /ImageColor3: Color3\.fromRGB\(0, 0, 0\)/);
   assert.doesNotMatch(panel, /Name: `Connection_\$\{node\.Parent\}_\$\{node\.Id\}`/);
   assert.match(panel, /Name: "Hub"/);
