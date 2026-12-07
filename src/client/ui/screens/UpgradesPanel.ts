@@ -419,7 +419,6 @@ const selectButton = create("TextButton")({
      TextWrapped: false,
     TextXAlignment: Enum.TextXAlignment.Center,
     TextYAlignment: Enum.TextYAlignment.Center,
-    TextWrapped: false,
     ZIndex: 11,
     [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
   }),
