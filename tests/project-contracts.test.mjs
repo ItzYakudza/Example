@@ -265,13 +265,11 @@ test("currency Price component auto-sizes and centers icon with value", () => {
  assert.match(price, /AutomaticSize: Enum\.AutomaticSize\.X/);
 });
 
-test("upgrade price disappears when purchased and Owned is a separate label", () => {
+test("upgrade price disappears when purchased without an owned label", () => {
  const panel = read("src/client/ui/screens/UpgradesPanel.ts");
- assert.match(panel, /name: "UpgradePrice"[\s\S]*?visible: \(\) => !state\.purchased\(\)/);
- assert.match(panel, /Name: "Owned"[\s\S]*?Text: "OWNED"/);
- assert.match(panel, /Visible: \(\) => state\.purchased\(\) && node\.Type !== "Category"/);
- assert.doesNotMatch(panel, /state\.purchased\(\) \? "OWNED" : formatGrouped/);
-});
+ assert.match(panel, /name: "UpgradePrice"[\\s\\S]*?visible: \\(\\) => !state\\.purchased\\(\\)/);
+ assert.doesNotMatch(panel, /Name: "Owned"|Text: "OWNED"|Text: "PURCHASED"/);
+});;
 
 test("rebirth and paid spin costs use the shared currency Price component", () => {
  const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
