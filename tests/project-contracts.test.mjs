@@ -266,8 +266,14 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(tree, /upgradeChain\("ComboKeeper", "ComboPower_I"\)/);
  assert.match(tree, /upgradeChain\("ComboSpeed", "ComboPower_I"\)/);
  assert.doesNotMatch(tree, /applyManualLayout|MAIN_BRANCH_LAYOUT|MAIN_SPECIAL_POSITIONS/);
- assert.match(panel, /const HEX_STEP_X = 114/);
- assert.match(panel, /const HEX_STEP_Y = 132/);
+ assert.match(panel, /const HEX_STEP_X = 166/);
+ assert.match(panel, /const HEX_STEP_Y = 182/);
+ assert.match(panel, /const NODE_WIDTH = 148/);
+ assert.match(panel, /const NODE_HEIGHT = 168/);
+ assert.match(panel, /state\.purchased\(\) \? "PATH OPEN" : "OPEN PATH"/);
+ assert.match(panel, /TextScaled: true/);
+ assert.match(panel, /Size: UDim2\.fromOffset\(760, 330\)/);
+ assert.match(panel, /pointer\.X - panelWidth - 18 \* scale/);
  assert.match(panel, /node\.X \+ node\.Y \* 0\.5/);
  assert.match(tree, /const TREE_ORIGINS: Record<UpgradeId, Vector2>/);
  assert.match(tree, /const TREE_DIRECTIONS: Record<UpgradeId, Vector2>/);
