@@ -26,7 +26,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 		Size: UDim2.fromOffset(props.width, 120),
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
-		Visible: props.visible,
+		Visible: props.visible ?? true,
 
 		//[0]: create("UIScale")({ Scale: props.scale }),
 
