@@ -222,12 +222,13 @@ test("Auto Click selects a mode by click without drag, and Auto Rebirth label is
 });
 
 
-test("max-level upgrade buttons use a neutral outline instead of the default green", () => {
+test("upgrade tree buttons support custom gradients and dark outlines", () => {
  const simButton = read("src/client/ui/components/SimButton.ts");
  const upgrades = read("src/client/ui/screens/UpgradesPanel.ts");
- assert.match(simButton, /strokeColor\?: Color3 \| \(\(\) => Color3\)/);
- assert.match(simButton, /typeIs\(props\.strokeColor, "function"\)/);
- assert.match(upgrades, /strokeColor: \(\) => \(purchased\(\) \? Color3\.fromRGB\(105, 110, 130\)/);
+ assert.match(simButton, /gradient\?: ColorSequence/);
+ assert.match(simButton, /Color: props\.gradient \?\?/);
+ assert.match(upgrades, /gradient: new ColorSequence\(Color3\.fromRGB\(245, 104, 104\)/);
+ assert.match(upgrades, /strokeColor: Color3\.fromRGB\(5, 5, 6\)/);
 });
 
 
