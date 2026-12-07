@@ -520,13 +520,23 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 	const revealTarget = source(18);
 	const [revealY] = spring(revealTarget, 0.18, 0.68);
 	let alive = true;
-	let hasAppeared = false;
+	let wasVisible = false;
+	let revealGeneration = 0;
 	cleanup(() => { alive = false; });
 	effect(() => {
-		if (!visible() || hasAppeared) return;
-		hasAppeared = true;
+		const isVisible = visible();
+		if (!isVisible) {
+			wasVisible = false;
+			revealGeneration++;
+			appearTarget(0);
+			revealTarget(18);
+			return;
+		}
+		if (wasVisible) return;
+		wasVisible = true;
+		const generation = ++revealGeneration;
 		task.delay(appearDelay, () => {
-			if (!alive || !visible()) return;
+			if (!alive || !visible() || generation !== revealGeneration) return;
 			appearTarget(1);
 			revealTarget(0);
 		});
@@ -789,7 +799,8 @@ function buildMap(
 			const parentState = nodeStates.get(node.Parent);
 			children[nodeIndex++] = MysteryNodeCard(
 				nodePosition,
-				() => !state.visible() && !state.purchased() && (parentState?.visible() ?? false) && !(parentState?.purchased() ?? false),
+				() => active() && !state.visible() && !state.purchased() && (parentState?.visible() ?? false) && !(parentState?.purchased() ?? false),
+				(parentState ? (revealDelays.get(node.Parent!) ?? 0) : 0) + 0.12,
 			);
 		}
 	}
