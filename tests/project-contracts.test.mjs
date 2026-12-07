@@ -258,7 +258,7 @@ test("upgrade tree uses a compact radial reveal and larger muted outlined nodes"
  assert.ok(panel.indexOf("const revealDelays = new Map") < panel.indexOf("for (const node of nodes) {", panel.indexOf("const revealDelays = new Map")));
  assert.match(panel, /\(index \/ \(visibleInRevealOrder\.size\(\) - 1\)\) \* 0\.5/);
  assert.match(panel, /Theme\.colors\.textOutline/);
- assert.match(panel, /const CANVAS_PADDING = 72/);
+ assert.match(panel, /const CANVAS_PADDING = 48/);
 });
 
 test("currency Price component auto-sizes and centers icon with value", () => {
@@ -309,8 +309,8 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(tree, /upgradeChain\("ComboKeeper", "ComboPower_I"\)/);
  assert.match(tree, /upgradeChain\("ComboSpeed", "ComboPower_I"\)/);
  assert.doesNotMatch(tree, /applyManualLayout|MAIN_BRANCH_LAYOUT|MAIN_SPECIAL_POSITIONS/);
- assert.match(panel, /const HEX_STEP_X = 175/);
- assert.match(panel, /const HEX_STEP_Y = 150/);
+ assert.match(panel, /const HEX_STEP_X = 150/);
+ assert.match(panel, /const HEX_STEP_Y = 130/);
  assert.match(panel, /Name: "LockedShade",[\s\S]*?ZIndex: 4/);
  assert.match(panel, /Name: "UpgradeName",[\s\S]*?TextYAlignment: Enum\.TextYAlignment\.Center/);
  assert.match(panel, /Name: "NodeLevel",[\s\S]*?ZIndex: 11/);
@@ -338,6 +338,10 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /Size: open\(\) \? 20 : 0/);
  assert.match(panel, /Theme\.gradients\.red/);
  assert.match(panel, /Name: "HubProgress"/);
+ assert.match(panel, /Name: "HubBackButton"/);
+ assert.match(panel, /Visible: !isMainMap/);
+ assert.match(panel, /valueAlignment: Enum\.TextXAlignment\.Right/);
+ assert.match(panel, /captionAlignment: Enum\.TextXAlignment\.Right/);
  assert.match(panel, /totalTierProgress\(\) \/ totalTierCount/);
  assert.match(panel, /measureRadialTree\(positions, hasHub\)/);
  assert.match(panel, /Name: "GemCounter"/);
