@@ -322,25 +322,31 @@ test("upgrade tree migration preserves already purchased category progress", () 
 });
 
 
-test("every upgrade level is a separate Roman-numbered one-time tree node", () => {
+test("upgrade tiers compress only long chains and preserve legacy level values", () => {
  const tree = read("src/shared/config/UpgradeTree.ts");
  const panel = read("src/client/ui/screens/UpgradesPanel.ts");
  const service = read("src/server/services/UpgradeService.ts");
  assert.match(tree, /export function toRomanNumeral\(value: number\): string/);
  assert.match(tree, /const symbols = \["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"\]/);
- assert.match(tree, /Id: upgradeNodeId\(id, level\)/);
- assert.match(tree, /Level: level/);
- assert.match(tree, /Parent: level === 1 \? parent : upgradeNodeId\(id, level - 1\)/);
+ assert.match(tree, /export function upgradeTierTargets\(maxLevel: number\): number\[\]/);
+ assert.match(tree, /const tierCount = math\.min\(maxLevel, 6\)/);
+ assert.match(tree, /Id: upgradeNodeId\(id, tier\)/);
+ assert.match(tree, /Level: tier/);
+ assert.match(tree, /TargetLevel: targetLevel/);
+ assert.match(tree, /Parent: tier === 1 \? parent : upgradeNodeId\(id, tier - 1\)/);
+ assert.match(tree, /export function upgradeTierCost/);
  assert.match(panel, /\$\{def\.Name\} \$\{toRomanNumeral\(nodeLevel\)\}/);
  assert.match(panel, /const status = \(\) => \{/);
  assert.match(service, /canAccessUpgradeNode\(data, node\.Id\)/);
- assert.match(service, /const level = node\.Level - 1/);
- assert.match(service, /PlayerDataService\.set\(player, \["Upgrades", def\.Id\], node\.Level\)/);
+ assert.match(service, /const targetLevel = node\.TargetLevel/);
+ assert.match(service, /upgradeTierCost\(def, node\.Level\)/);
+ assert.match(service, /PlayerDataService\.set\(player, \["Upgrades", def\.Id\], targetLevel\)/);
 });
 
 test("upgrade tree only allows buying the next sequential level", () => {
  const tree = read("src/shared/config/UpgradeTree.ts");
- assert.match(tree, /getUpgradeLevel\(data, node\.UpgradeId\) === node\.Level - 1/);
+ assert.match(tree, /getUpgradeLevel\(data, node\.UpgradeId\) === previousTarget/);
+ assert.match(tree, /node\.TargetLevel !== targets\[node\.Level - 1\]/);
  assert.match(tree, /isUpgradeNodePurchased\(data, parent\)/);
  assert.match(tree, /upgradeChain\("AutoClicker", "ClickPower_I"\)/);
  assert.match(tree, /upgradeChain\("GemBoost", "ClickPower_I"\)/);
@@ -371,7 +377,7 @@ test("upgrade availability badge respects dependencies, rebirth gates and gem co
  const hud = read("src/client/ui/screens/Hud.ts");
  assert.match(tree, /export function hasAffordableUpgrade\(/);
  assert.match(tree, /rebirths < def\.RequiredRebirths/);
- assert.match(tree, /gems < upgradeCost\(def, node\.Level - 1\)/);
+ assert.match(tree, /gems < upgradeTierCost\(def, node\.Level\)/);
  assert.match(tree, /category\.BaseCost/);
  assert.match(hud, /canPurchaseUpgradeNode\(upgrades\(\) \?\? \{\}, gems\(\) \?\? 0, rebirths\(\) \?\? 0\)/);
 });
