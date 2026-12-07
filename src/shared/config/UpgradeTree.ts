@@ -51,10 +51,14 @@ function upgradeNodeId(id: UpgradeId, level: number): string {
 /** Keeps short upgrades intact and compresses longer ones into at most six visible tiers. */
 export function upgradeTierTargets(maxLevel: number): number[] {
  const tierCount = math.min(maxLevel, 6);
- const baseSize = math.floor(maxLevel / tierCount);
- const remainder = maxLevel % tierCount;
- const targets: number[] = [];
- for (let tier = 1; tier <= tierCount; tier++) targets.push(tier * baseSize + math.min(tier, remainder));
+ const remainingLevels = maxLevel - 1;
+ const baseSize = tierCount > 1 ? math.floor(remainingLevels / (tierCount - 1)) : 0;
+ const remainder = tierCount > 1 ? remainingLevels % (tierCount - 1) : 0;
+ const targets: number[] = [1];
+ for (let tier = 2; tier <= tierCount; tier++) {
+  const completed = tier - 1;
+  targets.push(1 + completed * baseSize + math.min(completed, remainder));
+ }
  return targets;
 }
 
@@ -62,13 +66,14 @@ export function upgradeTierCount(maxLevel: number): number {
  return upgradeTierTargets(maxLevel).size();
 }
 
-export function upgradeTierCost(def: (typeof UPGRADES)[number], tier: number): number {
+export function upgradeTierCost(def: (typeof UPGRADES)[number], tier: number, currentLevel?: number): number {
  const targets = upgradeTierTargets(def.MaxLevel);
  if (tier < 1 || tier > targets.size()) return math.huge;
  const previousTarget = tier === 1 ? 0 : targets[tier - 2];
  const target = targets[tier - 1];
+ const firstUnpurchasedLevel = math.max(previousTarget, currentLevel ?? previousTarget);
  let total = 0;
- for (let level = previousTarget; level < target; level++) total += upgradeCost(def, level);
+ for (let level = firstUnpurchasedLevel; level < target; level++) total += upgradeCost(def, level);
  return total;
 }
 
@@ -224,7 +229,9 @@ export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
  }
  const targets = upgradeTierTargets(getUpgrade(node.UpgradeId)!.MaxLevel);
  const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
- return previousTarget !== undefined && getUpgradeLevel(data, node.UpgradeId) === previousTarget;
+ const currentLevel = getUpgradeLevel(data, node.UpgradeId);
+ const targetLevel = node.TargetLevel ?? targets[node.Level - 1];
+ return previousTarget !== undefined && targetLevel !== undefined && currentLevel >= previousTarget && currentLevel < targetLevel;
 }
 
 
@@ -254,8 +261,9 @@ export function hasAffordableUpgrade(
   if (!def) return false;
   const targets = upgradeTierTargets(def.MaxLevel);
   const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
-  if (previousTarget === undefined || node.TargetLevel !== targets[node.Level - 1] || previousTarget !== ((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0)) return false;
-  if (rebirths < def.RequiredRebirths || gems < upgradeTierCost(def, node.Level)) return false;
+  const currentLevel = (upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0;
+  if (previousTarget === undefined || node.TargetLevel !== targets[node.Level - 1] || currentLevel < previousTarget || currentLevel >= node.TargetLevel) return false;
+  if (rebirths < def.RequiredRebirths || gems < upgradeTierCost(def, node.Level, currentLevel)) return false;
   if (node.Parent) {
    const parent = getUpgradeNode(node.Parent);
    if (!parent || !isPurchased(parent)) return false;
