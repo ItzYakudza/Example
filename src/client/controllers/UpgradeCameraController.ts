@@ -72,7 +72,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   if (!camera) return;
   if (input.UserInputType === Enum.UserInputType.MouseMovement && panning) {
    const unitsPerPixel = (2 * math.abs(position.Z) * math.tan(math.rad(camera.FieldOfView / 2))) / math.max(camera.ViewportSize.Y, 1);
-   position = position.add(new Vector3(input.Delta.X * unitsPerPixel, input.Delta.Y * unitsPerPixel, 0));
+   position = position.add(new Vector3(-input.Delta.X * unitsPerPixel, input.Delta.Y * unitsPerPixel, 0));
   } else if (input.UserInputType === Enum.UserInputType.MouseWheel) {
    const zoom = input.Position.Z * math.max(100, math.abs(position.Z) * 0.12);
    position = new Vector3(position.X, position.Y, math.clamp(position.Z + zoom, -12000, -350));

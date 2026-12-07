@@ -1,5 +1,5 @@
 import { cleanup, create, effect, source } from "@rbxts/vide";
-import { RunService, Workspace } from "@rbxts/services";
+import { Players, Workspace } from "@rbxts/services";
 import { startUpgradeCamera, stopUpgradeCamera } from "client/controllers/UpgradeCameraController";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -39,7 +39,6 @@ function TreeNode(
  node: UpgradeTreeNode,
  active: () => boolean,
  openCategory: (id: UpgradeCategoryId) => void,
- scale: () => number,
 ) {
  const def: UpgradeDef | undefined = node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
  const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
@@ -173,7 +172,6 @@ function TreeNode(
     }
    },
   }),
-  [7]: create("UIScale")({ Scale: scale }),
  });
 }
 
@@ -228,27 +226,39 @@ function buildMap(
  open: () => boolean,
  openCategory: (id: UpgradeCategoryId) => void,
  mapVisible: () => boolean,
- root: Folder,
- screenLayer: Frame,
+ worldRoot: Folder,
+ guiRoot: Folder,
  name: string,
 ) {
  const active = () => open() && mapVisible();
  const folder = new Instance("Folder");
  folder.Name = name;
- folder.Parent = root;
+ folder.Parent = worldRoot;
 
- const background = new Instance("Part");
- background.Name = "DarkBackground";
- background.Anchored = true;
- background.CanCollide = false;
- background.CanTouch = false;
- background.CanQuery = false;
- background.Size = new Vector3(10000, 10000, 1);
- background.CFrame = new CFrame(0, 0, -8);
- background.Material = Enum.Material.SmoothPlastic;
- background.Color = Color3.fromRGB(40, 40, 40);
- background.Transparency = 0.4;
- background.Parent = folder;
+ let minX = math.huge;
+ let minY = math.huge;
+ let maxX = -math.huge;
+ let maxY = -math.huge;
+ for (const node of nodes) {
+  minX = math.min(minX, node.X);
+  minY = math.min(minY, node.Y);
+  maxX = math.max(maxX, node.X + NODE_WIDTH);
+  maxY = math.max(maxY, node.Y + NODE_HEIGHT);
+ }
+
+ const background = create("Part")({
+  Name: "DarkBackground",
+  Anchored: true,
+  CanCollide: false,
+  CanTouch: false,
+  CanQuery: false,
+  Size: new Vector3(maxX - minX + 520, maxY - minY + 520, 1),
+  CFrame: new CFrame((minX + maxX) / 2, -(minY + maxY) / 2, -8),
+  Material: Enum.Material.SmoothPlastic,
+  Color: Color3.fromRGB(40, 40, 40),
+  Transparency: () => active() ? 0.4 : 1,
+  Parent: folder,
+ });
 
  for (const node of nodes) {
   if (node.Parent) {
@@ -257,51 +267,35 @@ function buildMap(
   }
  }
 
- const projectedNodes: { Anchor: Part; Container: Frame; SetScale: (value: number) => void }[] = [];
  for (const node of nodes) {
-  const anchor = new Instance("Part");
-  anchor.Name = `Anchor_${node.Id}`;
-  anchor.Anchored = true;
-  anchor.CanCollide = false;
-  anchor.CanTouch = false;
-  anchor.CanQuery = false;
-  anchor.Transparency = 1;
-  anchor.Size = new Vector3(NODE_WIDTH, NODE_HEIGHT, 1);
-  anchor.CFrame = new CFrame(node.X + NODE_WIDTH / 2, -(node.Y + NODE_HEIGHT / 2), 0);
-  anchor.Parent = folder;
+  const part = new Instance("Part");
+  part.Name = `UpgradeAnchor_${node.Id}`;
+  part.Anchored = true;
+  part.CanCollide = false;
+  part.CanTouch = false;
+  part.CanQuery = true;
+  part.Transparency = 1;
+  part.Size = new Vector3(NODE_WIDTH, NODE_HEIGHT, 1);
+  part.CFrame = new CFrame(node.X + NODE_WIDTH / 2, -(node.Y + NODE_HEIGHT / 2), 0);
+  part.Parent = folder;
 
-  const scale = source(1);
-  const container = create("Frame")({
-   Name: `NodeGui_${node.Id}`,
-   Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
-   BackgroundTransparency: 1,
-   BorderSizePixel: 0,
-   [0]: TreeNode(node, active, openCategory, scale),
+  create("SurfaceGui")({
+   Name: `UpgradeSurface_${node.Id}`,
+   Adornee: part,
+   Parent: guiRoot,
+   Face: Enum.NormalId.Front,
+   SizingMode: Enum.SurfaceGuiSizingMode.PixelsPerStud,
+   PixelsPerStud: 1,
+   CanvasSize: new Vector2(NODE_WIDTH, NODE_HEIGHT),
+   MaxDistance: 100000,
+   LightInfluence: 0,
+   AlwaysOnTop: true,
+   Active: true,
+   Enabled: active,
+   ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
+   [0]: TreeNode(node, active, openCategory),
   });
-  container.Parent = screenLayer;
-  projectedNodes.push({ Anchor: anchor, Container: container, SetScale: scale });
  }
-
- const connection = RunService.RenderStepped.Connect(() => {
-  const camera = Workspace.CurrentCamera;
-  if (!camera) return;
-  const viewport = camera.ViewportSize;
-  const pixelsPerStudAtUnitDepth = viewport.Y / (2 * math.tan(math.rad(camera.FieldOfView / 2)));
-  for (const item of projectedNodes) {
-   const [projected] = camera.WorldToViewportPoint(item.Anchor.Position);
-   const inFront = projected.Z > 0;
-   const pixelScale = math.clamp((pixelsPerStudAtUnitDepth / math.max(projected.Z, 1)) * 0.72, 0.68, 1.18);
-   const width = NODE_WIDTH * pixelScale;
-   const height = NODE_HEIGHT * pixelScale;
-   item.Container.Position = UDim2.fromOffset(projected.X - width / 2, projected.Y - height / 2);
-   item.Container.Size = UDim2.fromOffset(width, height);
-   item.SetScale(pixelScale);
-   item.Container.Visible = active() && inFront &&
-    projected.X > -width && projected.X < viewport.X + width &&
-    projected.Y > -height && projected.Y < viewport.Y + height;
-  }
- });
- cleanup(() => connection.Disconnect());
 }
 
 export function UpgradesPanel() {
@@ -313,6 +307,15 @@ export function UpgradesPanel() {
  worldTree.Name = "ClientUpgradeTree";
  worldTree.Parent = Workspace;
  cleanup(() => worldTree.Destroy());
+
+ const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
+ const previousGui = playerGui.FindFirstChild("UpgradeTreeSurfaces");
+ if (previousGui) previousGui.Destroy();
+ const guiRoot = new Instance("Folder");
+ guiRoot.Name = "UpgradeTreeSurfaces";
+ guiRoot.Parent = playerGui;
+ cleanup(() => guiRoot.Destroy());
+
  effect(() => {
   const category = selectedCategory();
   if (open()) {
@@ -354,18 +357,10 @@ export function UpgradesPanel() {
   }),
  });
 
- const nodesLayer = create("Frame")({
-  Name: "UpgradeNodesLayer",
-  Size: UDim2.fromScale(1, 1),
-  BackgroundTransparency: 1,
-  ClipsDescendants: false,
-  Visible: open,
-  ZIndex: 22,
- });
- buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, nodesLayer, "MainTree");
- buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, nodesLayer, "PrecisionTree");
- buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, nodesLayer, "ComboTree");
- buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, nodesLayer, "FortuneTree");
+ buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, guiRoot, "MainTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, guiRoot, "PrecisionTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, guiRoot, "ComboTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, guiRoot, "FortuneTree");
 
  const close = () => {
   selectedCategory(undefined);
@@ -382,9 +377,8 @@ export function UpgradesPanel() {
   BackgroundTransparency: 1,
   Visible: open,
   ZIndex: 20,
-  [0]: nodesLayer,
-  [1]: header,
-  [2]: SimButton({
+  [0]: header,
+  [1]: SimButton({
    name: "CloseUpgradeTree",
    text: "CLOSE",
    size: UDim2.fromOffset(220, 58),
