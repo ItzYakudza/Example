@@ -20,9 +20,13 @@ import {
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
-const NODE_SIZE = 132;
-const DIAMOND_SIZE = 84;
-const CANVAS_PADDING = 240;
+const NODE_SIZE = 156;
+const DIAMOND_SIZE = 112;
+const CANVAS_PADDING = 260;
+const HEX_FILL = "rbxassetid://100236140403901";
+const HEX_FRAME = "rbxassetid://117026475691862";
+const HEX_GLOW = "rbxassetid://102527559853138";
+const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 92;
 const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 2.4;
@@ -264,20 +268,22 @@ function UpgradeNodeCard(
 		});
 	});
 
-	const palette: Record<string, { icon: string }> = {
-		ClickPower: { icon: Assets.clickButton },
-		AutoClicker: { icon: Assets.clock },
-		GemBoost: { icon: Assets.gem },
-		RebirthSlots: { icon: Assets.rebirth },
-		CritChance: { icon: Assets.crit },
-		CritPower: { icon: Assets.dice },
-		ComboPower: { icon: Assets.hearth },
-		ComboKeeper: { icon: Assets.clock },
-		ComboSpeed: { icon: Assets.clickButton },
-		GemFinder: { icon: Assets.gem },
+	const palette: Record<string, { icon: string; color: Color3; dark: Color3 }> = {
+		ClickPower: { icon: Assets.clickButton, color: Color3.fromRGB(255, 218, 104), dark: Color3.fromRGB(194, 112, 24) },
+		AutoClicker: { icon: Assets.clock, color: Color3.fromRGB(104, 218, 255), dark: Color3.fromRGB(20, 86, 164) },
+		GemBoost: { icon: Assets.gem, color: Color3.fromRGB(120, 255, 160), dark: Color3.fromRGB(20, 145, 75) },
+		RebirthSlots: { icon: Assets.rebirth, color: Color3.fromRGB(190, 145, 255), dark: Color3.fromRGB(90, 45, 170) },
+		CritChance: { icon: Assets.crit, color: Color3.fromRGB(255, 130, 130), dark: Color3.fromRGB(170, 35, 55) },
+		CritPower: { icon: Assets.dice, color: Color3.fromRGB(255, 170, 110), dark: Color3.fromRGB(170, 75, 25) },
+		ComboPower: { icon: Assets.hearth, color: Color3.fromRGB(255, 120, 185), dark: Color3.fromRGB(155, 35, 105) },
+		ComboKeeper: { icon: Assets.clock, color: Color3.fromRGB(145, 205, 255), dark: Color3.fromRGB(35, 85, 155) },
+		ComboSpeed: { icon: Assets.clickButton, color: Color3.fromRGB(155, 245, 220), dark: Color3.fromRGB(30, 125, 110) },
+		GemFinder: { icon: Assets.gem, color: Color3.fromRGB(155, 255, 125), dark: Color3.fromRGB(55, 135, 35) },
 	};
 	const paletteEntry = node.UpgradeId ? palette[node.UpgradeId] : undefined;
 	const iconImage = paletteEntry?.icon ?? Assets.upgrades;
+	const accent = paletteEntry?.color ?? Color3.fromRGB(190, 150, 255);
+	const accentDark = paletteEntry?.dark ?? Color3.fromRGB(85, 45, 155);
 
 	return create("Frame")({
 		Name: node.Id,
@@ -287,35 +293,57 @@ function UpgradeNodeCard(
 		Visible: state.visible,
 		ZIndex: 2,
 		[0]: create("UIScale")({ Scale: appearScale }),
-		[1]: create("Frame")({
-			Name: "Hexagon",
-			Size: UDim2.fromOffset(DIAMOND_SIZE, DIAMOND_SIZE),
-			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE) / 2, 4),
-			Rotation: 45,
-			BackgroundColor3: Color3.fromRGB(27, 27, 29),
-			BorderSizePixel: 0,
-			ZIndex: 2,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 6) }),
-			[1]: create("UIStroke")({
-				Color: Color3.fromRGB(76, 76, 79),
-				Thickness: 1.5,
-				Transparency: 0.08,
-			}),
+		[1]: create("ImageLabel")({
+			Name: "HexGlow",
+			Size: UDim2.fromOffset(DIAMOND_SIZE * 1.55, DIAMOND_SIZE * 1.42),
+			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE * 1.55) / 2, -10),
+			BackgroundTransparency: 1,
+			Image: HEX_GLOW,
+			ImageColor3: accent,
+			ImageTransparency: () => state.purchased() ? 0.55 : state.canBuy() ? 0.18 : 0.72,
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 1,
 		}),
 		[2]: create("ImageLabel")({
+			Name: "Hexagon",
+			Size: UDim2.fromOffset(DIAMOND_SIZE, DIAMOND_SIZE * 1.14),
+			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE) / 2, -2),
+			BackgroundTransparency: 1,
+			Image: HEX_FILL,
+			ImageColor3: Color3.fromRGB(255, 255, 255),
+			ImageTransparency: 0.04,
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 2,
+			[0]: create("UIGradient")({
+				Rotation: 90,
+				Color: new ColorSequence(accent, accentDark),
+			}),
+		}),
+		[3]: create("ImageLabel")({
+			Name: "HexFrame",
+			Size: UDim2.fromOffset(DIAMOND_SIZE, DIAMOND_SIZE * 1.14),
+			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE) / 2, -2),
+			BackgroundTransparency: 1,
+			Image: HEX_FRAME,
+			ImageColor3: Color3.fromRGB(245, 248, 255),
+			ImageTransparency: () => state.purchased() ? 0.28 : state.canBuy() ? 0.02 : 0.42,
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 4,
+		}),
+		[4]: create("ImageLabel")({
 			Name: "UpgradeIcon",
-			Size: UDim2.fromOffset(34, 34),
-			Position: UDim2.fromOffset((NODE_SIZE - 34) / 2, 20),
+			Size: UDim2.fromOffset(42, 42),
+			Position: UDim2.fromOffset((NODE_SIZE - 42) / 2, 18),
 			BackgroundTransparency: 1,
 			Image: iconImage,
 			ScaleType: Enum.ScaleType.Fit,
-			ImageColor3: Color3.fromRGB(235, 235, 235),
-			ZIndex: 3,
+			ImageColor3: Color3.fromRGB(250, 250, 255),
+			ZIndex: 5,
 		}),
-		[3]: create("TextLabel")({
+		[5]: create("TextLabel")({
 			Name: "OwnedStatus",
 			Size: UDim2.fromOffset(NODE_SIZE - 4, 16),
-			Position: UDim2.fromOffset(2, 88),
+			Position: UDim2.fromOffset(2, 100),
 			BackgroundTransparency: 1,
 			Text: state.nodeStatus,
 			TextColor3: state.statusColor,
@@ -323,10 +351,10 @@ function UpgradeNodeCard(
 			FontFace: Theme.fonts.bold,
 			ZIndex: 3,
 		}),
-		[4]: create("TextLabel")({
+		[6]: create("TextLabel")({
 			Name: "UpgradeName",
 			Size: UDim2.fromOffset(NODE_SIZE, 26),
-			Position: UDim2.fromOffset(0, 104),
+			Position: UDim2.fromOffset(0, 116),
 			BackgroundTransparency: 1,
 			Text: nodeTitle(node),
 			TextColor3: Color3.fromRGB(225, 225, 225),
@@ -335,10 +363,10 @@ function UpgradeNodeCard(
 			TextWrapped: true,
 			ZIndex: 3,
 		}),
-		[5]: create("Frame")({
+		[7]: create("Frame")({
 			Name: "GemCost",
 			Size: UDim2.fromOffset(NODE_SIZE, 20),
-			Position: UDim2.fromOffset(0, 130),
+			Position: UDim2.fromOffset(0, 142),
 			BackgroundTransparency: 1,
 			ZIndex: 3,
 			[0]: create("ImageLabel")({
@@ -361,10 +389,10 @@ function UpgradeNodeCard(
 				ZIndex: 4,
 			}),
 		}),
-		[6]: create("TextButton")({
+		[8]: create("TextButton")({
 			Name: "Select",
-			Size: UDim2.fromOffset(DIAMOND_SIZE + 12, DIAMOND_SIZE + 12),
-			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE - 12) / 2, -2),
+			Size: UDim2.fromOffset(DIAMOND_SIZE + 12, DIAMOND_SIZE * 1.14 + 12),
+			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE - 12) / 2, -8),
 			BackgroundTransparency: 1,
 			Text: "",
 			AutoButtonColor: false,
@@ -493,7 +521,7 @@ export function UpgradesPanel() {
 		Name: "TreeViewport",
 		Size: new UDim2(1, 0, 1, -HEADER_HEIGHT),
 		Position: UDim2.fromOffset(0, HEADER_HEIGHT),
-		BackgroundColor3: Color3.fromRGB(10, 14, 26),
+		BackgroundColor3: Color3.fromRGB(7, 10, 20),
 		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
@@ -564,16 +592,26 @@ export function UpgradesPanel() {
 		Size: new UDim2(0.34, -24, 0.86, 0),
 		Position: new UDim2(1, -16, 0.5, HEADER_HEIGHT / 2),
 		AnchorPoint: new Vector2(1, 0.5),
-		BackgroundColor3: Color3.fromRGB(25, 25, 26),
+		BackgroundColor3: Color3.fromRGB(15, 19, 34),
 		BackgroundTransparency: 0.035,
 		BorderSizePixel: 0,
 		Visible: () => detailNodeId() !== undefined,
 		ZIndex: 10,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(78, 78, 80),
-			Transparency: 0.35,
-			Thickness: 1.5,
+			Color: Color3.fromRGB(170, 145, 255),
+			Transparency: 0.28,
+			Thickness: 2,
+		}),
+		[2]: create("ImageLabel")({
+			Name: "StudTexture",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			Image: STUD_TEXTURE,
+			ImageTransparency: 0.88,
+			ScaleType: Enum.ScaleType.Tile,
+			TileSize: UDim2.fromOffset(74, 74),
+			ZIndex: 10,
 		}),
 
 		[4]: create("TextLabel")({
@@ -842,10 +880,27 @@ export function UpgradesPanel() {
 	const background = create("Frame")({
 		Name: "ConstellationBackground",
 		Size: UDim2.fromScale(1, 1),
-		BackgroundColor3: Color3.fromRGB(10, 14, 26),
+		BackgroundColor3: Color3.fromRGB(7, 10, 20),
 		BorderSizePixel: 0,
 		ZIndex: 0,
-
+		[0]: create("ImageLabel")({
+			Name: "StudTexture",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			Image: STUD_TEXTURE,
+			ImageTransparency: 0.94,
+			ScaleType: Enum.ScaleType.Tile,
+			TileSize: UDim2.fromOffset(110, 110),
+			ZIndex: 0,
+		}),
+		[1]: create("Frame")({
+			Name: "AmbientGlow",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundColor3: Color3.fromRGB(72, 48, 132),
+			BackgroundTransparency: 0.94,
+			BorderSizePixel: 0,
+			ZIndex: 0,
+		}),
 	});
 
 	return create("Frame")({
