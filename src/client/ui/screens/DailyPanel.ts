@@ -182,6 +182,7 @@ export function DailyPanel() {
 		size: UDim2.fromOffset(900, 460),
 		visible: open,
 		onClose: () => UiStore.close(),
+		instantClose: UiStore.isInstantClosing("daily"),
 		children: [
 			days,
 
