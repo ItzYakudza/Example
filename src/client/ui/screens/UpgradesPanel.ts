@@ -263,7 +263,7 @@ function buildMap(
     CanTouch: false,
     CanQuery: false,
     Size: new Vector3(width, height, 1),
-    CFrame: new CFrame(x + width / 2, y + height / 2, -8),
+    CFrame: new CFrame(x + width / 2, y + height / 2, 8),
     Material: Enum.Material.SmoothPlastic,
     Color: Color3.fromRGB(40, 40, 40),
     Transparency: () => active() ? 0.4 : 1,
