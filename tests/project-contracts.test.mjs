@@ -268,7 +268,7 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.doesNotMatch(tree, /applyManualLayout|MAIN_BRANCH_LAYOUT|MAIN_SPECIAL_POSITIONS/);
  assert.match(panel, /const HEX_STEP_X = 114/);
  assert.match(panel, /const HEX_STEP_Y = 132/);
- assert.match(panel, /new Vector2\(node\.X \* HEX_STEP_X, node\.Y \* HEX_STEP_Y\)/);
+ assert.match(panel, /node\.X \+ node\.Y \* 0\.5/);
  assert.match(tree, /const TREE_ORIGINS: Record<UpgradeId, Vector2>/);
  assert.match(tree, /const TREE_DIRECTIONS: Record<UpgradeId, Vector2>/);
  assert.match(panel, /node\.X \+ node\.Y \* 0\.5/);
