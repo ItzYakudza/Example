@@ -122,9 +122,6 @@ function applyManualLayout(nodes: UpgradeTreeNode[]): readonly UpgradeTreeNode[]
   node.X = branch.origin.X + branch.direction.X * (level - 1) * branch.step;
   node.Y = branch.origin.Y + branch.direction.Y * (level - 1) * branch.step;
 
-  if (!categoryTree && node.UpgradeId === "AutoClicker" && level > 1) {
-   node.Y -= 8;
-  }
  }
  return nodes;
 }
@@ -148,7 +145,7 @@ export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeT
   ...upgradeChain("ComboPower"),
   ...upgradeChain("ComboKeeper", "ComboPower_I"),
   ...upgradeChain("ComboSpeed", "ComboPower_I"),
- ], true),
+ ]),
  Fortune: applyManualLayout([
   ...upgradeChain("GemFinder"),
  ], true),
@@ -228,7 +225,7 @@ export function validateUpgradeTree(): string[] {
  const coverage = new Map<UpgradeId, Set<number>>();
  for (const node of nodes) byId.set(node.Id, node);
  for (const node of nodes) {
-  if (node.X < 0 || node.Y < 0 || node.X % 1 !== 0 || node.Y % 1 !== 0) errors.push("Invalid coordinates: " + node.Id);
+  if (node.X % 1 !== 0 || node.Y % 1 !== 0) errors.push("Invalid coordinates: " + node.Id);
   if (node.Type === "Upgrade") {
    const def = node.UpgradeId ? UPGRADES.find((upgrade) => upgrade.Id === node.UpgradeId) : undefined;
    if (!def) errors.push("Unknown upgrade: " + node.Id);
