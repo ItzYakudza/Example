@@ -11,6 +11,8 @@ export interface WindowProps {
 	/** Содержимое выстраивается столбиком под заголовком. */
 	children: Instance[];
 	backgroundTransparency?: number;
+	active?: boolean;
+	backgroundActive?: boolean;
 }
 
 /** Модальное окно в стиле симулятора: пружина с отскоком, подъём, проявление и затемнение фона; заголовок по центру, красная кнопка закрытия. */
@@ -43,7 +45,7 @@ export function Window(props: WindowProps) {
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		Visible: () => props.visible() || progress() > 0.01,
-		Active: true,
+		Active: props.active ?? true,
 		ZIndex: 2,
 
 		[0]: create("UIScale")({ Scale: scale }),
@@ -55,7 +57,7 @@ export function Window(props: WindowProps) {
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: props.backgroundTransparency ?? 0,
 			BorderSizePixel: 0,
-			Active: true,
+			Active: props.backgroundActive ?? true,
 			ZIndex: 0,
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
