@@ -10,6 +10,8 @@ export interface ProgressBarProps {
 	/** Текст поверх полоски (необязательно). */
 	text?: () => string;
 	textSize?: number;
+	/** Состояние активности владельца полоски (оставлено для совместимости вызовов). */
+	active?: () => boolean;
 	size: UDim2;
 	position?: UDim2;
 	anchorPoint?: Vector2;
