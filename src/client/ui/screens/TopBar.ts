@@ -77,10 +77,14 @@ export function TopBar() {
 		if (gain > 0) cpsSamples.push({ At: now, Gain: gain });
 	});
 
-	cleanup(() => disconnectCps());
+	let cpsAlive = true;
+	cleanup(() => {
+		cpsAlive = false;
+		disconnectCps();
+	});
 
 	task.spawn(() => {
-		while (true) {
+		while (cpsAlive) {
 			task.wait(0.1);
 			const now = os.clock();
 			let gained = 0;
