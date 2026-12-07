@@ -4,6 +4,7 @@ import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { Assets } from "client/ui/theme/Assets";
 import { createCounter } from "client/ui/utils/animateNumber";
 import { formatCompact } from "shared/utils/FormatNumber";
+import { UiStore } from "client/ui/stores/UiStore";
 
 type StatKey = "Clicks" | "Gems";
 
@@ -70,6 +71,7 @@ export function TopBar() {
 			gradient: new ColorSequence(Color3.fromRGB(255, 245, 130), Color3.fromRGB(255, 160, 30)),
 			strokeColor: Color3.fromRGB(70, 35, 0),
 			layoutOrder: 1,
+			visible: () => !UiStore.isOpen("upgrades")(),
 		}),
 
 		[2]: CounterDisplay({
