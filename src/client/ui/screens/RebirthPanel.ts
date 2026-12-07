@@ -74,7 +74,7 @@ function RebirthCard(
 		wasOpen = isOpen;
 		previousDescending = isDescending;
 
-		if (shouldAnimate) {
+		if (shouldAnimate && optionIndex < slots()) {
 			const delayIndex = animationIndex();
 			appearTarget(0);
 			offsetTarget(18);
