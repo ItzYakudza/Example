@@ -47,7 +47,7 @@ function RebirthCard(
 	const insufficientPulseTarget = source(0);
 	const [insufficientPulse] = spring(insufficientPulseTarget, 0.12, 0.65);
 	const insufficientShakeTarget = source(0);
-	const [insufficientShake] = spring(insufficientShakeTarget, 0.035, 0.7);
+	const [insufficientShake] = spring(insufficientShakeTarget, 0.12, 0.65);
 	let insufficientPulseGeneration = 0;
 
 	// Индекс фактической позиции карточки сверху вниз — для каскадной анимации.
