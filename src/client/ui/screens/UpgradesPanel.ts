@@ -1,5 +1,5 @@
 import { cleanup, create, effect, source } from "@rbxts/vide";
-import { Workspace } from "@rbxts/services";
+import { RunService, Workspace } from "@rbxts/services";
 import { startUpgradeCamera, stopUpgradeCamera } from "client/controllers/UpgradeCameraController";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -39,6 +39,7 @@ function TreeNode(
  node: UpgradeTreeNode,
  active: () => boolean,
  openCategory: (id: UpgradeCategoryId) => void,
+ scale: () => number,
 ) {
  const def: UpgradeDef | undefined = node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
  const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
@@ -172,6 +173,7 @@ function TreeNode(
     }
    },
   }),
+  [7]: create("UIScale")({ Scale: scale }),
  });
 }
 
@@ -227,12 +229,26 @@ function buildMap(
  openCategory: (id: UpgradeCategoryId) => void,
  mapVisible: () => boolean,
  root: Folder,
+ screenLayer: Frame,
  name: string,
 ) {
  const active = () => open() && mapVisible();
  const folder = new Instance("Folder");
  folder.Name = name;
  folder.Parent = root;
+
+ const background = new Instance("Part");
+ background.Name = "DarkBackground";
+ background.Anchored = true;
+ background.CanCollide = false;
+ background.CanTouch = false;
+ background.CanQuery = false;
+ background.Size = new Vector3(10000, 10000, 1);
+ background.CFrame = new CFrame(0, 0, -8);
+ background.Material = Enum.Material.SmoothPlastic;
+ background.Color = Color3.fromRGB(40, 40, 40);
+ background.Transparency = 0.4;
+ background.Parent = folder;
 
  for (const node of nodes) {
   if (node.Parent) {
@@ -241,31 +257,51 @@ function buildMap(
   }
  }
 
+ const projectedNodes: { Anchor: Part; Container: Frame; Scale: () => number }[] = [];
  for (const node of nodes) {
-  const part = create("Part")({
-   Name: node.Id,
-   Anchored: true,
-   CanCollide: false,
-   CanTouch: false,
-   CanQuery: false,
-   Transparency: 1,
-   Size: new Vector3(NODE_WIDTH, NODE_HEIGHT, 1),
-   CFrame: new CFrame(node.X + NODE_WIDTH / 2, -(node.Y + NODE_HEIGHT / 2), 0),
-   Parent: folder,
-   [0]: create("SurfaceGui")({
-    Name: "NodeSurface",
-    Face: Enum.NormalId.Front,
-    CanvasSize: new Vector2(NODE_WIDTH, NODE_HEIGHT),
-    PixelsPerStud: 1,
-    LightInfluence: 0,
-    AlwaysOnTop: true,
-    Active: true,
-    Enabled: active,
-    ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
-    [0]: TreeNode(node, active, openCategory),
-   }),
+  const anchor = new Instance("Part");
+  anchor.Name = `Anchor_${node.Id}`;
+  anchor.Anchored = true;
+  anchor.CanCollide = false;
+  anchor.CanTouch = false;
+  anchor.CanQuery = false;
+  anchor.Transparency = 1;
+  anchor.Size = new Vector3(NODE_WIDTH, NODE_HEIGHT, 1);
+  anchor.CFrame = new CFrame(node.X + NODE_WIDTH / 2, -(node.Y + NODE_HEIGHT / 2), 0);
+  anchor.Parent = folder;
+
+  const scale = source(1);
+  const container = create("Frame")({
+   Name: `NodeGui_${node.Id}`,
+   Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
+   BackgroundTransparency: 1,
+   BorderSizePixel: 0,
+   [0]: TreeNode(node, active, openCategory, scale),
   });
+  container.Parent = screenLayer;
+  projectedNodes.push({ Anchor: anchor, Container: container, Scale: scale });
  }
+
+ const connection = RunService.RenderStepped.Connect(() => {
+  const camera = Workspace.CurrentCamera;
+  if (!camera) return;
+  const viewport = camera.ViewportSize;
+  const pixelsPerStudAtUnitDepth = viewport.Y / (2 * math.tan(math.rad(camera.FieldOfView / 2)));
+  for (const item of projectedNodes) {
+   const projected = camera.WorldToViewportPoint(item.Anchor.Position);
+   const inFront = projected.Z > 0;
+   const pixelScale = math.clamp((pixelsPerStudAtUnitDepth / math.max(projected.Z, 1)) * 0.72, 0.68, 1.18);
+   const width = NODE_WIDTH * pixelScale;
+   const height = NODE_HEIGHT * pixelScale;
+   item.Container.Position = UDim2.fromOffset(projected.X - width / 2, projected.Y - height / 2);
+   item.Container.Size = UDim2.fromOffset(width, height);
+   item.Scale(pixelScale);
+   item.Container.Visible = active() && inFront &&
+    projected.X > -width && projected.X < viewport.X + width &&
+    projected.Y > -height && projected.Y < viewport.Y + height;
+  }
+ });
+ cleanup(() => connection.Disconnect());
 }
 
 export function UpgradesPanel() {
@@ -318,10 +354,18 @@ export function UpgradesPanel() {
   }),
  });
 
- buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, "MainTree");
- buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, "PrecisionTree");
- buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, "ComboTree");
- buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, "FortuneTree");
+ const nodesLayer = create("Frame")({
+  Name: "UpgradeNodesLayer",
+  Size: UDim2.fromScale(1, 1),
+  BackgroundTransparency: 1,
+  ClipsDescendants: false,
+  Visible: open,
+  ZIndex: 22,
+ });
+ buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, nodesLayer, "MainTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, nodesLayer, "PrecisionTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, nodesLayer, "ComboTree");
+ buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, nodesLayer, "FortuneTree");
 
  const close = () => {
   selectedCategory(undefined);
@@ -338,8 +382,9 @@ export function UpgradesPanel() {
   BackgroundTransparency: 1,
   Visible: open,
   ZIndex: 20,
-  [0]: header,
-  [1]: SimButton({
+  [0]: nodesLayer,
+  [1]: header,
+  [2]: SimButton({
    name: "CloseUpgradeTree",
    text: "CLOSE",
    size: UDim2.fromOffset(220, 58),
