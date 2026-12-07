@@ -18,9 +18,10 @@ import {
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
-const NODE_WIDTH = 250;
-const NODE_HEIGHT = 190;
-const CANVAS_PADDING = 180;
+const NODE_SIZE = 112;
+const DIAMOND_SIZE = 78;
+const CANVAS_PADDING = 220;
+const RADIAL_LEVEL_SPACING = 235;
 const HEADER_HEIGHT = 58;
 const FOOTER_HEIGHT = 76;
 const MIN_ZOOM = 0.12;
@@ -33,26 +34,82 @@ interface CanvasMetrics {
 	minY: number;
 }
 
-function measureTree(nodes: readonly UpgradeTreeNode[]): CanvasMetrics {
-	let minX = 0;
-	let minY = 0;
-	let maxX = NODE_WIDTH;
-	let maxY = NODE_HEIGHT;
+function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
+	const childrenByParent = new Map<string, UpgradeTreeNode[]>();
+	const roots: UpgradeTreeNode[] = [];
 
-	if (nodes.size() > 0) {
-		minX = math.huge;
-		minY = math.huge;
-		maxX = -math.huge;
-		maxY = -math.huge;
+	for (const node of nodes) {
+		if (!node.Parent) {
+			roots.push(node);
+			continue;
+		}
+		let children = childrenByParent.get(node.Parent);
+		if (!children) {
+			children = [];
+			childrenByParent.set(node.Parent, children);
+		}
+		children.push(node);
+	}
 
-		for (const node of nodes) {
-			minX = math.min(minX, node.X);
-			minY = math.min(minY, node.Y);
-			maxX = math.max(maxX, node.X + NODE_WIDTH);
-			maxY = math.max(maxY, node.Y + NODE_HEIGHT);
+	const positions = new Map<string, Vector2>();
+	const place = (node: UpgradeTreeNode, depth: number, startAngle: number, endAngle: number) => {
+		const angle = (startAngle + endAngle) / 2;
+		positions.set(
+			node.Id,
+			depth === 0
+				? Vector2.zero
+				: new Vector2(
+						math.cos(angle) * depth * RADIAL_LEVEL_SPACING,
+						math.sin(angle) * depth * RADIAL_LEVEL_SPACING,
+					),
+		);
+
+		const children = childrenByParent.get(node.Id) ?? [];
+		if (children.size() === 0) return;
+		const sectorSize = (endAngle - startAngle) / children.size();
+		for (let index = 0; index < children.size(); index++) {
+			place(children[index], depth + 1, startAngle + sectorSize * index, startAngle + sectorSize * (index + 1));
+		}
+	};
+
+	if (roots.size() === 1) {
+		place(roots[0], 0, -math.pi / 2, (3 * math.pi) / 2);
+	} else if (roots.size() > 1) {
+		const sectorSize = (2 * math.pi) / roots.size();
+		for (let index = 0; index < roots.size(); index++) {
+			const angle = -math.pi / 2 + sectorSize * (index + 0.5);
+			const root = roots[index];
+			positions.set(
+				root.Id,
+				new Vector2(math.cos(angle) * RADIAL_LEVEL_SPACING, math.sin(angle) * RADIAL_LEVEL_SPACING),
+			);
+			const children = childrenByParent.get(root.Id) ?? [];
+			const childSector = sectorSize / math.max(children.size(), 1);
+			for (let childIndex = 0; childIndex < children.size(); childIndex++) {
+				place(
+					children[childIndex],
+					2,
+					angle - sectorSize / 2 + childSector * childIndex,
+					angle - sectorSize / 2 + childSector * (childIndex + 1),
+				);
+			}
 		}
 	}
 
+	return positions;
+}
+
+function measureRadialTree(positions: Map<string, Vector2>): CanvasMetrics {
+	let minX = 0;
+	let minY = 0;
+	let maxX = 0;
+	let maxY = 0;
+	for (const position of positions.values()) {
+		minX = math.min(minX, position.X - NODE_SIZE / 2);
+		minY = math.min(minY, position.Y - NODE_SIZE / 2);
+		maxX = math.max(maxX, position.X + NODE_SIZE / 2);
+		maxY = math.max(maxY, position.Y + NODE_SIZE / 2);
+	}
 	return {
 		width: maxX - minX + CANVAS_PADDING * 2,
 		height: maxY - minY + CANVAS_PADDING * 2,
@@ -163,20 +220,25 @@ function raiseZIndex(instance: Instance, value: number) {
 function ConnectionLine(
 	parent: UpgradeTreeNode,
 	child: UpgradeTreeNode,
+	positions: Map<string, Vector2>,
 	metrics: CanvasMetrics,
 	index: number,
 	active: () => boolean,
 ) {
-	const fromX = CANVAS_PADDING + parent.X - metrics.minX + NODE_WIDTH / 2;
-	const fromY = CANVAS_PADDING + parent.Y - metrics.minY + NODE_HEIGHT / 2;
-	const toX = CANVAS_PADDING + child.X - metrics.minX + NODE_WIDTH / 2;
-	const toY = CANVAS_PADDING + child.Y - metrics.minY + NODE_HEIGHT / 2;
+	const parentPosition = positions.get(parent.Id) ?? Vector2.zero;
+	const childPosition = positions.get(child.Id) ?? Vector2.zero;
+	const fromX = CANVAS_PADDING + parentPosition.X - metrics.minX;
+	const fromY = CANVAS_PADDING + parentPosition.Y - metrics.minY;
+	const toX = CANVAS_PADDING + childPosition.X - metrics.minX;
+	const toY = CANVAS_PADDING + childPosition.Y - metrics.minY;
 	const dx = toX - fromX;
 	const dy = toY - fromY;
-	const distance = math.max(math.sqrt(dx * dx + dy * dy) - NODE_WIDTH, 1);
+	const centerDistance = math.max(math.sqrt(dx * dx + dy * dy), 1);
+	const ux = dx / centerDistance;
+	const uy = dy / centerDistance;
+	const edgeOffset = NODE_SIZE * 0.48;
+	const lineLength = math.max(centerDistance - edgeOffset * 2, 1);
 	const angle = math.deg(math.atan2(dy, dx));
-	const ux = dx / math.max(math.sqrt(dx * dx + dy * dy), 1);
-	const uy = dy / math.max(math.sqrt(dx * dx + dy * dy), 1);
 	const revealTarget = source(0);
 	const [reveal] = spring(revealTarget, 0.16, 0.72);
 	const activeTarget = source(0);
@@ -190,21 +252,21 @@ function ConnectionLine(
 		activeTarget(parentState.purchased() ? 1 : 0);
 		childActiveTarget(childState.purchased() ? 1 : 0);
 	});
-	task.delay(index * 0.018, () => revealTarget(1));
+	task.delay(index * 0.025, () => revealTarget(1));
 
 	return create("Frame")({
 		Name: "Connection_" + child.Id,
 		AnchorPoint: new Vector2(0, 0.5),
-		Size: UDim2.fromOffset(distance, 5),
-		Position: UDim2.fromOffset(fromX + ux * NODE_WIDTH / 2, fromY + uy * NODE_HEIGHT / 2),
+		Size: UDim2.fromOffset(lineLength, 3),
+		Position: UDim2.fromOffset(fromX + ux * edgeOffset, fromY + uy * edgeOffset),
 		Rotation: angle,
 		BackgroundColor3: () =>
 			parentState.purchased() && childState.purchased()
-				? Color3.fromRGB(130, 245, 255)
+				? Color3.fromRGB(126, 242, 255)
 				: parentState.purchased()
-					? Color3.fromRGB(74, 185, 210)
-					: Color3.fromRGB(43, 72, 104),
-		BackgroundTransparency: () => 1 - reveal() * (0.4 + activeBlend() * 0.45 + childActive() * 0.15),
+					? Color3.fromRGB(74, 175, 202)
+					: Color3.fromRGB(43, 67, 95),
+		BackgroundTransparency: () => 1 - reveal() * (0.52 + activeBlend() * 0.32 + childActive() * 0.16),
 		BorderSizePixel: 0,
 		ZIndex: 1,
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
@@ -216,7 +278,6 @@ function UpgradeNodeCard(
 	position: Vector2,
 	index: number,
 	active: () => boolean,
-	openCategory: (id: UpgradeCategoryId) => void,
 	selectNode: (id: string) => void,
 	setHoveredNode: (id: string | undefined) => void,
 ) {
@@ -224,8 +285,8 @@ function UpgradeNodeCard(
 	const { def, categoryDef, nodeLevel } = state;
 	const appearTarget = source(0);
 	const [appearScale] = spring(appearTarget, 0.18, 0.7);
-	const slideTarget = source(18);
-	const [slideY] = spring(slideTarget, 0.18, 0.68);
+	const revealTarget = source(18);
+	const [revealY] = spring(revealTarget, 0.18, 0.68);
 	let alive = true;
 	let hasAppeared = false;
 
@@ -236,147 +297,89 @@ function UpgradeNodeCard(
 	effect(() => {
 		if (!state.visible() || hasAppeared) return;
 		hasAppeared = true;
-		task.delay(math.min(index, 10) * 0.035, () => {
+		task.delay(math.min(index, 12) * 0.045, () => {
 			if (!alive || !state.visible()) return;
 			appearTarget(1);
-			slideTarget(0);
+			revealTarget(0);
 		});
 	});
 
 	const purchased = state.purchased;
-	const isCategory = categoryDef !== undefined;
 	const cardColor = () => {
-		if (isCategory) {
-			return purchased() ? Color3.fromRGB(19, 75, 72) : Color3.fromRGB(25, 43, 72);
-		}
-		if (purchased()) return Color3.fromRGB(35, 55, 67);
-		if (state.lockedByRebirth() || !state.parentPurchased()) return Color3.fromRGB(23, 30, 53);
-		return Color3.fromRGB(28, 43, 75);
+		if (purchased()) return Color3.fromRGB(22, 92, 91);
+		if (state.lockedByRebirth() || !state.parentPurchased()) return Color3.fromRGB(19, 30, 53);
+		return Color3.fromRGB(29, 57, 85);
 	};
 	const strokeColor = () => {
-		if (isCategory && purchased()) return Color3.fromRGB(95, 235, 190);
-		if (purchased()) return Color3.fromRGB(100, 210, 220);
+		if (purchased()) return Color3.fromRGB(112, 245, 218);
 		if (state.lockedByRebirth() || !state.parentPurchased()) return Color3.fromRGB(65, 83, 122);
-		return Color3.fromRGB(83, 151, 218);
+		return Color3.fromRGB(93, 184, 232);
 	};
-
-	const action = SimButton({
-		name: "Action",
-		text: state.actionText,
-		size: UDim2.fromOffset(218, 42),
-		position: new UDim2(0.5, 0, 1, -10),
-		anchorPoint: new Vector2(0.5, 1),
-		textSize: 20,
-		color: () =>
-			state.purchased()
-				? Color3.fromRGB(45, 125, 130)
-				: state.canBuy()
-					? Color3.fromRGB(45, 170, 115)
-					: Color3.fromRGB(67, 75, 105),
-		strokeColor: () => (purchased() ? Color3.fromRGB(105, 110, 130) : strokeColor()),
-		disabled: () => (categoryDef ? !purchased() && !state.canBuy() : !state.canBuy()),
-		onClick: () => {
-			if (categoryDef) {
-				if (purchased()) openCategory(categoryDef.Id);
-				else UpgradeController.unlockCategory(categoryDef.Id);
-			} else if (def) {
-				UpgradeController.buy(`${def.Name} ${toRomanNumeral(nodeLevel)}`);
-			}
-		},
-	});
-	raiseZIndex(action, 7);
+	const title = categoryDef?.Name ?? def?.Name ?? node.Id;
+	const rank = categoryDef ? "PATH" : toRomanNumeral(nodeLevel);
 
 	return create("Frame")({
 		Name: node.Id,
-		Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
-		Position: () => UDim2.fromOffset(position.X, position.Y + slideY()),
-		BackgroundColor3: cardColor,
-		BorderSizePixel: 0,
+		Size: UDim2.fromOffset(NODE_SIZE, NODE_SIZE),
+		Position: () => UDim2.fromOffset(position.X, position.Y + revealY()),
+		BackgroundTransparency: 1,
 		Visible: state.visible,
 		ZIndex: 2,
 		[0]: create("UIScale")({ Scale: appearScale }),
-		[1]: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
-		[2]: create("UIStroke")({
-			Color: strokeColor,
-			Thickness: 2.5,
-			Transparency: () => (purchased() ? 0.05 : 0.12),
-			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+		[1]: create("Frame")({
+			Name: "Diamond",
+			Size: UDim2.fromOffset(DIAMOND_SIZE, DIAMOND_SIZE),
+			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE) / 2, (NODE_SIZE - DIAMOND_SIZE) / 2),
+			Rotation: 45,
+			BackgroundColor3: cardColor,
+			BorderSizePixel: 0,
+			ZIndex: 2,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
+			[1]: create("UIStroke")({
+				Color: strokeColor,
+				Thickness: 2.5,
+				Transparency: () => (purchased() ? 0.02 : 0.16),
+			}),
+			[2]: create("UIGradient")({
+				Rotation: 90,
+				Color: new ColorSequence(
+					Color3.fromRGB(255, 255, 255),
+					Color3.fromRGB(135, 175, 210),
+				),
+				Transparency: new NumberSequence([
+					new NumberSequenceKeypoint(0, 0.82),
+					new NumberSequenceKeypoint(1, 0.97),
+				]),
+			}),
 		}),
-		[3]: create("UIGradient")({
-			Rotation: 90,
-			Color: new ColorSequence(
-				Color3.fromRGB(255, 255, 255),
-				Color3.fromRGB(170, 190, 220),
-			),
-			Transparency: new NumberSequence([
-				new NumberSequenceKeypoint(0, 0.9),
-				new NumberSequenceKeypoint(1, 0.98),
-			]),
-		}),
-		[4]: create("TextLabel")({
-			Name: "Type",
-			Size: UDim2.fromOffset(110, 18),
-			Position: UDim2.fromOffset(13, 9),
+		[2]: create("TextLabel")({
+			Name: "NodeTitle",
+			Size: UDim2.fromOffset(76, 38),
+			Position: UDim2.fromOffset(18, 30),
 			BackgroundTransparency: 1,
-			Text: isCategory ? "SPECIALIZATION" : "UPGRADE",
-			TextColor3: isCategory ? Color3.fromRGB(115, 235, 208) : Color3.fromRGB(130, 190, 245),
-			TextSize: 11,
+			Text: title,
+			TextColor3: Color3.fromRGB(241, 249, 255),
+			TextSize: 13,
 			FontFace: Theme.fonts.bold,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 3,
-		}),
-		[5]: create("TextLabel")({
-			Name: "Title",
-			Size: new UDim2(1, -24, 0, 32),
-			Position: UDim2.fromOffset(12, 28),
-			BackgroundTransparency: 1,
-			Text: nodeTitle(node),
-			TextColor3: Color3.fromRGB(242, 248, 255),
-			TextSize: 23,
-			FontFace: Theme.fonts.display,
-			TextTruncate: Enum.TextTruncate.AtEnd,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 3,
-		}),
-		[6]: create("TextLabel")({
-			Name: "Description",
-			Size: new UDim2(1, -24, 0, 43),
-			Position: UDim2.fromOffset(12, 65),
-			BackgroundTransparency: 1,
-			Text: state.subtitle,
-			TextColor3: Color3.fromRGB(190, 210, 232),
-			TextSize: 14,
-			FontFace: Theme.fonts.regular,
 			TextWrapped: true,
-			TextYAlignment: Enum.TextYAlignment.Top,
-			TextXAlignment: Enum.TextXAlignment.Left,
+			TextTruncate: Enum.TextTruncate.AtEnd,
+			TextXAlignment: Enum.TextXAlignment.Center,
+			TextYAlignment: Enum.TextYAlignment.Center,
 			ZIndex: 3,
 		}),
-		[7]: create("TextLabel")({
-			Name: "Status",
-			Size: new UDim2(1, -24, 0, 18),
-			Position: UDim2.fromOffset(12, 111),
+		[3]: create("TextLabel")({
+			Name: "NodeRank",
+			Size: UDim2.fromOffset(64, 18),
+			Position: UDim2.fromOffset(24, 67),
 			BackgroundTransparency: 1,
-			Text: state.status,
-			TextColor3: () => purchased() ? Color3.fromRGB(125, 245, 205) : Color3.fromRGB(155, 190, 225),
+			Text: () => purchased() ? "✓ " + rank : rank,
+			TextColor3: () => purchased() ? Color3.fromRGB(139, 255, 224) : Color3.fromRGB(142, 205, 239),
 			TextSize: 12,
-			FontFace: Theme.fonts.bold,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 3,
-		}),
-		[8]: create("TextLabel")({
-			Name: "Cost",
-			Size: UDim2.fromOffset(210, 24),
-			Position: UDim2.fromOffset(12, 132),
-			BackgroundTransparency: 1,
-			Text: () => purchased() ? (categoryDef ? "PATH AVAILABLE" : "LEVEL " + toRomanNumeral(math.max(state.level(), nodeLevel))) : formatCompact(state.cost()),
-			TextColor3: Color3.fromRGB(118, 226, 255),
-			TextSize: 17,
 			FontFace: Theme.fonts.display,
-			TextXAlignment: Enum.TextXAlignment.Left,
+			TextXAlignment: Enum.TextXAlignment.Center,
 			ZIndex: 3,
 		}),
-		[9]: create("TextButton")({
+		[4]: create("TextButton")({
 			Name: "Select",
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
@@ -387,21 +390,20 @@ function UpgradeNodeCard(
 			MouseEnter: () => setHoveredNode(node.Id),
 			MouseLeave: () => setHoveredNode(undefined),
 		}),
-		[10]: action,
 	});
 }
 
 function buildMap(
 	nodes: readonly UpgradeTreeNode[],
 	active: () => boolean,
-	openCategory: (id: UpgradeCategoryId) => void,
 	selectNode: (id: string) => void,
 	setHoveredNode: (id: string | undefined) => void,
 	zoom: () => number,
 	panX: () => number,
 	panY: () => number,
 ) {
-	const metrics = measureTree(nodes);
+	const positions = calculateRadialPositions(nodes);
+	const metrics = measureRadialTree(positions);
 	const children: Record<number, Instance> = {
 		[0]: create("UIScale")({ Scale: zoom }),
 	};
@@ -413,20 +415,20 @@ function buildMap(
 		if (!node.Parent) continue;
 		const parent = idToNode.get(node.Parent);
 		if (!parent) continue;
-		children[edgeIndex] = ConnectionLine(parent, node, metrics, edgeIndex, active);
+		children[edgeIndex] = ConnectionLine(parent, node, positions, metrics, edgeIndex, active);
 		edgeIndex++;
 	}
 
 	let nodeIndex = 100;
 	for (const node of nodes) {
-		const x = CANVAS_PADDING + node.X - metrics.minX;
-		const y = CANVAS_PADDING + node.Y - metrics.minY;
+		const center = positions.get(node.Id) ?? Vector2.zero;
+		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_SIZE / 2;
+		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_SIZE / 2;
 		children[nodeIndex] = UpgradeNodeCard(
 			node,
 			new Vector2(x, y),
 			nodeIndex - 100,
 			active,
-			openCategory,
 			selectNode,
 			setHoveredNode,
 		);
@@ -444,7 +446,15 @@ function buildMap(
 		...children,
 	});
 
-	return { canvas, width: metrics.width, height: metrics.height };
+	const rootNode = nodes.find((node) => !node.Parent);
+	const rootPosition = rootNode ? positions.get(rootNode.Id) ?? Vector2.zero : Vector2.zero;
+	return {
+		canvas,
+		width: metrics.width,
+		height: metrics.height,
+		rootX: CANVAS_PADDING + rootPosition.X - metrics.minX,
+		rootY: CANVAS_PADDING + rootPosition.Y - metrics.minY,
+	};
 }
 
 export function UpgradesPanel() {
@@ -880,11 +890,6 @@ export function UpgradesPanel() {
 			const built = buildMap(
 				currentNodes,
 				open,
-				(id) => {
-					selectedCategory(id);
-					selectedNodeId(undefined);
-					hoveredNodeId(undefined);
-				},
 				(id) => selectedNodeId(id),
 				(id) => hoveredNodeId(id),
 				zoom,
@@ -902,18 +907,10 @@ export function UpgradesPanel() {
 		const fallbackSize = new Vector2(1280, 720);
 		const width = viewportSize.X > 0 ? viewportSize.X : fallbackSize.X;
 		const height = viewportSize.Y > 0 ? viewportSize.Y : fallbackSize.Y - HEADER_HEIGHT - FOOTER_HEIGHT;
-		const firstNode = currentNodes.find((node) => !node.Parent) ?? currentNodes[0];
-		const metrics = measureTree(currentNodes);
-		const centerX = firstNode
-			? CANVAS_PADDING + firstNode.X - metrics.minX + NODE_WIDTH / 2
-			: map.width / 2;
-		const centerY = firstNode
-			? CANVAS_PADDING + firstNode.Y - metrics.minY + NODE_HEIGHT / 2
-			: map.height / 2;
-		const initialZoom = 0.8;
+		const initialZoom = 0.9;
 		zoom(initialZoom);
-		panX(width / 2 - centerX * initialZoom);
-		panY(height / 2 - centerY * initialZoom);
+		panX(width / 2 - map.rootX * initialZoom);
+		panY(height / 2 - map.rootY * initialZoom);
 	});
 
 	cleanup(() => {
