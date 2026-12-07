@@ -347,9 +347,9 @@ export function RebirthPanel() {
 				}),
 				[1]: create("TextButton")({
 					Name: "AutoRebirthButton",
-					Size: UDim2.fromOffset(125, 40),
-					Position: UDim2.fromOffset(165, 2),
-					AnchorPoint: new Vector2(0, 0),
+					Size: UDim2.fromOffset(95, 40),
+					Position: UDim2.fromOffset(170, 2),
+					AnchorPoint: new Vector2(0, 0.5),
 					BackgroundColor3: Color3.fromRGB(255, 255, 255),
 					BorderSizePixel: 0,
 					AutoButtonColor: false,
