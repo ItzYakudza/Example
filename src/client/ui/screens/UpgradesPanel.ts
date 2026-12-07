@@ -900,7 +900,12 @@ export function UpgradesPanel() {
 		gradient: new ColorSequence(Color3.fromRGB(245, 104, 104), Color3.fromRGB(142, 24, 31)),
 		strokeColor: Color3.fromRGB(5, 5, 6),
 		onClick: () => {
-			selectedCategory(undefined);
+			if (selectedCategory()) {
+				selectedCategory(undefined);
+				selectedNodeId(undefined);
+				hoveredNodeId(undefined);
+				return;
+			}
 			selectedNodeId(undefined);
 			hoveredNodeId(undefined);
 			UiStore.close();
