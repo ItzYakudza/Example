@@ -280,8 +280,8 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.doesNotMatch(panel, /Name: `Connection_\$\{node\.Parent\}_\$\{node\.Id\}`/);
  assert.match(panel, /Name: "SkillInfo"/);
  assert.match(panel, /Name: "Hub"/);
- assert.match(panel, /Name: "UpgradeBurst"/);
- assert.match(panel, /Name: "UpgradeFloatText"/);
+ assert.match(panel, /particle\.Name = "UpgradeBurst"/);
+ assert.match(panel, /floatingText\.Name = "UpgradeFloatText"/);
  assert.match(panel, /UpgradeTreeBlur/);
  assert.match(panel, /Size: open\(\) \? 20 : 0/);
  assert.match(panel, /measureRadialTree\(positions, hasHub\)/);
