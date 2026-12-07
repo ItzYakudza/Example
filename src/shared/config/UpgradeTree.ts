@@ -276,7 +276,7 @@ export function countAffordableUpgradeNodes(
  if (categoryFilter === undefined) {
   for (const node of MAIN_UPGRADE_TREE) if (canPurchase(node)) count++;
  } else {
-  if (!isCategoryPurchased({ Upgrades: upgrades } as PlayerData, categoryFilter)) return 0;
+  if (((upgrades as Record<string, number | undefined>)[categoryUpgradeKey(categoryFilter)] ?? 0) <= 0) return 0;
   for (const node of CATEGORY_UPGRADE_TREES[categoryFilter]) if (canPurchase(node)) count++;
   return count;
  }
