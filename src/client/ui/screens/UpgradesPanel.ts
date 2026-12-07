@@ -7,7 +7,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
-import { getUpgrade, UpgradeDef, upgradeCost } from "shared/config/Upgrades";
+import { getUpgrade, UpgradeDef } from "shared/config/Upgrades";
 import {
 	CATEGORY_UPGRADE_TREES,
 	categoryUpgradeKey,
@@ -15,6 +15,9 @@ import {
 	getUpgradeNode,
 	MAIN_UPGRADE_TREE,
 	toRomanNumeral,
+	upgradeTierCount,
+	upgradeTierCost,
+	upgradeTierTargets,
 	UpgradeCategoryId,
 	UpgradeTreeNode,
 } from "shared/config/UpgradeTree";
@@ -86,6 +89,10 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const def: UpgradeDef | undefined = node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
 	const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
 	const nodeLevel = node.Level ?? 1;
+	const tierTargets = def ? upgradeTierTargets(def.MaxLevel) : [];
+	const targetLevel = def ? tierTargets[nodeLevel - 1] ?? node.TargetLevel ?? nodeLevel : nodeLevel;
+	const previousTargetLevel = nodeLevel === 1 ? 0 : tierTargets[nodeLevel - 2] ?? targetLevel - 1;
+	const tierCount = def ? upgradeTierCount(def.MaxLevel) : nodeLevel;
 	const dataKey = nodeDataKey(node);
 
 	const ownLevel = PlayerDataStore.pickFrom<number>(
@@ -106,15 +113,21 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const level = () => ownLevel() ?? 0;
 	const parentPurchased = () =>
 		!parentNode ||
-		(parentLevel?.() ?? 0) >= (parentNode.Type === "Category" ? 1 : (parentNode.Level ?? 1));
-	const purchased = () => (categoryDef ? level() > 0 : nodeLevel <= level());
+		(parentLevel?.() ?? 0) >= (parentNode.Type === "Category" ? 1 : (parentNode.TargetLevel ?? parentNode.Level ?? 1));
+	const purchased = () => (categoryDef ? level() > 0 : targetLevel <= level());
+	const tierProgress = () => {
+		if (!def) return level();
+		let progress = 0;
+		for (const target of tierTargets) if (level() >= target) progress++;
+		return progress;
+	};
 	const visible = () => purchased() || parentPurchased();
 	const lockedByRebirth = () => def !== undefined && (rebirths() ?? 0) < def.RequiredRebirths;
-	const cost = () => (def ? upgradeCost(def, nodeLevel - 1) : (categoryDef?.BaseCost ?? 0));
+	const cost = () => (def ? upgradeTierCost(def, nodeLevel) : (categoryDef?.BaseCost ?? 0));
 	const canBuy = () => {
 		if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
 		if (categoryDef) return !purchased();
-		return def !== undefined && !purchased() && level() === nodeLevel - 1 && !lockedByRebirth();
+		return def !== undefined && !purchased() && level() === previousTargetLevel && !lockedByRebirth();
 	};
 	const actionText = () => {
 		if (categoryDef) return purchased() ? "OPEN MAP" : "UNLOCK PATH";
@@ -146,13 +159,17 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		if (categoryDef) return categoryDef.Description;
 		if (!def) return "";
 		if (lockedByRebirth()) return "Requires " + formatGrouped(def.RequiredRebirths) + " rebirths";
-		return purchased() ? def.Describe(nodeLevel) : def.Describe(nodeLevel - 1) + "  →  " + def.Describe(nodeLevel);
+		return purchased() ? def.Describe(targetLevel) : def.Describe(previousTargetLevel) + "  →  " + def.Describe(targetLevel);
 	};
 
 	return {
 		def,
 		categoryDef,
 		nodeLevel,
+		targetLevel,
+		previousTargetLevel,
+		tierCount,
+		tierProgress,
 		level,
 		parentPurchased,
 		purchased,
@@ -794,7 +811,7 @@ export function UpgradesPanel() {
 					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 					const state = id ? currentNodeStates.get(id) : undefined;
 					if (!node || !state || node.Type !== "Upgrade" || !state.def) return UDim2.fromScale(state?.purchased() ? 1 : 0, 1);
-					return UDim2.fromScale(math.clamp(state.level() / math.max(state.def.MaxLevel, 1), 0, 1), 1);
+					return UDim2.fromScale(math.clamp(state.tierProgress() / math.max(state.tierCount, 1), 0, 1), 1);
 				},
 				BackgroundColor3: Color3.fromRGB(165, 100, 255),
 				BorderSizePixel: 0,
@@ -808,7 +825,7 @@ export function UpgradesPanel() {
 					const id = detailNodeId();
 					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 					const state = id ? currentNodeStates.get(id) : undefined;
-					return node && state ? (node.Type === "Category" ? (state.purchased() ? "UNLOCKED" : "NOT UNLOCKED") : "LEVEL " + state.level() + " / " + (state.def?.MaxLevel ?? state.nodeLevel)) : "";
+					return node && state ? (node.Type === "Category" ? (state.purchased() ? "UNLOCKED" : "NOT UNLOCKED") : "TIER " + state.tierProgress() + " / " + state.tierCount) : "";
 				},
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				TextSize: 16,
@@ -848,7 +865,7 @@ export function UpgradesPanel() {
 				if (!node || !state) return "";
 				if (state.purchased()) return node.Type === "Category" ? "PATH UNLOCKED" : "MAX LEVEL REACHED";
 				if (node.Type === "Category") return "NEXT:  " + (state.categoryDef?.Description ?? "");
-				return "NEXT:  " + (state.def?.Describe(state.nodeLevel) ?? "");
+				return "NEXT:  " + (state.def?.Describe(state.targetLevel) ?? "");
 			},
 			TextColor3: Color3.fromRGB(120, 255, 120),
 			TextSize: 14,
