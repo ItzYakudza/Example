@@ -897,8 +897,8 @@ export function UpgradesPanel() {
 	const gemsCounter = create("Frame")({
 		Name: "GemCounter",
 		Size: UDim2.fromOffset(238, 84),
-		Position: new UDim2(1, -24, 0, 18),
-		AnchorPoint: new Vector2(1, 0),
+		Position: new UDim2(0.5, 0, 0, 18),
+		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundTransparency: 1,
 		ZIndex: 30,
 		[0]: create("UIScale")({ Scale: 0.68 }),
