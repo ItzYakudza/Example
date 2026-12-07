@@ -1,4 +1,4 @@
-import { cleanup, create, effect, spring } from "@rbxts/vide";
+import { cleanup, create, effect, source, spring } from "@rbxts/vide";
 import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { SimButton } from "client/ui/components/SimButton";
 import { Theme } from "client/ui/theme/Theme";
@@ -35,12 +35,12 @@ export function Window(props: WindowProps) {
 	// Прогресс открытия 0..1 с пружиной (при открытии слегка перелетает за 1 = отскок).
 	// Окно остаётся видимым, пока не доиграет закрытие.
 	const [springProgress] = spring(() => (props.visible() ? 1 : 0), 0.11, 0.62);
-	let instantClosed = false;
+	const instantClosed = source(false);
 	effect(() => {
-		if (props.visible()) instantClosed = false;
-		else if (props.instantClose?.()) instantClosed = true;
+		if (props.visible()) instantClosed(false);
+		else if (props.instantClose?.()) instantClosed(true);
 	});
-	const progress = () => (instantClosed ? 0 : springProgress());
+	const progress = () => (instantClosed() ? 0 : springProgress());
 	const scale = () => 0.78 + 0.22 * progress();
 	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 36;
 
