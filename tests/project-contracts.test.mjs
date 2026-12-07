@@ -288,8 +288,11 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /measureRadialTree\(positions, hasHub\)/);
  assert.match(panel, /Name: "GemCounter"/);
  assert.match(panel, /infoFollow/);
- assert.match(panel, /const PAN_LIMIT = 132 \* 7/);
- assert.match(panel, /clampPan\(localMidpoint\.X - canvasX \* newZoom, newZoom\)/);
+ assert.match(panel, /const PAN_MARGIN_RATIO = 0\.45/);
+ assert.match(panel, /const clampPan = \(value: number, scale: number, contentSize: number, viewportSize: number\)/);
+ assert.match(panel, /AnchorPoint: new Vector2\(0\.5, 0\.5\),\s*Position: \(\) => new UDim2\(0\.5, panX\(\), 0\.5, panY\(\)\)/);
+ assert.match(panel, /BackgroundTransparency: 1,\s*BorderSizePixel: 0,\s*ClipsDescendants: true/);
+ assert.match(panel, /clampPan\(localMidpoint\.X - viewportCenter\.X - canvasX \* newZoom, newZoom, canvasWidth, viewport\.AbsoluteSize\.X\)/);
  assert.match(panel, /MAIN_UPGRADE_TREE/);
  assert.match(panel, /OPEN MAP/);
  assert.doesNotMatch(panel, /UPGRADES\.forEach|for \(const def of UPGRADES\)/);
