@@ -415,7 +415,7 @@ export function RebirthPanel() {
 						BackgroundTransparency: 1,
 						Text: () => {
 							const price = autoRebirthPriceSource();
-							return `\u{E002}${price !== undefined ? formatGrouped(price) : "..."}`;
+							return `${Theme.symbols.robux}${price !== undefined ? formatGrouped(price) : "..."}`;
 						},
 						Visible: () => !ownsAutoRebirth(),
 						TextSize: 20,
@@ -432,7 +432,7 @@ export function RebirthPanel() {
 					[7]: create("UIScale")({ Scale: autoRebirthAnimation.scale }),
 				}),
 
-				[1]: create("ImageButton")({
+				[2]: create("ImageButton")({
 					Name: "RebirthOrder",
 					Size: UDim2.fromOffset(40, 40),
 					Position: new UDim2(1, -8, 0, 2),
