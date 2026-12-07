@@ -2,6 +2,7 @@ import { TweenService } from "@rbxts/services";
 import { create, source } from "@rbxts/vide";
 import { SpinController } from "client/controllers/SpinController";
 import { SimButton } from "client/ui/components/SimButton";
+import { Price } from "client/ui/components/Price";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -250,11 +251,23 @@ export function SpinPanel() {
 				TextColor3: Color3.fromRGB(255, 230, 140),
 			}),
 
+			Price({
+				name: "SpinPrice",
+				icon: Assets.gem,
+				value: formatCompact(SPIN_COST),
+				height: 28,
+				iconSize: 22,
+				textSize: 16,
+				color: Color3.fromRGB(205, 230, 245),
+				layoutOrder: 4,
+				visible: () => !freeReady(),
+			}),
+
 			SimButton({
 				name: "SpinButton",
-				text: () => (freeReady() ? "FREE SPIN" : `SPIN  (${SPIN_COST} gems)`),
+				text: () => (freeReady() ? "FREE SPIN" : "SPIN"),
 				size: new UDim2(1, 0, 0, 72),
-				layoutOrder: 4,
+				layoutOrder: 5,
 				color: () => (freeReady() ? Color3.fromRGB(70, 200, 100) : Color3.fromRGB(70, 130, 230)),
 				strokeColor: Color3.fromRGB(15, 16, 32),
 				textSize: 36,
