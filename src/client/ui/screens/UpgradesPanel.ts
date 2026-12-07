@@ -23,10 +23,10 @@ import {
 	upgradeTierTargets,
 	UpgradeCategoryId,
 	UpgradeTreeNode,
+	countAffordableUpgradeNodes,
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 import { UpgradeProgress } from "shared/data/PlayerData";
-import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
