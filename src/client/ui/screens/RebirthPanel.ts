@@ -331,7 +331,7 @@ export function RebirthPanel() {
 
 				[0]: create("TextLabel")({
 					Name: "AutoRebirthLabel",
-					Size: new UDim2(1, -205, 1, 0),
+					Size: UDim2.fromOffset(150, 44),
 					Position: UDim2.fromOffset(8, 0),
 					BackgroundTransparency: 1,
 					Text: "AUTO REBIRTH",
@@ -347,9 +347,9 @@ export function RebirthPanel() {
 				}),
 				[1]: create("TextButton")({
 					Name: "AutoRebirthButton",
-					Size: UDim2.fromOffset(180, 40),
-					Position: new UDim2(1, -8, 0, 2),
-					AnchorPoint: new Vector2(1, 0),
+					Size: UDim2.fromOffset(125, 40),
+					Position: UDim2.fromOffset(165, 2),
+					AnchorPoint: new Vector2(0, 0),
 					BackgroundColor3: Color3.fromRGB(255, 255, 255),
 					BorderSizePixel: 0,
 					AutoButtonColor: false,
