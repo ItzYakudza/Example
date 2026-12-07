@@ -308,7 +308,7 @@ const selectButton = create("TextButton")({
    font: Enum.Font.GothamBold,
   });
     overlay.AddBlock("Next", "", { textSize: 16, textColor: Color3.fromRGB(215, 215, 215) });
-  overlay.AddIconTextBlock("Cost", "", Assets.gem, { textSize: 20, textColor: Color3.fromRGB(245, 245, 245), iconSize: 28 });
+  overlay.AddIconTextBlock("Cost", "", Assets.gem, { textSize: 22, textColor: Color3.fromRGB(245, 245, 245), iconSize: 28 });
   overlay.AddBlock("Requirement", "", { textSize: 14, textColor: Color3.fromRGB(190, 190, 190) });
   overlay.SetDynamicHolder("Progress", () =>
    node.Type === "Category"
@@ -421,13 +421,13 @@ const selectButton = create("TextButton")({
   [7]: Price({
    name: "UpgradePrice",
    zIndex: 12,
-   position: new UDim2(0.5, 0, 0, 150),
+   position: new UDim2(0.5, 0, 0, 160),
    icon: Assets.gem,
-   value: () => formatGrouped(state.cost()),
+   value: () => formatCompact(state.cost()),
    height: 40,
    iconSize: 30,
-   textSize: 17,
-   color: () => state.canBuy() ? Color3.fromRGB(150, 190, 155) : Color3.fromRGB(195, 198, 205),
+   textSize: 22,
+   color: Color3.fromRGB(195, 198, 205),
    visible: () => !state.purchased(),
   }),
   [8]: create("ImageLabel")({
