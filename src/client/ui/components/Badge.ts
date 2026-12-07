@@ -28,7 +28,7 @@ export function Badge(props: BadgeProps) {
 		BackgroundTransparency: 0.48,
 		BorderSizePixel: 0,
 		Visible: props.visible,
-		ZIndex,
+		ZIndex: zIndex,
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		[1]: create("UIPadding")({
 			PaddingLeft: new UDim(0, 8),
@@ -53,7 +53,7 @@ export function Badge(props: BadgeProps) {
 		AnchorPoint: props.anchorPoint ?? new Vector2(1, 0.5),
 		BackgroundTransparency: 1,
 		Visible: props.visible,
-		ZIndex,
+		ZIndex: zIndex,
 		[0]: pulse,
 		[1]: create("Frame")({
 			Name: "Face",
@@ -83,7 +83,7 @@ export function Badge(props: BadgeProps) {
 				AutomaticSize: Enum.AutomaticSize.X,
 				BackgroundTransparency: 1,
 				Text: props.text,
-				TextSize,
+				TextSize: textSize,
 				TextXAlignment: Enum.TextXAlignment.Center,
 				TextYAlignment: Enum.TextYAlignment.Center,
 				TextWrapped: false,
