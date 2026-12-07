@@ -889,6 +889,9 @@ export function UpgradesPanel() {
 	let pointerDown = false;
 	let panning = false;
 	let activeTouch: InputObject | undefined;
+	const touchPositions = new Map<InputObject, Vector2>();
+	let pinchStartDistance = 0;
+	let pinchStartZoom = 1;
 	let dragStart = Vector2.zero;
 	let lastPointer = Vector2.zero;
 
@@ -910,6 +913,18 @@ export function UpgradesPanel() {
 			? new Vector2(input.Position.X, input.Position.Y)
 			: UserInputService.GetMouseLocation();
 		if (!isInsideViewport(pointer)) return;
+		if (input.UserInputType === Enum.UserInputType.Touch) {
+			touchPositions.set(input, pointer);
+			if (touchPositions.size() >= 2) {
+				pointerDown = false;
+				panning = false;
+				activeTouch = undefined;
+				draggedThisPress(true);
+				pinchStartDistance = 0;
+				pinchStartZoom = zoom();
+				return;
+			}
+		}
 		pointerDown = true;
 		activeTouch = input.UserInputType === Enum.UserInputType.Touch ? input : undefined;
 		panning = false;
@@ -938,6 +953,35 @@ export function UpgradesPanel() {
 			return;
 		}
 
+		if (input.UserInputType === Enum.UserInputType.Touch && touchPositions.has(input)) {
+			const pointer = new Vector2(input.Position.X, input.Position.Y);
+			touchPositions.set(input, pointer);
+			if (touchPositions.size() >= 2) {
+				const points: Vector2[] = [];
+				touchPositions.forEach((point) => points.push(point));
+				const first = points[0];
+				const second = points[1];
+				const distance = second.sub(first).Magnitude;
+				const midpoint = first.add(second).div(2);
+				if (pinchStartDistance <= 0) {
+					pinchStartDistance = math.max(distance, 1);
+					pinchStartZoom = zoom();
+				} else {
+					const oldZoom = zoom();
+					const newZoom = math.clamp(pinchStartZoom * distance / pinchStartDistance, MIN_ZOOM, MAX_ZOOM);
+					if (newZoom !== oldZoom) {
+						const localMidpoint = midpoint.sub(viewport.AbsolutePosition);
+						const canvasX = (localMidpoint.X - panX()) / oldZoom;
+						const canvasY = (localMidpoint.Y - panY()) / oldZoom;
+						panX(localMidpoint.X - canvasX * newZoom);
+						panY(localMidpoint.Y - canvasY * newZoom);
+						zoom(newZoom);
+					}
+				}
+				return;
+			}
+		}
+
 		const isMouseMove = input.UserInputType === Enum.UserInputType.MouseMovement && pointerDown && activeTouch === undefined;
 		const isTouchMove = input.UserInputType === Enum.UserInputType.Touch && pointerDown && activeTouch === input;
 		if (!isMouseMove && !isTouchMove) return;
@@ -958,6 +1002,10 @@ export function UpgradesPanel() {
 		panY(panY() + delta.Y);
 	});
 	const inputEnded = UserInputService.InputEnded.Connect((input) => {
+		if (input.UserInputType === Enum.UserInputType.Touch) {
+			touchPositions.delete(input);
+			if (touchPositions.size() < 2) pinchStartDistance = 0;
+		}
 		if (input.UserInputType === Enum.UserInputType.MouseButton1 || (input.UserInputType === Enum.UserInputType.Touch && activeTouch === input)) {
 			pointerDown = false;
 			panning = false;
@@ -968,6 +1016,8 @@ export function UpgradesPanel() {
 		pointerDown = false;
 		panning = false;
 		activeTouch = undefined;
+		touchPositions.clear();
+		pinchStartDistance = 0;
 	});
 
 	cleanup(() => {
@@ -978,6 +1028,8 @@ export function UpgradesPanel() {
 		pointerDown = false;
 		panning = false;
 		activeTouch = undefined;
+		touchPositions.clear();
+		pinchStartDistance = 0;
 	});
 
 	const zoomBy = (factor: number) => {
