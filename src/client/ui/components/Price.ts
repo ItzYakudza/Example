@@ -6,6 +6,7 @@ export interface PriceProps {
 	icon: string;
 	value: string | (() => string);
 	height?: number;
+	position?: UDim2;
 	iconSize?: number;
 	textSize?: number;
 	color?: Color3 | (() => Color3);
@@ -20,6 +21,7 @@ export function Price(props: PriceProps) {
 		Name: props.name ?? "Price",
 		Size: UDim2.fromOffset(0, props.height ?? 24),
 		AutomaticSize: Enum.AutomaticSize.X,
+		Position: props.position ?? UDim2.fromScale(0.5, 0.5),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
