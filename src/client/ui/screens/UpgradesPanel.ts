@@ -358,112 +358,6 @@ function UpgradeNodeCard(
 	});
 }
 
-function UpgradeNodeCard(
-	node: UpgradeTreeNode,
-	position: Vector2,
-	index: number,
-	active: () => boolean,
-	selectNode: (id: string) => void,
-	setHoveredNode: (id: string | undefined) => void,
-) {
-	const state = getNodeState(node, active);
-	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 0.7);
-	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 0.68);
-	let alive = true;
-	let hasAppeared = false;
-
-	cleanup(() => {
-		alive = false;
-	});
-
-	effect(() => {
-		if (!state.visible() || hasAppeared) return;
-		hasAppeared = true;
-		task.delay(math.min(index, 12) * 0.045, () => {
-			if (!alive || !state.visible()) return;
-			appearTarget(1);
-			revealTarget(0);
-		});
-	});
-
-	const purchased = state.purchased;
-	const upgradeId = node.UpgradeId;
-	const palette: Record<string, { fill: Color3; stroke: Color3; icon: string }> = {
-		ClickPower: { fill: Color3.fromRGB(48, 91, 194), stroke: Color3.fromRGB(112, 165, 255), icon: Assets.clickButton },
-		AutoClicker: { fill: Color3.fromRGB(25, 137, 117), stroke: Color3.fromRGB(100, 232, 194), icon: Assets.clock },
-		GemBoost: { fill: Color3.fromRGB(25, 116, 153), stroke: Color3.fromRGB(100, 218, 255), icon: Assets.gem },
-		RebirthSlots: { fill: Color3.fromRGB(125, 72, 177), stroke: Color3.fromRGB(205, 151, 255), icon: Assets.rebirth },
-		CritChance: { fill: Color3.fromRGB(174, 83, 48), stroke: Color3.fromRGB(255, 167, 112), icon: Assets.crit },
-		CritPower: { fill: Color3.fromRGB(178, 54, 82), stroke: Color3.fromRGB(255, 133, 160), icon: Assets.dice },
-		ComboPower: { fill: Color3.fromRGB(164, 105, 36), stroke: Color3.fromRGB(255, 202, 112), icon: Assets.hearth },
-		ComboKeeper: { fill: Color3.fromRGB(44, 132, 92), stroke: Color3.fromRGB(128, 235, 167), icon: Assets.clock },
-		ComboSpeed: { fill: Color3.fromRGB(53, 112, 172), stroke: Color3.fromRGB(126, 194, 255), icon: Assets.clickButton },
-		GemFinder: { fill: Color3.fromRGB(25, 143, 151), stroke: Color3.fromRGB(111, 245, 231), icon: Assets.gem },
-	};
-	const categoryPalette = { fill: Color3.fromRGB(105, 83, 166), stroke: Color3.fromRGB(190, 164, 255), icon: Assets.upgrades };
-	const paletteEntry = upgradeId ? palette[upgradeId] : categoryPalette;
-	const iconImage = paletteEntry.icon;
-
-	return create("Frame")({
-		Name: node.Id,
-		Size: UDim2.fromOffset(NODE_SIZE, NODE_SIZE),
-		Position: () => UDim2.fromOffset(position.X, position.Y + revealY()),
-		BackgroundTransparency: 1,
-		Visible: state.visible,
-		ZIndex: 2,
-		[0]: create("UIScale")({ Scale: appearScale }),
-		[1]: create("Frame")({
-			Name: "Diamond",
-			Size: UDim2.fromOffset(DIAMOND_SIZE, DIAMOND_SIZE),
-			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE) / 2, (NODE_SIZE - DIAMOND_SIZE) / 2),
-			Rotation: 45,
-			BackgroundColor3: cardColor,
-			BorderSizePixel: 0,
-			ZIndex: 2,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
-			[1]: create("UIStroke")({
-				Color: strokeColor,
-				Thickness: 2.5,
-				Transparency: () => (purchased() ? 0.02 : 0.16),
-			}),
-			[2]: create("UIGradient")({
-				Rotation: 90,
-				Color: new ColorSequence(
-					Color3.fromRGB(255, 255, 255),
-					Color3.fromRGB(135, 175, 210),
-				),
-				Transparency: new NumberSequence([
-					new NumberSequenceKeypoint(0, 0.82),
-					new NumberSequenceKeypoint(1, 0.97),
-				]),
-			}),
-		}),
-		[2]: create("ImageLabel")({
-			Name: "UpgradeIcon",
-			Size: UDim2.fromOffset(46, 46),
-			Position: UDim2.fromOffset((NODE_SIZE - 46) / 2, (NODE_SIZE - 46) / 2),
-			BackgroundTransparency: 1,
-			Image: iconImage,
-			ScaleType: Enum.ScaleType.Fit,
-			ImageColor3: Color3.fromRGB(255, 255, 255),
-			ZIndex: 3,
-		}),
-		[3]: create("TextButton")({
-			Name: "Select",
-			Size: UDim2.fromScale(1, 1),
-			BackgroundTransparency: 1,
-			Text: "",
-			AutoButtonColor: false,
-			ZIndex: 4,
-			Activated: () => selectNode(node.Id),
-			MouseEnter: () => setHoveredNode(node.Id),
-			MouseLeave: () => setHoveredNode(undefined),
-		}),
-	});
-}
-
 function buildMap(
 	nodes: readonly UpgradeTreeNode[],
 	active: () => boolean,
@@ -531,6 +425,7 @@ export function UpgradesPanel() {
 	}
 
 	const gemsSource = PlayerDataStore.getWhen<number>(open, ["Gems"]);
+	const detailNodeId = () => hoveredNodeId() ?? selectedNodeId();
 
 	const viewportChildren: Record<number, Instance> = {};
 
@@ -565,8 +460,8 @@ export function UpgradesPanel() {
 			size: UDim2.fromOffset(104, 38),
 			position: UDim2.fromOffset(16, 10),
 			textSize: 17,
-			color: Color3.fromRGB(42, 112, 133),
-			strokeColor: Color3.fromRGB(20, 52, 72),
+			color: Color3.fromRGB(62, 62, 64),
+			strokeColor: Color3.fromRGB(28, 28, 30),
 			visible: () => selectedCategory() !== undefined,
 			onClick: () => {
 				selectedCategory(undefined);
@@ -591,7 +486,7 @@ export function UpgradesPanel() {
 			AnchorPoint: new Vector2(1, 0.5),
 			BackgroundTransparency: 1,
 			Text: () => formatGrouped(gemsSource() ?? 0),
-			TextColor3: Color3.fromRGB(225, 225, 225),
+			TextColor3: Color3.fromRGB(235, 235, 235),
 			TextSize: 22,
 			FontFace: Theme.fonts.display,
 			TextXAlignment: Enum.TextXAlignment.Right,
@@ -604,8 +499,8 @@ export function UpgradesPanel() {
 			position: new UDim2(1, -16, 0.5, 0),
 			anchorPoint: new Vector2(1, 0.5),
 			textSize: 19,
-			color: Color3.fromRGB(180, 61, 75),
-			strokeColor: Color3.fromRGB(75, 25, 38),
+			color: Color3.fromRGB(68, 48, 50),
+			strokeColor: Color3.fromRGB(34, 27, 28),
 			onClick: () => {
 				selectedCategory(undefined);
 				selectedNodeId(undefined);
@@ -623,7 +518,7 @@ export function UpgradesPanel() {
 		BackgroundColor3: Color3.fromRGB(25, 25, 26),
 		BackgroundTransparency: 0.035,
 		BorderSizePixel: 0,
-		Visible: () => selectedNodeId() !== undefined,
+		Visible: () => detailNodeId() !== undefined,
 		ZIndex: 10,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 		[1]: create("UIStroke")({
@@ -653,7 +548,7 @@ export function UpgradesPanel() {
 			Position: UDim2.fromOffset(14, 26),
 			BackgroundTransparency: 1,
 			Text: () => {
-				const id = selectedNodeId();
+				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				return node ? (node.Type === "Category" ? "SPECIALIZATION PATH" : "UPGRADE NODE") : "";
 			},
@@ -669,7 +564,7 @@ export function UpgradesPanel() {
 			Position: UDim2.fromOffset(14, 49),
 			BackgroundTransparency: 1,
 			Text: () => {
-				const id = selectedNodeId();
+				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				return node ? nodeTitle(node) : "";
 			},
@@ -687,7 +582,7 @@ export function UpgradesPanel() {
 			Position: UDim2.fromOffset(14, 105),
 			BackgroundTransparency: 1,
 			Text: () => {
-				const id = selectedNodeId();
+				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				return node ? nodeDescription(node) : "";
 			},
@@ -705,7 +600,7 @@ export function UpgradesPanel() {
 			Position: UDim2.fromOffset(14, 190),
 			BackgroundTransparency: 1,
 			Text: () => {
-				const id = selectedNodeId();
+				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				if (!node) return "";
 				const state = getNodeState(node, open);
@@ -723,7 +618,7 @@ export function UpgradesPanel() {
 			Position: UDim2.fromOffset(14, 218),
 			BackgroundTransparency: 1,
 			Text: () => {
-				const id = selectedNodeId();
+				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				if (!node) return "";
 				const state = getNodeState(node, open);
@@ -738,7 +633,7 @@ export function UpgradesPanel() {
 		[9]: SimButton({
 			name: "DetailAction",
 			text: () => {
-				const id = selectedNodeId();
+				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				if (!node) return "SELECT A NODE";
 				return getNodeState(node, open).actionText();
@@ -750,12 +645,12 @@ export function UpgradesPanel() {
 			color: Color3.fromRGB(75, 75, 77),
 			strokeColor: Color3.fromRGB(34, 34, 36),
 			disabled: () => {
-				const id = selectedNodeId();
+				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				return !node || !getNodeState(node, open).canBuy() && !(node.Type === "Category" && getNodeState(node, open).purchased());
 			},
 			onClick: () => {
-				const id = selectedNodeId();
+				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				if (!node) return;
 				const state = getNodeState(node, open);
