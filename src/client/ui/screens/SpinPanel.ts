@@ -216,6 +216,7 @@ export function SpinPanel() {
 		size: UDim2.fromOffset(900, 560),
 		visible: open,
 		onClose: () => UiStore.close(),
+		instantClose: UiStore.isInstantClosing("spin"),
 		children: [
 			viewport,
 
