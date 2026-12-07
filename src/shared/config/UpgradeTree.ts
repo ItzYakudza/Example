@@ -1,5 +1,5 @@
 import { PlayerData } from "shared/data/PlayerData";
-import { UPGRADES, getUpgradeLevel, UpgradeId } from "shared/config/Upgrades";
+import { UPGRADES, getUpgrade, getUpgradeLevel, upgradeCost, UpgradeId } from "shared/config/Upgrades";
 
 export type UpgradeCategoryId = "Precision" | "Combo" | "Fortune";
 
@@ -168,6 +168,47 @@ export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
  return getUpgradeLevel(data, node.UpgradeId) === node.Level - 1;
 }
 
+
+/** Returns whether the HUD should advertise at least one real, immediately purchasable node. */
+export function hasAffordableUpgrade(
+ upgrades: PlayerData["Upgrades"],
+ gems: number,
+ rebirths: number,
+): boolean {
+ const isPurchased = (node: UpgradeTreeNode): boolean => {
+  if (node.Type === "Category") {
+   return ((upgrades as Record<string, number | undefined>)[categoryUpgradeKey(node.Id as UpgradeCategoryId)] ?? 0) > 0;
+  }
+  if (!node.UpgradeId || !node.Level) return false;
+  return ((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0) >= node.Level;
+ };
+
+ const canPurchase = (node: UpgradeTreeNode): boolean => {
+  if (node.Type === "Category") {
+   const category = getUpgradeCategory(node.Id);
+   const parent = node.Parent ? getUpgradeNode(node.Parent) : undefined;
+   return category !== undefined && parent !== undefined && !isPurchased(node) && isPurchased(parent) && gems >= category.BaseCost;
+  }
+
+  if (!node.UpgradeId || !node.Level) return false;
+  const def = getUpgrade(node.UpgradeId);
+  if (!def || node.Level !== ((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0) + 1) return false;
+  if (rebirths < def.RequiredRebirths || gems < upgradeCost(def, node.Level - 1)) return false;
+  if (node.Parent) {
+   const parent = getUpgradeNode(node.Parent);
+   if (!parent || !isPurchased(parent)) return false;
+  }
+  return true;
+ };
+
+ for (const node of MAIN_UPGRADE_TREE) if (canPurchase(node)) return true;
+ for (const category of UPGRADE_CATEGORIES) {
+  const categoryNodeEntry = MAIN_UPGRADE_TREE.find((node) => node.Type === "Category" && node.Id === category.Id);
+  if (!categoryNodeEntry || !isPurchased(categoryNodeEntry)) continue;
+  for (const node of CATEGORY_UPGRADE_TREES[category.Id]) if (canPurchase(node)) return true;
+ }
+ return false;
+}
 
 export function validateUpgradeTree(): string[] {
  const errors: string[] = [];
