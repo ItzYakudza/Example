@@ -267,7 +267,7 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(panel, /MAIN_UPGRADE_TREE/);
  assert.match(panel, /OPEN MAP/);
  assert.doesNotMatch(panel, /UPGRADES\.forEach|for \(const def of UPGRADES\)/);
- assert.match(service, /canAccessUpgradeNode\(data, nodeId\)/);
+ assert.match(service, /canAccessUpgradeNode\(data, node\.Id\)/);
  assert.match(service, /unlockCategory\(/);
 });
 
@@ -304,7 +304,7 @@ test("every upgrade level is a separate Roman-numbered one-time tree node", () =
  assert.match(tree, /Parent: level === 1 \? parent : upgradeNodeId\(id, level - 1\)/);
  assert.match(panel, /\$\{def\.Name\} \$\{toRomanNumeral\(nodeLevel\)\}/);
  assert.match(panel, /purchased\(\) \? "Owned" : "Available"/);
- assert.match(service, /canAccessUpgradeNode\(data, nodeId\)/);
+ assert.match(service, /canAccessUpgradeNode\(data, node\.Id\)/);
  assert.match(service, /const level = node\.Level - 1/);
  assert.match(service, /PlayerDataService\.set\(player, \["Upgrades", def\.Id\], node\.Level\)/);
 });
