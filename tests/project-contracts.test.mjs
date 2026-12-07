@@ -267,7 +267,11 @@ test("currency Price component auto-sizes and centers icon with value", () => {
 
 test("upgrade price remains visible after purchase", () => {
  const panel = read("src/client/ui/screens/UpgradesPanel.ts");
- assert.match(panel, /name: "UpgradePrice"[\s\S]*?visible: \(\) => !state\.purchased\(\)/);
+ assert.match(panel, /name: "UpgradePrice"/);
+ assert.match(panel, /visible: true/);
+ assert.match(panel, /upgradeTierCost\(def, nodeLevel, previousTargetLevel\)/);
+ assert.match(panel, /height: 32,[\s\S]*?iconSize: 24,[\s\S]*?textSize: 15/);
+ assert.match(panel, /textSize: 20,[\s\S]*?iconSize: 28/);
  assert.doesNotMatch(panel, /Name: "Owned"|Text: "OWNED"|Text: "PURCHASED"/);
 });;
 
