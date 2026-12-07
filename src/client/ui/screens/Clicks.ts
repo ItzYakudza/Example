@@ -170,25 +170,6 @@ export function Clicks() {
 			}),
 		}),
 
-		// Среднее количество Clicks, реально начисленное за секунду за последние 5 секунд.
-		[4]: create("TextLabel")({
-			Name: "AverageCPS",
-			Size: UDim2.fromOffset(240, 30),
-			Position: new UDim2(0.5, 0, 0, -66),
-			AnchorPoint: new Vector2(0.5, 1),
-			BackgroundTransparency: 1,
-			Text: () => `+${formatCompact(cps())}/s`,
-			TextSize: 23,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 220, 115),
-			ZIndex: 3,
-			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(35, 25, 55),
-				Thickness: 3,
-				LineJoinMode: Enum.LineJoinMode.Bevel,
-			}),
-		}),
-
 		// Небольшая тень под кнопкой
 		[2]: create("Frame")({
 			Name: "Shadow",
@@ -318,5 +299,23 @@ export function Clicks() {
 		[1]: clickAreaFrame,
 		[2]: AutoClickerSwitch(),
 		[3]: comboFrame,
+		// CPS расположен отдельно от области кнопки, по центру внизу HUD.
+		[4]: create("TextLabel")({
+			Name: "AverageCPS",
+			Size: UDim2.fromOffset(240, 30),
+			Position: new UDim2(0.5, 0, 1, -28),
+			AnchorPoint: new Vector2(0.5, 1),
+			BackgroundTransparency: 1,
+			Text: () => `+${formatCompact(cps())}/s`,
+			TextSize: 23,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(255, 220, 115),
+			ZIndex: 3,
+			[0]: create("UIStroke")({
+				Color: Color3.fromRGB(35, 25, 55),
+				Thickness: 3,
+				LineJoinMode: Enum.LineJoinMode.Bevel,
+			}),
+		}),
 	});
 }
