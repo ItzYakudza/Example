@@ -495,8 +495,11 @@ const selectButton = create("TextButton")({
    }),
    [3]: create("TextLabel")({
     Name: "Count",
-    Size: UDim2.fromScale(1, 1),
+    Size: UDim2.fromOffset(0, 30),
+    AutomaticSize: Enum.AutomaticSize.X,
     BackgroundTransparency: 1,
+    TextXAlignment: Enum.TextXAlignment.Center,
+    TextYAlignment: Enum.TextYAlignment.Center,
     Text: () => node.Type === "Category"
      ? (state.availableCount() > 999 ? "999+" : tostring(state.availableCount()))
      : "!",
