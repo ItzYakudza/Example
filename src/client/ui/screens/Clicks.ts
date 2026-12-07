@@ -1,5 +1,5 @@
 import { cleanup, create, effect, source, spring } from "@rbxts/vide";
-import { UserInputService, Workspace } from "@rbxts/services";
+import { Workspace } from "@rbxts/services";
 import { ClicksController } from "client/controllers/ClicksController";
 import { EventsController } from "client/controllers/EventsController";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
@@ -7,22 +7,12 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
-import {
-	beginClickAreaDrag,
-	CLICK_AREA_WIDTH,
-	clickAreaPosition,
-	clickAreaStart,
-	endClickAreaDrag,
-	updateClickAreaDrag,
-} from "client/ui/utils/ClickAreaPosition";
+import { CLICK_AREA_WIDTH, clickAreaPosition } from "client/ui/utils/ClickAreaPosition";
 import { comboBonus, comboCap, comboMultiplier, comboWindow } from "shared/config/ClickBonuses";
 import { clickAmount } from "shared/config/Economy";
 import { equippedPetMultiplier } from "shared/config/Pets";
 import { formatNumber } from "shared/utils/FormatNumber";
 import { formatSecMs } from "shared/utils/FormatTime";
-
-/** Дальше этого движения (в пикселях) нажатие считается перетаскиванием, а не кликом. */
-const DRAG_THRESHOLD = 8;
 
 /** Нижняя часть: большая кнопка клика по центру, счётчик комбо слева и переключатель автокликера справа. */
 export function Clicks() {
@@ -114,69 +104,6 @@ export function Clicks() {
 
 	const comboFraction = () => math.clamp(liveCombo() / cap(), 0, 1);
 
-	// --- Перетаскивание кнопки клика ---
-	// Кнопку можно утащить в сторону: сама кнопка и «+N»/«CRIT!» летят из одной точки.
-	const movedWhilePressed = source(false);
-	let clickArea: Frame | undefined;
-	/** Во сколько раз интерфейс растянут относительно дизайна — по зоне клика это видно. */
-	const uiScale = () => math.max((clickArea?.AbsoluteSize.X ?? CLICK_AREA_WIDTH) / CLICK_AREA_WIDTH, 0.01);
-
-	let dragMoveConn: RBXScriptConnection | undefined;
-	let dragEndConn: RBXScriptConnection | undefined;
-	const stopButtonDrag = () => {
-		dragMoveConn?.Disconnect();
-		dragEndConn?.Disconnect();
-		dragMoveConn = undefined;
-		dragEndConn = undefined;
-		endClickAreaDrag();
-	};
-
-	const beginButtonDrag = (input: InputObject) => {
-		movedWhilePressed(false);
-		beginClickAreaDrag(input);
-
-		dragMoveConn = UserInputService.InputChanged.Connect((changed) => {
-			if (
-				changed.UserInputType !== Enum.UserInputType.MouseMovement &&
-				changed.UserInputType !== Enum.UserInputType.Touch
-			) {
-				return;
-			}
-			// Дрожание руки в пару пикселей — это ещё клик: тащим только после порога.
-			const start = clickAreaStart();
-			if (start !== undefined) {
-				const dx = changed.Position.X - start.X;
-				const dy = changed.Position.Y - start.Y;
-				if (dx * dx + dy * dy < DRAG_THRESHOLD * DRAG_THRESHOLD) return;
-			}
-			movedWhilePressed(true);
-			updateClickAreaDrag(changed, uiScale());
-		});
-		dragEndConn = UserInputService.InputEnded.Connect((ended) => {
-			if (
-				ended.UserInputType !== Enum.UserInputType.MouseButton1 &&
-				ended.UserInputType !== Enum.UserInputType.Touch
-			) {
-				return;
-			}
-			stopButtonDrag();
-			// Activated приходит в том же кадре после InputEnded — сбрасываем флаг в следующем.
-			inputReleased();
-		});
-	};
-
-	/**
-	 * Отпустили кнопку: разрешаем клики снова, но только в следующем кадре —
-	 * Activated прилетает после InputEnded в том же кадре и должен успеть увидеть флаг.
-	 */
-	const inputReleased = () =>
-		task.defer(() => {
-			movedWhilePressed(false);
-		});
-
-	// Соединения живут ровно столько же, сколько экран
-	cleanup(stopButtonDrag);
-
 	const clickAreaFrame = create("Frame")({
 		Name: "ClickArea",
 		Size: UDim2.fromOffset(CLICK_AREA_WIDTH, CLICK_AREA_WIDTH),
@@ -235,32 +162,22 @@ export function Clicks() {
 			AutoButtonColor: false,
 			ZIndex: 2,
 
-			// Зажали кнопку и повели — она едет за курсором/пальцем
 			InputBegan: (input: InputObject) => {
 				if (
-					input.UserInputType !== Enum.UserInputType.MouseButton1 &&
-					input.UserInputType !== Enum.UserInputType.Touch
+					input.UserInputType === Enum.UserInputType.MouseButton1 ||
+					input.UserInputType === Enum.UserInputType.Touch
 				) {
-					return;
+					buttonTarget(0.9);
 				}
-				buttonTarget(0.9);
-				beginButtonDrag(input);
 			},
 			Activated: () => {
-				// Если кнопку тащили, отпускание не должно засчитываться как клик.
-				if (movedWhilePressed()) return;
 				ClicksController.fireClick();
 			},
 			MouseEnter: () => buttonTarget(1.08),
 			MouseLeave: () => buttonTarget(1),
-			MouseButton1Up: () => {
-				buttonTarget(1.08);
-				stopButtonDrag();
-			},
+			MouseButton1Up: () => buttonTarget(1.08),
 		}),
 	});
-
-	clickArea = clickAreaFrame;
 
 	const comboFrame = create("Frame")({
 		Name: "Combo",
