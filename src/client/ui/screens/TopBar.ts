@@ -85,7 +85,7 @@ export function TopBar() {
 
 	task.spawn(() => {
 		while (cpsAlive) {
-			task.wait(0.1);
+			task.wait(0.5);
 			const now = os.clock();
 			let gained = 0;
 
