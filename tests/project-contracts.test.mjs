@@ -243,6 +243,22 @@ test("late-game upgrade unlocks are staged by rebirth milestones", () => {
 });
 
 
+test("rebirth sorting animates from the first visible unlocked card", () => {
+ const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
+ assert.match(rebirth, /descending\(\) \? slots\(\) - 1 - optionIndex : optionIndex/);
+ assert.match(rebirth, /delayIndex \* \(0\.5 \/ math\.max\(slots\(\) - 1, 1\)\)/);
+});
+
+test("upgrade tree uses a compact radial reveal and larger muted outlined nodes", () => {
+ const panel = read("src/client/ui/screens/UpgradesPanel.ts");
+ assert.match(panel, /const NODE_WIDTH = 184/);
+ assert.match(panel, /const NODE_HEIGHT = 210/);
+ assert.match(panel, /visibleInRevealOrder\.sort/);
+ assert.match(panel, /\(index \/ \(visibleInRevealOrder\.size\(\) - 1\)\) \* 0\.5/);
+ assert.match(panel, /Theme\.colors\.textOutline/);
+ assert.match(panel, /const CANVAS_PADDING = 120/);
+});
+
 test("rebirth sorting changes order without changing unlocked button availability", () => {
  const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
  assert.ok(rebirth.includes("Visible: () => optionIndex < slots()"));
@@ -266,13 +282,13 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(tree, /upgradeChain\("ComboKeeper", "ComboPower_I"\)/);
  assert.match(tree, /upgradeChain\("ComboSpeed", "ComboPower_I"\)/);
  assert.doesNotMatch(tree, /applyManualLayout|MAIN_BRANCH_LAYOUT|MAIN_SPECIAL_POSITIONS/);
- assert.match(panel, /const HEX_STEP_X = 137/);
- assert.match(panel, /const HEX_STEP_Y = 118/);
+ assert.match(panel, /const HEX_STEP_X = 175/);
+ assert.match(panel, /const HEX_STEP_Y = 150/);
  assert.match(panel, /Name: "LockedShade",[\s\S]*?ZIndex: 4/);
  assert.match(panel, /Name: "UpgradeName",[\s\S]*?TextYAlignment: Enum\.TextYAlignment\.Center/);
  assert.match(panel, /Name: "NodeLevel",[\s\S]*?ZIndex: 11/);
- assert.match(panel, /const NODE_WIDTH = 148/);
- assert.match(panel, /const NODE_HEIGHT = 168/);
+ assert.match(panel, /const NODE_WIDTH = 184/);
+ assert.match(panel, /const NODE_HEIGHT = 210/);
  assert.match(panel, /state\.purchased\(\) \? "PATH OPEN" : "OPEN PATH"/);
  assert.doesNotMatch(panel, /TextScaled: true|UITextSizeConstraint/);
  assert.match(panel, /OverlayController\.Bind\(selectButton/);
