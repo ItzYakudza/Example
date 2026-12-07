@@ -212,7 +212,7 @@ function createHolder(): Frame {
 		Color: Color3.fromRGB(0, 0, 0),
 		ZIndex: 0,
 		[0]: create("UIGradient")({
-			Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
+			Color: new ColorSequence(Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)),
 		}),
 	});
 
@@ -232,7 +232,7 @@ function createHolder(): Frame {
 			Color: Color3.fromRGB(255, 255, 255),
 			ZIndex: 1,
 			[0]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)),
+				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
 			}),
 		}),
 		[1]: create("UICorner")({ CornerRadius: new UDim(0, 15) }),
