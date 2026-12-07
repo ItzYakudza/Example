@@ -20,11 +20,11 @@ import {
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
-const NODE_SIZE = 190;
+const NODE_SIZE = 132;
 const DIAMOND_SIZE = 66;
-const CANVAS_PADDING = 220;
-const RADIAL_LEVEL_SPACING = 235;
-const HEADER_HEIGHT = 58;
+const CANVAS_PADDING = 180;
+const RADIAL_LEVEL_SPACING = 96;
+const HEADER_HEIGHT = 92;
 const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 2.4;
 
@@ -225,6 +225,7 @@ function UpgradeNodeCard(
 	active: () => boolean,
 	selectNode: (id: string) => void,
 	setHoveredNode: (id: string | undefined) => void,
+	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 ) {
 	const state = getNodeState(node, active);
 	const appearTarget = source(0);
@@ -288,8 +289,8 @@ function UpgradeNodeCard(
 		}),
 		[2]: create("ImageLabel")({
 			Name: "UpgradeIcon",
-			Size: UDim2.fromOffset(36, 36),
-			Position: UDim2.fromOffset((NODE_SIZE - 36) / 2, 19),
+			Size: UDim2.fromOffset(34, 34),
+			Position: UDim2.fromOffset((NODE_SIZE - 34) / 2, 20),
 			BackgroundTransparency: 1,
 			Image: iconImage,
 			ScaleType: Enum.ScaleType.Fit,
@@ -298,8 +299,8 @@ function UpgradeNodeCard(
 		}),
 		[3]: create("TextLabel")({
 			Name: "OwnedStatus",
-			Size: UDim2.fromOffset(NODE_SIZE - 8, 18),
-			Position: UDim2.fromOffset(4, 78),
+			Size: UDim2.fromOffset(NODE_SIZE - 4, 16),
+			Position: UDim2.fromOffset(2, 88),
 			BackgroundTransparency: 1,
 			Text: () => state.purchased() ? "OWNED" : state.lockedByRebirth() || !state.parentPurchased() ? "LOCKED" : "AVAILABLE",
 			TextColor3: () => state.purchased() ? Color3.fromRGB(185, 185, 185) : Color3.fromRGB(145, 145, 145),
@@ -309,8 +310,8 @@ function UpgradeNodeCard(
 		}),
 		[4]: create("TextLabel")({
 			Name: "UpgradeName",
-			Size: UDim2.fromOffset(NODE_SIZE, 30),
-			Position: UDim2.fromOffset(0, 96),
+			Size: UDim2.fromOffset(NODE_SIZE, 26),
+			Position: UDim2.fromOffset(0, 104),
 			BackgroundTransparency: 1,
 			Text: nodeTitle(node),
 			TextColor3: Color3.fromRGB(225, 225, 225),
@@ -321,21 +322,21 @@ function UpgradeNodeCard(
 		}),
 		[5]: create("Frame")({
 			Name: "GemCost",
-			Size: UDim2.fromOffset(NODE_SIZE, 24),
-			Position: UDim2.fromOffset(0, 128),
+			Size: UDim2.fromOffset(NODE_SIZE, 20),
+			Position: UDim2.fromOffset(0, 130),
 			BackgroundTransparency: 1,
 			ZIndex: 3,
 			[0]: create("ImageLabel")({
 				Size: UDim2.fromOffset(17, 17),
-				Position: UDim2.fromOffset(43, 3),
+				Position: UDim2.fromOffset(20, 2),
 				BackgroundTransparency: 1,
 				Image: Assets.gem,
 				ScaleType: Enum.ScaleType.Fit,
 				ZIndex: 4,
 			}),
 			[1]: create("TextLabel")({
-				Size: UDim2.fromOffset(88, 22),
-				Position: UDim2.fromOffset(64, 1),
+				Size: UDim2.fromOffset(76, 20),
+				Position: UDim2.fromOffset(40, 0),
 				BackgroundTransparency: 1,
 				Text: () => formatGrouped(state.cost()),
 				TextColor3: Color3.fromRGB(205, 205, 205),
@@ -347,12 +348,22 @@ function UpgradeNodeCard(
 		}),
 		[6]: create("TextButton")({
 			Name: "Select",
-			Size: UDim2.fromScale(1, 1),
+			Size: UDim2.fromOffset(DIAMOND_SIZE + 12, DIAMOND_SIZE + 12),
+			Position: UDim2.fromOffset((NODE_SIZE - DIAMOND_SIZE - 12) / 2, -2),
 			BackgroundTransparency: 1,
 			Text: "",
 			AutoButtonColor: false,
 			ZIndex: 5,
-			Activated: () => selectNode(node.Id),
+			Activated: () => {
+				selectNode(node.Id);
+				if (node.Type === "Category") {
+					if (state.purchased()) selectedCategoryForNode(node.Id as UpgradeCategoryId);
+					else UpgradeController.unlockCategory(node.Id as UpgradeCategoryId);
+				} else if (node.UpgradeId && node.Level && state.canBuy()) {
+					const def = getUpgrade(node.UpgradeId);
+					if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
+				}
+			},
 			MouseEnter: () => setHoveredNode(node.Id),
 			MouseLeave: () => setHoveredNode(undefined),
 		}),
@@ -364,6 +375,7 @@ function buildMap(
 	active: () => boolean,
 	selectNode: (id: string) => void,
 	setHoveredNode: (id: string | undefined) => void,
+	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	zoom: () => number,
 	panX: () => number,
 	panY: () => number,
@@ -386,6 +398,7 @@ function buildMap(
 			active,
 			selectNode,
 			setHoveredNode,
+			selectedCategoryForNode,
 		);
 		nodeIndex++;
 	}
@@ -458,11 +471,12 @@ export function UpgradesPanel() {
 		[1]: SimButton({
 			name: "Back",
 			text: "BACK",
-			size: UDim2.fromOffset(104, 38),
-			position: UDim2.fromOffset(16, 10),
-			textSize: 17,
-			color: Color3.fromRGB(62, 62, 64),
-			strokeColor: Color3.fromRGB(28, 28, 30),
+			size: UDim2.fromOffset(132, 48),
+			position: UDim2.fromOffset(18, 22),
+			textSize: 20,
+			color: Color3.fromRGB(35, 145, 72),
+			gradient: new ColorSequence(Color3.fromRGB(104, 230, 132), Color3.fromRGB(24, 112, 54)),
+			strokeColor: Color3.fromRGB(8, 8, 9),
 			visible: () => selectedCategory() !== undefined,
 			onClick: () => {
 				selectedCategory(undefined);
@@ -472,8 +486,9 @@ export function UpgradesPanel() {
 		}),
 		[2]: create("Frame")({
 			Name: "GemCounter",
-			Size: UDim2.fromOffset(156, 56),
-			Position: new UDim2(1, -132, 0.5, 0),
+			Size: UDim2.fromOffset(238, 84),
+			Position: new UDim2(0.5, 0, 0.5, 0),
+			AnchorPoint: new Vector2(0.5, 0.5),
 			AnchorPoint: new Vector2(1, 0.5),
 			BackgroundTransparency: 1,
 			ZIndex: 6,
@@ -484,7 +499,7 @@ export function UpgradesPanel() {
 				AnchorPoint: new Vector2(0.5, 0.5),
 				BackgroundTransparency: 1,
 				ZIndex: 6,
-				[0]: create("UIScale")({ Scale: 0.46 }),
+				[0]: create("UIScale")({ Scale: 0.68 }),
 				[1]: CounterDisplay({
 					name: "GemCounterDisplay",
 					caption: "GEMS",
@@ -493,31 +508,15 @@ export function UpgradesPanel() {
 					scale: () => 1,
 					width: 340,
 					gradient: new ColorSequence(Color3.fromRGB(245, 245, 245), Color3.fromRGB(165, 165, 165)),
-					strokeColor: Color3.fromRGB(28, 28, 28),
+					strokeColor: Color3.fromRGB(8, 8, 9),
 				}),
 			}),
-		}),
-		[4]: SimButton({
-			name: "CloseUpgradeTree",
-			text: "CLOSE",
-			size: UDim2.fromOffset(110, 38),
-			position: new UDim2(1, -16, 0.5, 0),
-			anchorPoint: new Vector2(1, 0.5),
-			textSize: 19,
-			color: Color3.fromRGB(68, 48, 50),
-			strokeColor: Color3.fromRGB(34, 27, 28),
-			onClick: () => {
-				selectedCategory(undefined);
-				selectedNodeId(undefined);
-				hoveredNodeId(undefined);
-				UiStore.close();
-			},
-		}),
+		}),,
 	});
 
 	const detailPanel = create("Frame")({
 		Name: "SkillDetailPanel",
-		Size: new UDim2(0.38, -24, 0.9, 0),
+		Size: new UDim2(0.34, -24, 0.86, 0),
 		Position: new UDim2(1, -16, 0.5, HEADER_HEIGHT / 2),
 		AnchorPoint: new Vector2(1, 0.5),
 		BackgroundColor3: Color3.fromRGB(25, 25, 26),
@@ -532,24 +531,6 @@ export function UpgradesPanel() {
 			Thickness: 1.5,
 		}),
 
-		[3]: create("TextButton")({
-			Name: "Close",
-			Size: UDim2.fromOffset(28, 28),
-			Position: new UDim2(1, -10, 0, 16),
-			AnchorPoint: new Vector2(1, 0),
-			BackgroundColor3: Color3.fromRGB(48, 48, 50),
-			BorderSizePixel: 0,
-			Text: "×",
-			TextColor3: Color3.fromRGB(225, 225, 225),
-			TextSize: 20,
-			FontFace: Theme.fonts.bold,
-			ZIndex: 12,
-			Activated: () => {
-				selectedNodeId(undefined);
-				hoveredNodeId(undefined);
-			},
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		}),
 		[4]: create("TextLabel")({
 			Name: "NodeType",
 			Size: new UDim2(1, -56, 0, 20),
@@ -612,7 +593,7 @@ export function UpgradesPanel() {
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
 				if (!node) return "";
 				const state = getNodeState(node, open);
-				return state.status();
+				return state.purchased() ? "OWNED" : state.canBuy() ? "CAN PURCHASE" : "LOCKED";
 			},
 			TextColor3: Color3.fromRGB(170, 170, 172),
 			TextSize: 12,
@@ -651,40 +632,25 @@ export function UpgradesPanel() {
 				TextXAlignment: Enum.TextXAlignment.Left,
 				ZIndex: 13,
 			}),
-		}),
-		[9]: SimButton({
-			name: "DetailAction",
-			text: () => {
-				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				if (!node) return "SELECT A NODE";
-				return getNodeState(node, open).actionText();
-			},
-			size: new UDim2(1, -28, 0, 44),
-			position: new UDim2(0.5, 0, 1, -12),
-			anchorPoint: new Vector2(0.5, 1),
-			textSize: 20,
-			color: Color3.fromRGB(75, 75, 77),
-			strokeColor: Color3.fromRGB(34, 34, 36),
-			disabled: () => {
-				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return !node || !getNodeState(node, open).canBuy() && !(node.Type === "Category" && getNodeState(node, open).purchased());
-			},
-			onClick: () => {
-				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				if (!node) return;
-				const state = getNodeState(node, open);
-				if (node.Type === "Category") {
-					if (state.purchased()) selectedCategory(node.Id as UpgradeCategoryId);
-					else UpgradeController.unlockCategory(node.Id as UpgradeCategoryId);
-				} else if (node.UpgradeId && node.Level) {
-					const def = getUpgrade(node.UpgradeId);
-					if (def) UpgradeController.buy(def.Name + " " + toRomanNumeral(node.Level));
-				}
-			},
-		}),
+		}),,
+	});
+
+	const bottomClose = SimButton({
+		name: "CloseUpgradeTree",
+		text: "CLOSE",
+		size: UDim2.fromOffset(190, 54),
+		position: new UDim2(0.5, 0, 1, -18),
+		anchorPoint: new Vector2(0.5, 1),
+		textSize: 25,
+		color: Color3.fromRGB(170, 42, 48),
+		gradient: new ColorSequence(Color3.fromRGB(245, 104, 104), Color3.fromRGB(142, 24, 31)),
+		strokeColor: Color3.fromRGB(5, 5, 6),
+		onClick: () => {
+			selectedCategory(undefined);
+			selectedNodeId(undefined);
+			hoveredNodeId(undefined);
+			UiStore.close();
+		},
 	});
 
 	let disposeMap: (() => void) | undefined;
@@ -706,6 +672,7 @@ export function UpgradesPanel() {
 				open,
 				(id) => selectedNodeId(id),
 				(id) => hoveredNodeId(id),
+				(id) => selectedCategory(id),
 				zoom,
 				panX,
 				panY,
@@ -838,5 +805,6 @@ export function UpgradesPanel() {
 		[1]: viewport,
 		[2]: titleBar,
 		[4]: detailPanel,
+		[5]: bottomClose,
 	});
 }
