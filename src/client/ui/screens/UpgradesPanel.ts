@@ -430,6 +430,12 @@ function buildMap(
 	let nodeIndex = 100;
 	if (hasHub) {
 		const hubPosition = new Vector2(CANVAS_PADDING - metrics.minX - NODE_WIDTH / 2, CANVAS_PADDING - metrics.minY - NODE_HEIGHT / 2);
+		const hubSpin = create("UIGradient")({
+			Name: "Spin",
+			Rotation: 0,
+			Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
+		});
+		spinners.push(hubSpin);
 		children[nodeIndex++] = create("Frame")({
 			Name: "Hub",
 			Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
@@ -464,6 +470,7 @@ function buildMap(
 				BackgroundTransparency: 1,
 				Image: HEX_FRAME,
 				ZIndex: 7,
+				[0]: hubSpin,
 			}),
 			[3]: create("ImageLabel")({
 				Name: "Icon",
