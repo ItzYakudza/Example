@@ -25,6 +25,8 @@ import {
 	UpgradeTreeNode,
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
+import { UpgradeProgress } from "shared/data/PlayerData";
+import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
@@ -111,8 +113,12 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 			)
 		: undefined;
 	const gems = PlayerDataStore.get<number>(["Gems"]);
+	const upgrades = PlayerDataStore.get<UpgradeProgress>(["Upgrades"]);
 
 	const level = () => ownLevel() ?? 0;
+	const availableCount = () => categoryDef
+		? countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0, node.Id as UpgradeCategoryId)
+		: 0;
 	const parentPurchased = () =>
 		!parentNode ||
 		(parentLevel?.() ?? 0) >= (parentNode.Type === "Category" ? 1 : (parentNode.TargetLevel ?? parentNode.Level ?? 1));
@@ -179,6 +185,7 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		statusColor,
 		subtitle,
 		gems,
+		availableCount,
 	};
 }
 
@@ -454,6 +461,33 @@ const selectButton = create("TextButton")({
    ZIndex: 9,
   }),
   [10]: selectButton,
+  [11]: create("Frame")({
+   Name: "AvailableBadge",
+   Size: UDim2.fromOffset(34, 34),
+   Position: new UDim2(1, -18, 0, 20),
+   AnchorPoint: new Vector2(0.5, 0.5),
+   BackgroundColor3: Color3.fromRGB(255, 255, 255),
+   BorderSizePixel: 0,
+   Visible: () => node.Type === "Category" ? state.availableCount() > 0 : state.canBuy(),
+   ZIndex: 16,
+   [0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+   [1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 2 }),
+   [2]: create("UIGradient")({
+    Color: new ColorSequence(Color3.fromRGB(255, 130, 130), Color3.fromRGB(190, 40, 50)),
+    Rotation: 90,
+   }),
+   [3]: create("TextLabel")({
+    Name: "Count",
+    Size: UDim2.fromScale(1, 1),
+    BackgroundTransparency: 1,
+    Text: () => node.Type === "Category" ? tostring(state.availableCount()) : "!",
+    TextSize: 23,
+    FontFace: UI_FONT,
+    TextColor3: Color3.fromRGB(255, 255, 255),
+    ZIndex: 17,
+    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
+   }),
+  }),
  });
  let wasPurchased = state.purchased();
  effect(() => {
