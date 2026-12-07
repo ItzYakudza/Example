@@ -285,7 +285,7 @@ test("category purchases are server-validated and stored with upgrade progress",
 test("upgrade tree migration preserves already purchased category progress", () => {
  const playerData = read("src/shared/data/PlayerData.ts");
  const migrations = read("src/shared/data/Migrations.ts");
- assert.match(playerData, /DATA_VERSION = 8/);
+ assert.match(playerData, /DATA_VERSION = 9/);
  assert.match(migrations, /\[7\]: \(data\) =>/);
  assert.match(migrations, /upgrades\.Category_Precision = 1/);
  assert.match(migrations, /upgrades\.Category_Combo = 1/);
