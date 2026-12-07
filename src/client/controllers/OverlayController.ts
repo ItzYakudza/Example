@@ -510,14 +510,32 @@ export class OverlayObject {
 		const viewport = camera.ViewportSize;
 		const pointer = getPointerPosition();
 		const size = template.AbsoluteSize;
-		let x = pointer.X + CONFIG.MousePadding;
-		let y = pointer.Y + CONFIG.MousePadding;
+		const padding = CONFIG.ScreenPadding;
+		const gap = CONFIG.MousePadding;
+		const minX = padding;
+		const minY = padding;
+		const maxX = math.max(minX, viewport.X - size.X - padding);
+		const maxY = math.max(minY, viewport.Y - size.Y - padding);
 
-		if (x + size.X > viewport.X - CONFIG.ScreenPadding) x = pointer.X - size.X - CONFIG.MousePadding;
-		if (y + size.Y > viewport.Y - CONFIG.ScreenPadding) y = pointer.Y - size.Y - CONFIG.MousePadding;
+		// Prefer right/below. Flip to the opposite side when it fits; if neither
+		// side fits completely, use the side with more room and clamp inside it.
+		const rightSpace = viewport.X - padding - (pointer.X + gap);
+		const leftSpace = pointer.X - gap - padding;
+		let x: number;
+		if (size.X <= rightSpace) x = pointer.X + gap;
+		else if (size.X <= leftSpace) x = pointer.X - size.X - gap;
+		else if (rightSpace >= leftSpace) x = pointer.X + gap;
+		else x = pointer.X - size.X - gap;
+		x = math.clamp(x, minX, maxX);
 
-		x = math.clamp(x, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.X - size.X - CONFIG.ScreenPadding));
-		y = math.clamp(y, CONFIG.ScreenPadding, math.max(CONFIG.ScreenPadding, viewport.Y - size.Y - CONFIG.ScreenPadding));
+		const belowSpace = viewport.Y - padding - (pointer.Y + gap);
+		const aboveSpace = pointer.Y - gap - padding;
+		let y: number;
+		if (size.Y <= belowSpace) y = pointer.Y + gap;
+		else if (size.Y <= aboveSpace) y = pointer.Y - size.Y - gap;
+		else if (belowSpace >= aboveSpace) y = pointer.Y + gap;
+		else y = pointer.Y - size.Y - gap;
+		y = math.clamp(y, minY, maxY);
 
 		const target = UDim2.fromOffset(x, y);
 		if (instant) template.Position = target;
