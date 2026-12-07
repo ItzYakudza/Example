@@ -164,30 +164,17 @@ function RebirthCard(
 				TextColor3: Color3.fromRGB(235, 238, 255),
 			}),
 
-			[5]: create("ImageLabel")({
-				Name: "GemIcon",
-				Size: UDim2.fromOffset(30, 30),
-				Position: new UDim2(0.5, -62, 0, 82),
-				BackgroundTransparency: 1,
-				Image: Assets.gem,
-				ScaleType: Enum.ScaleType.Fit,
-			}),
-			[6]: create("TextLabel")({
-				Name: "Gems",
-				Size: UDim2.fromOffset(110, 30),
-				Position: new UDim2(0.5, -28, 0, 82),
-				BackgroundTransparency: 1,
-				Text: () => `+${formatCompact(rebirthBatchGems(rebirths(), count, gemLevel()))}`,
-				TextSize: 28,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(130, 240, 255),
-				TextXAlignment: Enum.TextXAlignment.Left,
-
-				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(0, 40, 70),
-					Thickness: 4,
-					LineJoinMode: Enum.LineJoinMode.Bevel,
-				}),
+			[5]: Price({
+				name: "GemReward",
+				position: new UDim2(0.5, 0, 0, 97),
+				icon: Assets.gem,
+				value: () => `+${formatCompact(rebirthBatchGems(rebirths(), count, gemLevel()))}`,
+				height: 30,
+				iconSize: 28,
+				textSize: 25,
+				fontFace: Theme.fonts.display,
+				color: Color3.fromRGB(130, 240, 255),
+				strokeColor: Color3.fromRGB(0, 40, 70),
 			}),
 
 			[7]: ProgressBar({
