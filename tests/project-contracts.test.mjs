@@ -269,6 +269,7 @@ test("upgrade tree replaces the flat list while preserving every existing upgrad
  assert.match(tree, /MAIN_BRANCH_LAYOUT/);
  assert.match(tree, /MAIN_SPECIAL_POSITIONS/);
  assert.match(panel, /new Vector2\(node\.X, node\.Y\)/);
+ assert.match(panel, /Name: `Connection_\$\{node\.Parent\}_\$\{node\.Id\}`/);
  assert.match(panel, /MAIN_UPGRADE_TREE/);
  assert.match(panel, /OPEN MAP/);
  assert.doesNotMatch(panel, /UPGRADES\.forEach|for \(const def of UPGRADES\)/);
