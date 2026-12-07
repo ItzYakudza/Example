@@ -47,10 +47,10 @@ function upgradeNodeId(id: UpgradeId, level: number): string {
 }
 
 const TREE_ORIGINS: Record<UpgradeId, Vector2> = {
- ClickPower: new Vector2(0, 0),
- AutoClicker: new Vector2(0, 1),
- GemBoost: new Vector2(0, -1),
- RebirthSlots: new Vector2(0, 2),
+ ClickPower: new Vector2(1, 0),
+ AutoClicker: new Vector2(1, 1),
+ GemBoost: new Vector2(1, -1),
+ RebirthSlots: new Vector2(1, 2),
  CritChance: new Vector2(0, 0),
  CritPower: new Vector2(0, 1),
  ComboPower: new Vector2(0, 0),
@@ -106,7 +106,7 @@ export function getUpgradeCategory(id: string): UpgradeCategoryDef | undefined {
 }
 
 function categoryNode(id: UpgradeCategoryId): UpgradeTreeNode {
- const position = id === "Precision" ? new Vector2(-1, 1) : id === "Combo" ? new Vector2(1, 1) : new Vector2(1, -1);
+ const position = id === "Precision" ? new Vector2(0, 1) : id === "Combo" ? new Vector2(2, 1) : new Vector2(2, -1);
  return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: position.X, Y: position.Y };
 }
 
