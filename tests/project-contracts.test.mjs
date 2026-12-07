@@ -261,6 +261,31 @@ test("upgrade tree uses a compact radial reveal and larger muted outlined nodes"
  assert.match(panel, /const CANVAS_PADDING = 72/);
 });
 
+test("currency Price component auto-sizes and centers icon with value", () => {
+ const price = read("src/client/ui/components/Price.ts");
+ assert.match(price, /AutomaticSize: Enum\.AutomaticSize\.X/);
+ assert.match(price, /create\("UIListLayout"\)/);
+ assert.match(price, /FillDirection: Enum\.FillDirection\.Horizontal/);
+ assert.match(price, /AnchorPoint: new Vector2\(0\.5, 0\.5\)/);
+ assert.match(price, /AutomaticSize: Enum\.AutomaticSize\.X/);
+});
+
+test("upgrade price disappears when purchased and Owned is a separate label", () => {
+ const panel = read("src/client/ui/screens/UpgradesPanel.ts");
+ assert.match(panel, /name: "UpgradePrice"[\s\S]*?visible: \(\) => !state\.purchased\(\)/);
+ assert.match(panel, /Name: "Owned"[\s\S]*?Text: "OWNED"/);
+ assert.match(panel, /Visible: \(\) => state\.purchased\(\) && node\.Type !== "Category"/);
+ assert.doesNotMatch(panel, /state\.purchased\(\) \? "OWNED" : formatGrouped/);
+});
+
+test("rebirth and paid spin costs use the shared currency Price component", () => {
+ const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
+ const spin = read("src/client/ui/screens/SpinPanel.ts");
+ assert.match(rebirth, /name: "ClickPrice"[\s\S]*?icon: Assets\.baseCurrency/);
+ assert.match(spin, /name: "SpinPrice"[\s\S]*?icon: Assets\.gem/);
+ assert.match(spin, /text: \(\) => \(freeReady\(\) \? "FREE SPIN" : "SPIN"\)/);
+});
+
 test("rebirth sorting changes order without changing unlocked button availability", () => {
  const rebirth = read("src/client/ui/screens/RebirthPanel.ts");
  assert.ok(rebirth.includes("Visible: () => optionIndex < slots()"));
