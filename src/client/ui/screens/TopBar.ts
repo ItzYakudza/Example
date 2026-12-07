@@ -49,7 +49,7 @@ export function TopBar() {
 	const gems = useAnimatedStat("Gems");
 	return create("Frame")({
 		Name: "TopBar",
-		Size: UDim2.fromOffset(760, 120),
+		Size: () => UiStore.isOpen("upgrades")() ? UDim2.fromOffset(340, 120) : UDim2.fromOffset(760, 120),
 		Position: new UDim2(0.5, 0, 0, 16),
 		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundTransparency: 1,
@@ -59,6 +59,7 @@ export function TopBar() {
 			Padding: new UDim(0, 20),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
+			HorizontalAlignment: () => UiStore.isOpen("upgrades")() ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
 		}),
 
 		[1]: CounterDisplay({
