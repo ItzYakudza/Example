@@ -132,6 +132,8 @@ export function ProgressBar(props: ProgressBarProps) {
 		[4]: create("TextLabel")({
 			Name: "Label",
 			Size: UDim2.fromScale(1, 1),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Text: props.text ?? "",
 			TextSize: props.textSize ?? 20,
