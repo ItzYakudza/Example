@@ -99,10 +99,8 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 			});
 			tween.Play();
 			task.delay(duration, () => {
-				if (!alive || !cell.Parent) return;
-				for (const child of cell.GetChildren()) {
-					if (child !== layout && child !== nextLabel && child.IsA("GuiObject")) child.Destroy();
-				}
+				if (!alive || nextLabel.Parent !== cell) return;
+				oldLabel.Destroy();
 			});
 		}
 		previous = value;
@@ -110,7 +108,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 
 	rebuild(getText());
 	task.spawn(() => {
-		while (alive && frame.Parent !== undefined) {
+		while (alive) {
 			const value = getText();
 			if (value !== previous) update(value);
 			task.wait(0.05);
