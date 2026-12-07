@@ -263,7 +263,8 @@ function UpgradeNodeCard(
 const selectButton = create("TextButton")({
    Name: "Select",
    Size: UDim2.fromOffset(168, 194),
-   Position: UDim2.fromOffset((NODE_WIDTH - 168) / 2, 8),
+   Position: new UDim2(0.5, 0, 0.5, 0),
+   AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Text: "",
    AutoButtonColor: false,
@@ -348,7 +349,8 @@ const selectButton = create("TextButton")({
   [1]: create("ImageLabel")({
    Name: "HexGlow",
    Size: UDim2.fromOffset(238, 230),
-   Position: UDim2.fromOffset((NODE_WIDTH - 238) / 2, -12),
+   Position: new UDim2(0.5, 0, 0.5, 0),
+   AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Image: HEX_GLOW,
    ImageColor3: () => isHovered() ? Color3.fromRGB(255, 255, 255) : colors.glow,
@@ -385,7 +387,8 @@ const selectButton = create("TextButton")({
   [4]: create("ImageLabel")({
    Name: "UpgradeIcon",
    Size: UDim2.fromOffset(76, 76),
-   Position: UDim2.fromOffset((NODE_WIDTH - 76) / 2, 40),
+   Position: new UDim2(0.5, 0, 0, 78),
+   AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Image: nodeIcon,
    ScaleType: Enum.ScaleType.Fit,
@@ -395,7 +398,8 @@ const selectButton = create("TextButton")({
   [5]: create("TextLabel")({
    Name: "NodeLevel",
     Size: UDim2.fromOffset(144, 20),
-     Position: UDim2.fromOffset((NODE_WIDTH - 144) / 2, 13),
+     Position: new UDim2(0.5, 0, 0, 23),
+     AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Text: node.Type === "Category" ? "OPEN PATH" : "UPGRADE",
    TextColor3: () => state.canBuy() ? Color3.fromRGB(190, 210, 190) : state.purchased() ? Color3.fromRGB(195, 180, 140) : state.statusColor(),
@@ -410,7 +414,8 @@ const selectButton = create("TextButton")({
   [6]: create("TextLabel")({
    Name: "UpgradeName",
     Size: UDim2.fromOffset(150, 42),
-     Position: UDim2.fromOffset((NODE_WIDTH - 150) / 2, 120),
+     Position: new UDim2(0.5, 0, 0, 141),
+     AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Text: nodeTitle(node),
    TextColor3: Color3.fromRGB(245, 245, 255),
@@ -433,7 +438,7 @@ const selectButton = create("TextButton")({
    color: () => state.canBuy() ? Color3.fromRGB(150, 190, 155) : Color3.fromRGB(195, 198, 205),
    visible: () => !state.purchased(),
   }),
-  [10]: create("TextLabel")({
+  [11]: create("TextLabel")({
    Name: "Owned",
    Size: UDim2.fromOffset(146, 24),
    Position: new UDim2(0.5, 0, 0, 180),
@@ -463,7 +468,8 @@ const selectButton = create("TextButton")({
   [9]: create("ImageLabel")({
    Name: "LockIcon",
    Size: UDim2.fromOffset(38, 38),
-    Position: UDim2.fromOffset((NODE_WIDTH - 38) / 2, 82),
+    Position: new UDim2(0.5, 0, 0, 101),
+    AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    Image: Assets.lock,
    ScaleType: Enum.ScaleType.Fit,
