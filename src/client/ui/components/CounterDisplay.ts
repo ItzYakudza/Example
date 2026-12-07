@@ -94,6 +94,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 		}),
 		...(props.footerText !== undefined ? { [4]: createRollingText(props.footerText, {
 			textSize: 22,
+			position: UDim2.fromOffset(88, 112),
 			font: Theme.fonts.display,
 			color: Color3.fromRGB(255, 220, 115),
 			strokeColor: Color3.fromRGB(35, 25, 55),
