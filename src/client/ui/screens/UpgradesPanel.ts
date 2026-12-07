@@ -134,20 +134,20 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	};
 	const actionText = () => {
 		if (categoryDef) return purchased() ? "OPEN MAP" : "UNLOCK";
-		if (purchased()) return "PURCHASED";
+		if (purchased()) return "";
 		if (lockedByRebirth()) return "LOCKED";
 		if (!parentPurchased()) return "LOCKED";
 		return "PURCHASE";
 	};
 	const status = () => {
-		if (purchased()) return categoryDef ? "UNLOCKED" : "PURCHASED";
+		if (purchased()) return categoryDef ? "UNLOCKED" : "";
 		if (!parentPurchased()) return "PREREQUISITE REQUIRED";
 		if (lockedByRebirth()) return "REQUIRES " + formatGrouped(def!.RequiredRebirths) + " REBIRTHS";
 		if ((gems() ?? 0) < cost()) return "NEED " + formatGrouped(cost() - (gems() ?? 0)) + " MORE GEMS";
 		return categoryDef ? "READY TO UNLOCK" : "READY TO PURCHASE";
 	};
 	const nodeStatus = () => {
-		if (purchased()) return "PURCHASED";
+		if (purchased()) return "";
 		if (!parentPurchased()) return "LOCKED";
 		if (lockedByRebirth()) return "REBIRTH LOCK";
 		return (gems() ?? 0) < cost() ? "NEED GEMS" : "READY";
