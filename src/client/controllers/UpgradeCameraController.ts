@@ -92,8 +92,8 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   if (movement.Magnitude > 0) {
    position = position.add(movement.Unit.mul(speed));
    position = new Vector3(
-    math.clamp(position.X, -5000, 5000),
-    math.clamp(position.Y, -5000, 5000),
+    math.clamp(position.X, -12000, 12000),
+    math.clamp(position.Y, -12000, 12000),
     math.clamp(position.Z, -12000, -350),
    );
   }

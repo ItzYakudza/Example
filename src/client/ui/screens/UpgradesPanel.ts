@@ -246,19 +246,31 @@ function buildMap(
   maxY = math.max(maxY, node.Y + NODE_HEIGHT);
  }
 
- const background = create("Part")({
-  Name: "DarkBackground",
-  Anchored: true,
-  CanCollide: false,
-  CanTouch: false,
-  CanQuery: false,
-  Size: new Vector3(maxX - minX + 520, maxY - minY + 520, 1),
-  CFrame: new CFrame((minX + maxX) / 2, -(minY + maxY) / 2, -8),
-  Material: Enum.Material.SmoothPlastic,
-  Color: Color3.fromRGB(40, 40, 40),
-  Transparency: () => active() ? 0.4 : 1,
-  Parent: folder,
- });
+ const backgroundMinX = minX - 260;
+ const backgroundMaxX = maxX + 260;
+ const backgroundMinY = -(maxY + 260);
+ const backgroundMaxY = -(minY - 260);
+ const backgroundTileSize = 1800;
+
+ for (let x = backgroundMinX; x < backgroundMaxX; x += backgroundTileSize) {
+  const width = math.min(backgroundTileSize, backgroundMaxX - x);
+  for (let y = backgroundMinY; y < backgroundMaxY; y += backgroundTileSize) {
+   const height = math.min(backgroundTileSize, backgroundMaxY - y);
+   create("Part")({
+    Name: "DarkBackground",
+    Anchored: true,
+    CanCollide: false,
+    CanTouch: false,
+    CanQuery: false,
+    Size: new Vector3(width, height, 1),
+    CFrame: new CFrame(x + width / 2, y + height / 2, -8),
+    Material: Enum.Material.SmoothPlastic,
+    Color: Color3.fromRGB(40, 40, 40),
+    Transparency: () => active() ? 0.4 : 1,
+    Parent: folder,
+   });
+  }
+ }
 
  for (const node of nodes) {
   if (node.Parent) {
