@@ -254,6 +254,8 @@ test("upgrade tree uses a compact radial reveal and larger muted outlined nodes"
  assert.match(panel, /const NODE_WIDTH = 184/);
  assert.match(panel, /const NODE_HEIGHT = 210/);
  assert.match(panel, /visibleInRevealOrder\.sort/);
+ assert.match(panel, /return aDelta\.Magnitude < bDelta\.Magnitude/);
+ assert.ok(panel.indexOf("const revealDelays = new Map") < panel.indexOf("for (const node of nodes) {", panel.indexOf("const revealDelays = new Map")));
  assert.match(panel, /\(index \/ \(visibleInRevealOrder\.size\(\) - 1\)\) \* 0\.5/);
  assert.match(panel, /Theme\.colors\.textOutline/);
  assert.match(panel, /const CANVAS_PADDING = 72/);
