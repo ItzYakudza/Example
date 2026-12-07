@@ -343,7 +343,7 @@ const selectButton = create("TextButton")({
   BackgroundColor3: Color3.fromRGB(255, 255, 255),
   BackgroundTransparency: 0.48,
   BorderSizePixel: 0,
-  Visible: () => node.Type === "Category" ? state.availableCount() > 0 : state.canBuy(),
+  Visible: () => (node.Type === "Category" ? state.availableCount() > 0 : state.canBuy()) && appearScale() >= 0.995,
   ZIndex: 15,
   [0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
  
