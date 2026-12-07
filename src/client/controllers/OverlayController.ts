@@ -212,7 +212,7 @@ function createHolder(): Frame {
 		Color: Color3.fromRGB(0, 0, 0),
 		ZIndex: 0,
 		[0]: create("UIGradient")({
-			Color: new ColorSequence(Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)),
+			Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
 		}),
 	});
 
