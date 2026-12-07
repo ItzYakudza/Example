@@ -1,5 +1,5 @@
 import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
-import { RunService, UserInputService, Workspace } from "@rbxts/services";
+import { RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
@@ -239,7 +239,7 @@ function UpgradeNodeCard(
  });
  spinners.push(ringSpin);
 
- return create("Frame")({
+ const nodeFrame = create("Frame")({
   Name: node.Id,
   Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
   Position: () => UDim2.fromOffset(position.X, position.Y + revealY()),
@@ -395,8 +395,65 @@ function UpgradeNodeCard(
    MouseButton1Up: () => buttonAnimation.hover(),
   }),
  });
-}
+ let wasPurchased = state.purchased();
+ effect(() => {
+  const purchased = state.purchased();
+  if (purchased && !wasPurchased) {
+   appearTarget(1.18);
+   task.delay(0.2, () => { if (alive) appearTarget(1); });
 
+   for (let i = 0; i < 14; i++) {
+    const particle = new Instance("Frame");
+    const size = 7 + (i % 3) * 3;
+    const angle = (i / 14) * math.pi * 2;
+    const distance = 58 + (i % 4) * 15;
+    particle.Name = "UpgradeBurst";
+    particle.Size = UDim2.fromOffset(size, size);
+    particle.AnchorPoint = new Vector2(0.5, 0.5);
+    particle.Position = UDim2.fromOffset(66, 76);
+    particle.BackgroundColor3 = i % 3 === 0 ? Color3.fromRGB(255, 255, 255) : colors.top;
+    particle.BorderSizePixel = 0;
+    particle.Rotation = i * 19;
+    particle.ZIndex = 20;
+    particle.Parent = nodeFrame;
+    const stroke = new Instance("UIStroke");
+    stroke.Thickness = 2;
+    stroke.Parent = particle;
+    TweenService.Create(particle, new TweenInfo(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+     Position: UDim2.fromOffset(66 + math.cos(angle) * distance, 76 + math.sin(angle) * distance),
+     Rotation: particle.Rotation + 150,
+     BackgroundTransparency: 1,
+     Size: UDim2.fromOffset(size * 0.3, size * 0.3),
+    }).Play();
+    TweenService.Create(stroke, new TweenInfo(0.6), { Transparency: 1 }).Play();
+    task.delay(0.65, () => particle.Destroy());
+   }
+
+   const floatingText = new Instance("TextLabel");
+   floatingText.Name = "UpgradeFloatText";
+   floatingText.BackgroundTransparency = 1;
+   floatingText.Size = UDim2.fromOffset(150, 34);
+   floatingText.AnchorPoint = new Vector2(0.5, 0.5);
+   floatingText.Position = UDim2.fromOffset(66, 68);
+   floatingText.FontFace = UI_FONT;
+   floatingText.Text = node.Type === "Category" ? "UNLOCKED!" : "-" + formatGrouped(state.cost());
+   floatingText.TextColor3 = node.Type === "Category" ? Color3.fromRGB(255, 226, 90) : Color3.fromRGB(255, 110, 110);
+   floatingText.TextSize = 20;
+   floatingText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
+   floatingText.TextStrokeTransparency = 0;
+   floatingText.ZIndex = 21;
+   floatingText.Parent = nodeFrame;
+   TweenService.Create(floatingText, new TweenInfo(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+    Position: UDim2.fromOffset(66, 8),
+    TextTransparency: 1,
+    TextStrokeTransparency: 1,
+   }).Play();
+   task.delay(0.95, () => floatingText.Destroy());
+  }
+  wasPurchased = purchased;
+ });
+ return nodeFrame;
+}
 function buildMap(
 	nodes: readonly UpgradeTreeNode[],
 	active: () => boolean,
