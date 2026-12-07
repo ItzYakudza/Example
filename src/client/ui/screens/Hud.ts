@@ -1,4 +1,4 @@
-import { create } from "@rbxts/vide";
+import { create, source } from "@rbxts/vide";
 import { IconButton } from "client/ui/components/IconButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -8,7 +8,6 @@ import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
-import { source, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 import { formatCompact } from "shared/utils/FormatNumber";
 
@@ -115,7 +114,7 @@ export function Hud() {
 				layoutOrder: 2,
 				badgeText: () => {
 					const count = availableUpgradeCount();
-					return count > 0 ? tostring(count) : "";
+					return count > 0 ? (count > 999 ? "999+" : tostring(count)) : "";
 				},
 				onClick: () => UiStore.toggle("upgrades"),
 			}),
