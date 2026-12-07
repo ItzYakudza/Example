@@ -600,6 +600,7 @@ function buildMap(
 
 
 	const nodeStates = new Map<string, ReturnType<typeof getNodeState>>();
+	for (const node of nodes) nodeStates.set(node.Id, getNodeState(node, active));
 	const mysteryVisible = new Map<string, () => boolean>();
 	const revealMystery = new Map<string, () => void>();
 	for (const node of terminalUpgradeNodes) {
@@ -612,7 +613,6 @@ function buildMap(
 		mysteryVisible.set(node.Id, () => shown());
 		revealMystery.set(node.Id, () => shown(true));
 	}
-	for (const node of nodes) nodeStates.set(node.Id, getNodeState(node, active));
 	let totalTierCount = 0;
 	for (const node of nodes) {
 		if (node.Type === "Upgrade" && node.Level === 1) totalTierCount += nodeStates.get(node.Id)?.tierCount ?? 0;
