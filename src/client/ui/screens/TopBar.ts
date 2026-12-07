@@ -1,4 +1,5 @@
 import { cleanup, create, source, spring } from "@rbxts/vide";
+import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { Assets } from "client/ui/theme/Assets";
@@ -47,9 +48,41 @@ function useAnimatedStat(key: StatKey) {
 export function TopBar() {
 	const clicks = useAnimatedStat("Clicks");
 	const gems = useAnimatedStat("Gems");
+	const totalClicks = PlayerDataStore.get<number>(["Clicks"]);
+	const cps = source(0);
+	const cpsSamples: { At: number; Gain: number }[] = [];
+	let lastCpsClicks: number | undefined;
+	let cpsStartedAt = os.clock();
+
+	task.spawn(() => {
+		while (true) {
+			task.wait(0.5);
+			const now = os.clock();
+			const current = totalClicks();
+			if (current === undefined) continue;
+
+			if (lastCpsClicks === undefined || current < lastCpsClicks) {
+				lastCpsClicks = current;
+				cpsStartedAt = now;
+				while (cpsSamples.size() > 0) cpsSamples.remove(0);
+				cps(0);
+				continue;
+			}
+
+			cpsSamples.push({ At: now, Gain: current - lastCpsClicks });
+			lastCpsClicks = current;
+
+			let gained = 0;
+			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > 5) cpsSamples.remove(0);
+			for (const sample of cpsSamples) gained += sample.Gain;
+
+			const elapsed = math.min(5, now - cpsStartedAt);
+			cps(elapsed > 0 ? gained / elapsed : 0);
+		}
+	});
 	return create("Frame")({
 		Name: "TopBar",
-		Size: () => UiStore.isOpen("upgrades")() ? UDim2.fromOffset(340, 120) : UDim2.fromOffset(760, 120),
+		Size: () => UiStore.isOpen("upgrades")() ? UDim2.fromOffset(340, 150) : UDim2.fromOffset(760, 150),
 		Position: new UDim2(0.5, 0, 0, 16),
 		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundTransparency: 1,
@@ -67,6 +100,7 @@ export function TopBar() {
 			caption: "CLICKS",
 			icon: Assets.baseCurrency,
 			value: clicks.text,
+			footerText: () => `+${formatCompact(cps())}/s`,
 			scale: clicks.pulse,
 			width: 400,
 			gradient: new ColorSequence(Color3.fromRGB(255, 245, 130), Color3.fromRGB(255, 160, 30)),
