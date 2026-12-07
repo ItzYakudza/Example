@@ -234,7 +234,7 @@ test("upgrade tree buttons support custom gradients and dark outlines", () => {
 
 test("all upgrade definitions are available without rebirth milestones", () => {
  const upgrades = read("src/shared/config/Upgrades.ts");
- assert.doesNotMatch(upgrades, /RequiredRebirths: (?!0,)[0-9]+,/);
+ assert.doesNotMatch(upgrades, /RequiredRebirths/);
 });
 
 
