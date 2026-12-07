@@ -48,36 +48,49 @@ function useAnimatedStat(key: StatKey) {
 export function TopBar() {
 	const clicks = useAnimatedStat("Clicks");
 	const gems = useAnimatedStat("Gems");
-	const totalClicks = PlayerDataStore.get<number>(["Clicks"]);
 	const cps = source(0);
 	const cpsSamples: { At: number; Gain: number }[] = [];
-	let lastCpsClicks: number | undefined;
-	let cpsStartedAt = os.clock();
+	const cpsWindow = 1;
+	let lastClicks: number | undefined;
+
+	// CPS считается по реальным серверным изменениям Clicks, а не по редкому polling store.
+	const disconnectCps = PlayerDataController.onChanged.connect((data, action) => {
+		if (action.Type === "Init") {
+			lastClicks = data.Clicks;
+			cpsSamples.clear();
+			cps(0);
+			return;
+		}
+
+		if (action.Path[0] !== "Clicks" || !typeIs(action.Value, "number")) return;
+
+		const now = os.clock();
+		const nextClicks = action.Value;
+		const gain = action.Delta ?? (lastClicks !== undefined ? nextClicks - lastClicks : 0);
+		lastClicks = nextClicks;
+
+		if (gain < 0) {
+			cpsSamples.clear();
+			cps(0);
+			return;
+		}
+		if (gain > 0) cpsSamples.push({ At: now, Gain: gain });
+	});
+
+	cleanup(() => disconnectCps());
 
 	task.spawn(() => {
 		while (true) {
-			task.wait(0.5);
+			task.wait(0.1);
 			const now = os.clock();
-			const current = totalClicks();
-			if (current === undefined) continue;
-
-			if (lastCpsClicks === undefined || current < lastCpsClicks) {
-				lastCpsClicks = current;
-				cpsStartedAt = now;
-				while (cpsSamples.size() > 0) cpsSamples.remove(0);
-				cps(0);
-				continue;
-			}
-
-			cpsSamples.push({ At: now, Gain: current - lastCpsClicks });
-			lastCpsClicks = current;
-
 			let gained = 0;
-			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > 5) cpsSamples.remove(0);
+
+			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > cpsWindow) {
+				cpsSamples.remove(0);
+			}
 			for (const sample of cpsSamples) gained += sample.Gain;
 
-			const elapsed = math.min(5, now - cpsStartedAt);
-			cps(elapsed > 0 ? gained / elapsed : 0);
+			cps(gained);
 		}
 	});
 	return create("Frame")({
