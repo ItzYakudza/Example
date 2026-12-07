@@ -12,6 +12,8 @@ export interface CounterDisplayProps {
 	/** Градиент заливки числа сверху вниз. */
 	gradient: ColorSequence;
 	strokeColor: Color3;
+	valueAlignment?: Enum.TextXAlignment;
+	captionAlignment?: Enum.TextXAlignment;
 	layoutOrder?: number;
 	visible?: () => boolean;
 }
@@ -49,7 +51,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			TextSize: 28,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
-			TextXAlignment: Enum.TextXAlignment.Left,
+				TextXAlignment: props.captionAlignment ?? Enum.TextXAlignment.Left,
 
 			[0]: create("UIStroke")({
 				Color: Theme.colors.textOutline,
@@ -67,7 +69,7 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			TextSize: 72,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
-			TextXAlignment: Enum.TextXAlignment.Left,
+			TextXAlignment: props.valueAlignment ?? Enum.TextXAlignment.Left,
 
 			[0]: create("UIGradient")({
 				Color: props.gradient,
