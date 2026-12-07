@@ -2,6 +2,7 @@ import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
 import { UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
+import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
@@ -17,7 +18,7 @@ import {
 	UpgradeCategoryId,
 	UpgradeTreeNode,
 } from "shared/config/UpgradeTree";
-import { formatGrouped } from "shared/utils/FormatNumber";
+import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
 const NODE_SIZE = 190;
 const DIAMOND_SIZE = 66;
@@ -469,28 +470,32 @@ export function UpgradesPanel() {
 				hoveredNodeId(undefined);
 			},
 		}),
-		[2]: create("ImageLabel")({
-			Name: "GemIcon",
-			Size: UDim2.fromOffset(26, 26),
-			Position: new UDim2(1, -282, 0.5, 0),
+		[2]: create("Frame")({
+			Name: "GemCounter",
+			Size: UDim2.fromOffset(156, 56),
+			Position: new UDim2(1, -132, 0.5, 0),
 			AnchorPoint: new Vector2(1, 0.5),
 			BackgroundTransparency: 1,
-			Image: Assets.gem,
-			ScaleType: Enum.ScaleType.Fit,
 			ZIndex: 6,
-		}),
-		[3]: create("TextLabel")({
-			Name: "GemBalance",
-			Size: UDim2.fromOffset(150, 36),
-			Position: new UDim2(1, -246, 0.5, 0),
-			AnchorPoint: new Vector2(1, 0.5),
-			BackgroundTransparency: 1,
-			Text: () => formatGrouped(gemsSource() ?? 0),
-			TextColor3: Color3.fromRGB(235, 235, 235),
-			TextSize: 22,
-			FontFace: Theme.fonts.display,
-			TextXAlignment: Enum.TextXAlignment.Right,
-			ZIndex: 6,
+			[0]: create("Frame")({
+				Name: "CounterScale",
+				Size: UDim2.fromOffset(340, 120),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				ZIndex: 6,
+				[0]: create("UIScale")({ Scale: 0.46 }),
+				[1]: CounterDisplay({
+					name: "GemCounterDisplay",
+					caption: "GEMS",
+					icon: Assets.gem,
+					value: () => formatCompact(gemsSource() ?? 0),
+					scale: () => 1,
+					width: 340,
+					gradient: new ColorSequence(Color3.fromRGB(245, 245, 245), Color3.fromRGB(165, 165, 165)),
+					strokeColor: Color3.fromRGB(28, 28, 28),
+				}),
+			}),
 		}),
 		[4]: SimButton({
 			name: "CloseUpgradeTree",
