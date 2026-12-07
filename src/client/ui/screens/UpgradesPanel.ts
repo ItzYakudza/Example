@@ -228,15 +228,14 @@ function raiseZIndex(instance: Instance, value: number) {
 
 function UpgradeNodeCard(
 	node: UpgradeTreeNode,
+	state: ReturnType<typeof getNodeState>,
 	position: Vector2,
 	index: number,
-	active: () => boolean,
-	selectNode: (id: string) => void,
+	selectNode: (id: string | undefined) => void,
 	setHoveredNode: (id: string | undefined) => void,
 	canSelect: () => boolean,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 ) {
-	const state = getNodeState(node, active);
 	const appearTarget = source(0);
 	const [appearScale] = spring(appearTarget, 0.18, 0.7);
 	const revealTarget = source(18);
@@ -383,7 +382,7 @@ function UpgradeNodeCard(
 function buildMap(
 	nodes: readonly UpgradeTreeNode[],
 	active: () => boolean,
-	selectNode: (id: string) => void,
+	selectNode: (id: string | undefined) => void,
 	setHoveredNode: (id: string | undefined) => void,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	canSelect: () => boolean,
@@ -419,16 +418,19 @@ function buildMap(
 		});
 	}
 
+	const nodeStates = new Map<string, ReturnType<typeof getNodeState>>();
 	let nodeIndex = 100;
 	for (const node of nodes) {
 		const center = positions.get(node.Id) ?? Vector2.zero;
+		const state = getNodeState(node, active);
+		nodeStates.set(node.Id, state);
 		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_SIZE / 2;
 		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_SIZE / 2;
 		children[nodeIndex] = UpgradeNodeCard(
 			node,
+			state,
 			new Vector2(x, y),
 			nodeIndex - 100,
-			active,
 			selectNode,
 			setHoveredNode,
 			selectedCategoryForNode,
@@ -451,6 +453,7 @@ function buildMap(
 	const rootPosition = rootNode ? positions.get(rootNode.Id) ?? Vector2.zero : Vector2.zero;
 	return {
 		canvas,
+		states: nodeStates,
 		width: metrics.width,
 		height: metrics.height,
 		rootX: CANVAS_PADDING + rootPosition.X - metrics.minX,
@@ -468,6 +471,7 @@ export function UpgradesPanel() {
 	const panX = source(0);
 	const panY = source(0);
 	let currentNodes: readonly UpgradeTreeNode[] = MAIN_UPGRADE_TREE;
+	let currentNodeStates = new Map<string, ReturnType<typeof getNodeState>>();
 	function getCurrentNodes(): readonly UpgradeTreeNode[] {
 		return currentNodes;
 	}
@@ -606,7 +610,7 @@ export function UpgradesPanel() {
 			Text: () => {
 				const id = detailNodeId();
 				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				return node ? getNodeState(node, open).subtitle() : "";
+				return node ? nodeDescription(node) : "";
 			},
 			TextColor3: Color3.fromRGB(195, 195, 197),
 			TextSize: 14,
@@ -623,12 +627,12 @@ export function UpgradesPanel() {
 			BackgroundTransparency: 1,
 			Text: () => {
 				const id = detailNodeId();
-				const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-				if (!node) return "";
-				const state = getNodeState(node, open);
-				return state.purchased() ? "OWNED" : state.canBuy() ? "CAN PURCHASE" : "LOCKED";
+				return id ? currentNodeStates.get(id)?.status() ?? "" : "";
 			},
-			TextColor3: Color3.fromRGB(170, 170, 172),
+			TextColor3: () => {
+				const id = detailNodeId();
+				return id ? currentNodeStates.get(id)?.statusColor() ?? Color3.fromRGB(170, 170, 172) : Color3.fromRGB(170, 170, 172);
+			},
 			TextSize: 12,
 			FontFace: Theme.fonts.bold,
 			TextXAlignment: Enum.TextXAlignment.Left,
@@ -654,10 +658,8 @@ export function UpgradesPanel() {
 				BackgroundTransparency: 1,
 				Text: () => {
 					const id = detailNodeId();
-					const node = id ? getCurrentNodes().find((item) => item.Id === id) : undefined;
-					if (!node) return "";
-					const state = getNodeState(node, open);
-					return state.purchased() ? "OWNED" : formatGrouped(state.cost()) + " GEMS";
+					const state = id ? currentNodeStates.get(id) : undefined;
+					return state ? (state.purchased() ? "OWNED" : formatGrouped(state.cost()) + " GEMS") : "";
 				},
 				TextColor3: Color3.fromRGB(220, 220, 220),
 				TextSize: 17,
@@ -712,6 +714,7 @@ export function UpgradesPanel() {
 				panX,
 				panY,
 			);
+			currentNodeStates = built.states;
 			cleanup(() => built.canvas.Destroy());
 			return built;
 		});
