@@ -39,7 +39,7 @@ export function stopUpgradeCamera() {
  camera = undefined;
 }
 
-export function startUpgradeCamera(center: Vector3) {
+export function startUpgradeCamera(center: Vector3, distance = 2600) {
  stopUpgradeCamera();
  camera = Workspace.CurrentCamera;
  if (!camera) return;
@@ -49,7 +49,7 @@ export function startUpgradeCamera(center: Vector3) {
  previousCFrame = camera.CFrame;
  previousFov = camera.FieldOfView;
 
- position = center.add(new Vector3(0, 0, -2600));
+ position = center.add(new Vector3(0, 0, -distance));
  yaw = 0;
  pitch = 0;
  camera.CameraType = Enum.CameraType.Scriptable;
