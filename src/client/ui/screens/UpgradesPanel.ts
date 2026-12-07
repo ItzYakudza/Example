@@ -23,6 +23,25 @@ import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 const NODE_WIDTH = 250;
 const NODE_HEIGHT = 190;
 
+function cameraSettings(nodes: readonly UpgradeTreeNode[]): { center: Vector3; distance: number } {
+ let minX = math.huge;
+ let minY = math.huge;
+ let maxX = -math.huge;
+ let maxY = -math.huge;
+ for (const node of nodes) {
+  minX = math.min(minX, node.X);
+  minY = math.min(minY, node.Y);
+  maxX = math.max(maxX, node.X + NODE_WIDTH);
+  maxY = math.max(maxY, node.Y + NODE_HEIGHT);
+ }
+ const width = maxX - minX + 160;
+ const height = maxY - minY + 160;
+ return {
+  center: new Vector3((minX + maxX) / 2, -(minY + maxY) / 2, 0),
+  distance: math.max(900, width / 1.02, height / 0.58),
+ };
+}
+
 function nodeDataKey(node: UpgradeTreeNode): string {
  return node.Type === "Category" ? categoryUpgradeKey(node.Id as UpgradeCategoryId) : node.UpgradeId!;
 }
@@ -270,7 +289,11 @@ export function UpgradesPanel() {
  cleanup(() => worldTree.Destroy());
  effect(() => {
   const category = selectedCategory();
-  if (open()) startUpgradeCamera(category ? new Vector3(850, -520, 0) : new Vector3(1300, -500, 0));
+  if (open()) {
+   const nodes = category ? CATEGORY_UPGRADE_TREES[category] : MAIN_UPGRADE_TREE;
+   const settings = cameraSettings(nodes);
+   startUpgradeCamera(settings.center, settings.distance);
+  }
   else stopUpgradeCamera();
  });
  cleanup(stopUpgradeCamera);
