@@ -209,7 +209,7 @@ function createHolder(): Frame {
 		LineJoinMode: Enum.LineJoinMode.Round,
 		Transparency: 0,
 		Thickness: 6,
-		Color: Color3.fromRGB(0, 0, 0),
+		Color: Color3.fromRGB(255, 255, 255),
 		ZIndex: 0,
 		[0]: create("UIGradient")({
 			Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
