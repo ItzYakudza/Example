@@ -132,7 +132,7 @@ export function Window(props: WindowProps) {
 	shadow.Spread = UDim2.fromOffset(16, 16);
 	shadow.Transparency = 0.28;
 	const background = window.FindFirstChild("Background");
-	if (background && background.IsA("Frame")) shadow.Parent = background;
+	shadow.Parent = background && background.IsA("Frame") ? background : window;
 
 	return create("Frame")({
 		Name: props.name + "Layer",
