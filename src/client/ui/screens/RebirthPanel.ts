@@ -3,6 +3,7 @@ import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { RebirthController } from "client/controllers/RebirthController";
 import { PurchaseController } from "client/controllers/PurchaseController";
 import { ProgressBar } from "client/ui/components/ProgressBar";
+import { Price } from "client/ui/components/Price";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -196,9 +197,19 @@ function RebirthCard(
 				fraction: progress,
 				top: () => (affordable() ? Color3.fromRGB(150, 255, 150) : Color3.fromRGB(255, 225, 100)),
 				bottom: () => (affordable() ? Color3.fromRGB(40, 190, 90) : Color3.fromRGB(255, 160, 30)),
-				text: () => `${formatCompact(math.min(clicks(), cost()))} / ${formatCompact(cost())}`,
+				text: () => formatCompact(math.min(clicks(), cost())),
 				textSize: 22,
 				active: open,
+			}),
+			[8]: Price({
+				name: "ClickPrice",
+				position: new UDim2(0.5, 0, 1, -10),
+				icon: Assets.baseCurrency,
+				value: () => formatCompact(cost()),
+				height: 20,
+				iconSize: 16,
+				textSize: 12,
+				color: Color3.fromRGB(245, 235, 190),
 			}),
 		}),
 		[2]: create("ImageButton")({
