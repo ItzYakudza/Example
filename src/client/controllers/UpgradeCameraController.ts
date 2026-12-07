@@ -50,19 +50,18 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
  updateCamera();
 
  connections.push(UserInputService.InputBegan.Connect((input, processed) => {
-  if (processed) return;
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
+   if (processed) return;
    panning = true;
-   UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition;
-  } else if (input.UserInputType === Enum.UserInputType.Keyboard) {
-   keys.add(input.KeyCode);
+   return;
   }
+  if (processed) return;
+  if (input.UserInputType === Enum.UserInputType.Keyboard) keys.add(input.KeyCode);
  }));
 
  connections.push(UserInputService.InputEnded.Connect((input) => {
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
    panning = false;
-   UserInputService.MouseBehavior = Enum.MouseBehavior.Default;
   } else if (input.UserInputType === Enum.UserInputType.Keyboard) {
    keys.delete(input.KeyCode);
   }
@@ -72,15 +71,17 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   if (!camera) return;
   if (input.UserInputType === Enum.UserInputType.MouseMovement && panning) {
    const unitsPerPixel = (2 * math.abs(position.Z) * math.tan(math.rad(camera.FieldOfView / 2))) / math.max(camera.ViewportSize.Y, 1);
-   position = position.add(new Vector3(input.Delta.X * unitsPerPixel, -input.Delta.Y * unitsPerPixel, 0));
+   position = position.add(new Vector3(-input.Delta.X * unitsPerPixel, input.Delta.Y * unitsPerPixel, 0));
+   updateCamera();
   } else if (input.UserInputType === Enum.UserInputType.MouseWheel) {
    const zoom = input.Position.Z * math.max(100, math.abs(position.Z) * 0.12);
    position = new Vector3(position.X, position.Y, math.clamp(position.Z + zoom, -12000, -350));
+   updateCamera();
   }
  }));
 
  connections.push(RunService.RenderStepped.Connect((dt) => {
-  if (!camera) return;
+  if (!camera || panning) return;
   const speed = math.max(120, math.abs(position.Z) * 0.25) * dt;
   let movement = new Vector3(0, 0, 0);
   if (keys.has(Enum.KeyCode.W)) movement = movement.add(new Vector3(0, 1, 0));
@@ -96,7 +97,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
     math.clamp(position.Y, -12000, 12000),
     math.clamp(position.Z, -12000, -350),
    );
+   updateCamera();
   }
-  updateCamera();
  }));
 }
