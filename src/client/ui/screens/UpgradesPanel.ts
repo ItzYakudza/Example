@@ -1,5 +1,6 @@
 import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
-import { UserInputService, Workspace } from "@rbxts/services";
+import { Players, UserInputService, Workspace } from "@rbxts/services";
+import { stopUpgradeCamera } from "client/controllers/UpgradeCameraController";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -549,6 +550,16 @@ function CategoryPicker(
 }
 
 export function UpgradesPanel() {
+	stopUpgradeCamera();
+
+	const previousTree = Workspace.FindFirstChild("ClientUpgradeTree");
+	if (previousTree) previousTree.Destroy();
+
+	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
+	for (const child of playerGui.GetChildren()) {
+		if (child.IsA("SurfaceGui") && string.sub(child.Name, 1, 15) === "UpgradeSurface_") child.Destroy();
+	}
+
 	const open = UiStore.isOpen("upgrades");
 	const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
 	const selectedNodeId = source<string | undefined>(undefined);
