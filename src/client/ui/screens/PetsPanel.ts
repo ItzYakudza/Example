@@ -382,6 +382,7 @@ export function PetsPanel() {
   size: UDim2.fromOffset(1040, 780),
   visible: open,
   onClose: () => UiStore.close(),
+		instantClose: UiStore.isInstantClosing("pets"),
   children: [header, summary, teamActions, detailRow, inventory],
  });
 }
