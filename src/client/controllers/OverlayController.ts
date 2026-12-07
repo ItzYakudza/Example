@@ -335,6 +335,13 @@ export class OverlayObject {
 				if (resolvedOptions?.textColor !== undefined) label.TextColor3 = resolvedOptions.textColor;
 				if (resolvedOptions?.font !== undefined) label.Font = resolvedOptions.font;
 			}
+			const icon = existing.FindFirstChild("Icon", true);
+			if (icon?.IsA("ImageLabel") && resolvedOptions?.icon !== undefined) {
+				icon.Image = resolvedOptions.icon;
+				if (resolvedOptions.iconColor !== undefined) icon.ImageColor3 = resolvedOptions.iconColor;
+				icon.Size = UDim2.fromOffset(resolvedOptions.iconSize ?? 30, resolvedOptions.iconSize ?? 30);
+				icon.LayoutOrder = resolvedOptions.iconSide === "Right" ? 2 : 0;
+			}
 			if (resolvedOptions?.backgroundColor !== undefined) {
 				existing.BackgroundColor3 = resolvedOptions.backgroundColor;
 				existing.BackgroundTransparency = 0;
