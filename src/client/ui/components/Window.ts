@@ -1,6 +1,5 @@
 import { cleanup, create, effect, spring } from "@rbxts/vide";
 import { setWindowOpen } from "client/controllers/WindowEffectsController";
-import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { SimButton } from "client/ui/components/SimButton";
 import { Theme } from "client/ui/theme/Theme";
 
@@ -132,7 +131,8 @@ export function Window(props: WindowProps) {
 	shadow.Offset = UDim2.fromOffset(0, 14);
 	shadow.Spread = UDim2.fromOffset(16, 16);
 	shadow.Transparency = 0.28;
-	shadow.Parent = window;
+	const background = window.FindFirstChild("Background");
+	if (background && background.IsA("Frame")) shadow.Parent = background;
 
 	return create("Frame")({
 		Name: props.name + "Layer",
