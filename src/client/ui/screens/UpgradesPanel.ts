@@ -1165,8 +1165,8 @@ export function UpgradesPanel() {
 		let x = pointer.X - panelWidth - 18 * scale;
 		let y = pointer.Y - panelHeight - 18 * scale;
 		if (UserInputService.TouchEnabled && !UserInputService.MouseEnabled) {
-			x = viewportSize.X / 2 - 310 * scale;
-			y = viewportSize.Y - 280 * scale;
+			x = (viewportSize.X - panelWidth) / 2;
+			y = viewportSize.Y - panelHeight - 80 * scale;
 		} else {
 			x = math.clamp(x, 10, math.max(10, viewportSize.X - panelWidth - 10));
 			y = math.clamp(y, 10, math.max(10, viewportSize.Y - panelHeight - 10));
