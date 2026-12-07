@@ -1,4 +1,6 @@
-import { create, source } from "@rbxts/vide";
+import { cleanup, create, effect, source } from "@rbxts/vide";
+import { Workspace } from "@rbxts/services";
+import { startUpgradeCamera, stopUpgradeCamera } from "client/controllers/UpgradeCameraController";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
@@ -80,7 +82,7 @@ function TreeNode(
  return create("Frame")({
   Name: node.Id,
   Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
-  Position: UDim2.fromOffset(node.X, node.Y),
+  Position: UDim2.fromOffset(0, 0),
   BackgroundColor3: () => categoryDef
    ? purchased() ? Color3.fromRGB(35, 92, 82) : Color3.fromRGB(34, 48, 76)
    : purchased() ? Color3.fromRGB(62, 66, 75) : lockedByRebirth() || !parentPurchased() ? Color3.fromRGB(35, 37, 57) : Color3.fromRGB(34, 43, 76),
@@ -165,15 +167,21 @@ function TreeNode(
  });
 }
 
-function Connector(parent: UpgradeTreeNode, child: UpgradeTreeNode, active: () => boolean, key: string) {
+function Connector(
+ parent: UpgradeTreeNode,
+ child: UpgradeTreeNode,
+ active: () => boolean,
+ folder: Folder,
+ key: string,
+) {
  const x1 = parent.X + NODE_WIDTH / 2;
- const y1 = parent.Y + NODE_HEIGHT / 2;
+ const y1 = -(parent.Y + NODE_HEIGHT / 2);
  const x2 = child.X + NODE_WIDTH / 2;
- const y2 = child.Y + NODE_HEIGHT / 2;
+ const y2 = -(child.Y + NODE_HEIGHT / 2);
  const dx = x2 - x1;
  const dy = y2 - y1;
  const length = math.sqrt(dx * dx + dy * dy);
- const angle = math.deg(math.atan2(dy, dx));
+ const angle = math.atan2(dy, dx);
  const parentKey = nodeDataKey(parent);
  const parentLevel = PlayerDataStore.pickFrom<number>(
   ["Upgrades", parentKey],
@@ -189,17 +197,19 @@ function Connector(parent: UpgradeTreeNode, child: UpgradeTreeNode, active: () =
  const visible = () =>
   (parentLevel() ?? 0) >= (parent.Type === "Category" ? 1 : parent.Level ?? 1) ||
   (childLevel() ?? 0) >= (child.Type === "Category" ? 1 : child.Level ?? 1);
- return create("Frame")({
+
+ return create("Part")({
   Name: `Connection_${key}`,
-  Size: UDim2.fromOffset(length, 6),
-  Position: UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
-  AnchorPoint: new Vector2(0.5, 0.5),
-  Rotation: angle,
-  BackgroundColor3: Color3.fromRGB(90, 112, 165),
-  BackgroundTransparency: 0.15,
-  BorderSizePixel: 0,
-  Visible: visible,
-  ZIndex: 1,
+  Anchored: true,
+  CanCollide: false,
+  CanTouch: false,
+  CanQuery: false,
+  Size: new Vector3(length, 6, 0.5),
+  CFrame: new CFrame((x1 + x2) / 2, (y1 + y2) / 2, 1).mul(CFrame.Angles(0, 0, angle)),
+  Material: Enum.Material.Neon,
+  Color: Color3.fromRGB(90, 112, 165),
+  Transparency: () => active() && visible() ? 0.12 : 1,
+  Parent: folder,
  });
 }
 
@@ -208,46 +218,62 @@ function buildMap(
  open: () => boolean,
  openCategory: (id: UpgradeCategoryId) => void,
  mapVisible: () => boolean,
+ root: Folder,
  name: string,
-): Instance {
+) {
  const active = () => open() && mapVisible();
- const children: Record<number, Instance> = {};
- let index = 0;
+ const folder = new Instance("Folder");
+ folder.Name = name;
+ folder.Parent = root;
+
  for (const node of nodes) {
   if (node.Parent) {
    const parent = nodes.find((candidate) => candidate.Id === node.Parent);
-   if (parent) children[index++] = Connector(parent, node, active, node.Id);
+   if (parent) Connector(parent, node, active, folder, node.Id);
   }
  }
- for (const node of nodes) children[index++] = TreeNode(node, active, openCategory);
 
- let maxX = 0;
- let maxY = 0;
  for (const node of nodes) {
-  maxX = math.max(maxX, node.X + NODE_WIDTH + 80);
-  maxY = math.max(maxY, node.Y + NODE_HEIGHT + 80);
+  const part = create("Part")({
+   Name: node.Id,
+   Anchored: true,
+   CanCollide: false,
+   CanTouch: false,
+   CanQuery: false,
+   Transparency: 1,
+   Size: new Vector3(NODE_WIDTH, NODE_HEIGHT, 1),
+   CFrame: new CFrame(node.X + NODE_WIDTH / 2, -(node.Y + NODE_HEIGHT / 2), 0),
+   Parent: folder,
+   [0]: create("SurfaceGui")({
+    Name: "NodeSurface",
+    Face: Enum.NormalId.Front,
+    CanvasSize: new Vector2(NODE_WIDTH, NODE_HEIGHT),
+    PixelsPerStud: 1,
+    LightInfluence: 0,
+    AlwaysOnTop: true,
+    Enabled: active,
+    ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
+    [0]: TreeNode(node, active, openCategory),
+   }),
+  });
  }
-
- return create("ScrollingFrame")({
-  Name: name,
-  Size: UDim2.fromOffset(960, 580),
-  BackgroundColor3: Color3.fromRGB(19, 22, 42),
-  BackgroundTransparency: 0.15,
-  BorderSizePixel: 0,
-  ScrollBarThickness: 9,
-  ScrollBarImageColor3: Color3.fromRGB(120, 135, 190),
-  CanvasSize: UDim2.fromOffset(maxX, maxY),
-  ScrollingDirection: Enum.ScrollingDirection.XY,
-  ScrollingEnabled: true,
-  Visible: mapVisible,
-  ...children,
-  [1000]: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
- });
 }
 
 export function UpgradesPanel() {
  const open = UiStore.isOpen("upgrades");
  const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
+ const previousTree = Workspace.FindFirstChild("ClientUpgradeTree");
+ if (previousTree) previousTree.Destroy();
+ const worldTree = new Instance("Folder");
+ worldTree.Name = "ClientUpgradeTree";
+ worldTree.Parent = Workspace;
+ cleanup(() => worldTree.Destroy());
+ effect(() => {
+  const category = selectedCategory();
+  if (open()) startUpgradeCamera(category ? new Vector3(850, -520, 0) : new Vector3(1300, -500, 0));
+  else stopUpgradeCamera();
+ });
+ cleanup(stopUpgradeCamera);
  const openCategory = (id: UpgradeCategoryId) => selectedCategory(id);
  const header = create("Frame")({
   Name: "TreeHeader",
@@ -279,18 +305,20 @@ export function UpgradesPanel() {
   }),
  });
 
- const mainMap = buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, "MainTree");
- const precisionMap = buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", "PrecisionTree");
- const comboMap = buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", "ComboTree");
- const fortuneMap = buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", "FortuneTree");
+ const mainMap = buildMap(MAIN_UPGRADE_TREE, open, openCategory, () => selectedCategory() === undefined, worldTree, "MainTree");
+ const precisionMap = buildMap(CATEGORY_UPGRADE_TREES.Precision, open, openCategory, () => selectedCategory() === "Precision", worldTree, "PrecisionTree");
+ const comboMap = buildMap(CATEGORY_UPGRADE_TREES.Combo, open, openCategory, () => selectedCategory() === "Combo", worldTree, "ComboTree");
+ const fortuneMap = buildMap(CATEGORY_UPGRADE_TREES.Fortune, open, openCategory, () => selectedCategory() === "Fortune", worldTree, "FortuneTree");
 
  return Window({
   name: "UpgradesPanel",
   title: "UPGRADE TREE",
   size: UDim2.fromOffset(1040, 760),
+  backgroundTransparency: 0.28,
   visible: open,
   onClose: () => {
    selectedCategory(undefined);
+   stopUpgradeCamera();
    UiStore.close();
   },
   children: [
