@@ -8,7 +8,7 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import { GEM_SHOP_EGGS } from "shared/config/GemShop";
 import { DEVELOPER_PRODUCTS, GAME_PASSES } from "shared/config/Monetization";
-import { formatCompact } from "shared/utils/FormatNumber";
+import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 
 type ShopTab = "Gems" | "Passes" | "Products";
 
@@ -90,26 +90,21 @@ export function ShopPanel() {
  const passes = PlayerDataStore.getWhen<Record<string, { Owned: boolean }>>(open, ["GamePasses"]);
 
  const passPrices = {
-  AutoClicker: source("Loading price..."),
-  AutoRebirth: source("Loading price..."),
+  AutoClicker: source<number | undefined>(undefined),
+  AutoRebirth: source<number | undefined>(undefined),
  };
  const productPrices = {
-  Gems100: source(DEVELOPER_PRODUCTS.Gems100.ProductId > 0 ? "Loading price..." : "Product ID required"),
-  Gems500: source(DEVELOPER_PRODUCTS.Gems500.ProductId > 0 ? "Loading price..." : "Product ID required"),
+  Gems100: source<number | undefined>(undefined),
+  Gems500: source<number | undefined>(undefined),
  };
 
- PurchaseController.getGamePassPrice("AutoClicker", price =>
-  passPrices.AutoClicker(price !== undefined ? "R$ " + tostring(price) : "Price unavailable"),
- );
- PurchaseController.getGamePassPrice("AutoRebirth", price =>
-  passPrices.AutoRebirth(price !== undefined ? "R$ " + tostring(price) : "Price unavailable"),
- );
- PurchaseController.getProductPrice("Gems100", price =>
-  productPrices.Gems100(price !== undefined ? "R$ " + tostring(price) : "Price unavailable"),
- );
- PurchaseController.getProductPrice("Gems500", price =>
-  productPrices.Gems500(price !== undefined ? "R$ " + tostring(price) : "Price unavailable"),
- );
+ PurchaseController.getGamePassPrice("AutoClicker", price => passPrices.AutoClicker(price));
+ PurchaseController.getGamePassPrice("AutoRebirth", price => passPrices.AutoRebirth(price));
+ PurchaseController.getProductPrice("Gems100", price => productPrices.Gems100(price));
+ PurchaseController.getProductPrice("Gems500", price => productPrices.Gems500(price));
+
+ const robuxPrice = (price: number | undefined) =>
+  price !== undefined ? Theme.symbols.robux + formatGrouped(price) : "Price unavailable";
 
  const receiptConnection = Network.onClient("ShopPurchaseResult", (success, message) => {
   status(message);
@@ -154,8 +149,8 @@ export function ShopPanel() {
   offerCard(
    GAME_PASSES.AutoClicker.Name,
    GAME_PASSES.AutoClicker.Description,
-   passPrices.AutoClicker,
-   () => passes()?.AutoClicker?.Owned ? "OWNED" : "BUY GAME PASS",
+   () => robuxPrice(passPrices.AutoClicker()),
+   () => passes()?.AutoClicker?.Owned ? "OWNED" : passPrices.AutoClicker() !== undefined ? "BUY • " + robuxPrice(passPrices.AutoClicker()) : "PRICE UNAVAILABLE",
    Color3.fromRGB(65, 155, 225),
    () => passes()?.AutoClicker?.Owned === true,
    () => PurchaseController.promptGamePass("AutoClicker"),
@@ -164,8 +159,8 @@ export function ShopPanel() {
   offerCard(
    GAME_PASSES.AutoRebirth.Name,
    GAME_PASSES.AutoRebirth.Description,
-   passPrices.AutoRebirth,
-   () => passes()?.AutoRebirth?.Owned ? "OWNED" : "BUY GAME PASS",
+   () => robuxPrice(passPrices.AutoRebirth()),
+   () => passes()?.AutoRebirth?.Owned ? "OWNED" : passPrices.AutoRebirth() !== undefined ? "BUY • " + robuxPrice(passPrices.AutoRebirth()) : "PRICE UNAVAILABLE",
    Color3.fromRGB(65, 155, 225),
    () => passes()?.AutoRebirth?.Owned === true,
    () => PurchaseController.promptGamePass("AutoRebirth"),
@@ -177,8 +172,8 @@ export function ShopPanel() {
   offerCard(
    DEVELOPER_PRODUCTS.Gems100.Name,
    "A small gem pack. Useful for upgrades and pet eggs.",
-   productPrices.Gems100,
-   () => DEVELOPER_PRODUCTS.Gems100.ProductId > 0 ? "BUY WITH ROBUX" : "ID NOT CONFIGURED",
+   () => DEVELOPER_PRODUCTS.Gems100.ProductId > 0 ? robuxPrice(productPrices.Gems100()) : "Product ID required",
+   () => DEVELOPER_PRODUCTS.Gems100.ProductId > 0 ? productPrices.Gems100() !== undefined ? "BUY • " + robuxPrice(productPrices.Gems100()) : "PRICE UNAVAILABLE" : "ID NOT CONFIGURED",
    Color3.fromRGB(105, 115, 205),
    () => DEVELOPER_PRODUCTS.Gems100.ProductId <= 0,
    () => PurchaseController.promptProduct("Gems100"),
@@ -187,8 +182,8 @@ export function ShopPanel() {
   offerCard(
    DEVELOPER_PRODUCTS.Gems500.Name,
    "A bigger gem pack for faster progression.",
-   productPrices.Gems500,
-   () => DEVELOPER_PRODUCTS.Gems500.ProductId > 0 ? "BUY WITH ROBUX" : "ID NOT CONFIGURED",
+   () => DEVELOPER_PRODUCTS.Gems500.ProductId > 0 ? robuxPrice(productPrices.Gems500()) : "Product ID required",
+   () => DEVELOPER_PRODUCTS.Gems500.ProductId > 0 ? productPrices.Gems500() !== undefined ? "BUY • " + robuxPrice(productPrices.Gems500()) : "PRICE UNAVAILABLE" : "ID NOT CONFIGURED",
    Color3.fromRGB(105, 115, 205),
    () => DEVELOPER_PRODUCTS.Gems500.ProductId <= 0,
    () => PurchaseController.promptProduct("Gems500"),
