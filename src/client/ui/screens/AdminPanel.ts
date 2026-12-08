@@ -100,21 +100,11 @@ export function AdminPanel() {
 	const refreshPlayers = () => {
 		if (loading) return;
 		const [query] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
-		if (query.size() < 2) {
-			dropdownVisible(false);
-			playerEntries.clear();
-			for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
-				setRowLabels[i]("");
-				setRowVisibility[i](false);
-			}
-			setStatus("Enter at least 2 characters to search all servers.", false);
-			return;
-		}
 		loading = true;
 		dropdownVisible(true);
 		for (const setVisible of setRowVisibility) setVisible(false);
 		playerEntries.clear();
-		status("Searching this and all other game servers...");
+		status(query.size() === 0 ? "Loading players on this server..." : "Checking this server first...");
 		statusColor(Color3.fromRGB(255, 220, 120));
 		task.spawn(() => {
 			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", query));
@@ -151,8 +141,15 @@ export function AdminPanel() {
 					// Keep the selected target while the dropdown is filtered by another query.
 				}
 			}
-			if (result.size() === 0) setStatus("No matching online players found across game servers.", true);
-			else setStatus(result.size() + " matching player(s) found across game servers.", true);
+			if (result.size() === 0) {
+				setStatus(query.size() === 0 ? "No players are available on this server." : "No matching online players found.", true);
+			} else if (query.size() === 0) {
+				setStatus(result.size() + " player(s) on this server.", true);
+			} else if (result.some((entry) => entry.MatchRank !== undefined && entry.MatchRank < 100)) {
+				setStatus(result.size() + " matching player(s) on this server.", true);
+			} else {
+				setStatus(result.size() + " matching player(s) found on other servers.", true);
+			}
 			loading = false;
 			const [latestQuery] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
 			if (latestQuery !== query) refreshPlayers();
@@ -267,6 +264,7 @@ export function AdminPanel() {
 
 	let searchThread: thread | undefined;
 	let statsRefreshThread: thread | undefined;
+	dropdownVisible(true);
 	const searchConnection = searchBox.GetPropertyChangedSignal("Text").Connect(() => {
 		const [currentQuery] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
 		playerEntries.clear();
@@ -274,9 +272,9 @@ export function AdminPanel() {
 			setRowLabels[i]("");
 			setRowVisibility[i](false);
 		}
-		dropdownVisible(currentQuery.size() >= 2);
+		dropdownVisible(true);
 		if (searchThread) task.cancel(searchThread);
-		searchThread = task.delay(0.2, () => {
+		searchThread = task.delay(0.15, () => {
 			searchThread = undefined;
 			refreshPlayers();
 		});
