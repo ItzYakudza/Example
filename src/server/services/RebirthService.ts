@@ -35,15 +35,9 @@ export const RebirthService: ServiceModule & {
 		if (data.Clicks < rebirthBatchCost(data.Rebirths, count)) return false;
 
 		const gems = rebirthBatchGems(data.Rebirths, count, getUpgradeLevel(data, "GemBoost"));
-		if (gems <= 0 || !math.isfinite(gems)) return false;
-
-		// Write the gem balance as an explicit value instead of relying on the generic increment path.
-		// This guarantees the authoritative balance and the replicated Set payload use the same value.
-		const nextGems = data.Gems + gems;
-		if (!PlayerDataService.set(player, ["Gems"], nextGems)) return false;
-
 		PlayerDataService.set(player, ["Clicks"], 0);
 		PlayerDataService.increment(player, ["Rebirths"], count);
+		PlayerDataService.increment(player, ["Gems"], gems);
 		return true;
 	},
 };
