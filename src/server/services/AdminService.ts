@@ -10,7 +10,7 @@ const BUS_TOPIC = "AdminPanelBus_v1";
 const SEARCH_WINDOW = 1.8;
 const ACTION_TIMEOUT = 7;
 // MessagingService payloads are limited; keep each server response compact.
-const MAX_RESULTS_PER_SERVER = 3;
+const MAX_RESULTS_PER_MESSAGE = 3;
 const MAX_VALUE = 9_000_000_000_000_000;
 
 type AdminRole = "Owner" | "Admin" | "Player";
@@ -139,16 +139,21 @@ function handleSearchRequest(message: AdminBusMessage) {
 	}
 
 	matches.sort((a, b) => (a.MatchRank ?? 999) < (b.MatchRank ?? 999));
-	const limitedMatches: AdminPlayerInfo[] = [];
-	for (let i = 0; i < math.min(matches.size(), MAX_RESULTS_PER_SERVER); i++) limitedMatches.push(matches[i]);
 	if (matches.size() === 0) return;
 
-	publishWithRetry({
-		Type: "SearchResult",
-		RequestId: message.RequestId,
-		OriginJobId: message.OriginJobId,
-		Players: limitedMatches,
-	});
+	// Keep each MessagingService payload small, but send every matching player.
+	for (let start = 0; start < matches.size(); start += MAX_RESULTS_PER_MESSAGE) {
+		const chunk: AdminPlayerInfo[] = [];
+		for (let i = start; i < math.min(start + MAX_RESULTS_PER_MESSAGE, matches.size()); i++) {
+			chunk.push(matches[i]);
+		}
+		publishWithRetry({
+			Type: "SearchResult",
+			RequestId: message.RequestId,
+			OriginJobId: message.OriginJobId,
+			Players: chunk,
+		});
+	}
 }
 
 function performAdminAction(actorUserId: number, target: Player, message: AdminBusMessage): AdminResult {
