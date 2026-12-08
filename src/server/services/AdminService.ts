@@ -100,6 +100,26 @@ function buildPlayerInfo(actorUserId: number, target: Player, rank: number): Adm
 	};
 }
 
+function getLocalPlayers(actorUserId: number, query: string): AdminPlayerInfo[] {
+	const matches: AdminPlayerInfo[] = [];
+	for (const target of Players.GetPlayers()) {
+		let rank = 999;
+		if (query.size() > 0) {
+			const matchRank = getMatchRank(target, query);
+			if (matchRank === undefined) continue;
+			rank = matchRank;
+		}
+		const info = buildPlayerInfo(actorUserId, target, rank);
+		if (info) matches.push(info);
+	}
+	if (query.size() > 0) {
+		matches.sort((a, b) => (a.MatchRank ?? 999) < (b.MatchRank ?? 999));
+	} else {
+		matches.sort((a, b) => a.Name.lower() < b.Name.lower());
+	}
+	return matches;
+}
+
 function publish(message: AdminBusMessage): boolean {
 	const [ok, err] = pcall(() => MessagingService.PublishAsync(BUS_TOPIC, message));
 	if (!ok) warn(`[AdminService] MessagingService publish failed: ${err}`);
@@ -295,9 +315,15 @@ export const AdminService: ServiceModule = {
 
 		Network.onServerInvoke("SearchAdminPlayers", (actor, rawQuery) => {
 			if (getRole(actor.UserId) === "Player") return undefined;
+			const raw = rawQuery.lower();
+			const [trimmed] = string.gsub(raw, "^%s*(.-)%s*$", "%1");
+			const query = string.sub(trimmed, 1, 1) === "@" ? string.sub(trimmed, 2) : trimmed;
+			if (query.size() > 32) return undefined;
+
+			// Return local results immediately. Only query MessagingService when this server has no match.
+			const localResults = getLocalPlayers(actor.UserId, query);
+			if (localResults.size() > 0 || query.size() === 0 || query.size() < 2) return localResults;
 			if (!busReady) return undefined;
-			const query = rawQuery.lower();
-			if (query.size() < 2) return [];
 
 			const requestId = HttpService.GenerateGUID(false);
 			const pending: PendingSearch = { ActorUserId: actor.UserId, Matches: new Map<number, AdminPlayerInfo>() };
