@@ -468,9 +468,10 @@ export const AdminService: ServiceModule = {
 			if (getRole(actor.UserId) === "Player") return makeResult(false, "Access denied.");
 			const [trimmed] = string.gsub(rawMessage, "^%s*(.-)%s*$", "%1");
 			if (trimmed.size() === 0 || trimmed.size() > 180) return makeResult(false, "Announcement must be 1–180 characters.");
-			const packet = { AdminName: actor.DisplayName + " (@" + actor.Name + ")", Message: trimmed, SentAt: os.time() };
+			const packet = { AdminName: actor.DisplayName + " (@" + actor.Name + ")", Message: trimmed, SentAt: os.time(), OriginJobId: game.JobId };
 			const [ok, err] = pcall(() => MessagingService.PublishAsync(ANNOUNCE_TOPIC, packet));
 			if (!ok) { warn(`[AdminService] Announcement publish failed: ${err}`); return makeResult(false, "Announcement could not be sent to all servers."); }
+			Network.fireAllClients("Announce", packet.AdminName, packet.Message);
 			warn(`[Admin] actor=${actor.UserId} ANNOUNCE length=${trimmed.size()}`);
 			return makeResult(true, "Announcement sent to all servers.");
 		});
