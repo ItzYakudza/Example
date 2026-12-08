@@ -10,7 +10,7 @@ import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { BigNum } from "shared/utils/BigNum";
 
-const MAX_VISIBLE_PLAYERS = 200;
+const MAX_VISIBLE_PLAYERS = 100;
 const COLOR_OK = Color3.fromRGB(110, 235, 130);
 const COLOR_ERROR = Color3.fromRGB(255, 110, 110);
 
@@ -44,6 +44,7 @@ export function AdminPanel() {
 	const setRowLabels: Array<(value: string) => void> = [];
 	const setRowVisibility: Array<(value: boolean) => void> = [];
 	let selectedUserId: number | undefined;
+	let selectedUsername: string | undefined;
 	const searchBox = create("TextBox")({
 		Name: "GlobalPlayerSearch", Size: new UDim2(1, 0, 0, 42), Position: UDim2.fromOffset(0, 38),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
@@ -130,8 +131,7 @@ export function AdminPanel() {
 					rebirthsBox.Text = tostring(selected.Rebirths);
 					gemsBox.Text = tostring(selected.Gems);
 				} else {
-					selectedUserId = undefined;
-					selectedLabel("No player selected");
+					// Keep the selected target while the dropdown is filtered by another query.
 				}
 			}
 			if (result.size() === 0) setStatus("No matching online players found across game servers.", true);
@@ -144,6 +144,7 @@ export function AdminPanel() {
 	const selectPlayer = (entry: AdminPlayerInfo | undefined) => {
 		if (!entry) return;
 		selectedUserId = entry.UserId;
+		selectedUsername = entry.Name;
 		selectedLabel(entry.DisplayName + " (@" + entry.Name + ")  ·  " + entry.Role);
 		updateStatDisplay(entry);
 		clicksBox.Text = tostring(entry.Clicks);
@@ -246,6 +247,13 @@ export function AdminPanel() {
 	let searchThread: thread | undefined;
 	let statsRefreshThread: thread | undefined;
 	const searchConnection = searchBox.GetPropertyChangedSignal("Text").Connect(() => {
+		const [currentQuery] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
+		playerEntries.clear();
+		for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
+			setRowLabels[i]("");
+			setRowVisibility[i](false);
+		}
+		dropdownVisible(currentQuery.size() >= 2);
 		if (searchThread) task.cancel(searchThread);
 		searchThread = task.delay(0.2, () => {
 			searchThread = undefined;
@@ -262,15 +270,13 @@ export function AdminPanel() {
 		while (true) {
 			task.wait(2.5);
 			const targetUserId = selectedUserId;
-			if (targetUserId === undefined) continue;
-			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", playerEntries.find((entry) => entry.UserId === targetUserId)?.Name ?? ""));
+			const username = selectedUsername;
+			if (targetUserId === undefined || username === undefined) continue;
+			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", username));
 			if (!requestOk || !result) continue;
 			const current = result.find((entry) => entry.UserId === targetUserId);
 			if (!current || selectedUserId !== targetUserId) continue;
 			updateStatDisplay(current);
-			clicksBox.Text = tostring(current.Clicks);
-			rebirthsBox.Text = tostring(current.Rebirths);
-			gemsBox.Text = tostring(current.Gems);
 		}
 	});
 
@@ -303,7 +309,7 @@ export function AdminPanel() {
 		}),
 		[1]: create("TextLabel")({
 			Size: new UDim2(1, 0, 0, 30), Position: UDim2.fromOffset(0, 48),
-			BackgroundTransparency: 1, Text: "Set exact values (whole numbers only)",
+			BackgroundTransparency: 1, Text: "Enter values like 1m, 1.05m, 1.505k or 20,000",
 			TextSize: 17, FontFace: Theme.fonts.bold,
 			TextColor3: Color3.fromRGB(165, 175, 205), TextXAlignment: Enum.TextXAlignment.Left,
 		}),
