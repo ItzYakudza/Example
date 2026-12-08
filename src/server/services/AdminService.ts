@@ -1,14 +1,17 @@
-import { HttpService, MessagingService, Players } from "@rbxts/services";
+import { DataStoreService, HttpService, MessagingService, Players } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { Network } from "shared/network/Network";
 import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { rebirthBatchGems } from "shared/config/Economy";
+import { grantPass, GamePassId, isGamePassId } from "shared/config/Monetization";
 
 const OWNER_USER_ID = 3057186705;
 const ADMIN_USER_IDS: Record<number, true> = { [2578040827]: true };
 const BUS_TOPIC = "AdminPanelBus_v1";
+const ANNOUNCE_TOPIC = "AdminAnnounceBus_v1";
+const BAN_STORE = DataStoreService.GetDataStore("AdminBans_v1");
 const SEARCH_WINDOW = 1.8;
 const ACTION_TIMEOUT = 7;
 // MessagingService payloads are limited; keep each server response compact.
@@ -27,6 +30,8 @@ interface AdminBusMessage {
 	TargetUserId?: number;
 	Stat?: AdminStat;
 	Value?: number;
+	PassId?: string;
+	Reason?: string;
 	Result?: AdminResult;
 }
 
@@ -222,6 +227,33 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 		return makeResult(true, `@${target.Name}'s data was reset. They were disconnected.`);
 	}
 
+	if (message.Type === "GrantGamePass") {
+		if (!isGamePassId(message.PassId ?? "")) return makeResult(false, "Unknown Game Pass.");
+		const data = PlayerDataService.getData(target);
+		if (!data) return makeResult(false, "Player profile is not ready on the owning server.");
+		const passId = message.PassId as GamePassId;
+		if (data.GamePasses[passId]?.Owned) return makeResult(false, `@${target.Name} already owns this Game Pass.`);
+		grantPass(data, passId, actorUserId);
+		if (!PlayerDataService.set(target, ["GamePasses", passId], data.GamePasses[passId])) return makeResult(false, "Could not save the Game Pass grant.");
+		warn(`[Admin] actor=${actorUserId} GRANT_PASS=${passId} target=${target.UserId} job=${game.JobId}`);
+		return makeResult(true, `${passId} granted to @${target.Name}.`);
+	}
+
+	if (message.Type === "Kick") {
+		const reason = message.Reason && message.Reason.size() > 0 ? message.Reason : "Removed by an administrator.";
+		target.Kick(reason);
+		warn(`[Admin] actor=${actorUserId} KICK target=${target.UserId} job=${game.JobId}`);
+		return makeResult(true, `@${target.Name} was kicked.`);
+	}
+
+	if (message.Type === "Ban") {
+		const reason = message.Reason && message.Reason.size() > 0 ? message.Reason : "Banned by an administrator.";
+		const [saved, saveError] = pcall(() => BAN_STORE.SetAsync(tostring(target.UserId), { Reason: reason, By: actorUserId, At: os.time() }));
+		if (!saved) { warn(`[AdminService] Ban persistence failed for ${target.UserId}: ${saveError}`); return makeResult(false, "Ban could not be saved. Player was not kicked."); }
+		target.Kick(`Banned: ${reason}`);
+		warn(`[Admin] actor=${actorUserId} BAN target=${target.UserId} job=${game.JobId}`);
+		return makeResult(true, `@${target.Name} was permanently banned.`);
+	}
 	return makeResult(false, "Unknown administrative operation.");
 }
 
@@ -296,7 +328,7 @@ function handleBusMessage(raw: unknown) {
 		return;
 	}
 
-	if (message.Type === "SetStat" || message.Type === "ResetData") {
+	if (message.Type === "SetStat" || message.Type === "ResetData" || message.Type === "GrantGamePass" || message.Type === "Kick" || message.Type === "Ban") {
 		handleAdminAction(message);
 		return;
 	}
@@ -409,6 +441,49 @@ export const AdminService: ServiceModule = {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
 			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
 			return executeAction(actor, { Type: "ResetData", TargetUserId: targetUserId, RequestId: "" });
+		});
+		Network.onServerInvoke("AdminGrantGamePass", (actor, targetUserId, passId) => {
+			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
+			return executeAction(actor, { Type: "GrantGamePass", TargetUserId: targetUserId, PassId: passId, RequestId: "" });
+		});
+		Network.onServerInvoke("AdminKick", (actor, targetUserId, reason) => {
+			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
+			return executeAction(actor, { Type: "Kick", TargetUserId: targetUserId, Reason: reason, RequestId: "" });
+		});
+		Network.onServerInvoke("AdminBan", (actor, targetUserId, reason) => {
+			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
+			return executeAction(actor, { Type: "Ban", TargetUserId: targetUserId, Reason: reason, RequestId: "" });
+		});
+		Network.onServerInvoke("AdminUnban", (actor, targetUserId) => {
+			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			const [ok, err] = pcall(() => BAN_STORE.RemoveAsync(tostring(targetUserId)));
+			if (!ok) { warn(`[AdminService] Unban failed for ${targetUserId}: ${err}`); return makeResult(false, "Could not remove the ban."); }
+			warn(`[Admin] actor=${actor.UserId} UNBAN target=${targetUserId}`);
+			return makeResult(true, `Ban removed for UserId ${targetUserId}.`);
+		});
+		Network.onServerInvoke("AdminAnnounce", (actor, rawMessage) => {
+			if (getRole(actor.UserId) === "Player") return makeResult(false, "Access denied.");
+			const [trimmed] = string.gsub(rawMessage, "^%s*(.-)%s*$", "%1");
+			if (trimmed.size() === 0 || trimmed.size() > 180) return makeResult(false, "Announcement must be 1–180 characters.");
+			const packet = { AdminName: actor.DisplayName + " (@" + actor.Name + ")", Message: trimmed, SentAt: os.time() };
+			const [ok, err] = pcall(() => MessagingService.PublishAsync(ANNOUNCE_TOPIC, packet));
+			if (!ok) { warn(`[AdminService] Announcement publish failed: ${err}`); return makeResult(false, "Announcement could not be sent to all servers."); }
+			warn(`[Admin] actor=${actor.UserId} ANNOUNCE length=${trimmed.size()}`);
+			return makeResult(true, "Announcement sent to all servers.");
+		});
+	},
+
+	PlayerAdded(player: Player) {
+		task.spawn(() => {
+			const [ok, record] = pcall(() => BAN_STORE.GetAsync(tostring(player.UserId)));
+			if (!ok) { warn(`[AdminService] Could not verify ban for ${player.UserId}: ${record}`); return; }
+			if (record !== undefined && record !== nil && player.IsDescendantOf(Players)) {
+				const ban = record as { Reason?: string };
+				player.Kick(`You are banned. ${ban.Reason ?? "No reason provided."}`);
+			}
 		});
 	},
 };
