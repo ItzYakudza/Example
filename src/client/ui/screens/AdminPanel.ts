@@ -16,8 +16,8 @@ export function AdminPanel() {
 	const statusColor = source(COLOR_OK);
 	const selectedLabel = source("No player selected");
 	const playerEntries: AdminPlayerInfo[] = [];
-	const rowLabels: Array<ReturnType<typeof source<string>>> = [];
-	const rowVisibility: Array<ReturnType<typeof source<boolean>>> = [];
+	const setRowLabels: Array<(value: string) => void> = [];
+	const setRowVisibility: Array<(value: boolean) => void> = [];
 	let selectedUserId: number | undefined;
 	let loading = false;
 	let resettingUserId: number | undefined;
@@ -62,7 +62,7 @@ export function AdminPanel() {
 			playerEntries.clear();
 			if (result === undefined) {
 				setStatus("Access denied.", false);
-				for (const visible of rowVisibility) visible(false);
+				for (const setVisible of setRowVisibility) setVisible(false);
 				loading = false;
 				return;
 			}
@@ -70,8 +70,8 @@ export function AdminPanel() {
 			for (const player of result) playerEntries.push(player);
 			for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
 				const entry = playerEntries[i];
-				rowLabels[i](entry ? `${entry.DisplayName} (@${entry.Name})` : "");
-				rowVisibility[i](entry !== undefined);
+				setRowLabels[i](entry ? `${entry.DisplayName} (@${entry.Name})` : "");
+				setRowVisibility[i](entry !== undefined);
 			}
 
 			if (selectedUserId !== undefined) {
@@ -179,8 +179,8 @@ export function AdminPanel() {
 		const index = i;
 		const label = source("");
 		const visible = source(false);
-		rowLabels.push(label);
-		rowVisibility.push(visible);
+		setRowLabels.push((value) => label(value));
+		setRowVisibility.push((value) => visible(value));
 		rows[i + 1] = SimButton({
 			name: `PlayerRow${i + 1}`, text: () => label(),
 			size: new UDim2(1, -8, 0, 48), color: Color3.fromRGB(55, 85, 145),
