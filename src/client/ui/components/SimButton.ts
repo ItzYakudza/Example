@@ -92,6 +92,7 @@ export function SimButton(props: SimButtonProps) {
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
+			...(props.content !== undefined ? { [4]: props.content } : {}),
 		}),
 	});
 }
