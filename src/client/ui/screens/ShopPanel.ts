@@ -26,7 +26,7 @@ function offerCard(
  order: number,
 ): Frame {
  return create("Frame")({
-  Name: name.replace(" ", "") + "Card",
+  Name: name + "Card",
   BackgroundColor3: CARD_BG,
   BorderSizePixel: 0,
   LayoutOrder: order,
