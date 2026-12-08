@@ -62,7 +62,7 @@ export function AdminPanel() {
 
 	const refreshPlayers = () => {
 		if (loading) return;
-		const query = searchBox.Text.lower();
+		const [query] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
 		if (query.size() < 2) {
 			setStatus("Enter at least 2 characters to search all servers.", false);
 			return;
