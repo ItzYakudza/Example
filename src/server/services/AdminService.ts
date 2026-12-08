@@ -323,7 +323,7 @@ export const AdminService: ServiceModule = {
 			for (const [, info] of pending.Matches) results.push(info);
 			results.sort((a, b) => (a.MatchRank ?? 999) < (b.MatchRank ?? 999));
 			const limitedResults: AdminPlayerInfo[] = [];
-			for (let i = 0; i < math.min(results.size(), 40); i++) limitedResults.push(results[i]);
+			for (let i = 0; i < math.min(results.size(), 200); i++) limitedResults.push(results[i]);
 			return limitedResults;
 		});
 
