@@ -219,7 +219,7 @@ export function ShopPanel() {
 			() => GAME_PASSES.AutoClicker.AssetId > 0 ? robuxPrice(passPrices.AutoClicker()) : "-",
 
 			() =>
-				passes()?.AutoClicker?.Owned
+				(passes()?.AutoClicker?.Owned || passes()?.AutoClicker?.Awarded || (passes()?.AutoClicker?.GiftedBy ?? 0) > 0)
 					? "OWNED"
 					: passPrices.AutoClicker() !== undefined
 						? robuxPrice(passPrices.AutoClicker())
@@ -242,7 +242,7 @@ export function ShopPanel() {
 			() => GAME_PASSES.AutoRebirth.AssetId > 0 ? robuxPrice(passPrices.AutoRebirth()) : "-",
 
 			() =>
-				passes()?.AutoRebirth?.Owned
+				(passes()?.AutoRebirth?.Owned || passes()?.AutoRebirth?.Awarded || (passes()?.AutoRebirth?.GiftedBy ?? 0) > 0)
 					? "OWNED"
 					: passPrices.AutoRebirth() !== undefined
 						? robuxPrice(passPrices.AutoRebirth())
