@@ -292,14 +292,17 @@ export const PlayerDataService: ServiceModule & {
 
 	resetData(player: Player): boolean {
 		const profile = this.getProfile(player);
-		if (!profile) return false;
+		if (!profile || !player.IsDescendantOf(Players)) return false;
 
 		const defaultData = deepCopy(DEFAULT_PLAYER_DATA);
-
 		for (const [key, value] of pairs(defaultData as unknown as object)) {
 			(profile.Data as unknown as Record<string, unknown>)[key as string] = deepCopy(value);
 		}
 
+		// Release the owning ProfileStore session before kicking, so the reset is committed
+		// by the server that actually owns the profile instead of racing PlayerRemoving.
+		profiles.delete(player);
+		profile.EndSession();
 		player.Kick("Data has been reset. Please rejoin!");
 		return true;
 	},
