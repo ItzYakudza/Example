@@ -5,6 +5,7 @@ export const DATA_VERSION = 9;
 
 export interface PassRecord {
  Owned: boolean;
+ Awarded?: boolean;
  GiftedBy: number;
  AcquiredAt: number;
 }
