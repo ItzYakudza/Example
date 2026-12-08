@@ -12,6 +12,8 @@ export interface GamePassDef {
 	AssetId: number;
 	Name: string;
 	Description: string;
+	/** Optional custom image URL or rbxassetid URI. */
+	Image?: string;
 }
 
 export interface ProductDef {
@@ -19,6 +21,8 @@ export interface ProductDef {
 	/** Developer Product id */
 	ProductId: number;
 	Name: string;
+	/** Optional custom image URL or rbxassetid URI. */
+	Image?: string;
 }
 
 /** Game Pass: постоянные штуки, удобно дарить позже. */
