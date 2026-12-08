@@ -36,7 +36,7 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 }
 
 /**
- * Кнопки меню: слева Rebirth, Stats и Upgrades, справа Spin, Codes, Daily и Reset.
+ * Кнопки меню: слева Rebirth, Stats и Upgrades, справа Spin, Codes, Daily и Admin Panel.
  * Бейдж «!» горит, когда можно сделать реберт или купить апгрейд.
  */
 export function Hud() {
