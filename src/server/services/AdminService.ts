@@ -6,6 +6,8 @@ import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { rebirthBatchGems } from "shared/config/Economy";
 import { grantPass, GamePassId, isGamePassId } from "shared/config/Monetization";
+import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
+import { deepCopy } from "shared/utils/DeepCopy";
 
 const OWNER_USER_ID = 3057186705;
 const ADMIN_USER_IDS: Record<number, true> = { [2578040827]: true };
@@ -99,12 +101,37 @@ function buildPlayerInfo(actorUserId: number, target: Player, rank: number): Adm
 		UserId: target.UserId,
 		Name: target.Name,
 		DisplayName: target.DisplayName,
+		IsOnline: true,
 		Role: getRole(target.UserId),
 		Clicks: data.Clicks,
 		Rebirths: data.Rebirths,
 		Gems: data.Gems,
 		MatchRank: rank,
 	};
+}
+
+function buildOfflinePlayerInfo(actorUserId: number, userId: number, username: string, data: PlayerData, isOnline: boolean): AdminPlayerInfo | undefined {
+	if (!canManage(actorUserId, userId)) return undefined;
+	return {
+		UserId: userId,
+		Name: username,
+		DisplayName: username,
+		IsOnline: isOnline,
+		Role: getRole(userId),
+		Clicks: data.Clicks,
+		Rebirths: data.Rebirths,
+		Gems: data.Gems,
+		MatchRank: 0,
+	};
+}
+
+function findExactProfile(actorUserId: number, username: string): AdminPlayerInfo | undefined {
+	if (username.size() < 3) return undefined;
+	const [resolved, userId] = pcall(() => Players.GetUserIdFromNameAsync(username));
+	if (!resolved || !typeIs(userId, "number") || !canManage(actorUserId, userId)) return undefined;
+	const snapshot = PlayerDataService.getOfflinePlayerData(userId);
+	if (!snapshot) return undefined;
+	return buildOfflinePlayerInfo(actorUserId, userId, username, snapshot.Data, snapshot.IsOnline);
 }
 
 function getLocalPlayers(actorUserId: number, query: string): AdminPlayerInfo[] {
@@ -153,6 +180,7 @@ function sendActionResult(originJobId: string, requestId: string, response: Admi
 function handleSearchRequest(message: AdminBusMessage) {
 	if (!typeIs(message.ActorUserId, "number") || !typeIs(message.OriginJobId, "string") || !typeIs(message.Query, "string")) return;
 	if (message.Query.size() > 32 || getRole(message.ActorUserId) === "Player") return;
+	if (message.OriginJobId === game.JobId) return;
 
 	const rawQuery = message.Query.lower();
 	const query = string.sub(rawQuery, 1, 1) === "@" ? string.sub(rawQuery, 2) : rawQuery;
@@ -256,6 +284,69 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 		return makeResult(true, `@${target.Name} was permanently banned.`);
 	}
 	return makeResult(false, "Unknown administrative operation.");
+}
+
+function performOfflineAdminAction(actorUserId: number, targetUserId: number, message: AdminBusMessage): AdminResult {
+	if (!canManage(actorUserId, targetUserId)) return makeResult(false, "Access denied.");
+	if (message.Type === "Kick") return makeResult(false, "This player is already offline.");
+	if (message.Type === "Ban") {
+		const reason = message.Reason && message.Reason.size() > 0 ? message.Reason : "Banned by an administrator.";
+		const [saved, saveError] = pcall(() => BAN_STORE.SetAsync(tostring(targetUserId), { Reason: reason, By: actorUserId, At: os.time() }));
+		if (!saved) { warn(`[AdminService] Offline ban failed for ${targetUserId}: ${saveError}`); return makeResult(false, "Ban could not be saved."); }
+		warn(`[Admin] actor=${actorUserId} BAN_OFFLINE target=${targetUserId} job=${game.JobId}`);
+		return makeResult(true, `UserId ${targetUserId} was permanently banned.`);
+	}
+
+	let rejection = "Offline profile update failed.";
+	const result = PlayerDataService.editOfflineProfile(targetUserId, (data) => {
+		if (message.Type === "SetStat") {
+			const stat = message.Stat;
+			const value = message.Value;
+			if ((stat !== "Clicks" && stat !== "Rebirths" && stat !== "Gems") ||
+				value === undefined || value !== value || value < 0 || value > MAX_VALUE || math.floor(value) !== value) {
+				rejection = "Invalid statistic value.";
+				return false;
+			}
+			if (stat === "Rebirths" && value > data.Rebirths) {
+				const added = value - data.Rebirths;
+				const gems = rebirthBatchGems(data.Rebirths, added, getUpgradeLevel(data, "GemBoost"));
+				data.Rebirths = value;
+				data.Gems += gems;
+				rejection = gems > 0 ? `Rebirths updated; ${gems} gems awarded.` : "Rebirths updated.";
+			} else {
+				data[stat] = value;
+				rejection = `${stat} updated.`;
+			}
+			return true;
+		}
+
+		if (message.Type === "GrantGamePass") {
+			if (!isGamePassId(message.PassId ?? "")) { rejection = "Unknown Game Pass."; return false; }
+			const passId = message.PassId as GamePassId;
+			if (data.GamePasses[passId]?.Owned) { rejection = `Player already owns ${passId}.`; return false; }
+			grantPass(data, passId, actorUserId);
+			rejection = `${passId} granted to offline player.`;
+			return true;
+		}
+
+		if (message.Type === "ResetData") {
+			const defaults = deepCopy(DEFAULT_PLAYER_DATA);
+			for (const [key, value] of pairs(defaults as unknown as object)) {
+				(data as unknown as Record<string, unknown>)[key as string] = deepCopy(value);
+			}
+			rejection = "Offline player data was reset.";
+			return true;
+		}
+
+		rejection = "Unsupported offline operation.";
+		return false;
+	});
+
+	if (result === "Success") return makeResult(true, rejection);
+	if (result === "NotFound") return makeResult(false, "No saved ProfileStore data exists for this UserId.");
+	if (result === "Online") return makeResult(false, "Player became active on another server. No offline changes were made.");
+	if (result === "Busy") return makeResult(false, "Profile session is busy. Try again shortly.");
+	return makeResult(false, rejection);
 }
 
 function handleAdminAction(message: AdminBusMessage) {
@@ -396,17 +487,62 @@ export const AdminService: ServiceModule = {
 			const results: AdminPlayerInfo[] = [];
 			for (const [, info] of pending.Matches) results.push(info);
 			results.sort((a, b) => (a.MatchRank ?? 999) < (b.MatchRank ?? 999));
-			const limitedResults: AdminPlayerInfo[] = [];
-			for (let i = 0; i < math.min(results.size(), 200); i++) limitedResults.push(results[i]);
-			return limitedResults;
+			if (results.size() > 0) {
+				const limitedResults: AdminPlayerInfo[] = [];
+				for (let i = 0; i < math.min(results.size(), 200); i++) limitedResults.push(results[i]);
+				return limitedResults;
+			}
+
+			// Roblox can resolve an exact username to UserId; ProfileStore then tells us
+			// whether that saved player is offline or has an active session elsewhere.
+			const offlineMatch = findExactProfile(actor.UserId, query);
+			return offlineMatch ? [offlineMatch] : [];
 		});
 
 		const executeAction = (actor: Player, message: AdminBusMessage): AdminResult => {
+			const targetUserId = message.TargetUserId;
+			if (targetUserId === undefined) return makeResult(false, "Invalid target UserId.");
+
+			// The current server is authoritative for its own players: never publish an action
+			// and wait for our own MessagingService subscription.
+			const localTarget = Players.GetPlayerByUserId(targetUserId);
+			if (localTarget) {
+				if (targetLocks.has(targetUserId)) return makeResult(false, "Another administrative operation is already running for this player.");
+				targetLocks.add(targetUserId);
+				const [ok, rawResult] = pcall(() => performAdminAction(actor.UserId, localTarget, message));
+				targetLocks.delete(targetUserId);
+				if (!ok) {
+					warn(`[AdminService] Local action failed for ${targetUserId}: ${rawResult}`);
+					return makeResult(false, "Local server failed to complete the action.");
+				}
+				return rawResult as AdminResult;
+			}
+
+			// A saved profile with no active ProfileStore session is genuinely offline.
+			// Edit it through a short exclusive session on this server.
+			const snapshot = PlayerDataService.getOfflinePlayerData(targetUserId);
+			if (snapshot && !snapshot.IsOnline) {
+				if (targetLocks.has(targetUserId)) return makeResult(false, "Another administrative operation is already running for this player.");
+				targetLocks.add(targetUserId);
+				const [ok, rawResult] = pcall(() => performOfflineAdminAction(actor.UserId, targetUserId, message));
+				targetLocks.delete(targetUserId);
+				if (!ok) {
+					warn(`[AdminService] Offline action failed for ${targetUserId}: ${rawResult}`);
+					return makeResult(false, "Offline profile operation failed.");
+				}
+				return rawResult as AdminResult;
+			}
+
+			if (!busReady) {
+				return makeResult(false, snapshot?.IsOnline
+					? "Player is active on another server, but cross-server messaging is unavailable."
+					: "Cross-server messaging is unavailable. No changes were made.");
+			}
+
 			const requestId = HttpService.GenerateGUID(false);
 			const event = new Instance("BindableEvent");
 			const pending: PendingAction = { Event: event, Done: false };
 			pendingActions.set(requestId, pending);
-
 			message.RequestId = requestId;
 			message.OriginJobId = game.JobId;
 			message.ActorUserId = actor.UserId;
@@ -423,39 +559,32 @@ export const AdminService: ServiceModule = {
 				current.Done = true;
 				current.Event.Fire();
 			});
-
 			if (!pending.Done) event.Event.Wait();
 			pendingActions.delete(requestId);
 			event.Destroy();
-
-			return pending.Result ?? makeResult(false, "No owning server confirmed the action. No offline DataStore write was attempted.");
+			return pending.Result ?? makeResult(false, "The owning server did not confirm the action. No offline write was attempted.");
 		};
 
 		Network.onServerInvoke("AdminSetStat", (actor, targetUserId, stat, value) => {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
-			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
 			if (value !== value || value < 0 || value > MAX_VALUE || math.floor(value) !== value) return makeResult(false, "Enter a valid non-negative whole number.");
 			return executeAction(actor, { Type: "SetStat", TargetUserId: targetUserId, Stat: stat, Value: value, RequestId: "" });
 		});
 
 		Network.onServerInvoke("AdminResetData", (actor, targetUserId) => {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
-			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
 			return executeAction(actor, { Type: "ResetData", TargetUserId: targetUserId, RequestId: "" });
 		});
 		Network.onServerInvoke("AdminGrantGamePass", (actor, targetUserId, passId) => {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
-			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
 			return executeAction(actor, { Type: "GrantGamePass", TargetUserId: targetUserId, PassId: passId, RequestId: "" });
 		});
 		Network.onServerInvoke("AdminKick", (actor, targetUserId, reason) => {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
-			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
 			return executeAction(actor, { Type: "Kick", TargetUserId: targetUserId, Reason: reason, RequestId: "" });
 		});
 		Network.onServerInvoke("AdminBan", (actor, targetUserId, reason) => {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
-			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
 			return executeAction(actor, { Type: "Ban", TargetUserId: targetUserId, Reason: reason, RequestId: "" });
 		});
 		Network.onServerInvoke("AdminUnban", (actor, targetUserId) => {
@@ -470,9 +599,13 @@ export const AdminService: ServiceModule = {
 			const [trimmed] = string.gsub(rawMessage, "^%s*(.-)%s*$", "%1");
 			if (trimmed.size() === 0 || trimmed.size() > 180) return makeResult(false, "Announcement must be 1–180 characters.");
 			const packet = { AdminName: actor.DisplayName + " (@" + actor.Name + ")", Message: trimmed, SentAt: os.time(), OriginJobId: game.JobId };
-			const [ok, err] = pcall(() => MessagingService.PublishAsync(ANNOUNCE_TOPIC, packet));
-			if (!ok) { warn(`[AdminService] Announcement publish failed: ${err}`); return makeResult(false, "Announcement could not be sent to all servers."); }
+			// Deliver locally first; MessagingService only fans out to other servers.
 			Network.fireAllClients("Announce", packet.AdminName, packet.Message);
+			const [ok, err] = pcall(() => MessagingService.PublishAsync(ANNOUNCE_TOPIC, packet));
+			if (!ok) {
+				warn(`[AdminService] Announcement fan-out failed: ${err}`);
+				return makeResult(false, "Announcement shown on this server, but global delivery failed.");
+			}
 			warn(`[Admin] actor=${actor.UserId} ANNOUNCE length=${trimmed.size()}`);
 			return makeResult(true, "Announcement sent to all servers.");
 		});
