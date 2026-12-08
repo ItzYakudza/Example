@@ -65,7 +65,11 @@ export const PlayerDataService: ServiceModule & {
 	onChanged: new Signal<[player: Player, action: DataSet]>(),
 
 	Init() {
-		Network.onServerInvoke("GetPlayerData", (_player, userId) => this.getPlayerData(userId));
+		Network.onServerInvoke("GetPlayerData", (player, userId) => {
+			// Clients may only request their own profile; never expose another player's full PlayerData.
+			if (userId !== player.UserId) return undefined;
+			return this.getPlayerData(userId);
+		});
 	},
 
 	PlayerAdded(player: Player) {
