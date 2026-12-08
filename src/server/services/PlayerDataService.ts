@@ -216,6 +216,12 @@ export const PlayerDataService: ServiceModule & {
 		const [ok, view] = pcall(() => ActiveStore.GetAsync(`Player_${targetUserId}`));
 		if (!ok || !view) return undefined;
 		const session = (view as unknown as { Session?: { JobId?: string } }).Session;
+		// Normalize the read-only snapshot too, so old saved schemas remain searchable.
+		const [migrated] = pcall(() => {
+			migrateData(view.Data);
+			view.Reconcile();
+		});
+		if (!migrated) return undefined;
 		return { Data: deepCopy(view.Data), IsOnline: session !== undefined };
 	},
 
@@ -252,6 +258,17 @@ export const PlayerDataService: ServiceModule & {
 			if (!profile) return Players.GetPlayerByUserId(targetUserId) ? "Online" : "Busy";
 			if (!profile.IsActive()) return "Busy";
 			if (Players.GetPlayerByUserId(targetUserId)) return "Online";
+
+			// Match the normal player-load pipeline before editing legacy profiles.
+			profile.AddUserId(targetUserId);
+			const [migrated, migrationError] = pcall(() => {
+				migrateData(profile!.Data);
+				profile!.Reconcile();
+			});
+			if (!migrated) {
+				warn(`[PlayerDataService] Offline migration failed for ${targetUserId}: ${migrationError}`);
+				return "Failed";
+			}
 
 			// Do not yield between IsActive() and the mutation.
 			const [editOk, accepted] = pcall(() => edit(profile!.Data));
