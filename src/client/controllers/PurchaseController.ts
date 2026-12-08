@@ -7,6 +7,7 @@ export const PurchaseController: ServiceModule & {
 	promptGamePass(id: GamePassId): void;
 	promptProduct(id: ProductId): void;
 	getGamePassPrice(id: GamePassId, callback: (price: number | undefined) => void): void;
+	getProductPrice(id: ProductId, callback: (price: number | undefined) => void): void;
 } = {
 	Id: "PurchaseController",
 
