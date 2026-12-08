@@ -410,42 +410,22 @@ export function RebirthPanel() {
 							LineJoinMode: Enum.LineJoinMode.Bevel,
 						}),
 					}),
-					[4]: create("TextLabel")({
-						Name: "PriceCaption",
-						Size: UDim2.fromOffset(62, 40),
-						Position: UDim2.fromOffset(10, 0),
-						BackgroundTransparency: 1,
-						Text: "PRICE",
-						Visible: () => !ownsAutoRebirth(),
-						TextSize: 17,
-						FontFace: Theme.fonts.display,
-						TextColor3: Color3.fromRGB(255, 255, 255),
-						TextXAlignment: Enum.TextXAlignment.Left,
-						ZIndex: 2,
-						[0]: create("UIStroke")({
-							Color: Theme.colors.textOutline,
-							Thickness: 2,
-							LineJoinMode: Enum.LineJoinMode.Bevel,
-						}),
-					}),
 					[5]: create("TextLabel")({
 						Name: "PriceValue",
-						Size: new UDim2(1, -85, 1, 0),
-						Position: UDim2.fromOffset(77, 0),
+						Size: UDim2.fromScale(1, 1),
 						BackgroundTransparency: 1,
 						Text: () => {
 							const price = autoRebirthPriceSource();
-							return `${Theme.symbols.robux}${price !== undefined ? formatGrouped(price) : "..."}`;
+							return `${Theme.symbols.robux}${price !== undefined ? formatGrouped(price) : "-"}`;
 						},
-						Visible: () => !ownsAutoRebirth(),
-						TextSize: 20,
+						Visible: !ownsAutoRebirth(),
+						TextSize: 25,
 						FontFace: Theme.fonts.display,
 						TextColor3: Color3.fromRGB(255, 255, 255),
-						TextXAlignment: Enum.TextXAlignment.Left,
 						ZIndex: 2,
 						[0]: create("UIStroke")({
 							Color: Theme.colors.textOutline,
-							Thickness: 2,
+							Thickness: 3,
 							LineJoinMode: Enum.LineJoinMode.Bevel,
 						}),
 					}),
