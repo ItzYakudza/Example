@@ -7,7 +7,7 @@ import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 const OWNER_USER_ID = 3057186705;
 const ADMIN_USER_IDS: Record<number, true> = { [2578040827]: true };
 const BUS_TOPIC = "AdminPanelBus_v1";
-const SEARCH_WINDOW = 1.4;
+const SEARCH_WINDOW = 1.8;
 const ACTION_TIMEOUT = 7;
 const MAX_RESULTS_PER_SERVER = 12;
 const MAX_VALUE = 9_000_000_000_000_000;
@@ -211,7 +211,7 @@ function handleBusMessage(raw: unknown) {
 		const pending = pendingSearches.get(message.RequestId);
 		if (!pending) return;
 		for (const info of message.Players) {
-			if (typeIs(info.UserId, "number") && canManage(pending.ActorUserId, info.UserId)) {
+			if (typeIs(info.UserId, "number") && info.Role === getRole(info.UserId) && canManage(pending.ActorUserId, info.UserId)) {
 				pending.Matches.set(info.UserId, info);
 			}
 		}
