@@ -66,7 +66,7 @@ export const AdminService: ServiceModule = {
 				});
 			}
 
-			entries.sort((a, b) => a.Name.lower() < b.Name.lower());
+			entries.sort((a, b) => a.Name < b.Name);
 			return entries;
 		});
 
