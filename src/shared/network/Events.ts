@@ -6,6 +6,7 @@ import { RateLimit } from "shared/utils/RateLimiter";
 import { DataAction, StateAction } from "./Actions";
 export interface PetVisualSnapshot { UserId:number; Username:string; Pets:PetRecord[]; }
 export type AdminStat = "Clicks" | "Rebirths" | "Gems";
+export type AdminGamePass = "AutoClicker" | "AutoRebirth";
 export interface AdminResult { Success: boolean; Message: string; }
 export interface AdminPlayerInfo { UserId: number; Name: string; DisplayName: string; Role: "Owner" | "Admin" | "Player"; Clicks: number; Rebirths: number; Gems: number; MatchRank?: number; }
 export interface ClientEvents {
@@ -14,6 +15,7 @@ export interface ClientEvents {
 
  PetEggOpened:[eggId:string,count:number]; PetHatchResult:[success:boolean,message:string,pets:PetRecord[]];
  ShopPurchaseResult:[success:boolean,message:string];
+ Announce:[adminName:string,message:string];
 }
 export interface ServerEvents {
  Click:[]; Rebirth:[count:number]; BuyUpgrade:[id:string]; UnlockUpgradeCategory:[id:string]; SetAuto:[which:string,enabled:boolean]; SetAutoRebirth:[enabled:boolean]; SetAutoRebirthCount:[count:number];
@@ -31,10 +33,15 @@ export interface Functions {
  SearchAdminPlayers:FunctionDef<[query:string],AdminPlayerInfo[]|undefined>;
  AdminSetStat:FunctionDef<[userId:number,stat:AdminStat,value:number],AdminResult|undefined>;
  AdminResetData:FunctionDef<[userId:number],AdminResult|undefined>;
+ AdminGrantGamePass:FunctionDef<[userId:number,passId:AdminGamePass],AdminResult|undefined>;
+ AdminKick:FunctionDef<[userId:number,reason:string],AdminResult|undefined>;
+ AdminBan:FunctionDef<[userId:number,reason:string],AdminResult|undefined>;
+ AdminUnban:FunctionDef<[userId:number],AdminResult|undefined>;
+ AdminAnnounce:FunctionDef<[message:string],AdminResult|undefined>;
 }
 export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,PetEggOpened:true,PetHatchResult:true,PetVisualsUpdate:true,ShopPurchaseResult:true};
 export const SERVER_EVENTS:{readonly [K in keyof ServerEvents]:true}={Click:true,Rebirth:true,BuyUpgrade:true,UnlockUpgradeCategory:true,SetAuto:true,SetAutoRebirth:true,SetAutoRebirthCount:true,HatchPets:true,BuyGemEgg:true,SetPetEquipped:true,SetPetLocked:true,DeletePets:true,EquipBestPets:true,UnequipAllPets:true};
-export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RequestPetVisuals:true,RedeemCode:true,Spin:true,ClaimDaily:true,SearchAdminPlayers:true,AdminSetStat:true,AdminResetData:true};
+export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RequestPetVisuals:true,RedeemCode:true,Spin:true,ClaimDaily:true,SearchAdminPlayers:true,AdminSetStat:true,AdminResetData:true,AdminGrantGamePass:true,AdminKick:true,AdminBan:true,AdminUnban:true,AdminAnnounce:true};
 type Validator<A extends unknown[]>=(args:unknown[])=>args is A;
 export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validator<ServerEvents[K]>}={
  Click:(a):a is []=>a.size()===0,
@@ -62,13 +69,18 @@ export const FUNCTION_VALIDATORS:{readonly [K in keyof Functions]:Validator<Func
  SearchAdminPlayers:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()<=32,
  AdminSetStat:(a):a is [number,AdminStat,number]=>a.size()===3&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&(a[1]==="Clicks"||a[1]==="Rebirths"||a[1]==="Gems")&&typeIs(a[2],"number"),
  AdminResetData:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0],
+ AdminGrantGamePass:(a):a is [number,AdminGamePass]=>a.size()===2&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&(a[1]==="AutoClicker"||a[1]==="AutoRebirth"),
+ AdminKick:(a):a is [number,string]=>a.size()===2&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&typeIs(a[1],"string")&&(a[1] as string).size()<=160,
+ AdminBan:(a):a is [number,string]=>a.size()===2&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&typeIs(a[1],"string")&&(a[1] as string).size()<=160,
+ AdminUnban:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0],
+ AdminAnnounce:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()>=1&&(a[0] as string).size()<=180,
  RedeemCode:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&a[0].size()<=40,
  GetPlayerData:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&a[0]>0&&a[0]<2**53&&math.floor(a[0])===a[0],
 };
 export const DEFAULT_RATE_LIMIT:RateLimit={PerSecond:20,Burst:40};
 export const RATE_LIMITS:{readonly [K in keyof ServerEvents|keyof Functions]?:RateLimit}={
  Click:{PerSecond:30,Burst:100},Rebirth:{PerSecond:8,Burst:20},BuyUpgrade:{PerSecond:8,Burst:20},UnlockUpgradeCategory:{PerSecond:4,Burst:8},SetAuto:{PerSecond:4,Burst:10},SetAutoRebirth:{PerSecond:4,Burst:10},SetAutoRebirthCount:{PerSecond:4,Burst:10},
- RedeemCode:{PerSecond:1,Burst:3},Spin:{PerSecond:1,Burst:2},ClaimDaily:{PerSecond:1,Burst:2},SearchAdminPlayers:{PerSecond:4,Burst:10},AdminSetStat:{PerSecond:2,Burst:5},AdminResetData:{PerSecond:1,Burst:2},
+ RedeemCode:{PerSecond:1,Burst:3},Spin:{PerSecond:1,Burst:2},ClaimDaily:{PerSecond:1,Burst:2},SearchAdminPlayers:{PerSecond:4,Burst:10},AdminSetStat:{PerSecond:2,Burst:5},AdminResetData:{PerSecond:1,Burst:2},AdminGrantGamePass:{PerSecond:1,Burst:2},AdminKick:{PerSecond:1,Burst:2},AdminBan:{PerSecond:1,Burst:2},AdminUnban:{PerSecond:1,Burst:2},AdminAnnounce:{PerSecond:1,Burst:2},
  RequestDataSnapshot:{PerSecond:1,Burst:5},GetPlayerData:{PerSecond:1,Burst:4},RequestPetVisuals:{PerSecond:1,Burst:3},
  HatchPets:{PerSecond:1,Burst:2},BuyGemEgg:{PerSecond:1,Burst:2},SetPetEquipped:{PerSecond:5,Burst:10},SetPetLocked:{PerSecond:5,Burst:10},DeletePets:{PerSecond:2,Burst:4},EquipBestPets:{PerSecond:1,Burst:2},UnequipAllPets:{PerSecond:1,Burst:2},
 };
