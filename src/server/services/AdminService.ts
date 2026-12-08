@@ -133,8 +133,7 @@ function findExactProfile(actorUserId: number, query: string): AdminPlayerInfo |
 	const numericId = tonumber(query);
 	if (numericId !== undefined && numericId > 0 && numericId < 2 ** 53 && math.floor(numericId) === numericId) {
 		userId = numericId;
-		const [nameResolved, canonicalName] = pcall(() => Players.GetNameFromUserIdAsync(numericId));
-		if (nameResolved && typeIs(canonicalName, "string")) username = canonicalName;
+		username = query;
 	} else {
 		const [resolved, resolvedId] = pcall(() => Players.GetUserIdFromNameAsync(query));
 		if (!resolved || !typeIs(resolvedId, "number")) return undefined;
