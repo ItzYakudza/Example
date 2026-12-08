@@ -76,6 +76,7 @@ export function AdminPanel() {
 	});
 	let loading = false;
 	let resettingUserId: number | undefined;
+	let confirmingBanUserId: number | undefined;
 
 	const clicksBox = create("TextBox")({
 		Name: "ClicksInput", Size: UDim2.fromOffset(170, 42), Position: UDim2.fromOffset(0, 48),
@@ -199,6 +200,7 @@ export function AdminPanel() {
 		gemsBox.Text = "";
 		reasonBox.Text = "";
 		resettingUserId = undefined;
+		confirmingBanUserId = undefined;
 		setStatus(`Selected @${entry.Name} · UserId ${entry.UserId}.`, true);
 	};
 
@@ -281,13 +283,24 @@ export function AdminPanel() {
 			targetUserId = selectedTarget();
 		}
 		if (targetUserId === undefined) return;
+		const targetId = targetUserId;
+		if (operation === "AdminBan") {
+			if (confirmingBanUserId !== targetId) {
+				confirmingBanUserId = targetId;
+				setStatus("Press BAN again to confirm this permanent ban.", false);
+				return;
+			}
+			confirmingBanUserId = undefined;
+		} else {
+			confirmingBanUserId = undefined;
+		}
 		const reason = string.sub(reasonBox.Text, 1, 160);
 		task.spawn(() => {
-			const [ok, response] = pcall(() => operation === "AdminKick"
-				? Network.invokeServer("AdminKick", targetUserId, reason)
-				: operation === "AdminBan"
-					? Network.invokeServer("AdminBan", targetUserId, reason)
-					: Network.invokeServer("AdminUnban", targetUserId));
+			const [ok, response] = pcall(() => {
+				if (operation === "AdminKick") return Network.invokeServer("AdminKick", targetId, reason);
+				if (operation === "AdminBan") return Network.invokeServer("AdminBan", targetId, reason);
+				return Network.invokeServer("AdminUnban", targetId);
+			});
 			if (!ok || !response) { setStatus("No response from the server.", false); return; }
 			setStatus(response.Message, response.Success);
 		});
