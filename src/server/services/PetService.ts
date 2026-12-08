@@ -47,6 +47,78 @@ function animateEgg(id: string) {
  });
 }
 
+function createEggBillboard(egg: BasePart, definition: (typeof EGGS)[number]) {
+ const existing = egg.FindFirstChild("EggBillboard");
+ if (existing) existing.Destroy();
+
+ const billboard = new Instance("BillboardGui");
+ billboard.Name = "EggBillboard";
+ billboard.Adornee = egg;
+ billboard.Size = UDim2.fromOffset(240, 92);
+ billboard.StudsOffset = new Vector3(0, 3.35, 0);
+ billboard.AlwaysOnTop = true;
+ billboard.LightInfluence = 0;
+ billboard.MaxDistance = 90;
+ billboard.Parent = egg;
+
+ const panel = new Instance("Frame");
+ panel.Name = "Panel";
+ panel.Size = UDim2.fromScale(1, 1);
+ panel.BackgroundColor3 = Color3.fromRGB(34, 39, 76);
+ panel.BorderSizePixel = 0;
+ panel.Parent = billboard;
+
+ const corner = new Instance("UICorner");
+ corner.CornerRadius = new UDim(0, 16);
+ corner.Parent = panel;
+
+ const stroke = new Instance("UIStroke");
+ stroke.Color = Color3.fromRGB(17, 20, 43);
+ stroke.Thickness = 4;
+ stroke.Parent = panel;
+
+ const gradient = new Instance("UIGradient");
+ gradient.Color = new ColorSequence(
+  definition.Color.Lerp(Color3.fromRGB(255, 255, 255), 0.16),
+  definition.Color.Lerp(Color3.fromRGB(20, 24, 50), 0.62),
+ );
+ gradient.Rotation = 90;
+ gradient.Parent = panel;
+
+ const title = new Instance("TextLabel");
+ title.Name = "EggName";
+ title.Size = new UDim2(1, -16, 0, 42);
+ title.Position = UDim2.fromOffset(8, 5);
+ title.BackgroundTransparency = 1;
+ title.Text = string.upper(definition.Name);
+ title.TextColor3 = Color3.fromRGB(255, 255, 255);
+ title.TextSize = 25;
+ title.Font = Enum.Font.FredokaOne;
+ title.TextWrapped = true;
+ title.Parent = panel;
+
+ const titleStroke = new Instance("UIStroke");
+ titleStroke.Color = Color3.fromRGB(20, 20, 30);
+ titleStroke.Thickness = 3;
+ titleStroke.Parent = title;
+
+ const price = new Instance("TextLabel");
+ price.Name = "Price";
+ price.Size = new UDim2(1, -16, 0, 30);
+ price.Position = UDim2.fromOffset(8, 51);
+ price.BackgroundTransparency = 1;
+ price.Text = tostring(definition.Price) + " CLICKS";
+ price.TextColor3 = Color3.fromRGB(255, 235, 155);
+ price.TextSize = 20;
+ price.Font = Enum.Font.GothamBold;
+ price.Parent = panel;
+
+ const priceStroke = new Instance("UIStroke");
+ priceStroke.Color = Color3.fromRGB(20, 20, 30);
+ priceStroke.Thickness = 2;
+ priceStroke.Parent = price;
+}
+
 function createEggs() {
  let folder = Workspace.FindFirstChild(EGG_FOLDER) as Folder | undefined;
  if (!folder) {
@@ -59,7 +131,11 @@ function createEggs() {
 
  for (let i = 0; i < EGGS.size(); i++) {
   const definition = EGGS[i];
-  if (folder.FindFirstChild(definition.Id + "Egg")) continue;
+  const existing = folder.FindFirstChild(definition.Id + "Egg");
+  if (existing && existing.IsA("BasePart")) {
+   createEggBillboard(existing, definition);
+   continue;
+  }
   const part = new Instance("Part");
   part.Name = definition.Id + "Egg";
   part.Shape = Enum.PartType.Ball;
@@ -75,6 +151,7 @@ function createEggs() {
   part.Material = Enum.Material.SmoothPlastic;
   part.Color = definition.Color;
   part.Parent = folder;
+  createEggBillboard(part, definition);
  }
 }
 
