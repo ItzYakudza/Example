@@ -125,10 +125,22 @@ function buildOfflinePlayerInfo(actorUserId: number, userId: number, username: s
 	};
 }
 
-function findExactProfile(actorUserId: number, username: string): AdminPlayerInfo | undefined {
-	if (username.size() < 3) return undefined;
-	const [resolved, userId] = pcall(() => Players.GetUserIdFromNameAsync(username));
-	if (!resolved || !typeIs(userId, "number") || !canManage(actorUserId, userId)) return undefined;
+function findExactProfile(actorUserId: number, query: string): AdminPlayerInfo | undefined {
+	if (query.size() < 3) return undefined;
+
+	let userId: number | undefined;
+	let username = query;
+	const numericId = tonumber(query);
+	if (numericId !== undefined && numericId > 0 && numericId < 2 ** 53 && math.floor(numericId) === numericId) {
+		userId = numericId;
+		const [nameResolved, canonicalName] = pcall(() => Players.GetNameFromUserIdAsync(numericId));
+		if (nameResolved && typeIs(canonicalName, "string")) username = canonicalName;
+	} else {
+		const [resolved, resolvedId] = pcall(() => Players.GetUserIdFromNameAsync(query));
+		if (!resolved || !typeIs(resolvedId, "number")) return undefined;
+		userId = resolvedId;
+	}
+	if (!canManage(actorUserId, userId)) return undefined;
 	const snapshot = PlayerDataService.getOfflinePlayerData(userId);
 	if (!snapshot) return undefined;
 	return buildOfflinePlayerInfo(actorUserId, userId, username, snapshot.Data, snapshot.IsOnline);
