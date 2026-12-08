@@ -37,6 +37,25 @@ export const PurchaseController: ServiceModule & {
 			});
 	},
 
+
+ getProductPrice(id: ProductId, callback: (price: number | undefined) => void) {
+  const def = DEVELOPER_PRODUCTS[id];
+  if (def.ProductId <= 0) {
+   callback(undefined);
+   return;
+  }
+
+  task.spawn(() => {
+   const [ok, result] = pcall(() => MarketplaceService.GetProductInfo(def.ProductId, Enum.InfoType.Product));
+   if (!ok || result === undefined) {
+    callback(undefined);
+    return;
+   }
+   const info = result as { PriceInRobux?: number };
+   callback(info.PriceInRobux);
+  });
+ },
+
 	promptProduct(id: ProductId) {
 		const def = DEVELOPER_PRODUCTS[id];
 		if (def.ProductId <= 0) {
