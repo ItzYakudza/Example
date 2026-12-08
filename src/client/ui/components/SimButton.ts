@@ -16,6 +16,8 @@ export interface SimButtonProps {
 	disabled?: () => boolean;
 	visible?: () => boolean;
 	onClick: () => void;
+	/** Optional custom content rendered inside the button instead of its text. */
+	content?: Instance;
 }
 
 /** Кнопка в стиле симулятора: толстая обводка, пружинит при наведении и нажатии, серая когда disabled. */
@@ -79,6 +81,7 @@ export function SimButton(props: SimButtonProps) {
 				AnchorPoint: new Vector2(0.5, 0.5),
 				BackgroundTransparency: 1,
 				Text: props.text,
+				Visible: props.content === undefined,
 				TextSize: props.textSize ?? 30,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
