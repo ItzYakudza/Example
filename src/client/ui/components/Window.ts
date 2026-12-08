@@ -146,7 +146,7 @@ export function Window(props: WindowProps) {
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		Active: true,
+		Active: false,
 		Visible: () => props.visible() || progress() > 0.01,
 		ZIndex: 1,
 		[0]: create("Frame")({
@@ -155,7 +155,7 @@ export function Window(props: WindowProps) {
 			BackgroundColor3: Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency: () => 1 - math.clamp(progress(), 0, 1) * 0.58,
 			BorderSizePixel: 0,
-			Active: true,
+			Active: false,
 			ZIndex: 100,
 		}),
 		[1]: window,
