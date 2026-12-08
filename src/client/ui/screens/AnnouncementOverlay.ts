@@ -3,9 +3,9 @@ import { Network } from "shared/network/Network";
 import { Theme } from "client/ui/theme/Theme";
 
 interface AnnouncementSlot {
-	admin: ReturnType<typeof source<string>>;
-	message: ReturnType<typeof source<string>>;
-	visible: ReturnType<typeof source<boolean>>;
+	admin: ReturnType<typeof source<string | undefined>>;
+	message: ReturnType<typeof source<string | undefined>>;
+	visible: ReturnType<typeof source<boolean | undefined>>;
 	sequence: number;
 	scale: () => number;
 }
@@ -21,10 +21,10 @@ export function AnnouncementOverlay() {
 	};
 
 	for (let index = 0; index < 3; index++) {
-		const admin = source("");
-		const message = source("");
-		const visible = source(false);
-		const [animatedScale] = spring(() => visible() ? 1 : 0, 0.13, 0.72);
+		const admin = source<string | undefined>("");
+		const message = source<string | undefined>("");
+		const visible = source<boolean | undefined>(false);
+		const [animatedScale] = spring(() => visible() === true ? 1 : 0, 0.13, 0.72);
 		const slot: AnnouncementSlot = {
 			admin,
 			message,
@@ -60,7 +60,7 @@ export function AnnouncementOverlay() {
 				Size: new UDim2(1, -28, 0, 24),
 				Position: UDim2.fromOffset(14, 4),
 				BackgroundTransparency: 1,
-				Text: () => slot.admin(),
+				Text: () => slot.admin() ?? "",
 				TextColor3: Color3.fromRGB(255, 215, 105),
 				TextTransparency: () => 1 - slot.scale(),
 				TextSize: 18,
@@ -74,7 +74,7 @@ export function AnnouncementOverlay() {
 				Size: new UDim2(1, -28, 0, 48),
 				Position: UDim2.fromOffset(14, 29),
 				BackgroundTransparency: 1,
-				Text: () => slot.message(),
+				Text: () => slot.message() ?? "",
 				TextColor3: Color3.fromRGB(245, 247, 255),
 				TextTransparency: () => 1 - slot.scale(),
 				TextSize: 17,
