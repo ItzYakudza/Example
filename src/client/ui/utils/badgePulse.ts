@@ -36,7 +36,9 @@ function startPulseScheduler() {
 			for (const entry of entries) {
 				const { frame, scale } = entry;
 				if (!frame.Parent || !scale.Parent) {
-					entries.delete(entry);
+					// Components can register before Vide attaches them to the UI tree.
+					// Keep the entry briefly so late-mounted badges are not discarded.
+					if (now - entry.pulseStartedAt > 1) entries.delete(entry);
 					continue;
 				}
 
