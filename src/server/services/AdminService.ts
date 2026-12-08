@@ -76,8 +76,8 @@ function getMatchRank(player: Player, query: string): number | undefined {
 
 	if (usernameIndex === undefined && displayIndex === undefined) return undefined;
 	if (username === query) return 0;
-	if (string.sub(username, 1, query.size()) === query) return 1;
-	if (displayName === query) return 2;
+	if (displayName === query) return 1;
+	if (string.sub(username, 1, query.size()) === query) return 2;
 	if (string.sub(displayName, 1, query.size()) === query) return 3;
 	if (usernameIndex !== undefined) return 4 + usernameIndex;
 	return 20 + (displayIndex ?? 0);
