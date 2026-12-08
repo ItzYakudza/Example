@@ -234,7 +234,7 @@ export function AdminPanel() {
 				height: 34, iconSize: 27, textSize: 24,
 				fontFace: Theme.fonts.display, color: Color3.fromRGB(240, 242, 250),
 				strokeColor: Theme.colors.textOutline, strokeThickness: 2,
-				position: UDim2.fromOffset(0, 17),
+				position: UDim2.fromOffset(140, 17),
 			}),
 			[1]: box,
 			[2]: SimButton({
