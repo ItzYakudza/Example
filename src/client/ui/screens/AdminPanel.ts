@@ -102,8 +102,17 @@ export function AdminPanel() {
 		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
 	});
 
+	const unbanUserIdBox = create("TextBox")({
+		Name: "UnbanUserId", Size: new UDim2(0, 180, 0, 40), Position: UDim2.fromOffset(0, 544),
+		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
+		PlaceholderText: "UserId to unban", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
+		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 17, FontFace: Theme.fonts.bold,
+		ClearTextOnFocus: false,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+	});
 	const reasonBox = create("TextBox")({
-		Name: "ModerationReason", Size: new UDim2(1, 0, 0, 40), Position: UDim2.fromOffset(0, 544),
+		Name: "ModerationReason", Size: new UDim2(1, -190, 0, 40), Position: UDim2.fromOffset(190, 544),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
 		PlaceholderText: "Reason (optional, max 160 chars)", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
 		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 18, FontFace: Theme.fonts.bold,
@@ -259,7 +268,18 @@ export function AdminPanel() {
 		return selectedUserId;
 	};
 	const runModeration = (operation: "AdminKick" | "AdminBan" | "AdminUnban") => {
-		const targetUserId = selectedTarget();
+		let targetUserId: number | undefined;
+		if (operation === "AdminUnban" && unbanUserIdBox.Text.size() > 0) {
+			const parsedId = tonumber(unbanUserIdBox.Text);
+			if (parsedId !== undefined && parsedId > 0 && parsedId < 2 ** 53 && math.floor(parsedId) === parsedId) {
+				targetUserId = parsedId;
+			} else {
+				setStatus("Enter a valid UserId to unban.", false);
+				return;
+			}
+		} else {
+			targetUserId = selectedTarget();
+		}
 		if (targetUserId === undefined) return;
 		const reason = string.sub(reasonBox.Text, 1, 160);
 		task.spawn(() => {
@@ -442,14 +462,15 @@ export function AdminPanel() {
 			position: UDim2.fromOffset(400, 492), color: Color3.fromRGB(65, 155, 105),
 			textSize: 21, onClick: () => runModeration("AdminUnban"),
 		}),
-		[9]: reasonBox,
-		[10]: announcementBox,
-		[11]: SimButton({
+		[9]: unbanUserIdBox,
+		[10]: reasonBox,
+		[11]: announcementBox,
+		[12]: SimButton({
 			name: "SendAnnouncement", text: "ANNOUNCE", size: UDim2.fromOffset(160, 42),
 			position: UDim2.fromOffset(462, 592), color: Color3.fromRGB(100, 85, 190),
 			textSize: 19, onClick: sendAnnouncement,
 		}),
-		[12]: create("TextLabel")({
+		[13]: create("TextLabel")({
 			Name: "Status", Size: new UDim2(1, 0, 0, 22), Position: UDim2.fromOffset(0, 638),
 			BackgroundTransparency: 1, Text: status, TextWrapped: true,
 			TextSize: 15, FontFace: Theme.fonts.bold, TextColor3: statusColor,
