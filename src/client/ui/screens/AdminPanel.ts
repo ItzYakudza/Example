@@ -1,4 +1,4 @@
-import { create, effect, source } from "@rbxts/vide";
+import { create, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 import { SimButton } from "client/ui/components/SimButton";
