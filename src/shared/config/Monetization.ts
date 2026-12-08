@@ -73,6 +73,7 @@ export function ownsPass(data: PlayerData, id: GamePassId): boolean {
 export function grantPass(data: PlayerData, id: GamePassId, giftedBy = 0): void {
 	data.GamePasses[id] = {
 		Owned: true,
+		Awarded: giftedBy > 0,
 		GiftedBy: giftedBy,
 		AcquiredAt: os.time(),
 	};
