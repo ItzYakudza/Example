@@ -259,7 +259,7 @@ export function ShopPanel() {
    }),
    create("ScrollingFrame")({
     Name: "Offers",
-    Size: new UDim2(1, 0, 1, -8),
+    Size: new UDim2(1, 0, 0, 470),
     LayoutOrder: 4,
     BackgroundTransparency: 1,
     BorderSizePixel: 0,
