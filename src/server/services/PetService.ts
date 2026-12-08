@@ -8,6 +8,7 @@ import {
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { PetVisualSnapshot } from "shared/network/Events";
+import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
 
 const EGG_FOLDER = "PetEggs";
 
@@ -124,6 +125,7 @@ function copyInventory(pets: PetRecord[]): PetRecord[] {
 
 export const PetService: ServiceModule & {
  hatch(player: Player, eggId: string, count: number): void;
+ buyGemEgg(player: Player, offerId: string): void;
  setEquipped(player: Player, instanceId: string, equipped: boolean): void;
  setLocked(player: Player, instanceId: string, locked: boolean): void;
  deletePets(player: Player, instanceIds: string[]): void;
@@ -135,6 +137,7 @@ export const PetService: ServiceModule & {
  Init() {
   createEggs();
   Network.onServer("HatchPets", (player, eggId, count) => this.hatch(player, eggId, count));
+  Network.onServer("BuyGemEgg", (player, offerId) => this.buyGemEgg(player, offerId));
   Network.onServer("SetPetEquipped", (player, id, equipped) => this.setEquipped(player, id, equipped));
   Network.onServer("SetPetLocked", (player, id, locked) => this.setLocked(player, id, locked));
   Network.onServer("DeletePets", (player, ids) => this.deletePets(player, ids));
@@ -204,6 +207,51 @@ export const PetService: ServiceModule & {
   animateEgg(eggId);
   broadcastPlayerPets(player);
   sendResult(player, true, "Hatched " + count + " pet(s)!", added);
+ },
+
+ buyGemEgg(player: Player, offerId: string) {
+  const data = PlayerDataService.getData(player);
+  const offer = getGemShopOffer(offerId);
+  const egg = offer ? getGemShopEgg(offer) : undefined;
+  if (!data || !offer || !egg) {
+   Network.fireClient("ShopPurchaseResult", player, false, "This offer is unavailable.");
+   return;
+  }
+
+  const inventory = copyInventory(data.Pets ?? []);
+  if (inventory.size() >= MAX_PET_INVENTORY) {
+   Network.fireClient("ShopPurchaseResult", player, false, "Pet inventory is full.");
+   return;
+  }
+  if (data.Gems < offer.Price) {
+   Network.fireClient("ShopPurchaseResult", player, false, "Not enough gems.");
+   return;
+  }
+
+  const definition = rollPet(egg);
+  const pet: PetRecord = {
+   Id: HttpService.GenerateGUID(false),
+   PetId: definition.Id,
+   AcquiredAt: os.time(),
+   Equipped: false,
+   Variant: rollVariant(),
+   Shiny: math.random() * 100 < SHINY_CHANCE,
+   Locked: false,
+  };
+  inventory.push(pet);
+
+  if (!PlayerDataService.set(player, ["Gems"], data.Gems - offer.Price)) {
+   Network.fireClient("ShopPurchaseResult", player, false, "Purchase failed. Try again.");
+   return;
+  }
+  if (!PlayerDataService.set(player, ["Pets"], inventory)) {
+   PlayerDataService.set(player, ["Gems"], data.Gems);
+   Network.fireClient("ShopPurchaseResult", player, false, "Purchase failed. Try again.");
+   return;
+  }
+
+  broadcastPlayerPets(player);
+  Network.fireClient("ShopPurchaseResult", player, true, "You received " + definition.Name + "!");
  },
 
  setEquipped(player: Player, instanceId: string, equipped: boolean) {
