@@ -226,7 +226,9 @@ export function AdminPanel() {
 				clicksBox.Text = "";
 				rebirthsBox.Text = "";
 				gemsBox.Text = "";
-				updateStatDisplay({ Clicks: 0, Rebirths: 0, Gems: 0 } as AdminPlayerInfo);
+				statDisplay.Clicks("0");
+				statDisplay.Rebirths("0");
+				statDisplay.Gems("0");
 				refreshPlayers();
 			}
 		});
