@@ -59,7 +59,7 @@ export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validat
 };
 export const FUNCTION_VALIDATORS:{readonly [K in keyof Functions]:Validator<Functions[K]["Args"]>}={
  RequestDataSnapshot:(a):a is []=>a.size()===0, RequestPetVisuals:(a):a is []=>a.size()===0, Spin:(a):a is []=>a.size()===0, ClaimDaily:(a):a is []=>a.size()===0,
- SearchAdminPlayers:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()>=2&&(a[0] as string).size()<=32,
+ SearchAdminPlayers:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()<=32,
  AdminSetStat:(a):a is [number,AdminStat,number]=>a.size()===3&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&(a[1]==="Clicks"||a[1]==="Rebirths"||a[1]==="Gems")&&typeIs(a[2],"number"),
  AdminResetData:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0],
  RedeemCode:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&a[0].size()<=40,
