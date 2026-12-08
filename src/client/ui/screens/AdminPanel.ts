@@ -6,7 +6,7 @@ import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 
-const MAX_VISIBLE_PLAYERS = 12;
+const MAX_VISIBLE_PLAYERS = 40;
 const COLOR_OK = Color3.fromRGB(110, 235, 130);
 const COLOR_ERROR = Color3.fromRGB(255, 110, 110);
 
@@ -19,6 +19,14 @@ export function AdminPanel() {
 	const setRowLabels: Array<(value: string) => void> = [];
 	const setRowVisibility: Array<(value: boolean) => void> = [];
 	let selectedUserId: number | undefined;
+	const searchBox = create("TextBox")({
+		Name: "GlobalPlayerSearch", Size: new UDim2(1, 0, 0, 42), Position: UDim2.fromOffset(0, 42),
+		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
+		PlaceholderText: "Username or display name...", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
+		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 19, FontFace: Theme.fonts.bold, ClearTextOnFocus: false,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+	});
 	let loading = false;
 	let resettingUserId: number | undefined;
 
@@ -54,30 +62,33 @@ export function AdminPanel() {
 
 	const refreshPlayers = () => {
 		if (loading) return;
+		const query = searchBox.Text.lower();
+		if (query.size() < 2) {
+			setStatus("Enter at least 2 characters to search all servers.", false);
+			return;
+		}
 		loading = true;
-		status("Loading players...");
+		status("Searching all game servers...");
 		statusColor(Color3.fromRGB(255, 220, 120));
 		task.spawn(() => {
-			const result = Network.invokeServer("GetAdminPlayers");
+			const result = Network.invokeServer("SearchAdminPlayers", query);
 			playerEntries.clear();
 			if (result === undefined) {
-				setStatus("Access denied.", false);
+				setStatus("Global search is unavailable. Try again shortly.", false);
 				for (const setVisible of setRowVisibility) setVisible(false);
 				loading = false;
 				return;
 			}
-
 			for (const player of result) playerEntries.push(player);
 			for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
 				const entry = playerEntries[i];
-				setRowLabels[i](entry ? `${entry.DisplayName} (@${entry.Name})` : "");
+				setRowLabels[i](entry ? entry.DisplayName + " (@" + entry.Name + ")  ·  " + entry.Role : "");
 				setRowVisibility[i](entry !== undefined);
 			}
-
 			if (selectedUserId !== undefined) {
 				const selected = playerEntries.find((entry) => entry.UserId === selectedUserId);
 				if (selected) {
-					selectedLabel(`${selected.DisplayName}  ·  ${selected.Role}`);
+					selectedLabel(selected.DisplayName + " (@" + selected.Name + ")  ·  " + selected.Role);
 					clicksBox.Text = tostring(selected.Clicks);
 					rebirthsBox.Text = tostring(selected.Rebirths);
 					gemsBox.Text = tostring(selected.Gems);
@@ -86,17 +97,15 @@ export function AdminPanel() {
 					selectedLabel("No player selected");
 				}
 			}
-
-			if (result.size() === 0) setStatus("No manageable players are currently in this server.", true);
-			else setStatus(`${result.size()} player(s) available.`, true);
+			if (result.size() === 0) setStatus("No matching online players found across game servers.", true);
+			else setStatus(result.size() + " matching player(s) found across game servers.", true);
 			loading = false;
 		});
 	};
-
 	const selectPlayer = (entry: AdminPlayerInfo | undefined) => {
 		if (!entry) return;
 		selectedUserId = entry.UserId;
-		selectedLabel(`${entry.DisplayName}  ·  ${entry.Role}`);
+		selectedLabel(entry.DisplayName + " (@" + entry.Name + ")  ·  " + entry.Role);
 		clicksBox.Text = tostring(entry.Clicks);
 		rebirthsBox.Text = tostring(entry.Rebirths);
 		gemsBox.Text = tostring(entry.Gems);
@@ -189,9 +198,7 @@ export function AdminPanel() {
 		});
 	}
 
-	effect(() => {
-		if (open()) refreshPlayers();
-	});
+
 
 	const left = create("Frame")({
 		Name: "PlayerList", Size: new UDim2(0, 310, 1, 0),
@@ -201,13 +208,14 @@ export function AdminPanel() {
 			Text: "ONLINE PLAYERS", TextSize: 22, FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(235, 238, 250),
 		}),
-		[1]: SimButton({
-			name: "RefreshPlayers", text: "REFRESH", size: UDim2.fromOffset(130, 42),
-			position: UDim2.fromOffset(0, 42), color: Color3.fromRGB(65, 125, 205),
-			textSize: 21, onClick: refreshPlayers,
+		[1]: searchBox,
+		[2]: SimButton({
+			name: "SearchPlayers", text: "SEARCH ALL SERVERS", size: new UDim2(1, 0, 0, 42),
+			position: UDim2.fromOffset(0, 90), color: Color3.fromRGB(65, 125, 205),
+			textSize: 20, onClick: refreshPlayers,
 		}),
-		[2]: create("ScrollingFrame")({
-			Name: "Players", Size: new UDim2(1, 0, 1, -94), Position: UDim2.fromOffset(0, 94),
+		[3]: create("ScrollingFrame")({
+			Name: "Players", Size: new UDim2(1, 0, 1, -144), Position: UDim2.fromOffset(0, 140),
 			BackgroundTransparency: 1, BorderSizePixel: 0, ScrollBarThickness: 6,
 			CanvasSize: UDim2.fromScale(0, 0), AutomaticCanvasSize: Enum.AutomaticSize.Y,
 			ScrollingDirection: Enum.ScrollingDirection.Y, ...rows,
