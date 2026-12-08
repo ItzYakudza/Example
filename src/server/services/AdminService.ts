@@ -28,6 +28,7 @@ interface AdminBusMessage {
 }
 
 interface PendingSearch {
+	ActorUserId: number;
 	Matches: Map<number, AdminPlayerInfo>;
 }
 
@@ -107,10 +108,12 @@ function sendActionResult(originJobId: string, requestId: string, response: Admi
 }
 
 function handleSearchRequest(message: AdminBusMessage) {
-	if (message.ActorUserId === undefined || message.OriginJobId === undefined || message.Query === undefined) return;
-	if (getRole(message.ActorUserId) === "Player") return;
+	if (!typeIs(message.ActorUserId, "number") || !typeIs(message.OriginJobId, "string") || !typeIs(message.Query, "string")) return;
+	if (message.Query.size() > 32 || getRole(message.ActorUserId) === "Player") return;
 
-	const query = message.Query.lower();
+	const rawQuery = message.Query.lower();
+	const query = string.sub(rawQuery, 1, 1) === "@" ? string.sub(rawQuery, 2) : rawQuery;
+	if (query.size() < 2) return;
 	const matches: AdminPlayerInfo[] = [];
 	for (const target of Players.GetPlayers()) {
 		const rank = getMatchRank(target, query);
@@ -136,13 +139,14 @@ function handleAdminAction(message: AdminBusMessage) {
 	for (const [id, timestamp] of processedRequests) {
 		if (os.clock() - timestamp > 60) processedRequests.delete(id);
 	}
+	if (!typeIs(message.RequestId, "string") || message.RequestId.size() > 64) return;
 	if (processedRequests.has(message.RequestId)) return;
 	processedRequests.set(message.RequestId, os.clock());
 
 	const actorUserId = message.ActorUserId;
 	const targetUserId = message.TargetUserId;
 	const originJobId = message.OriginJobId;
-	if (actorUserId === undefined || targetUserId === undefined || originJobId === undefined) return;
+	if (!typeIs(actorUserId, "number") || !typeIs(targetUserId, "number") || !typeIs(originJobId, "string")) return;
 	if (getRole(actorUserId) === "Player" || !canManage(actorUserId, targetUserId)) {
 		sendActionResult(originJobId, message.RequestId, makeResult(false, "Access denied."));
 		return;
@@ -195,6 +199,7 @@ function handleAdminAction(message: AdminBusMessage) {
 function handleBusMessage(raw: unknown) {
 	if (!typeIs(raw, "table")) return;
 	const message = raw as AdminBusMessage;
+	if (!typeIs(message.Type, "string") || !typeIs(message.RequestId, "string") || message.RequestId.size() > 64) return;
 
 	if (message.Type === "SearchRequest") {
 		handleSearchRequest(message);
@@ -205,7 +210,11 @@ function handleBusMessage(raw: unknown) {
 		if (message.OriginJobId !== game.JobId || !message.Players) return;
 		const pending = pendingSearches.get(message.RequestId);
 		if (!pending) return;
-		for (const info of message.Players) pending.Matches.set(info.UserId, info);
+		for (const info of message.Players) {
+			if (typeIs(info.UserId, "number") && canManage(pending.ActorUserId, info.UserId)) {
+				pending.Matches.set(info.UserId, info);
+			}
+		}
 		return;
 	}
 
@@ -248,7 +257,7 @@ export const AdminService: ServiceModule = {
 			if (query.size() < 2) return [];
 
 			const requestId = HttpService.GenerateGUID(false);
-			const pending: PendingSearch = { Matches: new Map<number, AdminPlayerInfo>() };
+			const pending: PendingSearch = { ActorUserId: actor.UserId, Matches: new Map<number, AdminPlayerInfo>() };
 			pendingSearches.set(requestId, pending);
 
 			const sent = publish({
