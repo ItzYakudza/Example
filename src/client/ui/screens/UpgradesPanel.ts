@@ -28,6 +28,7 @@ import {
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { Badge } from "client/ui/components/Badge";
+import { ProgressBar } from "client/ui/components/ProgressBar";
 
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
@@ -765,22 +766,12 @@ function buildMap(
     ZIndex: 9,
     [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
 			}),
-			[6]: create("Frame")({
-				Name: "HubProgress",
-				Size: UDim2.fromOffset(120, 8),
-    Position: UDim2.fromOffset(32, 164),
-				BackgroundColor3: Color3.fromRGB(45, 38, 28),
-				BorderSizePixel: 0,
-				ZIndex: 9,
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[1]: create("Frame")({
-					Name: "Fill",
-					Size: () => UDim2.fromScale(totalTierCount > 0 ? math.clamp(totalTierProgress() / totalTierCount, 0, 1) : 0, 1),
-					BackgroundColor3: Color3.fromRGB(165, 140, 90),
-					BorderSizePixel: 0,
-					ZIndex: 10,
-					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				}),
+			[6]: ProgressBar({
+				fraction: () => totalTierCount > 0 ? totalTierProgress() / totalTierCount : 0,
+				top: () => Color3.fromRGB(205, 180, 125),
+				bottom: () => Color3.fromRGB(145, 115, 65),
+				size: UDim2.fromOffset(120, 8),
+				position: UDim2.fromOffset(32, 164),
 			}),
 			[7]: create("TextButton")({
 				Name: "HubBackButton",
