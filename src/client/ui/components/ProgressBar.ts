@@ -16,6 +16,7 @@ export interface ProgressBarProps {
 	position?: UDim2;
 	anchorPoint?: Vector2;
 	layoutOrder?: number;
+	zIndex?: number;
 }
 
 /** Полоска прогресса в стиле Pet Simulator 99. */
@@ -28,6 +29,7 @@ export function ProgressBar(props: ProgressBarProps) {
 
 	return create("Frame")({
 		Name: "ProgressBar",
+		ZIndex: props.zIndex ?? 1,
 		Size: props.size,
 		Position: props.position,
 		AnchorPoint: props.anchorPoint,
@@ -47,7 +49,7 @@ export function ProgressBar(props: ProgressBarProps) {
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
 			ClipsDescendants: true,
-			ZIndex: 2,
+			ZIndex: (props.zIndex ?? 1) + 1,
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIGradient")({
@@ -71,7 +73,7 @@ export function ProgressBar(props: ProgressBarProps) {
 			TextSize: props.textSize ?? 20,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
-			ZIndex: 3,
+			ZIndex: (props.zIndex ?? 1) + 2,
 
 			[0]: create("UIStroke")({
 				Color: Color3.fromRGB(20, 20, 30),
