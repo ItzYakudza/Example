@@ -61,14 +61,14 @@ function makeResult(success: boolean, message: string): AdminResult {
 function getMatchRank(player: Player, query: string): number | undefined {
 	const username = player.Name.lower();
 	const displayName = player.DisplayName.lower();
-	const usernameIndex = username.find(query);
-	const displayIndex = displayName.find(query);
+	const [usernameIndex] = string.find(username, query, 1, true);
+	const [displayIndex] = string.find(displayName, query, 1, true);
 
 	if (usernameIndex === undefined && displayIndex === undefined) return undefined;
 	if (username === query) return 0;
-	if (username.sub(1, query.size()) === query) return 1;
+	if (string.sub(username, 1, query.size()) === query) return 1;
 	if (displayName === query) return 2;
-	if (displayName.sub(1, query.size()) === query) return 3;
+	if (string.sub(displayName, 1, query.size()) === query) return 3;
 	if (usernameIndex !== undefined) return 4 + usernameIndex;
 	return 20 + (displayIndex ?? 0);
 }
@@ -119,14 +119,15 @@ function handleSearchRequest(message: AdminBusMessage) {
 	}
 
 	matches.sort((a, b) => (a.MatchRank ?? 999) < (b.MatchRank ?? 999));
-	if (matches.size() > MAX_RESULTS_PER_SERVER) matches.size(MAX_RESULTS_PER_SERVER);
+	const limitedMatches: AdminPlayerInfo[] = [];
+	for (let i = 0; i < math.min(matches.size(), MAX_RESULTS_PER_SERVER); i++) limitedMatches.push(matches[i]);
 	if (matches.size() === 0) return;
 
 	publish({
 		Type: "SearchResult",
 		RequestId: message.RequestId,
 		OriginJobId: message.OriginJobId,
-		Players: matches,
+		Players: limitedMatches,
 	});
 }
 
@@ -183,7 +184,7 @@ function handleAdminAction(message: AdminBusMessage) {
 		}
 
 		warn(`[Admin] actor=${actorUserId} RESET target=${targetUserId} job=${game.JobId}`);
-		sendActionResult(originJobId, message.RequestId, makeResult(true, `@ ${target.Name}'s data was reset. They were disconnected.`));
+		sendActionResult(originJobId, message.RequestId, makeResult(true, `@${target.Name}'s data was reset. They were disconnected.`));
 	}
 }
 
@@ -263,8 +264,9 @@ export const AdminService: ServiceModule = {
 			const results: AdminPlayerInfo[] = [];
 			for (const [, info] of pending.Matches) results.push(info);
 			results.sort((a, b) => (a.MatchRank ?? 999) < (b.MatchRank ?? 999));
-			if (results.size() > 40) results.size(40);
-			return results;
+			const limitedResults: AdminPlayerInfo[] = [];
+			for (let i = 0; i < math.min(results.size(), 40); i++) limitedResults.push(results[i]);
+			return limitedResults;
 		});
 
 		const executeAction = (actor: Player, message: AdminBusMessage): AdminResult => {
