@@ -462,7 +462,10 @@ export const AdminService: ServiceModule = {
 			// Return local results immediately. Only query MessagingService when this server has no match.
 			const localResults = getLocalPlayers(actor.UserId, query);
 			if (localResults.size() > 0 || query.size() === 0 || query.size() < 2) return localResults;
-			if (!busReady) return undefined;
+			if (!busReady) {
+				const offlineMatch = findExactProfile(actor.UserId, query);
+				return offlineMatch ? [offlineMatch] : [];
+			}
 
 			const requestId = HttpService.GenerateGUID(false);
 			const pending: PendingSearch = { ActorUserId: actor.UserId, Matches: new Map<number, AdminPlayerInfo>() };
@@ -478,7 +481,8 @@ export const AdminService: ServiceModule = {
 
 			if (!sent) {
 				pendingSearches.delete(requestId);
-				return undefined;
+				const offlineMatch = findExactProfile(actor.UserId, query);
+				return offlineMatch ? [offlineMatch] : [];
 			}
 
 			task.wait(SEARCH_WINDOW);
