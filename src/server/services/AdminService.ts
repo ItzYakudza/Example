@@ -658,12 +658,26 @@ export const AdminService: ServiceModule = {
 
 	PlayerAdded(player: Player) {
 		task.spawn(() => {
-			const [ok, record] = pcall(() => BAN_STORE.GetAsync(tostring(player.UserId)));
-			if (!ok) { warn(`[AdminService] Could not verify ban for ${player.UserId}: ${record}`); return; }
-			if (record !== undefined && player.IsDescendantOf(Players)) {
-				const ban = record as { Reason?: string };
-				player.Kick(`You are banned. ${ban.Reason ?? "No reason provided."}`);
+			const userId = player.UserId;
+			const key = tostring(userId);
+			const [ok, record] = pcall(() => BAN_STORE.GetAsync(key));
+			if (!ok) { warn(`[AdminService] Could not verify ban for ${userId}: ${record}`); return; }
+			if (record === undefined || !player.IsDescendantOf(Players)) return;
+
+			// The owner is a protected account. Clean up any legacy or accidental ban
+			// and never enforce it, even if it was written before moderation guards existed.
+			if (userId === OWNER_USER_ID) {
+				const [removed, removeError] = pcall(() => BAN_STORE.RemoveAsync(key));
+				if (removed) {
+					warn(`[AdminService] Removed an existing ban from the owner account on join.`);
+				} else {
+					warn(`[AdminService] Could not clear the owner's ban record: ${removeError}`);
+				}
+				return;
 			}
+
+			const ban = record as { Reason?: string };
+			player.Kick(`You are banned. ${ban.Reason ?? "No reason provided."}`);
 		});
 	},
 };
