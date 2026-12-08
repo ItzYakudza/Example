@@ -1,0 +1,264 @@
+import { create, effect, source } from "@rbxts/vide";
+import { Network } from "shared/network/Network";
+import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
+import { SimButton } from "client/ui/components/SimButton";
+import { Window } from "client/ui/components/Window";
+import { UiStore } from "client/ui/stores/UiStore";
+import { Theme } from "client/ui/theme/Theme";
+
+const MAX_VISIBLE_PLAYERS = 12;
+const COLOR_OK = Color3.fromRGB(110, 235, 130);
+const COLOR_ERROR = Color3.fromRGB(255, 110, 110);
+
+export function AdminPanel() {
+	const open = UiStore.isOpen("admin");
+	const status = source("Select a player to manage.");
+	const statusColor = source(COLOR_OK);
+	const selectedLabel = source("No player selected");
+	const playerEntries: AdminPlayerInfo[] = [];
+	const rowLabels: Array<ReturnType<typeof source<string>>> = [];
+	const rowVisibility: Array<ReturnType<typeof source<boolean>>> = [];
+	let selectedUserId: number | undefined;
+	let loading = false;
+	let resettingUserId: number | undefined;
+
+	const clicksBox = create("TextBox")({
+		Name: "ClicksInput", Size: UDim2.fromOffset(170, 48), Position: UDim2.fromOffset(125, 0),
+		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
+		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
+		TextSize: 24, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+	});
+	const rebirthsBox = create("TextBox")({
+		Name: "RebirthsInput", Size: UDim2.fromOffset(170, 48), Position: UDim2.fromOffset(125, 0),
+		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
+		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
+		TextSize: 24, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+	});
+	const gemsBox = create("TextBox")({
+		Name: "GemsInput", Size: UDim2.fromOffset(170, 48), Position: UDim2.fromOffset(125, 0),
+		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
+		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
+		TextSize: 24, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+	});
+
+	const setStatus = (message: string, success: boolean) => {
+		status(message);
+		statusColor(success ? COLOR_OK : COLOR_ERROR);
+	};
+
+	const refreshPlayers = () => {
+		if (loading) return;
+		loading = true;
+		status("Loading players...");
+		statusColor(Color3.fromRGB(255, 220, 120));
+		task.spawn(() => {
+			const result = Network.invokeServer("GetAdminPlayers");
+			playerEntries.clear();
+			if (result === undefined) {
+				setStatus("Access denied.", false);
+				for (const visible of rowVisibility) visible(false);
+				loading = false;
+				return;
+			}
+
+			for (const player of result) playerEntries.push(player);
+			for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
+				const entry = playerEntries[i];
+				rowLabels[i](entry ? `${entry.DisplayName} (@${entry.Name})` : "");
+				rowVisibility[i](entry !== undefined);
+			}
+
+			if (selectedUserId !== undefined) {
+				const selected = playerEntries.find((entry) => entry.UserId === selectedUserId);
+				if (selected) {
+					selectedLabel(`${selected.DisplayName}  ·  ${selected.Role}`);
+					clicksBox.Text = tostring(selected.Clicks);
+					rebirthsBox.Text = tostring(selected.Rebirths);
+					gemsBox.Text = tostring(selected.Gems);
+				} else {
+					selectedUserId = undefined;
+					selectedLabel("No player selected");
+				}
+			}
+
+			if (result.size() === 0) setStatus("No manageable players are currently in this server.", true);
+			else setStatus(`${result.size()} player(s) available.`, true);
+			loading = false;
+		});
+	};
+
+	const selectPlayer = (entry: AdminPlayerInfo | undefined) => {
+		if (!entry) return;
+		selectedUserId = entry.UserId;
+		selectedLabel(`${entry.DisplayName}  ·  ${entry.Role}`);
+		clicksBox.Text = tostring(entry.Clicks);
+		rebirthsBox.Text = tostring(entry.Rebirths);
+		gemsBox.Text = tostring(entry.Gems);
+		resettingUserId = undefined;
+		setStatus(`Selected ${entry.Name}.`, true);
+	};
+
+	const setStat = (stat: AdminStat, box: TextBox) => {
+		const targetUserId = selectedUserId;
+		if (targetUserId === undefined) {
+			setStatus("Select a player first.", false);
+			return;
+		}
+		const value = tonumber(box.Text);
+		if (value === undefined || value < 0 || math.floor(value) !== value) {
+			setStatus("Enter a non-negative whole number.", false);
+			return;
+		}
+
+		task.spawn(() => {
+			const response: AdminResult | undefined = Network.invokeServer("AdminSetStat", targetUserId, stat, value);
+			if (!response) {
+				setStatus("No response from server.", false);
+				return;
+			}
+			setStatus(response.Message, response.Success);
+			if (response.Success) refreshPlayers();
+		});
+	};
+
+	const resetSelected = () => {
+		const targetUserId = selectedUserId;
+		if (targetUserId === undefined) {
+			setStatus("Select a player first.", false);
+			return;
+		}
+		if (resettingUserId !== targetUserId) {
+			resettingUserId = targetUserId;
+			setStatus("Press RESET DATA again to confirm.", false);
+			return;
+		}
+		resettingUserId = undefined;
+		task.spawn(() => {
+			const response: AdminResult | undefined = Network.invokeServer("AdminResetData", targetUserId);
+			if (!response) {
+				setStatus("No response from server.", false);
+				return;
+			}
+			setStatus(response.Message, response.Success);
+			if (response.Success) {
+				selectedUserId = undefined;
+				selectedLabel("No player selected");
+				refreshPlayers();
+			}
+		});
+	};
+
+	const makeStatRow = (name: string, box: TextBox, stat: AdminStat, order: number) =>
+		create("Frame")({
+			Name: name + "Row", Size: new UDim2(1, 0, 0, 56), Position: UDim2.fromOffset(0, 0),
+			BackgroundTransparency: 1, LayoutOrder: order,
+			[0]: create("TextLabel")({
+				Size: UDim2.fromOffset(118, 48), Position: UDim2.fromOffset(0, 0),
+				BackgroundTransparency: 1, Text: name, TextSize: 22,
+				FontFace: Theme.fonts.display, TextColor3: Color3.fromRGB(235, 238, 250),
+				TextXAlignment: Enum.TextXAlignment.Left,
+			}),
+			[1]: box,
+			[2]: SimButton({
+				name: "Set" + name, text: "SET", size: UDim2.fromOffset(130, 48),
+				position: UDim2.fromOffset(310, 0), color: Color3.fromRGB(65, 175, 115),
+				textSize: 23, onClick: () => setStat(stat, box),
+			}),
+		});
+
+	const rows: Record<number, Instance> = {
+		[0]: create("UIListLayout")({ Padding: new UDim(0, 10), SortOrder: Enum.SortOrder.LayoutOrder }),
+	};
+	for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
+		const index = i;
+		const label = source("");
+		const visible = source(false);
+		rowLabels.push(label);
+		rowVisibility.push(visible);
+		rows[i + 1] = SimButton({
+			name: `PlayerRow${i + 1}`, text: () => label(),
+			size: new UDim2(1, -8, 0, 48), color: Color3.fromRGB(55, 85, 145),
+			textSize: 19, visible: () => visible(),
+			onClick: () => selectPlayer(playerEntries[index]),
+		});
+	}
+
+	effect(() => {
+		if (open()) refreshPlayers();
+	});
+
+	const left = create("Frame")({
+		Name: "PlayerList", Size: new UDim2(0, 310, 1, 0),
+		BackgroundTransparency: 1,
+		[0]: create("TextLabel")({
+			Size: new UDim2(1, 0, 0, 36), BackgroundTransparency: 1,
+			Text: "ONLINE PLAYERS", TextSize: 22, FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(235, 238, 250),
+		}),
+		[1]: SimButton({
+			name: "RefreshPlayers", text: "REFRESH", size: UDim2.fromOffset(130, 42),
+			position: UDim2.fromOffset(0, 42), color: Color3.fromRGB(65, 125, 205),
+			textSize: 21, onClick: refreshPlayers,
+		}),
+		[2]: create("ScrollingFrame")({
+			Name: "Players", Size: new UDim2(1, 0, 1, -94), Position: UDim2.fromOffset(0, 94),
+			BackgroundTransparency: 1, BorderSizePixel: 0, ScrollBarThickness: 6,
+			CanvasSize: UDim2.fromScale(0, 0), AutomaticCanvasSize: Enum.AutomaticSize.Y,
+			ScrollingDirection: Enum.ScrollingDirection.Y, ...rows,
+		}),
+	});
+
+	const right = create("Frame")({
+		Name: "Editor", Size: new UDim2(1, -330, 1, 0), Position: UDim2.fromOffset(330, 0),
+		BackgroundTransparency: 1,
+		[0]: create("TextLabel")({
+			Name: "SelectedPlayer", Size: new UDim2(1, 0, 0, 44),
+			BackgroundTransparency: 1, Text: selectedLabel, TextSize: 25,
+			FontFace: Theme.fonts.display, TextColor3: Color3.fromRGB(255, 220, 115),
+			TextXAlignment: Enum.TextXAlignment.Left,
+		}),
+		[1]: create("TextLabel")({
+			Size: new UDim2(1, 0, 0, 30), Position: UDim2.fromOffset(0, 48),
+			BackgroundTransparency: 1, Text: "Set exact values (whole numbers only)",
+			TextSize: 17, FontFace: Theme.fonts.bold,
+			TextColor3: Color3.fromRGB(165, 175, 205), TextXAlignment: Enum.TextXAlignment.Left,
+		}),
+		[2]: create("Frame")({
+			Name: "StatRows", Size: new UDim2(1, 0, 0, 190), Position: UDim2.fromOffset(0, 90),
+			BackgroundTransparency: 1,
+			[0]: create("UIListLayout")({ Padding: new UDim(0, 10), SortOrder: Enum.SortOrder.LayoutOrder }),
+			[1]: makeStatRow("CLICKS", clicksBox, "Clicks", 1),
+			[2]: makeStatRow("REBIRTHS", rebirthsBox, "Rebirths", 2),
+			[3]: makeStatRow("GEMS", gemsBox, "Gems", 3),
+		}),
+		[3]: SimButton({
+			name: "ResetData", text: "RESET DATA", size: new UDim2(1, 0, 0, 62),
+			position: UDim2.fromOffset(0, 305), color: Color3.fromRGB(210, 65, 75),
+			textSize: 29, onClick: resetSelected,
+		}),
+		[4]: create("TextLabel")({
+			Name: "Status", Size: new UDim2(1, 0, 0, 72), Position: UDim2.fromOffset(0, 380),
+			BackgroundTransparency: 1, Text: status, TextWrapped: true,
+			TextSize: 20, FontFace: Theme.fonts.bold, TextColor3: statusColor,
+			TextXAlignment: Enum.TextXAlignment.Left, TextYAlignment: Enum.TextYAlignment.Top,
+		}),
+	});
+
+	return Window({
+		name: "AdminPanel", title: "ADMIN PANEL",
+		size: UDim2.fromOffset(900, 600), visible: open,
+		onClose: () => UiStore.close(), instantClose: UiStore.isInstantClosing("admin"),
+		children: [
+			create("Frame")({
+				Name: "AdminContent", Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1, [0]: left, [1]: right,
+			}),
+		],
+	});
+}
