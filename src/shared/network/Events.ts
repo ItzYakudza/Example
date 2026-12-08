@@ -9,7 +9,8 @@ export interface ClientEvents {
  DataUpdate:[action:DataAction]; StateUpdate:[action:StateAction]; CritClick:[amount:number];
  PetVisualsUpdate:[userId:number,username:string,pets:PetRecord[]];
 
- PetEggOpened:[eggId:string,count:number]; PetHatchResult:[success:boolean,message:string,pets:PetRecord[]];\n ShopPurchaseResult:[success:boolean,message:string];
+ PetEggOpened:[eggId:string,count:number]; PetHatchResult:[success:boolean,message:string,pets:PetRecord[]];
+ ShopPurchaseResult:[success:boolean,message:string];
 }
 export interface ServerEvents {
  ResetData:[]; Click:[]; Rebirth:[count:number]; BuyUpgrade:[id:string]; UnlockUpgradeCategory:[id:string]; SetAuto:[which:string,enabled:boolean]; SetAutoRebirth:[enabled:boolean]; SetAutoRebirthCount:[count:number];
@@ -37,7 +38,8 @@ export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validat
  SetAutoRebirth:(a):a is [boolean]=>a.size()===1&&typeIs(a[0],"boolean"),
  SetAutoRebirthCount:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&(a[0]===0||isRebirthOption(a[0])),
  Rebirth:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&isRebirthOption(a[0]),
- HatchPets:(a):a is [string,number]=>a.size()===2&&typeIs(a[0],"string")&&getEgg(a[0])!==undefined&&typeIs(a[1],"number")&&HATCH_COUNTS.includes(a[1] as (typeof HATCH_COUNTS)[number]),\n BuyGemEgg:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()<=32,
+ HatchPets:(a):a is [string,number]=>a.size()===2&&typeIs(a[0],"string")&&getEgg(a[0])!==undefined&&typeIs(a[1],"number")&&HATCH_COUNTS.includes(a[1] as (typeof HATCH_COUNTS)[number]),
+ BuyGemEgg:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()<=32,
  SetPetEquipped:(a):a is [string,boolean]=>a.size()===2&&typeIs(a[0],"string")&&a[0].size()<=64&&typeIs(a[1],"boolean"),
  SetPetLocked:(a):a is [string,boolean]=>a.size()===2&&typeIs(a[0],"string")&&a[0].size()<=64&&typeIs(a[1],"boolean"),
  DeletePets:(a):a is [string[]]=>{
