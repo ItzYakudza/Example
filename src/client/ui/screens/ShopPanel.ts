@@ -25,6 +25,7 @@ function offerCard(
 	disabled: () => boolean,
 	onBuy: () => void,
 	order: number,
+	showPrice = true,
 ): Frame {
 	return create("Frame")({
 		Name: name + "Card",
@@ -76,7 +77,8 @@ function offerCard(
 			Position: UDim2.fromOffset(10, 119),
 			BackgroundTransparency: 1,
 			Text: price,
-			TextSize: 23,
+			TextSize: 30,
+			Visible: showPrice,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 225, 125),
 
@@ -92,7 +94,7 @@ function offerCard(
 			size: new UDim2(1, -24, 0, 48),
 			position: UDim2.fromOffset(12, 158),
 			color: buttonColor,
-			textSize: 21,
+			textSize: 25,
 			disabled,
 			onClick: onBuy,
 		}),
@@ -217,7 +219,7 @@ export function ShopPanel() {
 			GAME_PASSES.AutoClicker.Name,
 			GAME_PASSES.AutoClicker.Description,
 
-			() => robuxPrice(passPrices.AutoClicker()),
+			() => GAME_PASSES.AutoClicker.AssetId > 0 ? robuxPrice(passPrices.AutoClicker()) : "-",
 
 			() =>
 				passes()?.AutoClicker?.Owned
@@ -228,17 +230,18 @@ export function ShopPanel() {
 
 			Color3.fromRGB(65, 155, 225),
 
-			() => passes()?.AutoClicker?.Owned === true,
+			() => passes()?.AutoClicker?.Owned !== true && (GAME_PASSES.AutoClicker.AssetId <= 0 || passPrices.AutoClicker() === undefined),
 
 			() => PurchaseController.promptGamePass("AutoClicker"),
 			1,
+			false,
 		),
 
 		offerCard(
 			GAME_PASSES.AutoRebirth.Name,
 			GAME_PASSES.AutoRebirth.Description,
 
-			() => robuxPrice(passPrices.AutoRebirth()),
+			() => GAME_PASSES.AutoRebirth.AssetId > 0 ? robuxPrice(passPrices.AutoRebirth()) : "-",
 
 			() =>
 				passes()?.AutoRebirth?.Owned
@@ -249,10 +252,11 @@ export function ShopPanel() {
 
 			Color3.fromRGB(65, 155, 225),
 
-			() => passes()?.AutoRebirth?.Owned === true,
+			() => passes()?.AutoRebirth?.Owned !== true && (GAME_PASSES.AutoRebirth.AssetId <= 0 || passPrices.AutoRebirth() === undefined),
 
 			() => PurchaseController.promptGamePass("AutoRebirth"),
 			2,
+			false,
 		),
 	];
 
@@ -264,21 +268,22 @@ export function ShopPanel() {
 			() =>
 				DEVELOPER_PRODUCTS.Gems100.ProductId > 0
 					? robuxPrice(productPrices.Gems100())
-					: "Product ID required",
+					: "-",
 
 			() =>
 				DEVELOPER_PRODUCTS.Gems100.ProductId <= 0
-					? "ID NOT CONFIGURED"
+					? "-"
 					: productPrices.Gems100() !== undefined
 						? robuxPrice(productPrices.Gems100())
 						: "-",
 
 			Color3.fromRGB(105, 115, 205),
 
-			() => DEVELOPER_PRODUCTS.Gems100.ProductId <= 0,
+			() => DEVELOPER_PRODUCTS.Gems100.ProductId <= 0 || productPrices.Gems100() === undefined,
 
 			() => PurchaseController.promptProduct("Gems100"),
 			1,
+			false,
 		),
 
 		offerCard(
@@ -288,21 +293,22 @@ export function ShopPanel() {
 			() =>
 				DEVELOPER_PRODUCTS.Gems500.ProductId > 0
 					? robuxPrice(productPrices.Gems500())
-					: "Product ID required",
+					: "-",
 
 			() =>
 				DEVELOPER_PRODUCTS.Gems500.ProductId <= 0
-					? "ID NOT CONFIGURED"
+					? "-"
 					: productPrices.Gems500() !== undefined
 						? robuxPrice(productPrices.Gems500())
 						: "-",
 
 			Color3.fromRGB(105, 115, 205),
 
-			() => DEVELOPER_PRODUCTS.Gems500.ProductId <= 0,
+			() => DEVELOPER_PRODUCTS.Gems500.ProductId <= 0 || productPrices.Gems500() === undefined,
 
 			() => PurchaseController.promptProduct("Gems500"),
 			2,
+			false,
 		),
 	];
 
