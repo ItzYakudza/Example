@@ -41,7 +41,14 @@ interface PendingAction {
 
 const pendingSearches = new Map<string, PendingSearch>();
 const pendingActions = new Map<string, PendingAction>();
-const processedRequests = new Map<string, number>();
+interface ProcessedAction {
+	Timestamp: number;
+	OriginJobId?: string;
+	Result?: AdminResult;
+}
+
+const processedRequests = new Map<string, ProcessedAction>();
+const targetLocks = new Set<number>();
 let busReady = false;
 
 function getRole(userId: number): AdminRole {
@@ -99,8 +106,16 @@ function publish(message: AdminBusMessage): boolean {
 	return ok;
 }
 
+function publishWithRetry(message: AdminBusMessage): boolean {
+	for (let attempt = 1; attempt <= 3; attempt++) {
+		if (publish(message)) return true;
+		task.wait(0.2 * attempt);
+	}
+	return false;
+}
+
 function sendActionResult(originJobId: string, requestId: string, response: AdminResult) {
-	publish({
+	publishWithRetry({
 		Type: "ActionResult",
 		RequestId: requestId,
 		OriginJobId: originJobId,
@@ -128,7 +143,7 @@ function handleSearchRequest(message: AdminBusMessage) {
 	for (let i = 0; i < math.min(matches.size(), MAX_RESULTS_PER_SERVER); i++) limitedMatches.push(matches[i]);
 	if (matches.size() === 0) return;
 
-	publish({
+	publishWithRetry({
 		Type: "SearchResult",
 		RequestId: message.RequestId,
 		OriginJobId: message.OriginJobId,
@@ -136,67 +151,89 @@ function handleSearchRequest(message: AdminBusMessage) {
 	});
 }
 
-function handleAdminAction(message: AdminBusMessage) {
-	for (const [id, timestamp] of processedRequests) {
-		if (os.clock() - timestamp > 60) processedRequests.delete(id);
-	}
-	if (!typeIs(message.RequestId, "string") || message.RequestId.size() > 64) return;
-	if (processedRequests.has(message.RequestId)) return;
-	processedRequests.set(message.RequestId, os.clock());
-
-	const actorUserId = message.ActorUserId;
-	const targetUserId = message.TargetUserId;
-	const originJobId = message.OriginJobId;
-	if (!typeIs(actorUserId, "number") || !typeIs(targetUserId, "number") || !typeIs(originJobId, "string")) return;
-	if (getRole(actorUserId) === "Player" || !canManage(actorUserId, targetUserId)) {
-		sendActionResult(originJobId, message.RequestId, makeResult(false, "Access denied."));
-		return;
-	}
-
-	const target = Players.GetPlayerByUserId(targetUserId);
-	if (!target) return;
+function performAdminAction(actorUserId: number, target: Player, message: AdminBusMessage): AdminResult {
+	if (!canManage(actorUserId, target.UserId)) return makeResult(false, "Access denied.");
 
 	if (message.Type === "SetStat") {
 		const stat = message.Stat;
 		const value = message.Value;
 		if ((stat !== "Clicks" && stat !== "Rebirths" && stat !== "Gems") ||
 			value === undefined || value !== value || value < 0 || value > MAX_VALUE || math.floor(value) !== value) {
-			sendActionResult(originJobId, message.RequestId, makeResult(false, "Invalid statistic value."));
-			return;
+			return makeResult(false, "Invalid statistic value.");
 		}
 
 		const data = PlayerDataService.getData(target);
-		if (!data) {
-			sendActionResult(originJobId, message.RequestId, makeResult(false, "Player profile is not ready on the owning server."));
-			return;
-		}
+		if (!data) return makeResult(false, "Player profile is not ready on the owning server.");
 
 		const oldValue = data[stat];
 		if (!PlayerDataService.set(target, [stat], value)) {
-			sendActionResult(originJobId, message.RequestId, makeResult(false, "Could not update the active profile."));
-			return;
+			return makeResult(false, "Could not update the active profile.");
 		}
 
-		print(`[Admin] actor=${actorUserId} target=${targetUserId} stat=${stat} old=${oldValue} new=${value} job=${game.JobId}`);
-		sendActionResult(originJobId, message.RequestId, makeResult(true, `${stat} updated for @${target.Name}.`));
-		return;
+		print(`[Admin] actor=${actorUserId} target=${target.UserId} stat=${stat} old=${oldValue} new=${value} job=${game.JobId}`);
+		return makeResult(true, `${stat} updated for @${target.Name}.`);
 	}
 
 	if (message.Type === "ResetData") {
-		if (!PlayerDataService.getProfile(target)) {
-			sendActionResult(originJobId, message.RequestId, makeResult(false, "Player profile is not ready on the owning server."));
-			return;
-		}
-		if (!PlayerDataService.resetData(target)) {
-			sendActionResult(originJobId, message.RequestId, makeResult(false, "Could not reset the active profile."));
-			return;
-		}
+		if (!PlayerDataService.getProfile(target)) return makeResult(false, "Player profile is not ready on the owning server.");
+		if (!PlayerDataService.resetData(target)) return makeResult(false, "Could not reset the active profile.");
 
-		warn(`[Admin] actor=${actorUserId} RESET target=${targetUserId} job=${game.JobId}`);
-		sendActionResult(originJobId, message.RequestId, makeResult(true, `@${target.Name}'s data was reset. They were disconnected.`));
+		warn(`[Admin] actor=${actorUserId} RESET target=${target.UserId} job=${game.JobId}`);
+		return makeResult(true, `@${target.Name}'s data was reset. They were disconnected.`);
 	}
+
+	return makeResult(false, "Unknown administrative operation.");
 }
 
+function handleAdminAction(message: AdminBusMessage) {
+	for (const [id, processed] of processedRequests) {
+		if (os.clock() - processed.Timestamp > 60) processedRequests.delete(id);
+	}
+	if (!typeIs(message.RequestId, "string") || message.RequestId.size() > 64) return;
+
+	const previous = processedRequests.get(message.RequestId);
+	if (previous) {
+		if (previous.Result && previous.OriginJobId) sendActionResult(previous.OriginJobId, message.RequestId, previous.Result);
+		return;
+	}
+
+	const actorUserId = message.ActorUserId;
+	const targetUserId = message.TargetUserId;
+	const originJobId = message.OriginJobId;
+	if (!typeIs(actorUserId, "number") || !typeIs(targetUserId, "number") || !typeIs(originJobId, "string")) return;
+	if (getRole(actorUserId) === "Player" || !canManage(actorUserId, targetUserId)) {
+		const denied = makeResult(false, "Access denied.");
+		processedRequests.set(message.RequestId, { Timestamp: os.clock(), OriginJobId: originJobId, Result: denied });
+		sendActionResult(originJobId, message.RequestId, denied);
+		return;
+	}
+
+	const target = Players.GetPlayerByUserId(targetUserId);
+	if (!target) return;
+
+	if (targetLocks.has(targetUserId)) {
+		const busy = makeResult(false, "Another administrative operation is already running for this player.");
+		sendActionResult(originJobId, message.RequestId, busy);
+		return;
+	}
+
+	processedRequests.set(message.RequestId, { Timestamp: os.clock(), OriginJobId: originJobId });
+	targetLocks.add(targetUserId);
+	const [ok, rawResult] = pcall(() => performAdminAction(actorUserId, target, message));
+	targetLocks.delete(targetUserId);
+
+	const response = ok
+		? rawResult as AdminResult
+		: makeResult(false, "The owning server encountered an error. No further action was attempted.");
+	if (!ok) warn(`[AdminService] Action failed for target ${targetUserId}: ${rawResult}`);
+
+	processedRequests.set(message.RequestId, {
+		Timestamp: os.clock(),
+		OriginJobId: originJobId,
+		Result: response,
+	});
+	sendActionResult(originJobId, message.RequestId, response);
+}
 function handleBusMessage(raw: unknown) {
 	if (!typeIs(raw, "table")) return;
 	const message = raw as AdminBusMessage;
@@ -261,7 +298,7 @@ export const AdminService: ServiceModule = {
 			const pending: PendingSearch = { ActorUserId: actor.UserId, Matches: new Map<number, AdminPlayerInfo>() };
 			pendingSearches.set(requestId, pending);
 
-			const sent = publish({
+			const sent = publishWithRetry({
 				Type: "SearchRequest",
 				RequestId: requestId,
 				OriginJobId: game.JobId,
@@ -295,7 +332,7 @@ export const AdminService: ServiceModule = {
 			message.OriginJobId = game.JobId;
 			message.ActorUserId = actor.UserId;
 
-			if (!publish(message)) {
+			if (!publishWithRetry(message)) {
 				pendingActions.delete(requestId);
 				event.Destroy();
 				return makeResult(false, "Cross-server messaging is unavailable. No changes were made.");
