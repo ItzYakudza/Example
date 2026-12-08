@@ -480,7 +480,7 @@ export const AdminService: ServiceModule = {
 		task.spawn(() => {
 			const [ok, record] = pcall(() => BAN_STORE.GetAsync(tostring(player.UserId)));
 			if (!ok) { warn(`[AdminService] Could not verify ban for ${player.UserId}: ${record}`); return; }
-			if (record !== undefined && record !== nil && player.IsDescendantOf(Players)) {
+			if (record !== undefined && player.IsDescendantOf(Players)) {
 				const ban = record as { Reason?: string };
 				player.Kick(`You are banned. ${ban.Reason ?? "No reason provided."}`);
 			}
