@@ -22,7 +22,7 @@ function getPlayerLabel(entry: AdminPlayerInfo, maxLength: number): string {
 	const shortened = identity.size() > available
 		? string.sub(identity, 1, available - 3) + "..."
 		: identity;
-	return shortened + " · " + role;
+	return shortened + " · " + (entry.IsOnline ? "ONLINE" : "OFFLINE") + " · " + role;
 }
 
 function parseAdminValue(raw: string): number | undefined {
@@ -178,9 +178,9 @@ export function AdminPanel() {
 				}
 			}
 			if (result.size() === 0) {
-				setStatus(query.size() === 0 ? "No players are available on this server." : "No matching online players found.", true);
+				setStatus(query.size() === 0 ? "No players are available on this server." : "No matching players found.", true);
 			} else if (query.size() === 0) {
-				setStatus(result.size() + " player(s) on this server.", true);
+				setStatus(result.size() + " player(s) found.", true);
 			} else {
 				setStatus(result.size() + " matching player(s) found.", true);
 			}
@@ -409,7 +409,7 @@ export function AdminPanel() {
 		BackgroundTransparency: 1,
 		[0]: create("TextLabel")({
 			Size: new UDim2(1, 0, 0, 36), BackgroundTransparency: 1,
-			Text: "ONLINE PLAYERS", TextSize: 22, FontFace: Theme.fonts.display,
+			Text: "PLAYERS · ONLINE + OFFLINE", TextSize: 22, FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(235, 238, 250),
 		}),
 		[1]: searchBox,
