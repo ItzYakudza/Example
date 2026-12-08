@@ -1,4 +1,4 @@
-import { create, source } from "@rbxts/vide";
+import { cleanup, create, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 import { SimButton } from "client/ui/components/SimButton";
@@ -64,6 +64,11 @@ export function AdminPanel() {
 		if (loading) return;
 		const [query] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
 		if (query.size() < 2) {
+			playerEntries.clear();
+			for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
+				setRowLabels[i]("");
+				setRowVisibility[i](false);
+			}
 			setStatus("Enter at least 2 characters to search all servers.", false);
 			return;
 		}
@@ -100,6 +105,7 @@ export function AdminPanel() {
 			if (result.size() === 0) setStatus("No matching online players found across game servers.", true);
 			else setStatus(result.size() + " matching player(s) found across game servers.", true);
 			loading = false;
+			if (searchBox.Text.lower() !== query) refreshPlayers();
 		});
 	};
 	const selectPlayer = (entry: AdminPlayerInfo | undefined) => {
@@ -199,6 +205,19 @@ export function AdminPanel() {
 	}
 
 
+
+	let searchThread: thread | undefined;
+	const searchConnection = searchBox.GetPropertyChangedSignal("Text").Connect(() => {
+		if (searchThread) task.cancel(searchThread);
+		searchThread = task.delay(0.55, () => {
+			searchThread = undefined;
+			refreshPlayers();
+		});
+	});
+	cleanup(() => {
+		searchConnection.Disconnect();
+		if (searchThread) task.cancel(searchThread);
+	});
 
 	const left = create("Frame")({
 		Name: "PlayerList", Size: new UDim2(0, 310, 1, 0),
