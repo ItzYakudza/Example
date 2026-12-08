@@ -8,6 +8,7 @@ interface AnnouncementPacket {
 	AdminName?: string;
 	Message?: string;
 	SentAt?: number;
+	OriginJobId?: string;
 }
 
 export const AnnounceService: ServiceModule = {
@@ -19,7 +20,7 @@ export const AnnounceService: ServiceModule = {
 				const [ok, result] = pcall(() =>
 					MessagingService.SubscribeAsync(TOPIC, (message) => {
 						const packet = message.Data as AnnouncementPacket;
-						if (!typeIs(packet, "table") ||
+						if (!typeIs(packet, "table") || packet.OriginJobId === game.JobId ||
 							!typeIs(packet.AdminName, "string") ||
 							!typeIs(packet.Message, "string")) return;
 						const [adminName] = string.gsub(string.sub(packet.AdminName, 1, 48), "[%c]", "");
