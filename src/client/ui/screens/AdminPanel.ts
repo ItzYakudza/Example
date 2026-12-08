@@ -269,6 +269,7 @@ export function AdminPanel() {
 	statsRefreshThread = task.spawn(() => {
 		while (true) {
 			task.wait(2.5);
+			if (loading) continue;
 			const targetUserId = selectedUserId;
 			const username = selectedUsername;
 			if (targetUserId === undefined || username === undefined) continue;
