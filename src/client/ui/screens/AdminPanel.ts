@@ -59,7 +59,7 @@ export function AdminPanel() {
 	const searchBox = create("TextBox")({
 		Name: "GlobalPlayerSearch", Size: new UDim2(1, 0, 0, 42), Position: UDim2.fromOffset(0, 38),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
-		PlaceholderText: "Search players across all servers...", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
+		PlaceholderText: "Search this server first, then all servers...", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
 		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 19, FontFace: Theme.fonts.bold, ClearTextOnFocus: false,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
