@@ -29,6 +29,7 @@ function offerCard(
  order: number,
  showPrice = true,
  image?: () => string | undefined,
+ buttonContent?: Instance,
 ): Frame {
  return create("Frame")({
   Name: name + "Card",
@@ -96,6 +97,7 @@ function offerCard(
    textSize: 23,
    disabled,
    onClick: onBuy,
+   content: buttonContent,
   }),
  });
 }
