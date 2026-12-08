@@ -116,6 +116,12 @@ export function AdminPanel() {
 				if (latestQuery !== query) refreshPlayers();
 				return;
 			}
+			const [latestQueryBeforeRender] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
+			if (latestQueryBeforeRender !== query) {
+				loading = false;
+				refreshPlayers();
+				return;
+			}
 			for (const player of result) playerEntries.push(player);
 			for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
 				const entry = playerEntries[i];
@@ -173,7 +179,10 @@ export function AdminPanel() {
 				return;
 			}
 			setStatus(response.Message, response.Success);
-			if (response.Success) refreshPlayers();
+			if (response.Success) {
+				statDisplay[stat](formatCompact(value));
+				refreshPlayers();
+			}
 		});
 	};
 
@@ -198,6 +207,7 @@ export function AdminPanel() {
 			setStatus(response.Message, response.Success);
 			if (response.Success) {
 				selectedUserId = undefined;
+				selectedUsername = undefined;
 				selectedLabel("No player selected");
 				refreshPlayers();
 			}
