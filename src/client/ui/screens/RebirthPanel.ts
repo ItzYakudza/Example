@@ -418,7 +418,7 @@ export function RebirthPanel() {
 							const price = autoRebirthPriceSource();
 							return `${Theme.symbols.robux}${price !== undefined ? formatGrouped(price) : "-"}`;
 						},
-						Visible: !ownsAutoRebirth(),
+						Visible: () => !ownsAutoRebirth(),
 						TextSize: 25,
 						FontFace: Theme.fonts.display,
 						TextColor3: Color3.fromRGB(255, 255, 255),
