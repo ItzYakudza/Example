@@ -9,7 +9,8 @@ const ADMIN_USER_IDS: Record<number, true> = { [2578040827]: true };
 const BUS_TOPIC = "AdminPanelBus_v1";
 const SEARCH_WINDOW = 1.8;
 const ACTION_TIMEOUT = 7;
-const MAX_RESULTS_PER_SERVER = 12;
+// MessagingService payloads are limited; keep each server response compact.
+const MAX_RESULTS_PER_SERVER = 3;
 const MAX_VALUE = 9_000_000_000_000_000;
 
 type AdminRole = "Owner" | "Admin" | "Player";
