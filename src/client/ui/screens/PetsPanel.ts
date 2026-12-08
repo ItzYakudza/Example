@@ -418,8 +418,8 @@ export function PetsPanel() {
    TextXAlignment: Enum.TextXAlignment.Left,
    TextSize: 28,
    FontFace: Theme.fonts.display,
-   TextColor3: Color3.fromRGB(255, 255, 255),
-   [0]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Thickness: 2 }),
+   TextColor3: Color3.fromRGB(225, 230, 245),
+   [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
   }),
   [1]: searchBox,
  });
@@ -447,7 +447,7 @@ export function PetsPanel() {
   FontFace: Theme.fonts.bold,
   TextColor3: Color3.fromRGB(215, 222, 250),
   TextXAlignment: Enum.TextXAlignment.Left,
-  [0]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Thickness: 1.5 }),
+  [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
  });
 
  return Window({
