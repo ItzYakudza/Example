@@ -73,6 +73,19 @@ function canManage(actorUserId: number, targetUserId: number): boolean {
 	return actorRole === "Admin" && targetRole !== "Owner";
 }
 
+/** Ban/Kick have stricter rules than ordinary admin management. */
+function getModerationDenial(actorUserId: number, targetUserId: number): string | undefined {
+	if (actorUserId === targetUserId) return "You cannot kick or ban yourself.";
+
+	const actorRole = getRole(actorUserId);
+	const targetRole = getRole(targetUserId);
+	if (actorRole === "Owner") return undefined;
+	if (actorRole === "Admin" && targetRole === "Admin") return "Admins cannot kick or ban other admins.";
+	if (actorRole === "Admin" && targetRole === "Owner") return "Admins cannot kick or ban the owner.";
+	if (actorRole === "Admin" && targetRole === "Player") return undefined;
+	return "Access denied.";
+}
+
 function makeResult(success: boolean, message: string): AdminResult {
 	return { Success: success, Message: message };
 }
@@ -223,6 +236,10 @@ function handleSearchRequest(message: AdminBusMessage) {
 }
 
 function performAdminAction(actorUserId: number, target: Player, message: AdminBusMessage): AdminResult {
+	if (message.Type === "Kick" || message.Type === "Ban") {
+		const denial = getModerationDenial(actorUserId, target.UserId);
+		if (denial) return makeResult(false, denial);
+	}
 	if (!canManage(actorUserId, target.UserId)) return makeResult(false, "Access denied.");
 
 	if (message.Type === "SetStat") {
@@ -298,6 +315,10 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 }
 
 function performOfflineAdminAction(actorUserId: number, targetUserId: number, message: AdminBusMessage): AdminResult {
+	if (message.Type === "Kick" || message.Type === "Ban") {
+		const denial = getModerationDenial(actorUserId, targetUserId);
+		if (denial) return makeResult(false, denial);
+	}
 	if (!canManage(actorUserId, targetUserId)) return makeResult(false, "Access denied.");
 	if (message.Type === "Kick") return makeResult(false, "This player is already offline.");
 	if (message.Type === "Ban") {
@@ -376,8 +397,11 @@ function handleAdminAction(message: AdminBusMessage) {
 	const targetUserId = message.TargetUserId;
 	const originJobId = message.OriginJobId;
 	if (!typeIs(actorUserId, "number") || !typeIs(targetUserId, "number") || !typeIs(originJobId, "string")) return;
-	if (getRole(actorUserId) === "Player" || !canManage(actorUserId, targetUserId)) {
-		const denied = makeResult(false, "Access denied.");
+	const moderationDenial = (message.Type === "Kick" || message.Type === "Ban")
+		? getModerationDenial(actorUserId, targetUserId)
+		: undefined;
+	if (moderationDenial || getRole(actorUserId) === "Player" || !canManage(actorUserId, targetUserId)) {
+		const denied = makeResult(false, moderationDenial ?? "Access denied.");
 		processedRequests.set(message.RequestId, { Timestamp: os.clock(), OriginJobId: originJobId, Result: denied });
 		sendActionResult(originJobId, message.RequestId, denied);
 		return;
@@ -517,6 +541,10 @@ export const AdminService: ServiceModule = {
 		const executeAction = (actor: Player, message: AdminBusMessage): AdminResult => {
 			const targetUserId = message.TargetUserId;
 			if (targetUserId === undefined) return makeResult(false, "Invalid target UserId.");
+			if (message.Type === "Kick" || message.Type === "Ban") {
+				const denial = getModerationDenial(actor.UserId, targetUserId);
+				if (denial) return makeResult(false, denial);
+			}
 
 			// The current server is authoritative for its own players: never publish an action
 			// and wait for our own MessagingService subscription.
@@ -595,11 +623,13 @@ export const AdminService: ServiceModule = {
 			return executeAction(actor, { Type: "GrantGamePass", TargetUserId: targetUserId, PassId: passId, RequestId: "" });
 		});
 		Network.onServerInvoke("AdminKick", (actor, targetUserId, reason) => {
-			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			const denial = getModerationDenial(actor.UserId, targetUserId);
+			if (denial) return makeResult(false, denial);
 			return executeAction(actor, { Type: "Kick", TargetUserId: targetUserId, Reason: reason, RequestId: "" });
 		});
 		Network.onServerInvoke("AdminBan", (actor, targetUserId, reason) => {
-			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			const denial = getModerationDenial(actor.UserId, targetUserId);
+			if (denial) return makeResult(false, denial);
 			return executeAction(actor, { Type: "Ban", TargetUserId: targetUserId, Reason: reason, RequestId: "" });
 		});
 		Network.onServerInvoke("AdminUnban", (actor, targetUserId) => {
