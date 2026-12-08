@@ -199,7 +199,7 @@ export function AdminPanel() {
 		gemsBox.Text = "";
 		reasonBox.Text = "";
 		resettingUserId = undefined;
-		setStatus(`Selected ${entry.Name}.`, true);
+		setStatus(`Selected @${entry.Name} · UserId ${entry.UserId}.`, true);
 	};
 
 	const setStat = (stat: AdminStat, box: TextBox) => {
