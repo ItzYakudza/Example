@@ -7,7 +7,7 @@ import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 const OWNER_USER_ID = 3057186705;
 const ADMIN_USER_IDS: Record<number, true> = { [2578040827]: true };
 const BUS_TOPIC = "AdminPanelBus_v1";
-const SEARCH_WINDOW = 0.9;
+const SEARCH_WINDOW = 1.4;
 const ACTION_TIMEOUT = 7;
 const MAX_RESULTS_PER_SERVER = 12;
 const MAX_VALUE = 9_000_000_000_000_000;
@@ -40,6 +40,7 @@ interface PendingAction {
 const pendingSearches = new Map<string, PendingSearch>();
 const pendingActions = new Map<string, PendingAction>();
 const processedRequests = new Map<string, number>();
+let busReady = false;
 
 function getRole(userId: number): AdminRole {
 	if (userId === OWNER_USER_ID) return "Owner";
@@ -132,6 +133,9 @@ function handleSearchRequest(message: AdminBusMessage) {
 }
 
 function handleAdminAction(message: AdminBusMessage) {
+	for (const [id, timestamp] of processedRequests) {
+		if (os.clock() - timestamp > 60) processedRequests.delete(id);
+	}
 	if (processedRequests.has(message.RequestId)) return;
 	processedRequests.set(message.RequestId, os.clock());
 
@@ -228,6 +232,7 @@ export const AdminService: ServiceModule = {
 			while (true) {
 				const [ok, connection] = pcall(() => MessagingService.SubscribeAsync(BUS_TOPIC, (message) => handleBusMessage(message.Data)));
 				if (ok) {
+					busReady = true;
 					print("[AdminService] Cross-server admin bus subscribed.");
 					break;
 				}
@@ -238,6 +243,7 @@ export const AdminService: ServiceModule = {
 
 		Network.onServerInvoke("SearchAdminPlayers", (actor, rawQuery) => {
 			if (getRole(actor.UserId) === "Player") return undefined;
+			if (!busReady) return undefined;
 			const query = rawQuery.lower();
 			if (query.size() < 2) return [];
 
@@ -301,12 +307,14 @@ export const AdminService: ServiceModule = {
 
 		Network.onServerInvoke("AdminSetStat", (actor, targetUserId, stat, value) => {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
 			if (value !== value || value < 0 || value > MAX_VALUE || math.floor(value) !== value) return makeResult(false, "Enter a valid non-negative whole number.");
 			return executeAction(actor, { Type: "SetStat", TargetUserId: targetUserId, Stat: stat, Value: value, RequestId: "" });
 		});
 
 		Network.onServerInvoke("AdminResetData", (actor, targetUserId) => {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			if (!busReady) return makeResult(false, "Cross-server admin bus is not ready. No changes were made.");
 			return executeAction(actor, { Type: "ResetData", TargetUserId: targetUserId, RequestId: "" });
 		});
 	},
