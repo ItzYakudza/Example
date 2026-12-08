@@ -9,6 +9,7 @@ import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { BigNum } from "shared/utils/BigNum";
+import { NUMBER_SUFFIXES } from "shared/utils/NumberSuffixes";
 
 const MAX_VISIBLE_PLAYERS = 100;
 const COLOR_OK = Color3.fromRGB(110, 235, 130);
@@ -17,6 +18,15 @@ const COLOR_ERROR = Color3.fromRGB(255, 110, 110);
 function parseAdminValue(raw: string): number | undefined {
 	const normalized = string.gsub(string.gsub(string.lower(raw), ",", ""), "%s", "")[0];
 	if (normalized.size() === 0) return undefined;
+	const parts = string.match(normalized, "^([%+%-]?[%d%.]+)([a-z]*)$");
+	const numericPart = parts[0];
+	const suffix = parts[1] ?? "";
+	if (numericPart === undefined || tonumber(numericPart) === undefined) return undefined;
+	let validSuffix = suffix === "";
+	for (const knownSuffix of NUMBER_SUFFIXES) {
+		if (knownSuffix === suffix) validSuffix = true;
+	}
+	if (!validSuffix) return undefined;
 	const parsed = BigNum.from(normalized);
 	if (!parsed.isFinite()) return undefined;
 	const value = parsed.toNumber();
