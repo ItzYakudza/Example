@@ -111,7 +111,7 @@ function buildPlayerInfo(actorUserId: number, target: Player, rank: number): Adm
 }
 
 function buildOfflinePlayerInfo(actorUserId: number, userId: number, username: string, data: PlayerData, isOnline: boolean): AdminPlayerInfo | undefined {
-	if (!canManage(actorUserId, userId)) return undefined;
+	if (userId === undefined || !canManage(actorUserId, userId)) return undefined;
 	return {
 		UserId: userId,
 		Name: username,
