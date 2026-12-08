@@ -65,10 +65,13 @@ function splitDecimal(value: string, decimalSep: string): LuaTuple<[string, stri
 	return $tuple(value, "");
 }
 
-function formatGroupedBig(value: BigNum, separator: string): string {
+function formatGroupedBig(value: BigNum, separator: string, decimals: number, trimZeros: boolean, decimalSep: string): string {
 	if (value.exponent > 1000) return value.toString();
-	if (value.exponent < 0) return "0";
-	if (value.exponent < 15) return groupThousands(tostring(math.floor(value.toNumber())), separator);
+	if (value.exponent < 15) {
+		const fixed = formatFixed(value.toNumber(), decimals, decimalSep, trimZeros);
+		const [head, tail] = splitDecimal(fixed, decimalSep);
+		return groupThousands(head, separator) + tail;
+	}
 
 	const significant = tostring(math.floor(value.mantissa * 10 ** 14));
 	const zeroCount = value.exponent - 14;
@@ -97,7 +100,7 @@ export function formatNumber(value: FormattableNumber, options: FormatNumberOpti
 	if (abs.isZero()) return "0";
 
 	if (style === "grouped" && !forceSuffix) {
-		const grouped = formatGroupedBig(abs, thousandSep);
+		const grouped = formatGroupedBig(abs, thousandSep, decimals, trimZeros, decimalSep);
 		return negative ? `-${grouped}` : grouped;
 	}
 
@@ -130,6 +133,6 @@ export function formatCompact(value: FormattableNumber, decimals = 2): string {
 	return formatNumber(value, { style: "compact", decimals });
 }
 
-export function formatGrouped(value: FormattableNumber): string {
-	return formatNumber(value, { style: "grouped" });
+export function formatGrouped(value: FormattableNumber, decimals = 2): string {
+	return formatNumber(value, { style: "grouped", decimals, trimZeros: true });
 }
