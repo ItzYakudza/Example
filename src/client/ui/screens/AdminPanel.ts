@@ -1,6 +1,6 @@
 import { cleanup, create, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
-import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
+import { AdminGamePass, AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -102,6 +102,25 @@ export function AdminPanel() {
 		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
 	});
 
+	const reasonBox = create("TextBox")({
+		Name: "ModerationReason", Size: new UDim2(1, 0, 0, 40), Position: UDim2.fromOffset(0, 544),
+		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
+		PlaceholderText: "Reason (optional, max 160 chars)", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
+		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 18, FontFace: Theme.fonts.bold,
+		ClearTextOnFocus: false,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+	});
+	const announcementBox = create("TextBox")({
+		Name: "AnnouncementInput", Size: new UDim2(1, -170, 0, 42), Position: UDim2.fromOffset(0, 592),
+		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
+		PlaceholderText: "Global announcement (max 180 chars)", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
+		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 18, FontFace: Theme.fonts.bold,
+		ClearTextOnFocus: false,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+	});
+
 	const setStatus = (message: string, success: boolean) => {
 		status(message);
 		statusColor(success ? COLOR_OK : COLOR_ERROR);
@@ -169,6 +188,7 @@ export function AdminPanel() {
 		clicksBox.Text = "";
 		rebirthsBox.Text = "";
 		gemsBox.Text = "";
+		reasonBox.Text = "";
 		resettingUserId = undefined;
 		setStatus(`Selected ${entry.Name}.`, true);
 	};
@@ -231,6 +251,44 @@ export function AdminPanel() {
 				statDisplay.Gems("0");
 				refreshPlayers();
 			}
+		});
+	};
+
+	const selectedTarget = () => {
+		if (selectedUserId === undefined) { setStatus("Select a player first.", false); return undefined; }
+		return selectedUserId;
+	};
+	const runModeration = (operation: "AdminKick" | "AdminBan" | "AdminUnban") => {
+		const targetUserId = selectedTarget();
+		if (targetUserId === undefined) return;
+		const reason = string.sub(reasonBox.Text, 1, 160);
+		task.spawn(() => {
+			const [ok, response] = pcall(() => operation === "AdminKick"
+				? Network.invokeServer("AdminKick", targetUserId, reason)
+				: operation === "AdminBan"
+					? Network.invokeServer("AdminBan", targetUserId, reason)
+					: Network.invokeServer("AdminUnban", targetUserId));
+			if (!ok || !response) { setStatus("No response from the server.", false); return; }
+			setStatus(response.Message, response.Success);
+		});
+	};
+	const grantGamePass = (passId: AdminGamePass) => {
+		const targetUserId = selectedTarget();
+		if (targetUserId === undefined) return;
+		task.spawn(() => {
+			const [ok, response] = pcall(() => Network.invokeServer("AdminGrantGamePass", targetUserId, passId));
+			if (!ok || !response) { setStatus("No response from the owning server.", false); return; }
+			setStatus(response.Message, response.Success);
+		});
+	};
+	const sendAnnouncement = () => {
+		const message = string.sub(announcementBox.Text, 1, 180);
+		if (message.size() === 0) { setStatus("Write an announcement first.", false); return; }
+		task.spawn(() => {
+			const [ok, response] = pcall(() => Network.invokeServer("AdminAnnounce", message));
+			if (!ok || !response) { setStatus("Announcement service did not respond.", false); return; }
+			setStatus(response.Message, response.Success);
+			if (response.Success) announcementBox.Text = "";
 		});
 	};
 
@@ -359,17 +417,49 @@ export function AdminPanel() {
 			position: UDim2.fromOffset(0, 382), color: Color3.fromRGB(210, 65, 75),
 			textSize: 25, onClick: resetSelected,
 		}),
-		[4]: create("TextLabel")({
-			Name: "Status", Size: new UDim2(1, 0, 0, 42), Position: UDim2.fromOffset(0, 440),
+		[4]: SimButton({
+			name: "GiveAutoClicker", text: "GIVE AUTO CLICKER", size: UDim2.fromOffset(300, 44),
+			position: UDim2.fromOffset(0, 440), color: Color3.fromRGB(65, 145, 190),
+			textSize: 18, onClick: () => grantGamePass("AutoClicker"),
+		}),
+		[5]: SimButton({
+			name: "GiveAutoRebirth", text: "GIVE AUTO REBIRTH", size: UDim2.fromOffset(300, 44),
+			position: UDim2.fromOffset(312, 440), color: Color3.fromRGB(65, 145, 190),
+			textSize: 18, onClick: () => grantGamePass("AutoRebirth"),
+		}),
+		[6]: SimButton({
+			name: "KickPlayer", text: "KICK", size: UDim2.fromOffset(190, 44),
+			position: UDim2.fromOffset(0, 492), color: Color3.fromRGB(190, 125, 55),
+			textSize: 21, onClick: () => runModeration("AdminKick"),
+		}),
+		[7]: SimButton({
+			name: "BanPlayer", text: "BAN", size: UDim2.fromOffset(190, 44),
+			position: UDim2.fromOffset(200, 492), color: Color3.fromRGB(195, 65, 75),
+			textSize: 21, onClick: () => runModeration("AdminBan"),
+		}),
+		[8]: SimButton({
+			name: "UnbanPlayer", text: "UNBAN", size: UDim2.fromOffset(190, 44),
+			position: UDim2.fromOffset(400, 492), color: Color3.fromRGB(65, 155, 105),
+			textSize: 21, onClick: () => runModeration("AdminUnban"),
+		}),
+		[9]: reasonBox,
+		[10]: announcementBox,
+		[11]: SimButton({
+			name: "SendAnnouncement", text: "ANNOUNCE", size: UDim2.fromOffset(160, 42),
+			position: UDim2.fromOffset(462, 592), color: Color3.fromRGB(100, 85, 190),
+			textSize: 19, onClick: sendAnnouncement,
+		}),
+		[12]: create("TextLabel")({
+			Name: "Status", Size: new UDim2(1, 0, 0, 22), Position: UDim2.fromOffset(0, 638),
 			BackgroundTransparency: 1, Text: status, TextWrapped: true,
-			TextSize: 16, FontFace: Theme.fonts.bold, TextColor3: statusColor,
+			TextSize: 15, FontFace: Theme.fonts.bold, TextColor3: statusColor,
 			TextXAlignment: Enum.TextXAlignment.Left, TextYAlignment: Enum.TextYAlignment.Top,
 		}),
 	});
 
 	return Window({
 		name: "AdminPanel", title: "ADMIN PANEL",
-		size: UDim2.fromOffset(900, 600), visible: open,
+		size: UDim2.fromOffset(1000, 760), visible: open,
 		onClose: () => UiStore.close(), instantClose: UiStore.isInstantClosing("admin"),
 		children: [
 			create("Frame")({
