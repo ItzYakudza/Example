@@ -3,10 +3,12 @@ import { cleanup, create, source } from "@rbxts/vide";
 import { PurchaseController } from "client/controllers/PurchaseController";
 import { Network } from "shared/network/Network";
 import { SimButton } from "client/ui/components/SimButton";
+import { Price } from "client/ui/components/Price";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
+import { Assets } from "client/ui/theme/Assets";
 import { GEM_SHOP_EGGS } from "shared/config/GemShop";
 import { DEVELOPER_PRODUCTS, GAME_PASSES } from "shared/config/Monetization";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
@@ -163,7 +165,7 @@ export function ShopPanel() {
 
 	const robuxPrice = (price: number | undefined) =>
 		price !== undefined
-			? Theme.symbols.robux + formatGrouped(price)
+			? Theme.symbols.robux + " " + formatGrouped(price)
 			: "-";
 
 	const receiptConnection = Network.onClient("ShopPurchaseResult", (success, message) => {
@@ -233,6 +235,20 @@ export function ShopPanel() {
 				},
 
 				i + 1,
+				false,
+				undefined,
+				Price({
+					name: "GemPrice",
+					icon: Assets.gem,
+					value: formatCompact(offer.Price),
+					height: 28,
+					iconSize: 24,
+					textSize: 24,
+					fontFace: Theme.fonts.display,
+					color: Color3.fromRGB(255, 255, 255),
+					strokeColor: Theme.colors.textOutline,
+					strokeThickness: 3,
+				}),
 			),
 		);
 	}
