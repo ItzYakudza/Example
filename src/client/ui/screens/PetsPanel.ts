@@ -36,13 +36,13 @@ export function PetsPanel() {
   Size: new UDim2(0, 300, 0, 42),
   Position: new UDim2(1, -8, 0.5, 0),
   AnchorPoint: new Vector2(1, 0.5),
-  BackgroundColor3: Color3.fromRGB(238, 241, 250),
+  BackgroundColor3: Color3.fromRGB(34, 39, 76),
   BorderSizePixel: 0,
   ClearTextOnFocus: false,
   PlaceholderText: "Search pets...",
-  PlaceholderColor3: Color3.fromRGB(110, 115, 135),
+  PlaceholderColor3: Color3.fromRGB(165, 175, 210),
   Text: "",
-  TextColor3: Color3.fromRGB(35, 40, 60),
+  TextColor3: Color3.fromRGB(255, 255, 255),
   TextSize: 20,
   FontFace: Theme.fonts.bold,
   [0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
@@ -55,7 +55,7 @@ export function PetsPanel() {
   const cardIndex = index;
   cards.push(create("TextButton")({
    Name: "PetSlot" + index,
-   Size: UDim2.fromOffset(146, 154),
+   Size: UDim2.fromOffset(170, 176),
    BackgroundColor3: () => {
     const record = pets()?.[cardIndex];
     if (!record) return Color3.fromRGB(45, 50, 80);
@@ -76,20 +76,11 @@ export function PetsPanel() {
     const [found] = string.find(text, query);
     return found !== undefined;
    },
-   Text: () => {
-    const record = pets()?.[cardIndex];
-    if (!record) return "";
-    const def = getPet(record.PetId);
-    if (!def) return "Unknown Pet";
-    const tags = (record.Variant !== "Normal" ? record.Variant + " " : "") +
-     (record.Shiny ? "SHINY " : "") + (record.Locked ? "🔒" : "");
-    const status = record.Equipped ? "EQUIPPED" : def.Rarity;
-    return def.Emoji + "\n" + def.Name + "\n" + string.upper(def.Rarity) + "  •  x" + string.format("%.2f", getPetMultiplier(record)) + "\n" + tags + status;
-   },
-   TextSize: 16,
+   Text: "",
+   TextSize: 1,
    TextWrapped: true,
    TextStrokeColor3: Color3.fromRGB(12, 16, 30),
-   TextStrokeTransparency: 0.55,
+   TextStrokeTransparency: 1,
    TextYAlignment: Enum.TextYAlignment.Center,
    FontFace: Theme.fonts.bold,
    TextColor3: () => {
@@ -116,14 +107,97 @@ export function PetsPanel() {
      selectedId(record.Id);
     }
    },
-   [0]: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
+   [0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
    [1]: create("UIStroke")({
     Color: () => {
      const record = pets()?.[cardIndex];
-     return record?.Locked ? Color3.fromRGB(255, 205, 80)
-      : record?.Equipped ? Color3.fromRGB(120, 245, 160) : Color3.fromRGB(25, 30, 55);
+     const def = record ? getPet(record.PetId) : undefined;
+     return selectedIds().includes(record?.Id ?? "") || selectedId() === record?.Id
+      ? Color3.fromRGB(135, 165, 255)
+      : record?.Locked ? Color3.fromRGB(255, 205, 80)
+      : record?.Equipped ? Color3.fromRGB(120, 245, 160)
+      : def ? PET_RARITY_COLORS[def.Rarity] : Color3.fromRGB(25, 30, 55);
     },
-    Thickness: () => pets()?.[cardIndex]?.Locked || pets()?.[cardIndex]?.Equipped ? 3 : 2,
+    Thickness: () => {
+     const record = pets()?.[cardIndex];
+     return record?.Locked || record?.Equipped || selectedIds().includes(record?.Id ?? "") || selectedId() === record?.Id ? 4 : 2;
+    },
+   }),
+   [2]: create("Frame")({
+    Name: "RarityAccent",
+    Size: new UDim2(1, 0, 0, 8),
+    BackgroundColor3: () => {
+     const record = pets()?.[cardIndex];
+     const def = record ? getPet(record.PetId) : undefined;
+     return def ? PET_RARITY_COLORS[def.Rarity] : Color3.fromRGB(80, 90, 130);
+    },
+    BorderSizePixel: 0,
+    [0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+   }),
+   [3]: create("TextLabel")({
+    Name: "PetEmoji",
+    Size: new UDim2(1, -12, 0, 58),
+    Position: UDim2.fromOffset(6, 12),
+    BackgroundTransparency: 1,
+    Text: () => {
+     const record = pets()?.[cardIndex];
+     const def = record ? getPet(record.PetId) : undefined;
+     return def?.Emoji ?? "?";
+    },
+    TextSize: 42,
+    FontFace: Theme.fonts.display,
+    TextColor3: Color3.fromRGB(255, 255, 255),
+   }),
+   [4]: create("TextLabel")({
+    Name: "PetName",
+    Size: new UDim2(1, -12, 0, 30),
+    Position: UDim2.fromOffset(6, 72),
+    BackgroundTransparency: 1,
+    Text: () => {
+     const record = pets()?.[cardIndex];
+     const def = record ? getPet(record.PetId) : undefined;
+     return def?.Name ?? "Unknown Pet";
+    },
+    TextSize: 19,
+    TextTruncate: Enum.TextTruncate.AtEnd,
+    FontFace: Theme.fonts.display,
+    TextColor3: Color3.fromRGB(255, 255, 255),
+    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
+   }),
+   [5]: create("TextLabel")({
+    Name: "PetMultiplier",
+    Size: new UDim2(1, -12, 0, 24),
+    Position: UDim2.fromOffset(6, 104),
+    BackgroundTransparency: 1,
+    Text: () => {
+     const record = pets()?.[cardIndex];
+     return record ? "x" + string.format("%.2f", getPetMultiplier(record)) : "";
+    },
+    TextSize: 20,
+    FontFace: Theme.fonts.display,
+    TextColor3: Color3.fromRGB(255, 225, 125),
+    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
+   }),
+   [6]: create("TextLabel")({
+    Name: "PetStatus",
+    Size: new UDim2(1, -12, 0, 24),
+    Position: UDim2.fromOffset(6, 136),
+    BackgroundTransparency: 1,
+    Text: () => {
+     const record = pets()?.[cardIndex];
+     const def = record ? getPet(record.PetId) : undefined;
+     if (!record || !def) return "";
+     const variant = record.Shiny ? "SHINY" : record.Variant !== "Normal" ? string.upper(record.Variant ?? "") : string.upper(def.Rarity);
+     return (record.Locked ? "🔒 " : "") + (record.Equipped ? "EQUIPPED" : variant);
+    },
+    TextSize: 14,
+    FontFace: Theme.fonts.bold,
+    TextColor3: () => {
+     const record = pets()?.[cardIndex];
+     return record?.Equipped ? Color3.fromRGB(145, 255, 175)
+      : record?.Locked ? Color3.fromRGB(255, 215, 115)
+      : Color3.fromRGB(205, 215, 245);
+    },
    }),
   }));
  }
@@ -304,7 +378,7 @@ export function PetsPanel() {
   Name: "PetInventory",
   Size: new UDim2(1, 0, 1, -270),
   LayoutOrder: 5,
-  BackgroundColor3: Color3.fromRGB(31, 35, 70),
+  BackgroundColor3: Color3.fromRGB(25, 29, 59),
   BorderSizePixel: 0,
   ScrollBarThickness: 8,
   ScrollBarImageColor3: Color3.fromRGB(145, 150, 195),
@@ -317,7 +391,7 @@ export function PetsPanel() {
    PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12),
   }),
   [2]: create("UIGridLayout")({
-   CellSize: UDim2.fromOffset(146, 154),
+   CellSize: UDim2.fromOffset(170, 176),
    CellPadding: UDim2.fromOffset(10, 10),
    SortOrder: Enum.SortOrder.LayoutOrder,
   }),
@@ -344,7 +418,7 @@ export function PetsPanel() {
    TextXAlignment: Enum.TextXAlignment.Left,
    TextSize: 28,
    FontFace: Theme.fonts.display,
-   TextColor3: Color3.fromRGB(55, 65, 110),
+   TextColor3: Color3.fromRGB(255, 255, 255),
    [0]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Thickness: 2 }),
   }),
   [1]: searchBox,
@@ -371,7 +445,7 @@ export function PetsPanel() {
   },
   TextSize: 18,
   FontFace: Theme.fonts.bold,
-  TextColor3: Color3.fromRGB(65, 75, 125),
+  TextColor3: Color3.fromRGB(215, 222, 250),
   TextXAlignment: Enum.TextXAlignment.Left,
   [0]: create("UIStroke")({ Color: Color3.fromRGB(255, 255, 255), Thickness: 1.5 }),
  });
