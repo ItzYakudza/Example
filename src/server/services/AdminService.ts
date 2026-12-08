@@ -24,7 +24,7 @@ function canManage(actor: Player, target: Player): boolean {
 	const actorRole = getRole(actor.UserId);
 	const targetRole = getRole(target.UserId);
 
-	if (actorRole === "Owner") return targetRole !== "Owner";
+	if (actorRole === "Owner") return true;
 	if (actorRole === "Admin") return targetRole === "Player";
 	return false;
 }
