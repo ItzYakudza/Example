@@ -42,6 +42,7 @@ interface ProfileLoadState {
 }
 
 const profiles = new Map<Player, PlayerProfile>();
+const offlineEditLocks = new Map<number, BindableEvent>();
 const profileLoads = new Map<Player, ProfileLoadState>();
 
 export const PlayerDataService: ServiceModule & {
@@ -52,6 +53,8 @@ export const PlayerDataService: ServiceModule & {
 	getProfile(player: Player): ProfileStore.Profile<PlayerData> | undefined;
 	getData(player: Player): PlayerData | undefined;
 	getPlayerData(targetUserId: number): PlayerData | undefined;
+	getOfflinePlayerData(targetUserId: number): { Data: PlayerData; IsOnline: boolean } | undefined;
+	editOfflineProfile(targetUserId: number, edit: (data: PlayerData) => boolean): "Success" | "NotFound" | "Online" | "Busy" | "Failed";
 	send(player: Player): boolean;
 	set(player: Player, path: Path, value: unknown): boolean;
 	increment(player: Player, path: Path, amount: number): boolean;
@@ -83,6 +86,13 @@ export const PlayerDataService: ServiceModule & {
 	createProfile(player: Player): PlayerProfile | undefined {
 		const existing = profiles.get(player);
 		if (existing) return existing;
+
+		// An offline admin edit owns a short-lived ProfileStore session.
+		// Let it finish before the joining player attempts to load the same key.
+		while (offlineEditLocks.has(player.UserId)) {
+			offlineEditLocks.get(player.UserId)!.Event.Wait();
+			if (!player.IsDescendantOf(Players)) return undefined;
+		}
 
 		// Параллельный вызов во время загрузки: ждём тот же результат, вторую сессию не открываем
 		const pending = profileLoads.get(player);
@@ -188,17 +198,75 @@ export const PlayerDataService: ServiceModule & {
 
 	getPlayerData(targetUserId: number): PlayerData | undefined {
 		const targetPlayer = Players.GetPlayerByUserId(targetUserId);
-
 		if (targetPlayer) {
 			const data = this.getData(targetPlayer);
 			return data ? deepCopy(data) : undefined;
 		}
+		return this.getOfflinePlayerData(targetUserId)?.Data;
+	},
 
-		// Игрока нет на этом сервере: читаем профиль БЕЗ сессии. StartSessionAsync забрал бы
-		// блокировку у настоящего владельца и мог выкинуть игрока, который играет на другом сервере.
+	getOfflinePlayerData(targetUserId: number): { Data: PlayerData; IsOnline: boolean } | undefined {
+		const targetPlayer = Players.GetPlayerByUserId(targetUserId);
+		if (targetPlayer) {
+			const data = this.getData(targetPlayer);
+			return data ? { Data: deepCopy(data), IsOnline: true } : undefined;
+		}
+
+		// GetAsync is read-only and exposes Profile.Session without stealing its lock.
 		const [ok, view] = pcall(() => ActiveStore.GetAsync(`Player_${targetUserId}`));
 		if (!ok || !view) return undefined;
-		return deepCopy(view.Data);
+		const session = (view as unknown as { Session?: { JobId?: string } }).Session;
+		return { Data: deepCopy(view.Data), IsOnline: session !== undefined && session !== nil };
+	},
+
+	editOfflineProfile(
+		targetUserId: number,
+		edit: (data: PlayerData) => boolean,
+	): "Success" | "NotFound" | "Online" | "Busy" | "Failed" {
+		if (Players.GetPlayerByUserId(targetUserId)) return "Online";
+
+		// Serialize local edits and make PlayerAdded wait for this short transaction.
+		while (offlineEditLocks.has(targetUserId)) {
+			offlineEditLocks.get(targetUserId)!.Event.Wait();
+			if (Players.GetPlayerByUserId(targetUserId)) return "Online";
+		}
+		const lock = new Instance("BindableEvent");
+		offlineEditLocks.set(targetUserId, lock);
+
+		let result: "Success" | "NotFound" | "Online" | "Busy" | "Failed" = "Failed";
+		let profile: PlayerProfile | undefined;
+		try {
+			const [readOk, view] = pcall(() => ActiveStore.GetAsync(`Player_${targetUserId}`));
+			if (!readOk) return "Failed";
+			if (!view) return "NotFound";
+
+			// Never ask ProfileStore to acquire a profile already owned by another live server:
+			// that would request its session to end and could disconnect the real player.
+			const session = (view as unknown as { Session?: { JobId?: string } }).Session;
+			if (session !== undefined && session !== nil) return "Online";
+
+			const startedAt = os.clock();
+			profile = ActiveStore.StartSessionAsync(`Player_${targetUserId}`, {
+				Cancel: () => os.clock() - startedAt > 8 || Players.GetPlayerByUserId(targetUserId) !== undefined,
+			});
+			if (!profile) return Players.GetPlayerByUserId(targetUserId) ? "Online" : "Busy";
+			if (!profile.IsActive()) return "Busy";
+			if (Players.GetPlayerByUserId(targetUserId)) return "Online";
+
+			// Do not yield between IsActive() and the mutation.
+			const [editOk, accepted] = pcall(() => edit(profile!.Data));
+			if (!editOk || !accepted) return "Failed";
+			result = "Success";
+			return result;
+		} catch (err) {
+			warn(`[PlayerDataService] Offline profile edit failed for ${targetUserId}: ${err}`);
+			return "Failed";
+		} finally {
+			if (profile) profile.EndSession();
+			offlineEditLocks.delete(targetUserId);
+			lock.Fire();
+			task.defer(() => lock.Destroy());
+		}
 	},
 
 	send(player: Player): boolean {
