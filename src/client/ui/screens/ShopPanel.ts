@@ -119,6 +119,32 @@ export function ShopPanel() {
 		Gems500: source<number | undefined>(undefined),
 	};
 
+	const passImages = {
+		AutoClicker: source<string | undefined>(undefined),
+		AutoRebirth: source<string | undefined>(undefined),
+	};
+
+	const productImages = {
+		Gems100: source<string | undefined>(undefined),
+		Gems500: source<string | undefined>(undefined),
+	};
+
+	PurchaseController.getGamePassImage("AutoClicker", image => {
+		passImages.AutoClicker(image);
+	});
+
+	PurchaseController.getGamePassImage("AutoRebirth", image => {
+		passImages.AutoRebirth(image);
+	});
+
+	PurchaseController.getProductImage("Gems100", image => {
+		productImages.Gems100(image);
+	});
+
+	PurchaseController.getProductImage("Gems500", image => {
+		productImages.Gems500(image);
+	});
+
 	PurchaseController.getGamePassPrice("AutoClicker", price => {
 		passPrices.AutoClicker(price);
 	});
