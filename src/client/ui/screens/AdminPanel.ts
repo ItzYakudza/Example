@@ -16,7 +16,8 @@ const COLOR_OK = Color3.fromRGB(110, 235, 130);
 const COLOR_ERROR = Color3.fromRGB(255, 110, 110);
 
 function parseAdminValue(raw: string): number | undefined {
-	const normalized = string.gsub(string.gsub(string.lower(raw), ",", ""), "%s", "")[0];
+	const [withoutCommas] = string.gsub(string.lower(raw), ",", "");
+	const [normalized] = string.gsub(withoutCommas, "%s", "");
 	if (normalized.size() === 0) return undefined;
 	const parts = string.match(normalized, "^([%+%-]?[%d%.]+)([a-z]*)$");
 	const numericPart = parts[0];
