@@ -405,6 +405,8 @@ export function AdminPanel() {
 			if (!requestOk || !result) continue;
 			const current = result.find((entry) => entry.UserId === targetUserId);
 			if (!current || selectedUserId !== targetUserId) continue;
+			selectedIsOnline = current.IsOnline;
+			selectedLabel(getPlayerLabel(current, 52));
 			updateStatDisplay(current);
 		}
 	});
