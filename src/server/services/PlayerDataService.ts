@@ -216,7 +216,7 @@ export const PlayerDataService: ServiceModule & {
 		const [ok, view] = pcall(() => ActiveStore.GetAsync(`Player_${targetUserId}`));
 		if (!ok || !view) return undefined;
 		const session = (view as unknown as { Session?: { JobId?: string } }).Session;
-		return { Data: deepCopy(view.Data), IsOnline: session !== undefined && session !== nil };
+		return { Data: deepCopy(view.Data), IsOnline: session !== undefined };
 	},
 
 	editOfflineProfile(
@@ -243,7 +243,7 @@ export const PlayerDataService: ServiceModule & {
 			// Never ask ProfileStore to acquire a profile already owned by another live server:
 			// that would request its session to end and could disconnect the real player.
 			const session = (view as unknown as { Session?: { JobId?: string } }).Session;
-			if (session !== undefined && session !== nil) return "Online";
+			if (session !== undefined) return "Online";
 
 			const startedAt = os.clock();
 			profile = ActiveStore.StartSessionAsync(`Player_${targetUserId}`, {
