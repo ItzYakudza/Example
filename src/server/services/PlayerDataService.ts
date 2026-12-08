@@ -253,6 +253,7 @@ export const PlayerDataService: ServiceModule & {
 
 			const startedAt = os.clock();
 			profile = ActiveStore.StartSessionAsync(`Player_${targetUserId}`, {
+				Steal: false,
 				Cancel: () => os.clock() - startedAt > 8 || Players.GetPlayerByUserId(targetUserId) !== undefined,
 			});
 			if (!profile) return Players.GetPlayerByUserId(targetUserId) ? "Online" : "Busy";
