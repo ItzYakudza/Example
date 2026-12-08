@@ -34,7 +34,7 @@ export interface Functions {
 }
 export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,PetEggOpened:true,PetHatchResult:true,PetVisualsUpdate:true,ShopPurchaseResult:true};
 export const SERVER_EVENTS:{readonly [K in keyof ServerEvents]:true}={Click:true,Rebirth:true,BuyUpgrade:true,UnlockUpgradeCategory:true,SetAuto:true,SetAutoRebirth:true,SetAutoRebirthCount:true,HatchPets:true,BuyGemEgg:true,SetPetEquipped:true,SetPetLocked:true,DeletePets:true,EquipBestPets:true,UnequipAllPets:true};
-export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RequestPetVisuals:true,RedeemCode:true,Spin:true,ClaimDaily:true,GetAdminPlayers:true,AdminSetStat:true,AdminResetData:true};
+export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RequestPetVisuals:true,RedeemCode:true,Spin:true,ClaimDaily:true,SearchAdminPlayers:true,AdminSetStat:true,AdminResetData:true};
 type Validator<A extends unknown[]>=(args:unknown[])=>args is A;
 export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validator<ServerEvents[K]>}={
  Click:(a):a is []=>a.size()===0,
