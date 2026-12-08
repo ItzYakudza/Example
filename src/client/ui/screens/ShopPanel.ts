@@ -73,7 +73,7 @@ function offerCard(
 
 		[4]: create("TextLabel")({
 			Name: "Price",
-			Size: new UDim2(1, -20, 0, 32),
+			Size: new UDim2(1, -20, 0, 38),
 			Position: UDim2.fromOffset(10, 119),
 			BackgroundTransparency: 1,
 			Text: price,
