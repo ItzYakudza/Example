@@ -105,7 +105,8 @@ export function AdminPanel() {
 			if (result.size() === 0) setStatus("No matching online players found across game servers.", true);
 			else setStatus(result.size() + " matching player(s) found across game servers.", true);
 			loading = false;
-			if (searchBox.Text.lower() !== query) refreshPlayers();
+			const [latestQuery] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
+			if (latestQuery !== query) refreshPlayers();
 		});
 	};
 	const selectPlayer = (entry: AdminPlayerInfo | undefined) => {
