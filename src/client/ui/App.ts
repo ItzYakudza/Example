@@ -17,6 +17,7 @@ import { createUiScale } from "client/ui/utils/UiScale";
 import { AdminPanel } from "client/ui/screens/AdminPanel";
 import { PetsPanel } from "client/ui/screens/PetsPanel";
 import { ShopPanel } from "client/ui/screens/ShopPanel";
+import { AnnouncementOverlay } from "client/ui/screens/AnnouncementOverlay";
 import { UiStore } from "client/ui/stores/UiStore";
 
 export function App() {
@@ -48,6 +49,7 @@ export function App() {
 	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110);
 	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110);
 	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110);
+	const announcementOverlay = AnnouncementOverlay();
 
 	return create("ScreenGui")({
 		Name: "App",
@@ -68,6 +70,7 @@ export function App() {
 		[14]: adminPanel,
 		[15]: petsPanel,
 		[16]: shopPanel,
+		[17]: announcementOverlay,
 	});
 }
 
