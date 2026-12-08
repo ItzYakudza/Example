@@ -8,7 +8,7 @@ export interface PetVisualSnapshot { UserId:number; Username:string; Pets:PetRec
 export type AdminStat = "Clicks" | "Rebirths" | "Gems";
 export type AdminGamePass = "AutoClicker" | "AutoRebirth";
 export interface AdminResult { Success: boolean; Message: string; }
-export interface AdminPlayerInfo { UserId: number; Name: string; DisplayName: string; Role: "Owner" | "Admin" | "Player"; Clicks: number; Rebirths: number; Gems: number; MatchRank?: number; }
+export interface AdminPlayerInfo { UserId: number; Name: string; DisplayName: string; IsOnline: boolean; Role: "Owner" | "Admin" | "Player"; Clicks: number; Rebirths: number; Gems: number; MatchRank?: number; }
 export interface ClientEvents {
  DataUpdate:[action:DataAction]; StateUpdate:[action:StateAction]; CritClick:[amount:number];
  PetVisualsUpdate:[userId:number,username:string,pets:PetRecord[]];
