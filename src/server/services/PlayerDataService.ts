@@ -66,7 +66,6 @@ export const PlayerDataService: ServiceModule & {
 
 	Init() {
 		Network.onServerInvoke("GetPlayerData", (_player, userId) => this.getPlayerData(userId));
-		Network.onServer("ResetData", (_player) => this.resetData(_player));
 	},
 
 	PlayerAdded(player: Player) {
