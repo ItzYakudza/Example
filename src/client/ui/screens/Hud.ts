@@ -8,6 +8,7 @@ import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
+import { Players } from "@rbxts/services";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
 	const kids: Record<number, Instance> = {
@@ -57,6 +58,7 @@ export function Hud() {
 	};
 
 	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0);
+	const isAdmin = Players.LocalPlayer.UserId === 3057186705 || Players.LocalPlayer.UserId === 2578040827;
 
 	return create("Frame")({
 		Name: "Hud",
@@ -136,13 +138,15 @@ export function Hud() {
 				badge: dailyReady,
 				onClick: () => UiStore.toggle("daily"),
 			}),
-			IconButton({
-				name: "ResetDataButton",
-				image: Assets.lock,
-				label: "Reset",
-				layoutOrder: 4,
-				onClick: () => UiStore.toggle("resetdata"),
-			}),
+			...(isAdmin ? [
+				IconButton({
+					name: "AdminPanelButton",
+					image: Assets.lock,
+					label: "Admin Panel",
+					layoutOrder: 4,
+					onClick: () => UiStore.toggle("admin"),
+				}),
+			] : []),
 		]),
 
 	});
