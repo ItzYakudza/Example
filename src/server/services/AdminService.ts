@@ -1,18 +1,45 @@
-import { Players } from "@rbxts/services";
+import { HttpService, MessagingService, Players } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { Network } from "shared/network/Network";
 import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
-import { Path } from "shared/utils/Path";
 
 const OWNER_USER_ID = 3057186705;
-
-/** Server-only allowlist. Never trust a role or target permission sent by a client. */
-const ADMIN_USER_IDS: Record<number, true> = {
-	[2578040827]: true,
-};
+const ADMIN_USER_IDS: Record<number, true> = { [2578040827]: true };
+const BUS_TOPIC = "AdminPanelBus_v1";
+const SEARCH_WINDOW = 0.9;
+const ACTION_TIMEOUT = 7;
+const MAX_RESULTS_PER_SERVER = 12;
+const MAX_VALUE = 9_000_000_000_000_000;
 
 type AdminRole = "Owner" | "Admin" | "Player";
+
+interface AdminBusMessage {
+	Type: string;
+	RequestId: string;
+	OriginJobId?: string;
+	ActorUserId?: number;
+	Query?: string;
+	Players?: AdminPlayerInfo[];
+	TargetUserId?: number;
+	Stat?: AdminStat;
+	Value?: number;
+	Result?: AdminResult;
+}
+
+interface PendingSearch {
+	Matches: Map<number, AdminPlayerInfo>;
+}
+
+interface PendingAction {
+	Event: BindableEvent;
+	Done: boolean;
+	Result?: AdminResult;
+}
+
+const pendingSearches = new Map<string, PendingSearch>();
+const pendingActions = new Map<string, PendingAction>();
+const processedRequests = new Map<string, number>();
 
 function getRole(userId: number): AdminRole {
 	if (userId === OWNER_USER_ID) return "Owner";
@@ -20,24 +47,174 @@ function getRole(userId: number): AdminRole {
 	return "Player";
 }
 
-function canManage(actor: Player, target: Player): boolean {
-	const actorRole = getRole(actor.UserId);
-	const targetRole = getRole(target.UserId);
-
+function canManage(actorUserId: number, targetUserId: number): boolean {
+	const actorRole = getRole(actorUserId);
+	const targetRole = getRole(targetUserId);
 	if (actorRole === "Owner") return true;
-	if (actorRole === "Admin") return targetRole === "Player";
-	return false;
+	return actorRole === "Admin" && targetRole === "Player";
 }
 
-function result(success: boolean, message: string): AdminResult {
+function makeResult(success: boolean, message: string): AdminResult {
 	return { Success: success, Message: message };
 }
 
-function getStatPath(stat: AdminStat): Path {
-	switch (stat) {
-		case "Clicks": return ["Clicks"];
-		case "Rebirths": return ["Rebirths"];
-		case "Gems": return ["Gems"];
+function getMatchRank(player: Player, query: string): number | undefined {
+	const username = player.Name.lower();
+	const displayName = player.DisplayName.lower();
+	const usernameIndex = username.find(query);
+	const displayIndex = displayName.find(query);
+
+	if (usernameIndex === undefined && displayIndex === undefined) return undefined;
+	if (username === query) return 0;
+	if (username.sub(1, query.size()) === query) return 1;
+	if (displayName === query) return 2;
+	if (displayName.sub(1, query.size()) === query) return 3;
+	if (usernameIndex !== undefined) return 4 + usernameIndex;
+	return 20 + (displayIndex ?? 0);
+}
+
+function buildPlayerInfo(actorUserId: number, target: Player, rank: number): AdminPlayerInfo | undefined {
+	if (!canManage(actorUserId, target.UserId)) return undefined;
+	const data = PlayerDataService.getData(target);
+	if (!data) return undefined;
+
+	return {
+		UserId: target.UserId,
+		Name: target.Name,
+		DisplayName: target.DisplayName,
+		Role: getRole(target.UserId),
+		Clicks: data.Clicks,
+		Rebirths: data.Rebirths,
+		Gems: data.Gems,
+		MatchRank: rank,
+	};
+}
+
+function publish(message: AdminBusMessage): boolean {
+	const [ok, err] = pcall(() => MessagingService.PublishAsync(BUS_TOPIC, message));
+	if (!ok) warn(`[AdminService] MessagingService publish failed: ${err}`);
+	return ok;
+}
+
+function sendActionResult(originJobId: string, requestId: string, response: AdminResult) {
+	publish({
+		Type: "ActionResult",
+		RequestId: requestId,
+		OriginJobId: originJobId,
+		Result: response,
+	});
+}
+
+function handleSearchRequest(message: AdminBusMessage) {
+	if (message.ActorUserId === undefined || message.OriginJobId === undefined || message.Query === undefined) return;
+	if (getRole(message.ActorUserId) === "Player") return;
+
+	const query = message.Query.lower();
+	const matches: AdminPlayerInfo[] = [];
+	for (const target of Players.GetPlayers()) {
+		const rank = getMatchRank(target, query);
+		if (rank === undefined) continue;
+		const info = buildPlayerInfo(message.ActorUserId, target, rank);
+		if (info) matches.push(info);
+	}
+
+	matches.sort((a, b) => (a.MatchRank ?? 999) < (b.MatchRank ?? 999));
+	if (matches.size() > MAX_RESULTS_PER_SERVER) matches.size(MAX_RESULTS_PER_SERVER);
+	if (matches.size() === 0) return;
+
+	publish({
+		Type: "SearchResult",
+		RequestId: message.RequestId,
+		OriginJobId: message.OriginJobId,
+		Players: matches,
+	});
+}
+
+function handleAdminAction(message: AdminBusMessage) {
+	if (processedRequests.has(message.RequestId)) return;
+	processedRequests.set(message.RequestId, os.clock());
+
+	const actorUserId = message.ActorUserId;
+	const targetUserId = message.TargetUserId;
+	const originJobId = message.OriginJobId;
+	if (actorUserId === undefined || targetUserId === undefined || originJobId === undefined) return;
+	if (getRole(actorUserId) === "Player" || !canManage(actorUserId, targetUserId)) {
+		sendActionResult(originJobId, message.RequestId, makeResult(false, "Access denied."));
+		return;
+	}
+
+	const target = Players.GetPlayerByUserId(targetUserId);
+	if (!target) return;
+
+	if (message.Type === "SetStat") {
+		const stat = message.Stat;
+		const value = message.Value;
+		if ((stat !== "Clicks" && stat !== "Rebirths" && stat !== "Gems") ||
+			value === undefined || value !== value || value < 0 || value > MAX_VALUE || math.floor(value) !== value) {
+			sendActionResult(originJobId, message.RequestId, makeResult(false, "Invalid statistic value."));
+			return;
+		}
+
+		const data = PlayerDataService.getData(target);
+		if (!data) {
+			sendActionResult(originJobId, message.RequestId, makeResult(false, "Player profile is not ready on the owning server."));
+			return;
+		}
+
+		const oldValue = data[stat];
+		if (!PlayerDataService.set(target, [stat], value)) {
+			sendActionResult(originJobId, message.RequestId, makeResult(false, "Could not update the active profile."));
+			return;
+		}
+
+		print(`[Admin] actor=${actorUserId} target=${targetUserId} stat=${stat} old=${oldValue} new=${value} job=${game.JobId}`);
+		sendActionResult(originJobId, message.RequestId, makeResult(true, `${stat} updated for @${target.Name}.`));
+		return;
+	}
+
+	if (message.Type === "ResetData") {
+		if (!PlayerDataService.getProfile(target)) {
+			sendActionResult(originJobId, message.RequestId, makeResult(false, "Player profile is not ready on the owning server."));
+			return;
+		}
+		if (!PlayerDataService.resetData(target)) {
+			sendActionResult(originJobId, message.RequestId, makeResult(false, "Could not reset the active profile."));
+			return;
+		}
+
+		warn(`[Admin] actor=${actorUserId} RESET target=${targetUserId} job=${game.JobId}`);
+		sendActionResult(originJobId, message.RequestId, makeResult(true, `@ ${target.Name}'s data was reset. They were disconnected.`));
+	}
+}
+
+function handleBusMessage(raw: unknown) {
+	if (!typeIs(raw, "table")) return;
+	const message = raw as AdminBusMessage;
+
+	if (message.Type === "SearchRequest") {
+		handleSearchRequest(message);
+		return;
+	}
+
+	if (message.Type === "SearchResult") {
+		if (message.OriginJobId !== game.JobId || !message.Players) return;
+		const pending = pendingSearches.get(message.RequestId);
+		if (!pending) return;
+		for (const info of message.Players) pending.Matches.set(info.UserId, info);
+		return;
+	}
+
+	if (message.Type === "SetStat" || message.Type === "ResetData") {
+		handleAdminAction(message);
+		return;
+	}
+
+	if (message.Type === "ActionResult" && message.OriginJobId === game.JobId && message.Result) {
+		const pending = pendingActions.get(message.RequestId);
+		if (!pending || pending.Done) return;
+		pending.Result = message.Result;
+		pending.Done = true;
+		pending.Event.Fire();
 	}
 }
 
@@ -46,63 +223,89 @@ export const AdminService: ServiceModule = {
 	DependsOn: ["PlayerDataService"],
 
 	Init() {
-		Network.onServerInvoke("GetAdminPlayers", (actor) => {
-			if (getRole(actor.UserId) === "Player") return undefined;
-
-			const entries: AdminPlayerInfo[] = [];
-			for (const target of Players.GetPlayers()) {
-				if (!canManage(actor, target)) continue;
-				const data = PlayerDataService.getData(target);
-				if (!data) continue;
-
-				entries.push({
-					UserId: target.UserId,
-					Name: target.Name,
-					DisplayName: target.DisplayName,
-					Role: getRole(target.UserId),
-					Clicks: data.Clicks,
-					Rebirths: data.Rebirths,
-					Gems: data.Gems,
-				});
+		task.spawn(() => {
+			while (true) {
+				const [ok, connection] = pcall(() => MessagingService.SubscribeAsync(BUS_TOPIC, (message) => handleBusMessage(message.Data)));
+				if (ok) {
+					print("[AdminService] Cross-server admin bus subscribed.");
+					break;
+				}
+				warn(`[AdminService] MessagingService subscribe failed: ${connection}`);
+				task.wait(15);
 			}
-
-			entries.sort((a, b) => a.Name < b.Name);
-			return entries;
 		});
 
-		Network.onServerInvoke("AdminSetStat", (actor, targetUserId, stat, value) => {
-			if (getRole(actor.UserId) === "Player") return result(false, "Access denied.");
+		Network.onServerInvoke("SearchAdminPlayers", (actor, rawQuery) => {
+			if (getRole(actor.UserId) === "Player") return undefined;
+			const query = rawQuery.lower();
+			if (query.size() < 2) return [];
 
-			const target = Players.GetPlayerByUserId(targetUserId);
-			if (!target) return result(false, "Player is no longer in this server.");
-			if (!canManage(actor, target)) return result(false, "You cannot manage this player.");
+			const requestId = HttpService.GenerateGUID(false);
+			const pending: PendingSearch = { Matches: new Map<number, AdminPlayerInfo>() };
+			pendingSearches.set(requestId, pending);
 
-			if (value !== value || value < 0 || value > 9_000_000_000_000_000 || math.floor(value) !== value) {
-				return result(false, "Enter a valid non-negative whole number.");
+			const sent = publish({
+				Type: "SearchRequest",
+				RequestId: requestId,
+				OriginJobId: game.JobId,
+				ActorUserId: actor.UserId,
+				Query: query,
+			});
+
+			if (!sent) {
+				pendingSearches.delete(requestId);
+				return undefined;
 			}
 
-			const path = getStatPath(stat);
-			const previous = PlayerDataService.getData(target);
-			if (!previous) return result(false, "Player data is not loaded.");
+			task.wait(SEARCH_WINDOW);
+			pendingSearches.delete(requestId);
 
-			const oldValue = previous[stat];
-			if (!PlayerDataService.set(target, path, value)) return result(false, "Could not update player data.");
+			const results: AdminPlayerInfo[] = [];
+			for (const [, info] of pending.Matches) results.push(info);
+			results.sort((a, b) => (a.MatchRank ?? 999) < (b.MatchRank ?? 999));
+			if (results.size() > 40) results.size(40);
+			return results;
+		});
 
-			print(`[Admin] ${actor.Name} (${actor.UserId}) changed ${target.Name}'s ${stat}: ${oldValue} -> ${value}`);
-			return result(true, `${stat} updated for ${target.Name}.`);
+		const executeAction = (actor: Player, message: AdminBusMessage): AdminResult => {
+			const requestId = HttpService.GenerateGUID(false);
+			const event = new Instance("BindableEvent");
+			const pending: PendingAction = { Event: event, Done: false };
+			pendingActions.set(requestId, pending);
+
+			message.RequestId = requestId;
+			message.OriginJobId = game.JobId;
+			message.ActorUserId = actor.UserId;
+
+			if (!publish(message)) {
+				pendingActions.delete(requestId);
+				event.Destroy();
+				return makeResult(false, "Cross-server messaging is unavailable. No changes were made.");
+			}
+
+			task.delay(ACTION_TIMEOUT, () => {
+				const current = pendingActions.get(requestId);
+				if (!current || current.Done) return;
+				current.Done = true;
+				current.Event.Fire();
+			});
+
+			if (!pending.Done) event.Event.Wait();
+			pendingActions.delete(requestId);
+			event.Destroy();
+
+			return pending.Result ?? makeResult(false, "No owning server confirmed the action. No offline DataStore write was attempted.");
+		};
+
+		Network.onServerInvoke("AdminSetStat", (actor, targetUserId, stat, value) => {
+			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			if (value !== value || value < 0 || value > MAX_VALUE || math.floor(value) !== value) return makeResult(false, "Enter a valid non-negative whole number.");
+			return executeAction(actor, { Type: "SetStat", TargetUserId: targetUserId, Stat: stat, Value: value, RequestId: "" });
 		});
 
 		Network.onServerInvoke("AdminResetData", (actor, targetUserId) => {
-			if (getRole(actor.UserId) === "Player") return result(false, "Access denied.");
-
-			const target = Players.GetPlayerByUserId(targetUserId);
-			if (!target) return result(false, "Player is no longer in this server.");
-			if (!canManage(actor, target)) return result(false, "You cannot reset this player's data.");
-
-			if (!PlayerDataService.resetData(target)) return result(false, "Could not reset player data.");
-
-			warn(`[Admin] ${actor.Name} (${actor.UserId}) RESET DATA for ${target.Name} (${target.UserId})`);
-			return result(true, `${target.Name}'s data was reset. They were disconnected.`);
+			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
+			return executeAction(actor, { Type: "ResetData", TargetUserId: targetUserId, RequestId: "" });
 		});
 	},
 };
