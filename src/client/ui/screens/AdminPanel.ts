@@ -67,6 +67,7 @@ export function AdminPanel() {
 	const setRowVisibility: Array<(value: boolean) => void> = [];
 	let selectedUserId: number | undefined;
 	let selectedUsername: string | undefined;
+	let selectedIsOnline = false;
 	const searchBox = create("TextBox")({
 		Name: "GlobalPlayerSearch", Size: new UDim2(1, 0, 0, 42), Position: UDim2.fromOffset(0, 38),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
@@ -173,6 +174,7 @@ export function AdminPanel() {
 				const selected = playerEntries.find((entry) => entry.UserId === selectedUserId);
 				if (selected) {
 					selectedLabel(getPlayerLabel(selected, 52));
+					selectedIsOnline = selected.IsOnline;
 					updateStatDisplay(selected);
 				} else {
 					// Keep the selected target while the dropdown is filtered by another query.
@@ -194,6 +196,7 @@ export function AdminPanel() {
 		if (!entry) return;
 		selectedUserId = entry.UserId;
 		selectedUsername = entry.Name;
+		selectedIsOnline = entry.IsOnline;
 		selectedLabel(getPlayerLabel(entry, 52));
 		updateStatDisplay(entry);
 		clicksBox.Text = "";
@@ -254,6 +257,7 @@ export function AdminPanel() {
 			if (response.Success) {
 				selectedUserId = undefined;
 				selectedUsername = undefined;
+				selectedIsOnline = false;
 				selectedLabel("No player selected");
 				clicksBox.Text = "";
 				rebirthsBox.Text = "";
@@ -396,7 +400,7 @@ export function AdminPanel() {
 			if (loading) continue;
 			const targetUserId = selectedUserId;
 			const username = selectedUsername;
-			if (targetUserId === undefined || username === undefined) continue;
+			if (targetUserId === undefined || username === undefined || !selectedIsOnline) continue;
 			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", username));
 			if (!requestOk || !result) continue;
 			const current = result.find((entry) => entry.UserId === targetUserId);
