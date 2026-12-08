@@ -26,4 +26,5 @@ jobs:
       - name: Run project contract tests
         run: npm test
       - name: Compile roblox-ts
+        if: always()
         run: npm run build
