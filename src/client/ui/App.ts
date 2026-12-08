@@ -14,7 +14,7 @@ import { UpgradesPanel } from "client/ui/screens/UpgradesPanel";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { createUiScale } from "client/ui/utils/UiScale";
-import { ResetDataPanel } from "./screens/ResetDataPanel";
+import { AdminPanel } from "client/ui/screens/AdminPanel";
 import { PetsPanel } from "client/ui/screens/PetsPanel";
 import { ShopPanel } from "client/ui/screens/ShopPanel";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -45,7 +45,7 @@ export function App() {
 	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer());
 	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110);
 	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110);
-	const resetDataPanel = hideDuringUpgradeTree("ResetDataPanelLayer", ResetDataPanel(), 110);
+	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110);
 	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110);
 	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110);
 
@@ -65,7 +65,7 @@ export function App() {
 		[9]: effectsLayer,
 		[11]: spinPanel,
 		[12]: dailyPanel,
-		[14]: resetDataPanel,
+		[14]: adminPanel,
 		[15]: petsPanel,
 		[16]: shopPanel,
 	});
