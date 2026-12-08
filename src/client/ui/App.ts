@@ -16,6 +16,7 @@ import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { createUiScale } from "client/ui/utils/UiScale";
 import { ResetDataPanel } from "./screens/ResetDataPanel";
 import { PetsPanel } from "client/ui/screens/PetsPanel";
+import { ShopPanel } from "client/ui/screens/ShopPanel";
 import { UiStore } from "client/ui/stores/UiStore";
 
 export function App() {
