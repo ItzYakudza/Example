@@ -47,6 +47,7 @@ export function App() {
 	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110);
 	const resetDataPanel = hideDuringUpgradeTree("ResetDataPanelLayer", ResetDataPanel(), 110);
 	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110);
+	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110);
 
 	return create("ScreenGui")({
 		Name: "App",
@@ -66,6 +67,7 @@ export function App() {
 		[12]: dailyPanel,
 		[14]: resetDataPanel,
 		[15]: petsPanel,
+		[16]: shopPanel,
 	});
 }
 
