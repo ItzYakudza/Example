@@ -233,8 +233,9 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 		if (!data) return makeResult(false, "Player profile is not ready on the owning server.");
 		const passId = message.PassId as GamePassId;
 		if (data.GamePasses[passId]?.Owned) return makeResult(false, `@${target.Name} already owns this Game Pass.`);
-		grantPass(data, passId, actorUserId);
-		if (!PlayerDataService.set(target, ["GamePasses", passId], data.GamePasses[passId])) return makeResult(false, "Could not save the Game Pass grant.");
+		const grantData = { ...data, GamePasses: { ...data.GamePasses } };
+		grantPass(grantData, passId, actorUserId);
+		if (!PlayerDataService.set(target, ["GamePasses", passId], grantData.GamePasses[passId])) return makeResult(false, "Could not save the Game Pass grant.");
 		warn(`[Admin] actor=${actorUserId} GRANT_PASS=${passId} target=${target.UserId} job=${game.JobId}`);
 		return makeResult(true, `${passId} granted to @${target.Name}.`);
 	}
