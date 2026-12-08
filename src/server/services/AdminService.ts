@@ -3,6 +3,8 @@ import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { Network } from "shared/network/Network";
 import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
+import { getUpgradeLevel } from "shared/config/Upgrades";
+import { rebirthBatchGems } from "shared/config/Economy";
 
 const OWNER_USER_ID = 3057186705;
 const ADMIN_USER_IDS: Record<number, true> = { [2578040827]: true };
@@ -191,12 +193,25 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 		if (!data) return makeResult(false, "Player profile is not ready on the owning server.");
 
 		const oldValue = data[stat];
-		if (!PlayerDataService.set(target, [stat], value)) {
+		let awardedGems = 0;
+
+		if (stat === "Rebirths" && value > oldValue) {
+			const addedRebirths = value - oldValue;
+			awardedGems = rebirthBatchGems(oldValue, addedRebirths, getUpgradeLevel(data, "GemBoost"));
+			if (!PlayerDataService.incrementMany(target, [
+				[["Rebirths"], addedRebirths],
+				[["Gems"], awardedGems],
+			])) {
+				return makeResult(false, "Could not update rebirths and gem rewards.");
+			}
+		} else if (!PlayerDataService.set(target, [stat], value)) {
 			return makeResult(false, "Could not update the active profile.");
 		}
 
-		print(`[Admin] actor=${actorUserId} target=${target.UserId} stat=${stat} old=${oldValue} new=${value} job=${game.JobId}`);
-		return makeResult(true, `${stat} updated for @${target.Name}.`);
+		print(`[Admin] actor=${actorUserId} target=${target.UserId} stat=${stat} old=${oldValue} new=${value} gemsAwarded=${awardedGems} job=${game.JobId}`);
+		return makeResult(true, stat === "Rebirths" && awardedGems > 0
+			? `Rebirths updated for @${target.Name}; ${awardedGems} gems awarded.`
+			: `${stat} updated for @${target.Name}.`);
 	}
 
 	if (message.Type === "ResetData") {
