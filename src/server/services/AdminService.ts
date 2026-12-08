@@ -61,7 +61,7 @@ function canManage(actorUserId: number, targetUserId: number): boolean {
 	const actorRole = getRole(actorUserId);
 	const targetRole = getRole(targetUserId);
 	if (actorRole === "Owner") return true;
-	return actorRole === "Admin" && targetRole === "Player";
+	return actorRole === "Admin" && targetRole !== "Owner";
 }
 
 function makeResult(success: boolean, message: string): AdminResult {
