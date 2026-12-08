@@ -145,10 +145,8 @@ export function AdminPanel() {
 				setStatus(query.size() === 0 ? "No players are available on this server." : "No matching online players found.", true);
 			} else if (query.size() === 0) {
 				setStatus(result.size() + " player(s) on this server.", true);
-			} else if (result.some((entry) => entry.MatchRank !== undefined && entry.MatchRank < 100)) {
-				setStatus(result.size() + " matching player(s) on this server.", true);
 			} else {
-				setStatus(result.size() + " matching player(s) found on other servers.", true);
+				setStatus(result.size() + " matching player(s) found.", true);
 			}
 			loading = false;
 			const [latestQuery] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
@@ -284,6 +282,7 @@ export function AdminPanel() {
 		if (searchThread) task.cancel(searchThread);
 		if (statsRefreshThread) task.cancel(statsRefreshThread);
 	});
+	refreshPlayers();
 
 	statsRefreshThread = task.spawn(() => {
 		while (true) {
