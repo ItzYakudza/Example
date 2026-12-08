@@ -5,24 +5,49 @@ import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
+import { Price } from "client/ui/components/Price";
+import { Assets } from "client/ui/theme/Assets";
+import { formatCompact } from "shared/utils/FormatNumber";
+import { BigNum } from "shared/utils/BigNum";
 
-const MAX_VISIBLE_PLAYERS = 40;
+const MAX_VISIBLE_PLAYERS = 200;
 const COLOR_OK = Color3.fromRGB(110, 235, 130);
 const COLOR_ERROR = Color3.fromRGB(255, 110, 110);
+
+function parseAdminValue(raw: string): number | undefined {
+	const normalized = string.gsub(string.gsub(string.lower(raw), ",", ""), "%s", "")[0];
+	if (normalized.size() === 0) return undefined;
+	const parsed = BigNum.from(normalized);
+	if (!parsed.isFinite()) return undefined;
+	const value = parsed.toNumber();
+	if (value !== value || value < 0 || value > 9_000_000_000_000_000 || math.floor(value) !== value) return undefined;
+	return value;
+}
 
 export function AdminPanel() {
 	const open = UiStore.isOpen("admin");
 	const status = source("Select a player to manage.");
 	const statusColor = source(COLOR_OK);
 	const selectedLabel = source("No player selected");
+	const dropdownVisible = source(false);
+	const statDisplay = {
+		Clicks: source("0"),
+		Rebirths: source("0"),
+		Gems: source("0"),
+	};
+	const updateStatDisplay = (entry: AdminPlayerInfo) => {
+		statDisplay.Clicks(formatCompact(entry.Clicks));
+		statDisplay.Rebirths(formatCompact(entry.Rebirths));
+		statDisplay.Gems(formatCompact(entry.Gems));
+	};
 	const playerEntries: AdminPlayerInfo[] = [];
 	const setRowLabels: Array<(value: string) => void> = [];
 	const setRowVisibility: Array<(value: boolean) => void> = [];
 	let selectedUserId: number | undefined;
 	const searchBox = create("TextBox")({
-		Name: "GlobalPlayerSearch", Size: new UDim2(1, 0, 0, 42), Position: UDim2.fromOffset(0, 42),
+		Name: "GlobalPlayerSearch", Size: new UDim2(1, 0, 0, 42), Position: UDim2.fromOffset(0, 38),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
-		PlaceholderText: "Username or display name...", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
+		PlaceholderText: "Search players across all servers...", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
 		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 19, FontFace: Theme.fonts.bold, ClearTextOnFocus: false,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
@@ -31,7 +56,7 @@ export function AdminPanel() {
 	let resettingUserId: number | undefined;
 
 	const clicksBox = create("TextBox")({
-		Name: "ClicksInput", Size: UDim2.fromOffset(170, 48), Position: UDim2.fromOffset(125, 0),
+		Name: "ClicksInput", Size: UDim2.fromOffset(170, 48), Position: UDim2.fromOffset(0, 64),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
 		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
 		TextSize: 24, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
@@ -39,7 +64,7 @@ export function AdminPanel() {
 		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
 	});
 	const rebirthsBox = create("TextBox")({
-		Name: "RebirthsInput", Size: UDim2.fromOffset(170, 48), Position: UDim2.fromOffset(125, 0),
+		Name: "RebirthsInput", Size: UDim2.fromOffset(170, 48), Position: UDim2.fromOffset(0, 64),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
 		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
 		TextSize: 24, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
@@ -47,7 +72,7 @@ export function AdminPanel() {
 		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
 	});
 	const gemsBox = create("TextBox")({
-		Name: "GemsInput", Size: UDim2.fromOffset(170, 48), Position: UDim2.fromOffset(125, 0),
+		Name: "GemsInput", Size: UDim2.fromOffset(170, 48), Position: UDim2.fromOffset(0, 64),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
 		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
 		TextSize: 24, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
@@ -64,6 +89,7 @@ export function AdminPanel() {
 		if (loading) return;
 		const [query] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
 		if (query.size() < 2) {
+			dropdownVisible(false);
 			playerEntries.clear();
 			for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
 				setRowLabels[i]("");
@@ -73,7 +99,10 @@ export function AdminPanel() {
 			return;
 		}
 		loading = true;
-		status("Searching all game servers...");
+		dropdownVisible(true);
+		for (const setVisible of setRowVisibility) setVisible(false);
+		playerEntries.clear();
+		status("Searching this and all other game servers...");
 		statusColor(Color3.fromRGB(255, 220, 120));
 		task.spawn(() => {
 			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", query));
@@ -96,6 +125,7 @@ export function AdminPanel() {
 				const selected = playerEntries.find((entry) => entry.UserId === selectedUserId);
 				if (selected) {
 					selectedLabel(selected.DisplayName + " (@" + selected.Name + ")  ·  " + selected.Role);
+					updateStatDisplay(selected);
 					clicksBox.Text = tostring(selected.Clicks);
 					rebirthsBox.Text = tostring(selected.Rebirths);
 					gemsBox.Text = tostring(selected.Gems);
@@ -115,6 +145,7 @@ export function AdminPanel() {
 		if (!entry) return;
 		selectedUserId = entry.UserId;
 		selectedLabel(entry.DisplayName + " (@" + entry.Name + ")  ·  " + entry.Role);
+		updateStatDisplay(entry);
 		clicksBox.Text = tostring(entry.Clicks);
 		rebirthsBox.Text = tostring(entry.Rebirths);
 		gemsBox.Text = tostring(entry.Gems);
@@ -128,9 +159,9 @@ export function AdminPanel() {
 			setStatus("Select a player first.", false);
 			return;
 		}
-		const value = tonumber(box.Text);
-		if (value === undefined || value < 0 || math.floor(value) !== value) {
-			setStatus("Enter a non-negative whole number.", false);
+		const value = parseAdminValue(box.Text);
+		if (value === undefined) {
+			setStatus("Use a whole number or suffix, e.g. 1.05m, 1.505k, 20,000.", false);
 			return;
 		}
 
@@ -172,23 +203,26 @@ export function AdminPanel() {
 		});
 	};
 
-	const makeStatRow = (name: string, box: TextBox, stat: AdminStat, order: number) =>
-		create("Frame")({
-			Name: name + "Row", Size: new UDim2(1, 0, 0, 56), Position: UDim2.fromOffset(0, 0),
-			BackgroundTransparency: 1, LayoutOrder: order,
-			[0]: create("TextLabel")({
-				Size: UDim2.fromOffset(118, 48), Position: UDim2.fromOffset(0, 0),
-				BackgroundTransparency: 1, Text: name, TextSize: 22,
-				FontFace: Theme.fonts.display, TextColor3: Color3.fromRGB(235, 238, 250),
-				TextXAlignment: Enum.TextXAlignment.Left,
+	const makeStatRow = (name: string, box: TextBox, stat: AdminStat, order: number) => {
+		const icon = stat === "Clicks" ? Assets.baseCurrency : stat === "Rebirths" ? Assets.rebirth : Assets.gem;
+		return create("Frame")({
+			Name: name + "Row", Size: new UDim2(1, 0, 0, 112), BackgroundTransparency: 1, LayoutOrder: order,
+			[0]: Price({
+				name: name + "CurrentValue", icon,
+				value: () => name + "  " + statDisplay[stat](),
+				height: 34, iconSize: 27, textSize: 24,
+				fontFace: Theme.fonts.display, color: Color3.fromRGB(240, 242, 250),
+				strokeColor: Theme.colors.textOutline, strokeThickness: 2,
+				position: UDim2.fromOffset(0, 17),
 			}),
 			[1]: box,
 			[2]: SimButton({
-				name: "Set" + name, text: "SET", size: UDim2.fromOffset(130, 48),
-				position: UDim2.fromOffset(310, 0), color: Color3.fromRGB(65, 175, 115),
+				name: "Set" + name, text: "SET", size: UDim2.fromOffset(112, 48),
+				position: UDim2.fromOffset(190, 64), color: Color3.fromRGB(65, 175, 115),
 				textSize: 23, onClick: () => setStat(stat, box),
 			}),
 		});
+	};
 
 	const rows: Record<number, Instance> = {
 		[0]: create("UIListLayout")({ Padding: new UDim(0, 10), SortOrder: Enum.SortOrder.LayoutOrder }),
@@ -210,9 +244,10 @@ export function AdminPanel() {
 
 
 	let searchThread: thread | undefined;
+	let statsRefreshThread: thread | undefined;
 	const searchConnection = searchBox.GetPropertyChangedSignal("Text").Connect(() => {
 		if (searchThread) task.cancel(searchThread);
-		searchThread = task.delay(0.55, () => {
+		searchThread = task.delay(0.2, () => {
 			searchThread = undefined;
 			refreshPlayers();
 		});
@@ -220,6 +255,23 @@ export function AdminPanel() {
 	cleanup(() => {
 		searchConnection.Disconnect();
 		if (searchThread) task.cancel(searchThread);
+		if (statsRefreshThread) task.cancel(statsRefreshThread);
+	});
+
+	statsRefreshThread = task.spawn(() => {
+		while (true) {
+			task.wait(2.5);
+			const targetUserId = selectedUserId;
+			if (targetUserId === undefined) continue;
+			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", playerEntries.find((entry) => entry.UserId === targetUserId)?.Name ?? ""));
+			if (!requestOk || !result) continue;
+			const current = result.find((entry) => entry.UserId === targetUserId);
+			if (!current || selectedUserId !== targetUserId) continue;
+			updateStatDisplay(current);
+			clicksBox.Text = tostring(current.Clicks);
+			rebirthsBox.Text = tostring(current.Rebirths);
+			gemsBox.Text = tostring(current.Gems);
+		}
 	});
 
 	const left = create("Frame")({
@@ -231,13 +283,9 @@ export function AdminPanel() {
 			TextColor3: Color3.fromRGB(235, 238, 250),
 		}),
 		[1]: searchBox,
-		[2]: SimButton({
-			name: "SearchPlayers", text: "SEARCH ALL SERVERS", size: new UDim2(1, 0, 0, 42),
-			position: UDim2.fromOffset(0, 90), color: Color3.fromRGB(65, 125, 205),
-			textSize: 20, onClick: refreshPlayers,
-		}),
-		[3]: create("ScrollingFrame")({
-			Name: "Players", Size: new UDim2(1, 0, 1, -144), Position: UDim2.fromOffset(0, 140),
+		[2]: create("ScrollingFrame")({
+			Name: "PlayerDropdown", Visible: dropdownVisible,
+			Size: new UDim2(1, 0, 1, -92), Position: UDim2.fromOffset(0, 88),
 			BackgroundTransparency: 1, BorderSizePixel: 0, ScrollBarThickness: 6,
 			CanvasSize: UDim2.fromScale(0, 0), AutomaticCanvasSize: Enum.AutomaticSize.Y,
 			ScrollingDirection: Enum.ScrollingDirection.Y, ...rows,
@@ -260,7 +308,7 @@ export function AdminPanel() {
 			TextColor3: Color3.fromRGB(165, 175, 205), TextXAlignment: Enum.TextXAlignment.Left,
 		}),
 		[2]: create("Frame")({
-			Name: "StatRows", Size: new UDim2(1, 0, 0, 190), Position: UDim2.fromOffset(0, 90),
+			Name: "StatRows", Size: new UDim2(1, 0, 0, 360), Position: UDim2.fromOffset(0, 90),
 			BackgroundTransparency: 1,
 			[0]: create("UIListLayout")({ Padding: new UDim(0, 10), SortOrder: Enum.SortOrder.LayoutOrder }),
 			[1]: makeStatRow("CLICKS", clicksBox, "Clicks", 1),
@@ -269,11 +317,11 @@ export function AdminPanel() {
 		}),
 		[3]: SimButton({
 			name: "ResetData", text: "RESET DATA", size: new UDim2(1, 0, 0, 62),
-			position: UDim2.fromOffset(0, 305), color: Color3.fromRGB(210, 65, 75),
+			position: UDim2.fromOffset(0, 470), color: Color3.fromRGB(210, 65, 75),
 			textSize: 29, onClick: resetSelected,
 		}),
 		[4]: create("TextLabel")({
-			Name: "Status", Size: new UDim2(1, 0, 0, 72), Position: UDim2.fromOffset(0, 380),
+			Name: "Status", Size: new UDim2(1, 0, 0, 72), Position: UDim2.fromOffset(0, 545),
 			BackgroundTransparency: 1, Text: status, TextWrapped: true,
 			TextSize: 20, FontFace: Theme.fonts.bold, TextColor3: statusColor,
 			TextXAlignment: Enum.TextXAlignment.Left, TextYAlignment: Enum.TextYAlignment.Top,
