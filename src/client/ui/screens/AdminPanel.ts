@@ -76,12 +76,14 @@ export function AdminPanel() {
 		status("Searching all game servers...");
 		statusColor(Color3.fromRGB(255, 220, 120));
 		task.spawn(() => {
-			const result = Network.invokeServer("SearchAdminPlayers", query);
+			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", query));
 			playerEntries.clear();
-			if (result === undefined) {
+			if (!requestOk || result === undefined) {
 				setStatus("Global search is unavailable. Try again shortly.", false);
 				for (const setVisible of setRowVisibility) setVisible(false);
 				loading = false;
+				const [latestQuery] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
+				if (latestQuery !== query) refreshPlayers();
 				return;
 			}
 			for (const player of result) playerEntries.push(player);
@@ -133,9 +135,9 @@ export function AdminPanel() {
 		}
 
 		task.spawn(() => {
-			const response: AdminResult | undefined = Network.invokeServer("AdminSetStat", targetUserId, stat, value);
-			if (!response) {
-				setStatus("No response from server.", false);
+			const [requestOk, response] = pcall(() => Network.invokeServer("AdminSetStat", targetUserId, stat, value));
+			if (!requestOk || !response) {
+				setStatus("No response from the owning server.", false);
 				return;
 			}
 			setStatus(response.Message, response.Success);
@@ -156,9 +158,9 @@ export function AdminPanel() {
 		}
 		resettingUserId = undefined;
 		task.spawn(() => {
-			const response: AdminResult | undefined = Network.invokeServer("AdminResetData", targetUserId);
-			if (!response) {
-				setStatus("No response from server.", false);
+			const [requestOk, response] = pcall(() => Network.invokeServer("AdminResetData", targetUserId));
+			if (!requestOk || !response) {
+				setStatus("No response from the owning server.", false);
 				return;
 			}
 			setStatus(response.Message, response.Success);
