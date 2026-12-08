@@ -17,12 +17,13 @@ const COLOR_ERROR = Color3.fromRGB(255, 110, 110);
 
 function getPlayerLabel(entry: AdminPlayerInfo, maxLength: number): string {
 	const role = entry.Role === "Owner" ? "OWNER" : entry.Role === "Admin" ? "ADMIN" : "PLAYER";
+	const suffix = " · " + (entry.IsOnline ? "ONLINE" : "OFFLINE") + " · " + role;
 	const identity = entry.DisplayName + " (@" + entry.Name + ")";
-	const available = math.max(8, maxLength - role.size() - 3);
+	const available = math.max(8, maxLength - suffix.size());
 	const shortened = identity.size() > available
 		? string.sub(identity, 1, available - 3) + "..."
 		: identity;
-	return shortened + " · " + (entry.IsOnline ? "ONLINE" : "OFFLINE") + " · " + role;
+	return shortened + suffix;
 }
 
 function parseAdminValue(raw: string): number | undefined {
