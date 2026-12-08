@@ -1,6 +1,6 @@
 import { source } from "@rbxts/vide";
 
-export type PanelId = "rebirth" | "stats" | "upgrades" | "codes" | "spin" | "daily" | "resetdata" | "pets";
+export type PanelId = "rebirth" | "stats" | "upgrades" | "codes" | "spin" | "daily" | "resetdata" | "pets" | "shop";
 
 const active = source<PanelId | undefined>(undefined);
 
@@ -15,6 +15,7 @@ const instantClosing = {
     daily: source(false),
     resetdata: source(false),
     pets: source(false),
+    shop: source(false),
 };
 
 export const UiStore = {
