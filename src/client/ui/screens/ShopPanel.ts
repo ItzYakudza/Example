@@ -17,88 +17,85 @@ const CARD_BG = Color3.fromRGB(34, 39, 76);
 const CARD_STROKE = Color3.fromRGB(17, 20, 43);
 
 function offerCard(
-	name: string,
-	description: string,
-	price: () => string,
-	buttonText: () => string,
-	buttonColor: Color3,
-	disabled: () => boolean,
-	onBuy: () => void,
-	order: number,
-	showPrice = true,
+ name: string,
+ description: string,
+ price: () => string,
+ buttonText: () => string,
+ buttonColor: Color3,
+ disabled: () => boolean,
+ onBuy: () => void,
+ order: number,
+ showPrice = true,
+ image?: () => string | undefined,
 ): Frame {
-	return create("Frame")({
-		Name: name + "Card",
-		BackgroundColor3: CARD_BG,
-		BorderSizePixel: 0,
-		LayoutOrder: order,
-
-		[0]: create("UICorner")({
-			CornerRadius: new UDim(0, 16),
-		}),
-
-		[1]: create("UIStroke")({
-			Color: CARD_STROKE,
-			Thickness: 4,
-		}),
-
-		[2]: create("TextLabel")({
-			Name: "Title",
-			Size: new UDim2(1, -20, 0, 42),
-			Position: UDim2.fromOffset(10, 10),
-			BackgroundTransparency: 1,
-			Text: name,
-			TextSize: 26,
-			TextWrapped: true,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 255, 255),
-
-			[0]: create("UIStroke")({
-				Color: Theme.colors.textOutline,
-				Thickness: 3,
-			}),
-		}),
-
-		[3]: create("TextLabel")({
-			Name: "Description",
-			Size: new UDim2(1, -24, 0, 58),
-			Position: UDim2.fromOffset(12, 58),
-			BackgroundTransparency: 1,
-			Text: description,
-			TextSize: 17,
-			TextWrapped: true,
-			FontFace: Theme.fonts.bold,
-			TextColor3: Color3.fromRGB(205, 211, 240),
-		}),
-
-		[4]: create("TextLabel")({
-			Name: "Price",
-			Size: new UDim2(1, -20, 0, 38),
-			Position: UDim2.fromOffset(10, 119),
-			BackgroundTransparency: 1,
-			Text: price,
-			TextSize: 30,
-			Visible: showPrice,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 225, 125),
-
-			[0]: create("UIStroke")({
-				Color: Theme.colors.textOutline,
-				Thickness: 3,
-			}),
-		}),
-
-		[5]: SimButton({
-			name: "Purchase",
-			text: buttonText,
-			size: new UDim2(1, -24, 0, 48),
-			position: UDim2.fromOffset(12, 158),
-			color: buttonColor,
-			textSize: 25,
-			disabled,
-			onClick: onBuy,
-		}),
-	});
+ return create("Frame")({
+  Name: name + "Card",
+  BackgroundColor3: CARD_BG,
+  BorderSizePixel: 0,
+  LayoutOrder: order,
+  [0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+  [1]: create("UIStroke")({ Color: CARD_STROKE, Thickness: 4 }),
+  [2]: create("TextLabel")({
+   Name: "Title",
+   Size: new UDim2(1, -20, 0, 42),
+   Position: UDim2.fromOffset(10, 8),
+   BackgroundTransparency: 1,
+   Text: name,
+   TextSize: 26,
+   TextWrapped: true,
+   FontFace: Theme.fonts.display,
+   TextColor3: Color3.fromRGB(255, 255, 255),
+   [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 3 }),
+  }),
+  [3]: create("ImageLabel")({
+   Name: "OfferImage",
+   Size: UDim2.fromOffset(72, 72),
+   Position: UDim2.fromOffset(12, 57),
+   BackgroundColor3: Color3.fromRGB(25, 29, 59),
+   BorderSizePixel: 0,
+   Image: () => image?.() ?? "",
+   Visible: () => image?.() !== undefined && image?.() !== "",
+   ScaleType: Enum.ScaleType.Fit,
+   [0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+   [1]: create("UIStroke")({ Color: CARD_STROKE, Thickness: 2 }),
+  }),
+  [4]: create("TextLabel")({
+   Name: "Description",
+   Size: () => image?.() ? new UDim2(1, -98, 0, 72) : new UDim2(1, -24, 0, 72),
+   Position: () => image?.() ? UDim2.fromOffset(92, 57) : UDim2.fromOffset(12, 57),
+   BackgroundTransparency: 1,
+   Text: description,
+   TextSize: 17,
+   TextWrapped: true,
+   TextXAlignment: Enum.TextXAlignment.Left,
+   TextYAlignment: Enum.TextYAlignment.Center,
+   FontFace: Theme.fonts.bold,
+   TextColor3: Color3.fromRGB(205, 211, 240),
+  }),
+  [5]: create("TextLabel")({
+   Name: "Price",
+   Size: new UDim2(1, -20, 0, 32),
+   Position: UDim2.fromOffset(10, 130),
+   BackgroundTransparency: 1,
+   Text: price,
+   TextSize: 27,
+   Visible: showPrice,
+   FontFace: Theme.fonts.display,
+   TextColor3: Color3.fromRGB(255, 225, 125),
+   [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 3 }),
+  }),
+  [6]: SimButton({
+   name: "Purchase",
+   text: buttonText,
+   size: new UDim2(1, -24, 0, 46),
+   position: new UDim2(0.5, 0, 1, -8),
+   anchorPoint: new Vector2(0.5, 1),
+   color: buttonColor,
+   textSize: 23,
+   disabled,
+   onClick: onBuy,
+  }),
+ });
 }
 
 /** Unified storefront: gems, permanent passes and repeatable Robux products. */
@@ -110,7 +107,7 @@ export function ShopPanel() {
 
 	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
 	const pets = PlayerDataStore.getWhen<Array<{ Id: string }>>(open, ["Pets"]);
-	const passes = PlayerDataStore.getWhen<Record<string, { Owned: boolean }>>(open, ["GamePasses"]);
+	const passes = PlayerDataStore.getWhen<Record<string, { Owned: boolean; Awarded?: boolean; GiftedBy?: number }>>(open, ["GamePasses"]);
 
 	const passPrices = {
 		AutoClicker: source<number | undefined>(undefined),
@@ -196,7 +193,7 @@ export function ShopPanel() {
 				offer.Name,
 				offer.Description + "\nRandom pet • added to your inventory",
 				() => formatCompact(offer.Price) + " GEMS",
-				() => "BUY • " + formatCompact(offer.Price) + " GEMS",
+				() => "BUY",
 				Color3.fromRGB(65, 180, 125),
 
 				() =>
@@ -230,11 +227,12 @@ export function ShopPanel() {
 
 			Color3.fromRGB(65, 155, 225),
 
-			() => passes()?.AutoClicker?.Owned !== true && (GAME_PASSES.AutoClicker.AssetId <= 0 || passPrices.AutoClicker() === undefined),
+			() => passes()?.AutoClicker?.Owned === true || passes()?.AutoClicker?.Awarded === true || (passes()?.AutoClicker?.GiftedBy ?? 0) > 0 || GAME_PASSES.AutoClicker.AssetId <= 0 || passPrices.AutoClicker() === undefined,
 
 			() => PurchaseController.promptGamePass("AutoClicker"),
 			1,
 			false,
+			passImages.AutoClicker,
 		),
 
 		offerCard(
@@ -252,11 +250,12 @@ export function ShopPanel() {
 
 			Color3.fromRGB(65, 155, 225),
 
-			() => passes()?.AutoRebirth?.Owned !== true && (GAME_PASSES.AutoRebirth.AssetId <= 0 || passPrices.AutoRebirth() === undefined),
+			() => passes()?.AutoRebirth?.Owned === true || passes()?.AutoRebirth?.Awarded === true || (passes()?.AutoRebirth?.GiftedBy ?? 0) > 0 || GAME_PASSES.AutoRebirth.AssetId <= 0 || passPrices.AutoRebirth() === undefined,
 
 			() => PurchaseController.promptGamePass("AutoRebirth"),
 			2,
 			false,
+			passImages.AutoRebirth,
 		),
 	];
 
@@ -284,6 +283,7 @@ export function ShopPanel() {
 			() => PurchaseController.promptProduct("Gems100"),
 			1,
 			false,
+			productImages.Gems100,
 		),
 
 		offerCard(
@@ -309,6 +309,7 @@ export function ShopPanel() {
 			() => PurchaseController.promptProduct("Gems500"),
 			2,
 			false,
+			productImages.Gems500,
 		),
 	];
 
