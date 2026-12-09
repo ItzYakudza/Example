@@ -1,5 +1,5 @@
 import { Players, ReplicatedStorage, RunService, UserInputService, Workspace } from "@rbxts/services";
-import { cleanup, create, mount, source } from "@rbxts/vide";
+import { create, mount, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { PetRecord } from "shared/data/PlayerData";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
@@ -41,11 +41,22 @@ function findEggPart(id: string): BasePart | undefined {
  return part?.IsA("BasePart") ? part : undefined;
 }
 
-function addPetModel(viewport: ViewportFrame, petId: string): Camera {
- const camera = new Instance("Camera");
+function canHatch(count: number): boolean {
+ playerDataVersion();
+ const id = activeEggId();
+ const egg = id ? getEgg(id) : undefined;
+ const data = PlayerDataController.getData();
+ return egg !== undefined && !busy() &&
+  MAX_PET_INVENTORY - (data?.Pets?.size() ?? 0) >= count &&
+  (data?.Clicks ?? 0) >= egg.Price * count;
+}
+
+function PetViewport(pet: PetDefinition) {
  const world = new Instance("WorldModel");
+ const camera = new Instance("Camera");
  const folder = ReplicatedStorage.FindFirstChild("PetModels");
- const template = folder?.FindFirstChild(petId);
+ const template = folder?.FindFirstChild(pet.Id);
+ let fallback: Instance | undefined;
 
  if (template && (template.IsA("Model") || template.IsA("BasePart"))) {
   const clone = template.Clone();
@@ -68,15 +79,17 @@ function addPetModel(viewport: ViewportFrame, petId: string): Camera {
   const focus = new Vector3(0, size.Y * 0.12, 0);
   const distance = math.max(2.8, size.Magnitude * 1.45);
   camera.CFrame = CFrame.lookAt(focus.add(new Vector3(0, size.Y * 0.08, distance)), focus);
+ } else {
+  fallback = create("TextLabel")({
+   Size: UDim2.fromScale(1, 1),
+   BackgroundTransparency: 1,
+   Text: pet.Emoji,
+   TextSize: 46,
+   FontFace: Theme.fonts.display,
+  });
  }
- world.Parent = viewport;
- camera.Parent = viewport;
- viewport.CurrentCamera = camera;
- return camera;
-}
 
-function PetCard(egg: EggDefinition, pet: PetDefinition, index: number) {
- const viewport = create("ViewportFrame")({
+ return create("ViewportFrame")({
   Name: pet.Id + "Preview",
   Size: UDim2.fromOffset(84, 88),
   Position: new UDim2(0.5, 0, 0, 5),
@@ -86,122 +99,12 @@ function PetCard(egg: EggDefinition, pet: PetDefinition, index: number) {
   Ambient: Color3.fromRGB(210, 220, 255),
   LightColor: Color3.fromRGB(255, 255, 255),
   LightDirection: new Vector3(-1, -1, -1),
+  CurrentCamera: camera,
   [0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
+  [1]: world,
+  [2]: camera,
+  ...(fallback !== undefined ? { [3]: fallback } : {}),
  });
- // Viewport contents are 3D pet assets; the surrounding UI and its lifecycle are owned by Vide.
- const camera = new Instance("Camera");
- const world = new Instance("WorldModel");
- const folder = ReplicatedStorage.FindFirstChild("PetModels");
- const template = folder?.FindFirstChild(pet.Id);
- if (template && (template.IsA("Model") || template.IsA("BasePart"))) {
-  const clone = template.Clone();
-  const parts: BasePart[] = [];
-  if (clone.IsA("BasePart")) parts.push(clone);
-  for (const descendant of clone.GetDescendants()) if (descendant.IsA("BasePart")) parts.push(descendant);
-  for (const part of parts) {
-   part.Anchored = true;
-   part.CanCollide = false;
-   part.CanTouch = false;
-   part.CanQuery = false;
-  }
-  if (clone.IsA("Model")) clone.PivotTo(CFrame.identity);
-  else clone.CFrame = CFrame.identity;
-  clone.Parent = world;
-  const size = clone.IsA("Model") ? clone.GetExtentsSize() : clone.Size;
-  const focus = new Vector3(0, size.Y * 0.12, 0);
-  const distance = math.max(2.8, size.Magnitude * 1.45);
-  camera.CFrame = CFrame.lookAt(focus.add(new Vector3(0, size.Y * 0.08, distance)), focus);
- } else {
-  create("TextLabel")({
-   Size: UDim2.fromScale(1, 1),
-   BackgroundTransparency: 1,
-   Text: pet.Emoji,
-   TextSize: 46,
-   FontFace: Theme.fonts.display,
-   Parent: undefined,
-  });
- }
- // Keep the 3D world model attached to the Vide-owned viewport.
- world.Parent = viewport;
- camera.Parent = viewport;
- viewport.CurrentCamera = camera;
-
- return create("Frame")({
-  Name: pet.Id + "Card",
-  Size: UDim2.fromOffset(96, 166),
-  BackgroundColor3: Color3.fromRGB(255, 255, 255),
-  BorderSizePixel: 0,
-  LayoutOrder: index,
-  [0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerPanel) }),
-  [1]: create("UIStroke")({
-   Color: Theme.colors.outline,
-   Thickness: Theme.sizes.stroke,
-   ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-  }),
-  [2]: create("UIGradient")({ Color: Theme.gradients.gloss, Rotation: 90 }),
-  [3]: viewport,
-  [4]: create("TextLabel")({
-   Size: new UDim2(1, -6, 0, 20),
-   Position: new UDim2(0, 3, 0, 96),
-   BackgroundTransparency: 1,
-   Text: pet.Name,
-   TextColor3: Color3.fromRGB(255, 255, 255),
-   TextSize: Theme.sizes.text,
-   FontFace: Theme.fonts.bold,
-   TextTruncate: Enum.TextTruncate.AtEnd,
-   [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
-  }),
-  [5]: create("TextLabel")({
-   Size: new UDim2(1, -6, 0, 16),
-   Position: new UDim2(0, 3, 0, 119),
-   BackgroundTransparency: 1,
-   Text: string.upper(pet.Rarity),
-   TextColor3: PET_RARITY_COLORS[pet.Rarity],
-   TextSize: 13,
-   FontFace: Theme.fonts.display,
-   [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
-  }),
-  [6]: create("TextLabel")({
-   Size: new UDim2(1, -6, 0, 16),
-   Position: new UDim2(0, 3, 0, 140),
-   BackgroundTransparency: 1,
-   Text: string.format("%.1f", getPetChance(egg, pet.Id)) + "%",
-   TextColor3: Color3.fromRGB(225, 232, 250),
-   TextSize: 13,
-   FontFace: Theme.fonts.bold,
-  }),
- });
-}
-
-function PetCards(egg: EggDefinition) {
- const children: Record<number, Instance> = {
-  [0]: create("UIListLayout")({
-   FillDirection: Enum.FillDirection.Horizontal,
-   HorizontalAlignment: Enum.HorizontalAlignment.Center,
-   VerticalAlignment: Enum.VerticalAlignment.Center,
-   Padding: new UDim(0, 6),
-   SortOrder: Enum.SortOrder.LayoutOrder,
-  }),
- };
- for (let i = 0; i < egg.Pets.size(); i++) children[i + 1] = PetCard(egg, egg.Pets[i], i);
- return create("Frame")({
-  Name: egg.Id + "PetCards",
-  Size: new UDim2(1, -28, 0, 174),
-  Position: UDim2.fromOffset(14, 96),
-  BackgroundTransparency: 1,
-  Visible: () => activeEggId() === egg.Id,
-  ...children,
- });
-}
-
-function canHatch(count: number): boolean {
- playerDataVersion();
- const id = activeEggId();
- const egg = id ? getEgg(id) : undefined;
- const data = PlayerDataController.getData();
- return egg !== undefined && !busy() &&
-  MAX_PET_INVENTORY - (data?.Pets?.size() ?? 0) >= count &&
-  (data?.Clicks ?? 0) >= egg.Price * count;
 }
 
 function hatch(count: number) {
@@ -416,7 +319,7 @@ function EggBillboard() {
     }),
     ...(() => {
      const cards: Record<number, Instance> = {};
-     let index = 0;
+     let index = 1;
      for (const egg of EGGS) {
       for (let i = 0; i < egg.Pets.size(); i++) {
        const pet = egg.Pets[i];
@@ -430,18 +333,7 @@ function EggBillboard() {
         [0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerPanel) }),
         [1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.stroke }),
         [2]: create("UIGradient")({ Color: Theme.gradients.gloss, Rotation: 90 }),
-        [3]: create("ViewportFrame")({
-         Name: pet.Id + "Preview",
-         Size: UDim2.fromOffset(84, 88),
-         Position: new UDim2(0.5, 0, 0, 5),
-         AnchorPoint: new Vector2(0.5, 0),
-         BackgroundColor3: Theme.colors.windowBottom,
-         BorderSizePixel: 0,
-         Ambient: Color3.fromRGB(210, 220, 255),
-         LightColor: Color3.fromRGB(255, 255, 255),
-         LightDirection: new Vector3(-1, -1, -1),
-         [0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-        }),
+        [3]: PetViewport(pet),
         [4]: create("TextLabel")({
          Size: new UDim2(1, -6, 0, 20),
          Position: new UDim2(0, 3, 0, 96),
