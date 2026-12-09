@@ -10,7 +10,7 @@ export type AdminGamePass = "AutoClicker" | "AutoRebirth";
 export interface AdminResult { Success: boolean; Message: string; }
 export interface AdminPlayerInfo { UserId: number; Name: string; DisplayName: string; IsOnline: boolean; Role: "Owner" | "Admin" | "Player"; Clicks: number; Rebirths: number; Gems: number; MatchRank?: number; }
 export interface ClientEvents {
- DataUpdate:[action:DataAction]; StateUpdate:[action:StateAction]; CritClick:[amount:number];
+ DataUpdate:[action:DataAction]; StateUpdate:[action:StateAction]; CritClick:[amount:number]; ClickPopup:[amount:number,auto:boolean,crit:boolean];
  PetVisualsUpdate:[userId:number,username:string,pets:PetRecord[]];
 
  PetEggOpened:[eggId:string,count:number]; PetHatchResult:[success:boolean,message:string,pets:PetRecord[]];
@@ -39,7 +39,7 @@ export interface Functions {
  AdminUnban:FunctionDef<[userId:number],AdminResult|undefined>;
  AdminAnnounce:FunctionDef<[message:string],AdminResult|undefined>;
 }
-export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,PetEggOpened:true,PetHatchResult:true,PetVisualsUpdate:true,ShopPurchaseResult:true,Announce:true};
+export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,ClickPopup:true,PetEggOpened:true,PetHatchResult:true,PetVisualsUpdate:true,ShopPurchaseResult:true,Announce:true};
 export const SERVER_EVENTS:{readonly [K in keyof ServerEvents]:true}={Click:true,Rebirth:true,BuyUpgrade:true,UnlockUpgradeCategory:true,SetAuto:true,SetAutoRebirth:true,SetAutoRebirthCount:true,HatchPets:true,BuyGemEgg:true,SetPetEquipped:true,SetPetLocked:true,DeletePets:true,EquipBestPets:true,UnequipAllPets:true};
 export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RequestPetVisuals:true,RedeemCode:true,Spin:true,ClaimDaily:true,SearchAdminPlayers:true,AdminSetStat:true,AdminResetData:true,AdminGrantGamePass:true,AdminKick:true,AdminBan:true,AdminUnban:true,AdminAnnounce:true};
 type Validator<A extends unknown[]>=(args:unknown[])=>args is A;

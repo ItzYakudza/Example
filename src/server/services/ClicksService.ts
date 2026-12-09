@@ -35,6 +35,7 @@ export const ClicksService:ServiceModule&{performClicks(player:Player,count:numb
   const total=perClick*count; const gained=total>0; const changes:Array<[Path,number]>=[[["ClickCount"],count]];
   if(gained)changes.push([["Clicks"],total]);if(gained&&crit)changes.push([["CritCount"],1]);if(gained&&gemFind>0)changes.push([["Gems"],gemFind]);
   PlayerDataService.incrementMany(player,changes);
+  if(gained){Network.fireClient("ClickPopup",player,total,!manual,crit);}
   if(gained&&crit)Network.fireClient("CritClick",player,total);
   return total;
  },

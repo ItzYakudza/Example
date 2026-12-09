@@ -4,7 +4,7 @@ import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Effects } from "client/ui/effects/Effects";
 import { TOP_BAR_ANCHORS } from "client/ui/screens/TopBar";
 import { Assets } from "client/ui/theme/Assets";
-import { clickAreaShift } from "client/ui/utils/ClickAreaPosition";
+import { clickAreaPosition } from "client/ui/utils/ClickAreaPosition";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 /**
@@ -42,21 +42,24 @@ export function connectFeedback() {
 		}
 	});
 
-	// Крит-клик: большая красная надпись над кнопкой.
-	// priority=true, чтобы она не терялась в потоке обычных «+N» при быстрых кликах.
-	const disconnectCrit = EventsController.onCrit.connect((amount) => {
-		const shift = clickAreaShift();
-		Effects.floatText(
-			`CRIT! +${formatCompact(amount)}`,
-			new UDim2(0.5, shift.X, 1, -370 + shift.Y),
-			Color3.fromRGB(255, 90, 90),
-			60,
-			true,
-		);
+
+	// Manual clicks use a random point in the central play area; auto clicks flank the button.
+	const disconnectClickPopups = EventsController.onClickPopup.connect((amount, auto, crit) => {
+		const value = `+${formatCompact(amount)}`;
+		if (auto) {
+			const button = clickAreaPosition();
+			const y = button.Y.Offset - 120;
+			Effects.clickPopup(value, new UDim2(button.X.Scale, button.X.Offset - 145, button.Y.Scale, y));
+			Effects.clickPopup(value, new UDim2(button.X.Scale, button.X.Offset + 145, button.Y.Scale, y));
+			return;
+		}
+		const x = math.random(28, 72) / 100;
+		const y = math.random(25, 66) / 100;
+		Effects.clickPopup(value, UDim2.fromScale(x, y), crit);
 	});
 
 	cleanup(() => {
 		disconnect();
-		disconnectCrit();
+		disconnectClickPopups();
 	});
 }
