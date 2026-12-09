@@ -1,6 +1,8 @@
 import { cleanup, create, effect, source, spring } from "@rbxts/vide";
 import { RunService, UserInputService, Workspace } from "@rbxts/services";
 import { ClicksController } from "client/controllers/ClicksController";
+import { Effects } from "client/ui/effects/Effects";
+import { setManualClickPosition } from "client/ui/effects/FeedbackEffects";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
@@ -153,6 +155,9 @@ export function Clicks() {
 					input.UserInputType === Enum.UserInputType.Touch
 				) {
 					buttonTarget(0.9);
+					const position = UDim2.fromOffset(input.Position.X, input.Position.Y);
+					setManualClickPosition(position);
+					Effects.clickRipple(position);
 				}
 			},
 			Activated: () => {

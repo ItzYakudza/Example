@@ -7,6 +7,13 @@ import { Assets } from "client/ui/theme/Assets";
 import { clickAreaPosition } from "client/ui/utils/ClickAreaPosition";
 import { formatCompact } from "shared/utils/FormatNumber";
 
+let lastManualClickPosition = UDim2.fromScale(0.5, 0.5);
+
+/** Сохранить точку последнего ручного нажатия для текстового popup. */
+export function setManualClickPosition(position: UDim2) {
+	lastManualClickPosition = position;
+}
+
 /**
  * Реакция интерфейса на данные: «+клики» над кнопкой, «+гемы» у плашки,
  * большой баннер, вспышка и дождь гемов при реберте.
@@ -41,15 +48,19 @@ export function connectFeedback() {
 		const value = `${crit ? '<font color="#FF5555">CRIT!</font> ' : ""}+${formatCompact(amount)}`;
 		if (auto) {
 			const button = clickAreaPosition();
-			const y = button.Y.Offset - 120;
 			const side = autoPopupLeft ? -1 : 1;
 			autoPopupLeft = !autoPopupLeft;
-			Effects.clickPopup(value, new UDim2(button.X.Scale, button.X.Offset + side * 400, button.Y.Scale, y));
+			const ripplePosition = new UDim2(button.X.Scale, button.X.Offset + side * 400, button.Y.Scale, button.Y.Offset - 70);
+			Effects.clickRipple(ripplePosition);
+			Effects.clickPopup(value, new UDim2(ripplePosition.X.Scale, ripplePosition.X.Offset, ripplePosition.Y.Scale, ripplePosition.Y.Offset - 58));
 			return;
 		}
-		const x = math.random(28, 72) / 100;
-		const y = math.random(25, 66) / 100;
-		Effects.clickPopup(value, UDim2.fromScale(x, y));
+		Effects.clickPopup(value, new UDim2(
+			lastManualClickPosition.X.Scale,
+			lastManualClickPosition.X.Offset,
+			lastManualClickPosition.Y.Scale,
+			lastManualClickPosition.Y.Offset - 58,
+		));
 	});
 
 	cleanup(() => {

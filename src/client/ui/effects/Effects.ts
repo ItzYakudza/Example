@@ -84,6 +84,36 @@ export const Effects = {
 		track(label, 0.85);
 	},
 
+	/** Короткое белое кольцо в точке клика. */
+	clickRipple(position: UDim2) {
+		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
+
+		const ring = create("Frame")({
+			Size: UDim2.fromOffset(12, 12),
+			Position: position,
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			ZIndex: 50,
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[1]: create("UIStroke")({
+				Color: Color3.fromRGB(255, 255, 255),
+				Thickness: 3,
+				Transparency: 0.1,
+			}),
+		});
+		ring.Parent = layer;
+
+		const duration = 0.35;
+		const tween = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+		TweenService.Create(ring, tween, {
+			Size: UDim2.fromOffset(76, 76),
+		}).Play();
+		const stroke = ring.FindFirstChildOfClass("UIStroke");
+		if (stroke) TweenService.Create(stroke, tween, { Transparency: 1, Thickness: 1 }).Play();
+		track(ring, duration + 0.05);
+	},
+
 	/** Минималистичный текстовый popup для клика. */
 	clickPopup(text: string, position: UDim2) {
 		if (layer === undefined || alive >= MAX_ALIVE) return;
@@ -114,24 +144,21 @@ export const Effects = {
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
-			ZIndex: 50,
+			ZIndex: 52,
 			[0]: scale,
 			[1]: label,
 		});
 		container.Parent = layer;
 
-		const duration = 0.95;
+		const duration = 0.75;
 		const info = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		TweenService.Create(scale, new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 }).Play();
 		TweenService.Create(container, info, {
 			Position: new UDim2(position.X.Scale, position.X.Offset + rng.NextInteger(-10, 10), position.Y.Scale, position.Y.Offset - 54),
 		}).Play();
-		task.delay(0.2, () => {
-			if (container.Parent === undefined) return;
-			TweenService.Create(label, info, { TextTransparency: 1 }).Play();
-			TweenService.Create(stroke, info, { Transparency: 1 }).Play();
-		});
-		track(container, duration + 0.25);
+		TweenService.Create(label, info, { TextTransparency: 1 }).Play();
+		TweenService.Create(stroke, info, { Transparency: 1 }).Play();
+		track(container, duration + 0.05);
 	},
 
 	/** Россыпь картинок (гемов) из точки: разлетаются, вращаются и тают. */
