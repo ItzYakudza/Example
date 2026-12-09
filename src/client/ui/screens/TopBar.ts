@@ -94,7 +94,6 @@ export function TopBar() {
 			Padding: new UDim(0, 20),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
-			HorizontalAlignment: () => UiStore.isOpen("upgrades")() ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
 		}),
 
 		[1]: CounterDisplay({
