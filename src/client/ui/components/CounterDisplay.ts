@@ -1,16 +1,14 @@
 import { create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
-import { createRollingText } from "client/ui/utils/rollingText";
 
 export interface CounterDisplayProps {
 	name: string;
 	caption: string;
 	icon: string;
 	value: () => string;
-	/** Множитель размера (для «пульса» при приросте). */
+	/** Множитель размера числа для короткого импульса при приросте. */
 	scale: () => number;
 	width: number;
-	/** Градиент заливки числа сверху вниз. */
 	gradient: ColorSequence;
 	strokeColor: Color3;
 	autoWidth?: boolean;
@@ -20,68 +18,61 @@ export interface CounterDisplayProps {
 	captionAlignment?: Enum.TextXAlignment;
 	layoutOrder?: number;
 	visible?: () => boolean;
-	footerText?: () => string;
-	footerPosition?: UDim2;
-	footerAnchorPoint?: Vector2;
 }
 
-/**
- * Счётчик в стиле симулятора: маленькая подпись с обводкой, под ней крупное число
- * с градиентом и толстой обводкой. Клики и гемы используют один и тот же вид.
- */
+/** Компактная карточка ресурса для общей верхней панели. */
 export function CounterDisplay(props: CounterDisplayProps) {
 	return create("Frame")({
 		Name: props.name,
-		Size: props.autoWidth ? UDim2.fromOffset(0, props.footerText ? 160 : 120) : UDim2.fromOffset(props.width, props.footerText ? 160 : 120),
-		AutomaticSize: props.autoWidth ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
+		Size: UDim2.fromOffset(props.width, 86),
 		Position: props.position ?? UDim2.fromOffset(0, 0),
 		AnchorPoint: props.anchorPoint ?? Vector2.zero,
-		BackgroundTransparency: 1,
+		BackgroundColor3: Color3.fromRGB(39, 44, 64),
+		BackgroundTransparency: 0.08,
+		BorderSizePixel: 0,
 		LayoutOrder: props.layoutOrder,
 		Visible: props.visible ?? true,
 
-		//[0]: create("UIScale")({ Scale: props.scale }),
-
-		[1]: create("ImageLabel")({
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
+		[1]: create("UIStroke")({
+			Color: Color3.fromRGB(76, 83, 112),
+			Thickness: 1.5,
+			Transparency: 0.28,
+			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+		}),
+		[2]: create("ImageLabel")({
 			Name: "Icon",
-			Size: UDim2.fromOffset(76, 76),
-			Position: new UDim2(0, 0, 0.5, 12),
+			Size: UDim2.fromOffset(56, 56),
+			Position: new UDim2(0, 14, 0.5, 0),
 			AnchorPoint: new Vector2(0, 0.5),
 			BackgroundTransparency: 1,
 			Image: props.icon,
 			ScaleType: Enum.ScaleType.Fit,
 		}),
-
-		[2]: create("TextLabel")({
+		[3]: create("TextLabel")({
 			Name: "Caption",
-			Size: props.autoWidth ? UDim2.fromOffset(0, 36) : new UDim2(1, -88, 0, 36),
-			AutomaticSize: props.autoWidth ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
-			Position: UDim2.fromOffset(88, 0),
+			Size: new UDim2(1, -84, 0, 22),
+			Position: UDim2.fromOffset(78, 8),
 			BackgroundTransparency: 1,
 			Text: props.caption,
-			TextSize: 28,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 255, 255),
-				TextXAlignment: props.captionAlignment ?? Enum.TextXAlignment.Left,
-
-			[0]: create("UIStroke")({
-				Color: Theme.colors.textOutline,
-				Thickness: Theme.sizes.textStroke,
-				LineJoinMode: Enum.LineJoinMode.Bevel,
-			}),
+			TextSize: 17,
+			FontFace: Theme.fonts.bold,
+			TextColor3: Color3.fromRGB(177, 187, 211),
+			TextXAlignment: props.captionAlignment ?? Enum.TextXAlignment.Left,
+			TextYAlignment: Enum.TextYAlignment.Center,
 		}),
-
-		[3]: create("TextLabel")({
+		[4]: create("TextLabel")({
 			Name: "Value",
-			Size: props.autoWidth ? UDim2.fromOffset(0, 84) : new UDim2(1, -88, 0, 84),
-			AutomaticSize: props.autoWidth ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
-			Position: UDim2.fromOffset(88, 32),
+			Size: new UDim2(1, -84, 0, 48),
+			Position: UDim2.fromOffset(78, 29),
 			BackgroundTransparency: 1,
 			Text: props.value,
-			TextSize: 72,
+			TextSize: 42,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			TextXAlignment: props.valueAlignment ?? Enum.TextXAlignment.Left,
+			TextYAlignment: Enum.TextYAlignment.Center,
+			TextTruncate: Enum.TextTruncate.AtEnd,
 
 			[0]: create("UIGradient")({
 				Color: props.gradient,
@@ -89,20 +80,10 @@ export function CounterDisplay(props: CounterDisplayProps) {
 			}),
 			[1]: create("UIStroke")({
 				Color: props.strokeColor,
-				Thickness: Theme.sizes.strokeStrong,
+				Thickness: Theme.sizes.stroke,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 			[2]: create("UIScale")({ Scale: props.scale }),
 		}),
-		...(props.footerText !== undefined ? { [4]: createRollingText(props.footerText, {
-			textSize: 28,
-			position: props.footerPosition ?? UDim2.fromOffset(88, 112),
-			anchorPoint: props.footerAnchorPoint,
-			font: Theme.fonts.display,
-			color: Color3.fromRGB(220, 220, 225),
-			strokeColor: Color3.fromRGB(55, 55, 65),
-			strokeThickness: 3,
-			minCharacters: 10,
-		}) } : {}),
 	});
 }
