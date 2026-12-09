@@ -101,6 +101,7 @@ export const Effects = {
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Text: text,
+			RichText: true,
 			TextSize: 36,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),

@@ -38,7 +38,7 @@ export function connectFeedback() {
 
 	// Manual clicks use a random point in the central play area; auto clicks flank the button.
 	const disconnectClickPopups = EventsController.onClickPopup.connect((amount, auto, crit) => {
-		const value = `${crit ? "CRIT! " : ""}+${formatCompact(amount)}`;
+		const value = `${crit ? '<font color="#FF5555">CRIT!</font> ' : ""}+${formatCompact(amount)}`;
 		if (auto) {
 			const button = clickAreaPosition();
 			const y = button.Y.Offset - 120;
