@@ -11,7 +11,6 @@ import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
-import { formatCompact } from "shared/utils/FormatNumber";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
 	const kids: Record<number, Instance> = {

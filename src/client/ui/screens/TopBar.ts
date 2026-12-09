@@ -111,6 +111,6 @@ export function TopBar() {
 
 /** Центры карточек в координатах экрана — используются эффектами прироста ресурсов. */
 export const TOP_BAR_ANCHORS = {
-	clicks: new UDim2(0.5, -164, 0, 66),
-	gems: new UDim2(0.5, 164, 0, 66),
+	clicks: new UDim2(0.5, -152, 0, 66),
+	gems: new UDim2(0.5, 152, 0, 66),
 } as const;
