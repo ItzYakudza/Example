@@ -41,16 +41,6 @@ function findEggPart(id: string): BasePart | undefined {
  return part?.IsA("BasePart") ? part : undefined;
 }
 
-function canHatch(count: number): boolean {
- playerDataVersion();
- const id = activeEggId();
- const egg = id ? getEgg(id) : undefined;
- const data = PlayerDataController.getData();
- return egg !== undefined && !busy() &&
-  MAX_PET_INVENTORY - (data?.Pets?.size() ?? 0) >= count &&
-  (data?.Clicks ?? 0) >= egg.Price * count;
-}
-
 function PetViewport(pet: PetDefinition) {
  const world = new Instance("WorldModel");
  const camera = new Instance("Camera");
