@@ -33,6 +33,7 @@ let activeEggId: string | undefined;
 let pendingEggId = "Forest";
 let eggBillboard: BillboardGui | undefined;
 let eggPanel: Frame | undefined;
+let billboardScale: UIScale | undefined;
 let petCards: Frame | undefined;
 let priceLabel: TextLabel | undefined;
 let statusLabel: TextLabel | undefined;
@@ -242,6 +243,11 @@ function createEggBillboard() {
  panel.BorderSizePixel = 0;
  panel.Parent = billboard;
  eggPanel = panel;
+ const responsiveScale = new Instance("UIScale");
+ responsiveScale.Name = "ResponsiveScale";
+ responsiveScale.Scale = 1;
+ responsiveScale.Parent = panel;
+ billboardScale = responsiveScale;
  addCorner(panel, 18);
  addStroke(panel, Color3.fromRGB(10, 14, 28), 4);
  addGradient(panel, Color3.fromRGB(48, 62, 100), Color3.fromRGB(20, 25, 45));
@@ -401,6 +407,11 @@ function updateBillboardState() {
 
 function updateEggBillboard() {
  if (!eggBillboard) return;
+ const camera = Workspace.CurrentCamera;
+ if (camera && billboardScale) {
+  const viewport = camera.ViewportSize;
+  billboardScale.Scale = math.clamp(math.min(viewport.X / 540, viewport.Y / 390), 0.62, 1);
+ }
  const character = Players.LocalPlayer.Character;
  const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
  const folder = Workspace.FindFirstChild("PetEggs");
