@@ -42,25 +42,11 @@ Read `docs/architecture.md` when a task crosses runtime layers or changes data f
 - Do not add dependencies for functionality already available in the project or Roblox APIs. Never commit credentials, tokens, private keys, or local environment files.
 - Follow formatting in the touched file. Do not reformat unrelated files.
 
-## Validation
-
-Run checks relevant to the change. Standard checks:
-
-```sh
-npm test
-npm run build
-```
-
-`npm run check` runs both sequentially, but run tests and build separately when you need to know whether compilation still succeeds after a failing test suite. CI runs both, with compilation configured to run even if tests fail.
-
-- Add or update focused tests for changed contracts, calculations, permissions, and cross-file invariants when practical.
-- If a check fails, determine whether the failure is caused by this change or is pre-existing. Do not hide, weaken, or delete tests to get a green result.
-- Never claim Studio/runtime behavior was tested unless it was actually tested in Roblox Studio or a live server. Distinguish static tests/builds from runtime verification.
 
 ## Git and commits
 
 - Unless the user explicitly says otherwise, finish a completed task with a focused commit directly on `main`. The user prefers direct commits rather than feature branches or pull requests.
 - Make one logical commit per requested task where practical. Use a clear imperative commit message. Do not create extra commits for unrelated formatting or cleanup.
-- Before committing, inspect the diff and run relevant checks. Do not commit knowingly broken changes; if a relevant check fails, explain and ask before committing a change that depends on it.
+- Before committing, inspect the diff for accidental or unrelated changes. Do not routinely run tests, builds, type checks, linters, or other validation commands; they consume time and tokens. Run them only when the user explicitly asks or when a specific issue cannot reasonably be resolved without them.
 - Do not amend existing commits, force-push, rewrite history, or change branches unless explicitly requested.
 - Do not claim a commit succeeded until Git confirms its SHA. Report the commit and exact checks performed concisely.
