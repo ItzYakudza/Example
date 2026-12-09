@@ -171,6 +171,7 @@ function hatchButton(count: number, index: number) {
   size: UDim2.fromOffset(116, 64),
   gradient: index === 0 ? Theme.gradients.green : index === 1 ? Theme.gradients.blue : Theme.gradients.red,
   textSize: 20,
+  zIndex: 5,
   onClick: () => {
    selectedEgg(activeEggId() ?? selectedEgg());
    hatch(count);
