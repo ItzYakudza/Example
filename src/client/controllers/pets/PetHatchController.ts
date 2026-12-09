@@ -123,42 +123,44 @@ function createPetCard(parent: Instance, eggId: string, petIndex: number) {
  if (!egg || !pet) return;
  const card = new Instance("Frame");
  card.Name = pet.Id + "Card";
- card.Size = UDim2.fromOffset(100, 158);
- card.BackgroundColor3 = Color3.fromRGB(37, 45, 72);
+ card.Size = UDim2.fromOffset(88, 142);
+ card.BackgroundColor3 = Color3.fromRGB(31, 39, 62);
  card.BorderSizePixel = 0;
  card.LayoutOrder = petIndex;
  card.Parent = parent;
- addCorner(card, 12);
+ addCorner(card, 11);
  addStroke(card, PET_RARITY_COLORS[pet.Rarity], 2);
 
- createPetViewport(card, pet.Id, pet.Emoji);
+ const viewport = createPetViewport(card, pet.Id, pet.Emoji);
+ viewport.Size = UDim2.fromOffset(76, 72);
+ viewport.Position = new UDim2(0.5, 0, 0, 5);
 
  const name = new Instance("TextLabel");
- name.Size = new UDim2(1, -8, 0, 24);
- name.Position = new UDim2(0, 4, 0, 91);
+ name.Size = new UDim2(1, -6, 0, 20);
+ name.Position = new UDim2(0, 3, 0, 80);
  name.BackgroundTransparency = 1;
  name.Text = pet.Name;
  name.TextColor3 = Color3.fromRGB(255, 255, 255);
- name.TextSize = 14;
+ name.TextSize = 12;
  name.Font = Enum.Font.GothamBold;
  name.TextTruncate = Enum.TextTruncate.AtEnd;
  name.Parent = card;
 
  const rarity = new Instance("TextLabel");
- rarity.Size = new UDim2(1, -8, 0, 18);
- rarity.Position = new UDim2(0, 4, 0, 115);
+ rarity.Size = new UDim2(1, -6, 0, 16);
+ rarity.Position = new UDim2(0, 3, 0, 101);
  rarity.BackgroundTransparency = 1;
  rarity.Text = string.upper(pet.Rarity);
  rarity.TextColor3 = PET_RARITY_COLORS[pet.Rarity];
- rarity.TextSize = 11;
+ rarity.TextSize = 10;
  rarity.Font = Enum.Font.GothamBlack;
  rarity.Parent = card;
 
  const chance = new Instance("TextLabel");
- chance.Size = new UDim2(1, -8, 0, 20);
- chance.Position = new UDim2(0, 4, 0, 134);
+ chance.Size = new UDim2(1, -6, 0, 16);
+ chance.Position = new UDim2(0, 3, 0, 120);
  chance.BackgroundTransparency = 1;
- chance.Text = string.format("%.1f", getPetChance(egg, pet.Id)) + "% CHANCE";
+ chance.Text = string.format("%.1f", getPetChance(egg, pet.Id)) + "%";
  chance.TextColor3 = Color3.fromRGB(225, 232, 250);
  chance.TextSize = 11;
  chance.Font = Enum.Font.GothamBold;
@@ -168,8 +170,8 @@ function createPetCard(parent: Instance, eggId: string, petIndex: number) {
 function createHatchButton(parent: Instance, count: number, index: number) {
  const button = new Instance("TextButton");
  button.Name = "HatchX" + count;
- button.Size = new UDim2(0, 126, 0, 62);
- button.Position = new UDim2(0, 14 + index * 132, 0, 286);
+ button.Size = new UDim2(0, 108, 0, 58);
+ button.Position = new UDim2(0, 12 + index * 114, 0, 248);
  button.BackgroundColor3 = HATCH_BUTTON_COLORS[index][0];
  button.BorderSizePixel = 0;
  button.AutoButtonColor = false;
@@ -177,29 +179,29 @@ function createHatchButton(parent: Instance, count: number, index: number) {
  button.ZIndex = 3;
  button.Parent = parent;
  addCorner(button, 12);
- addStroke(button, Color3.fromRGB(18, 23, 40), 3);
+ addStroke(button, Color3.fromRGB(18, 23, 40), 2);
  addGradient(button, HATCH_BUTTON_COLORS[index][0], HATCH_BUTTON_COLORS[index][1]);
 
  const title = new Instance("TextLabel");
  title.Name = "Count";
- title.Size = new UDim2(1, 0, 0, 30);
+ title.Size = new UDim2(1, 0, 0, 27);
  title.Position = UDim2.fromOffset(0, 4);
  title.BackgroundTransparency = 1;
  title.Text = "OPEN x" + count;
  title.TextColor3 = Color3.fromRGB(255, 255, 255);
- title.TextSize = 20;
+ title.TextSize = 18;
  title.Font = Enum.Font.GothamBlack;
  title.ZIndex = 4;
  title.Parent = button;
 
  const price = new Instance("TextLabel");
  price.Name = "Price";
- price.Size = new UDim2(1, -8, 0, 22);
- price.Position = UDim2.fromOffset(4, 34);
+ price.Size = new UDim2(1, -8, 0, 19);
+ price.Position = UDim2.fromOffset(4, 33);
  price.BackgroundTransparency = 1;
  price.Text = "";
  price.TextColor3 = Color3.fromRGB(245, 245, 255);
- price.TextSize = 13;
+ price.TextSize = 11;
  price.Font = Enum.Font.GothamBold;
  price.ZIndex = 4;
  price.Parent = button;
@@ -207,8 +209,10 @@ function createHatchButton(parent: Instance, count: number, index: number) {
  button.Activated.Connect(() => {
   const id = activeEggId;
   const egg = id ? getEgg(id) : undefined;
-  const clicks = PlayerDataController.getData()?.Clicks ?? 0;
-  if (id && egg && !busy() && clicks >= egg.Price * count) {
+  const data = PlayerDataController.getData();
+  const freeSlots = MAX_PET_INVENTORY - (data?.Pets?.size() ?? 0);
+  const clicks = data?.Clicks ?? 0;
+  if (id && egg && !busy() && freeSlots >= count && clicks >= egg.Price * count) {
    selectedEgg(id);
    hatch(count);
   }
@@ -220,11 +224,11 @@ function createEggBillboard() {
  if (eggBillboard) return;
  const billboard = new Instance("BillboardGui");
  billboard.Name = "PetEggBillboard";
- billboard.Size = UDim2.fromOffset(570, 374);
- billboard.StudsOffsetWorldSpace = new Vector3(0, 7, 0);
+ billboard.Size = UDim2.fromOffset(500, 338);
+ billboard.StudsOffsetWorldSpace = new Vector3(0, 5.8, 0);
  billboard.AlwaysOnTop = true;
  billboard.LightInfluence = 0;
- billboard.MaxDistance = 36;
+ billboard.MaxDistance = 30;
  billboard.Enabled = false;
  billboard.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
  billboard.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");
@@ -237,12 +241,13 @@ function createEggBillboard() {
  panel.BorderSizePixel = 0;
  panel.Parent = billboard;
  eggPanel = panel;
- addCorner(panel, 20);
+ addCorner(panel, 18);
  addStroke(panel, Color3.fromRGB(10, 14, 28), 4);
- addGradient(panel, Color3.fromRGB(54, 68, 108), Color3.fromRGB(24, 29, 52));
+ addGradient(panel, Color3.fromRGB(48, 62, 100), Color3.fromRGB(20, 25, 45));
 
  const accent = new Instance("Frame");
- accent.Size = new UDim2(1, -16, 0, 6);
+ accent.Name = "EggAccent";
+ accent.Size = new UDim2(1, -16, 0, 5);
  accent.Position = UDim2.fromOffset(8, 7);
  accent.BackgroundColor3 = Color3.fromRGB(90, 190, 120);
  accent.BorderSizePixel = 0;
@@ -251,45 +256,46 @@ function createEggBillboard() {
 
  const title = new Instance("TextLabel");
  title.Name = "EggTitle";
- title.Size = new UDim2(1, -24, 0, 34);
- title.Position = UDim2.fromOffset(12, 16);
+ title.Size = new UDim2(0.66, -16, 0, 31);
+ title.Position = UDim2.fromOffset(14, 15);
  title.BackgroundTransparency = 1;
  title.Text = "EGG";
  title.TextColor3 = Color3.fromRGB(255, 255, 255);
- title.TextSize = 27;
+ title.TextSize = 24;
  title.Font = Enum.Font.GothamBlack;
  title.TextXAlignment = Enum.TextXAlignment.Left;
+ title.TextTruncate = Enum.TextTruncate.AtEnd;
  title.Parent = panel;
 
  const price = new Instance("TextLabel");
  price.Name = "EggPrice";
- price.Size = new UDim2(1, -24, 0, 23);
- price.Position = UDim2.fromOffset(12, 51);
+ price.Size = new UDim2(0.34, -12, 0, 28);
+ price.Position = new UDim2(0.66, 0, 0, 17);
  price.BackgroundTransparency = 1;
  price.Text = "";
  price.TextColor3 = Color3.fromRGB(255, 222, 105);
- price.TextSize = 16;
+ price.TextSize = 14;
  price.Font = Enum.Font.GothamBold;
- price.TextXAlignment = Enum.TextXAlignment.Left;
+ price.TextXAlignment = Enum.TextXAlignment.Right;
  price.Parent = panel;
  priceLabel = price;
 
  const cards = new Instance("Frame");
  cards.Name = "PetCards";
- cards.Size = new UDim2(1, -24, 0, 164);
- cards.Position = UDim2.fromOffset(12, 80);
+ cards.Size = new UDim2(1, -24, 0, 146);
+ cards.Position = UDim2.fromOffset(12, 56);
  cards.BackgroundTransparency = 1;
  cards.Parent = panel;
  petCards = cards;
 
  const variantInfo = new Instance("TextLabel");
  variantInfo.Name = "VariantChances";
- variantInfo.Size = new UDim2(1, -24, 0, 22);
- variantInfo.Position = UDim2.fromOffset(12, 250);
+ variantInfo.Size = new UDim2(1, -24, 0, 18);
+ variantInfo.Position = UDim2.fromOffset(12, 207);
  variantInfo.BackgroundTransparency = 1;
- variantInfo.Text = "NORMAL " + VARIANT_CHANCES.Normal + "%   •   GOLD " + VARIANT_CHANCES.Gold + "%   •   RAINBOW " + VARIANT_CHANCES.Rainbow + "%   •   SHINY " + SHINY_CHANCE + "%";
+ variantInfo.Text = "GOLD " + VARIANT_CHANCES.Gold + "%  •  RAINBOW " + VARIANT_CHANCES.Rainbow + "%  •  SHINY " + SHINY_CHANCE + "%";
  variantInfo.TextColor3 = Color3.fromRGB(205, 214, 240);
- variantInfo.TextSize = 13;
+ variantInfo.TextSize = 11;
  variantInfo.Font = Enum.Font.GothamBold;
  variantInfo.Parent = panel;
 
@@ -297,21 +303,24 @@ function createEggBillboard() {
 
  const auto = new Instance("TextButton");
  auto.Name = "AutoHatch";
- auto.Size = new UDim2(0, 152, 0, 62);
- auto.Position = new UDim2(0, 414, 0, 286);
+ auto.Size = new UDim2(0, 132, 0, 58);
+ auto.Position = new UDim2(0, 356, 0, 248);
  auto.BackgroundColor3 = Color3.fromRGB(224, 163, 63);
  auto.BorderSizePixel = 0;
  auto.AutoButtonColor = false;
- auto.Text = "AUTO: OFF";
+ auto.Text = "AUTO OFF";
  auto.TextColor3 = Color3.fromRGB(30, 32, 45);
- auto.TextSize = 18;
+ auto.TextSize = 16;
  auto.Font = Enum.Font.GothamBlack;
  auto.Parent = panel;
  addCorner(auto, 12);
- addStroke(auto, Color3.fromRGB(70, 48, 15), 3);
+ addStroke(auto, Color3.fromRGB(70, 48, 15), 2);
  auto.Activated.Connect(() => {
   const id = activeEggId;
-  if (!id) return;
+  if (!id || busy()) return;
+  const egg = getEgg(id);
+  const data = PlayerDataController.getData();
+  if (!egg || (data?.Pets?.size() ?? 0) >= MAX_PET_INVENTORY || (data?.Clicks ?? 0) < egg.Price) return;
   selectedEgg(id);
   if (autoHatch()) stopAutoHatch();
   else startAutoHatch();
@@ -322,9 +331,9 @@ function createEggBillboard() {
  const status = new Instance("TextLabel");
  status.Name = "Status";
  status.Size = new UDim2(1, -24, 0, 18);
- status.Position = UDim2.fromOffset(12, 352);
+ status.Position = UDim2.fromOffset(12, 314);
  status.BackgroundTransparency = 1;
- status.Text = "E / F / G  •  WALK CLOSER TO OPEN";
+ status.Text = "E / F / G  •  APPROACH AN EGG";
  status.TextColor3 = Color3.fromRGB(190, 200, 225);
  status.TextSize = 11;
  status.Font = Enum.Font.GothamBold;
@@ -336,10 +345,10 @@ function renderEgg(eggId: string) {
  const egg = getEgg(eggId);
  if (!egg || !eggBillboard || !eggPanel || !petCards) return;
  const title = eggPanel.FindFirstChild("EggTitle") as TextLabel | undefined;
- const accent = eggPanel.FindFirstChildWhichIsA("Frame");
+ const accent = eggPanel.FindFirstChild("EggAccent") as Frame | undefined;
  if (title) title.Text = string.upper(egg.Name);
  if (accent) accent.BackgroundColor3 = egg.Color;
- if (priceLabel) priceLabel.Text = "PRICE  " + egg.Price + " CLICKS / EGG";
+ if (priceLabel) priceLabel.Text = tostring(egg.Price) + " CLICKS / EGG";
  petCards.ClearAllChildren();
  for (let i = 0; i < egg.Pets.size(); i++) createPetCard(petCards, eggId, i);
  const layout = new Instance("UIListLayout");
@@ -355,27 +364,37 @@ function updateBillboardState() {
  const egg = activeEggId ? getEgg(activeEggId) : undefined;
  const data = PlayerDataController.getData();
  const clicks = data?.Clicks ?? 0;
+ const inventorySize = data?.Pets?.size() ?? 0;
+ const freeSlots = math.max(0, MAX_PET_INVENTORY - inventorySize);
  for (let i = 0; i < HATCH_COUNTS.size(); i++) {
   const count = HATCH_COUNTS[i];
   const button = hatchButtons.get(count);
   const label = button?.FindFirstChild("Price") as TextLabel | undefined;
   const total = egg ? egg.Price * count : 0;
-  const affordable = egg !== undefined && clicks >= total && !busy();
+  const enoughSpace = freeSlots >= count;
+  const affordable = egg !== undefined && clicks >= total && enoughSpace && !busy();
   if (label) {
-   label.Text = total > 0 ? total + " CLICKS" : "";
-   label.TextColor3 = affordable ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 170, 170);
+   label.Text = !enoughSpace ? "INVENTORY FULL" : total > 0 ? tostring(total) + " CLICKS" : "";
+   label.TextColor3 = affordable ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 180, 180);
   }
   if (button) {
    button.Active = affordable;
-   button.BackgroundTransparency = affordable ? 0 : 0.48;
+   button.BackgroundTransparency = affordable ? 0 : 0.52;
   }
  }
  if (autoButton) {
+  const canAuto = egg !== undefined && freeSlots > 0 && clicks >= egg.Price && !busy();
   autoButton.Text = autoHatch() ? "AUTO: ON" : "AUTO: OFF";
   autoButton.BackgroundColor3 = autoHatch() ? Color3.fromRGB(75, 210, 125) : Color3.fromRGB(224, 163, 63);
+  autoButton.Active = canAuto || autoHatch();
+  autoButton.BackgroundTransparency = autoButton.Active ? 0 : 0.5;
  }
  if (statusLabel) {
-  statusLabel.Text = busy() ? "OPENING..." : resultMessage() !== "" ? resultMessage() : "E / F / G  •  WALK CLOSER TO OPEN";
+  if (busy()) statusLabel.Text = "OPENING...";
+  else if (resultMessage() !== "") statusLabel.Text = resultMessage();
+  else if (freeSlots <= 0) statusLabel.Text = "PET INVENTORY FULL";
+  else if (egg && clicks < egg.Price) statusLabel.Text = "NOT ENOUGH CLICKS";
+  else statusLabel.Text = "E / F / G TO OPEN  •  CHOOSE x1 / x3 / x8";
  }
 }
 
@@ -384,22 +403,41 @@ function updateEggBillboard() {
  const character = Players.LocalPlayer.Character;
  const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
  const folder = Workspace.FindFirstChild("PetEggs");
+ if (!root || !folder) {
+  eggBillboard.Enabled = false;
+  eggBillboard.Adornee = undefined;
+  activeEggId = undefined;
+  if (autoHatch()) stopAutoHatch();
+  return;
+ }
+
  let nearestId: string | undefined;
  let nearestPart: BasePart | undefined;
  let nearestDistance = EGG_INTERACTION_DISTANCE;
- if (root && folder) {
-  for (const child of folder.GetChildren()) {
-   if (!child.IsA("BasePart")) continue;
-   const id = string.gsub(child.Name, "Egg$", "")[0];
-   if (!getEgg(id)) continue;
-   const distance = root.Position.sub(child.Position).Magnitude;
-   if (distance <= nearestDistance) {
+ // Keep the current egg briefly while inside a small hysteresis margin.
+ if (activeEggId) {
+  const current = findEggPart(activeEggId);
+  if (current) {
+   const distance = root.Position.sub(current.Position).Magnitude;
+   if (distance <= EGG_INTERACTION_DISTANCE + 2) {
+    nearestId = activeEggId;
+    nearestPart = current;
     nearestDistance = distance;
-    nearestId = id;
-    nearestPart = child;
    }
   }
  }
+ for (const child of folder.GetChildren()) {
+  if (!child.IsA("BasePart")) continue;
+  const id = string.gsub(child.Name, "Egg$", "")[0];
+  if (!getEgg(id)) continue;
+  const distance = root.Position.sub(child.Position).Magnitude;
+  if (distance <= EGG_INTERACTION_DISTANCE && distance < nearestDistance) {
+   nearestDistance = distance;
+   nearestId = id;
+   nearestPart = child;
+  }
+ }
+
  if (!nearestId || !nearestPart) {
   eggBillboard.Enabled = false;
   eggBillboard.Adornee = undefined;
@@ -407,13 +445,14 @@ function updateEggBillboard() {
   if (autoHatch()) stopAutoHatch();
   return;
  }
- if (activeEggId !== nearestId) {
-  activeEggId = nearestId;
+
+ const changed = activeEggId !== nearestId;
+ activeEggId = nearestId;
+ if (eggBillboard.Adornee !== nearestPart) eggBillboard.Adornee = nearestPart;
+ if (changed) {
   selectedEgg(nearestId);
-  eggBillboard.Adornee = nearestPart;
+  resultMessage("");
   renderEgg(nearestId);
- } else if (eggBillboard.Adornee !== nearestPart) {
-  eggBillboard.Adornee = nearestPart;
  }
  eggBillboard.Enabled = true;
  updateBillboardState();
@@ -426,7 +465,7 @@ function setupEggBillboards() {
   if (!folder || !folder.IsA("Folder")) return;
   while (Players.LocalPlayer.Parent) {
    updateEggBillboard();
-   task.wait(0.12);
+   task.wait(0.2);
   }
  });
 }
