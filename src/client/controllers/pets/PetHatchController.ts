@@ -8,7 +8,7 @@ import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { Theme } from "client/ui/theme/Theme";
 import {
  EGGS, getPet, getEgg, getPetChance, HATCH_COUNTS, VARIANT_CHANCES, SHINY_CHANCE,
- EGG_INTERACTION_DISTANCE, MAX_PET_INVENTORY, EggDefinition, PetDefinition,
+ EGG_INTERACTION_DISTANCE, MAX_PET_INVENTORY, PetDefinition,
 } from "shared/config/Pets";
 import { preparePet, setPivot } from "./PetVisuals";
 
