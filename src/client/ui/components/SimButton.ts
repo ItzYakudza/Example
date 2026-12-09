@@ -12,6 +12,7 @@ export interface SimButtonProps {
 	gradient?: ColorSequence;
 	strokeColor?: Color3 | (() => Color3);
 	textSize?: number;
+	textScaled?: boolean;
 	layoutOrder?: number;
 	zIndex?: number;
 	disabled?: () => boolean;
@@ -87,6 +88,7 @@ export function SimButton(props: SimButtonProps) {
 				Text: props.text,
 				Visible: props.content === undefined,
 				TextSize: props.textSize ?? 30,
+				TextScaled: props.textScaled ?? false,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
