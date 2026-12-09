@@ -29,6 +29,7 @@ let activeEggId: string | undefined;
 let pendingEggId = "Forest";
 let eggBillboard: BillboardGui | undefined;
 let eggPanel: Frame | undefined;
+let billboardScale: UIScale | undefined;
 let petCards: Frame | undefined;
 let priceLabel: TextLabel | undefined;
 let statusLabel: TextLabel | undefined;
@@ -49,22 +50,12 @@ function addCorner(parent: Instance, radius: number) {
  corner.Parent = parent;
 }
 
-function addStroke(parent: Instance, color: Color3, thickness: number): UIStroke {
+function addStroke(parent: Instance, color: Color3, thickness: number) {
  const stroke = new Instance("UIStroke");
  stroke.Color = color;
  stroke.Thickness = thickness;
  stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
  stroke.Parent = parent;
- return stroke;
-}
-
-function addScaleCompensatedStroke(parent: Instance, scale: UIScale, color: Color3, thickness: number) {
- const stroke = addStroke(parent, color, thickness);
- const updateThickness = () => {
-  stroke.Thickness = thickness / math.max(scale.Scale, 0.01);
- };
- scale.GetPropertyChangedSignal("Scale").Connect(updateThickness);
- updateThickness();
 }
 
 function addGradient(parent: Instance, top: Color3, bottom: Color3, rotation = 90) {
@@ -184,7 +175,7 @@ function createPetCard(parent: Instance, eggId: string, petIndex: number) {
  chance.Parent = card;
 }
 
-function animateButtonScale(scale: UIScale, hovered: boolean, pressed: boolean) {
+function animateButtonScale(button: GuiObject, scale: UIScale, hovered: boolean, pressed: boolean) {
  const target = pressed ? Theme.motion.buttonPressScale
   : hovered ? Theme.motion.buttonHoverScale : 1;
  const tween = TweenService.Create(scale, new TweenInfo(
@@ -201,14 +192,14 @@ function styleSimulatorButton(button: TextButton, scale: UIScale, gradient: UIGr
  button.Active = true;
  button.Selectable = true;
  button.Activated.Connect(onClick);
- button.MouseEnter.Connect(() => animateButtonScale(scale, true, false));
- button.MouseLeave.Connect(() => animateButtonScale(scale, false, false));
- button.MouseButton1Down.Connect(() => animateButtonScale(scale, true, true));
- button.MouseButton1Up.Connect(() => animateButtonScale(scale, true, false));
+ button.MouseEnter.Connect(() => animateButtonScale(button, scale, true, false));
+ button.MouseLeave.Connect(() => animateButtonScale(button, scale, false, false));
+ button.MouseButton1Down.Connect(() => animateButtonScale(button, scale, true, true));
+ button.MouseButton1Up.Connect(() => animateButtonScale(button, scale, true, false));
  button.BackgroundColor3 = Color3.fromRGB(255, 255, 255);
  button.BorderSizePixel = 0;
  addCorner(button, cornerRadius);
- addScaleCompensatedStroke(button, scale, Theme.colors.outline, strokeThickness);
+ addStroke(button, Theme.colors.outline, strokeThickness);
  gradient.Parent = button;
 }
 
@@ -228,9 +219,14 @@ function createHatchButton(parent: Instance, count: number, index: number) {
  gradient.Rotation = 90;
  styleSimulatorButton(button, scale, gradient, () => {
   const id = activeEggId;
-  if (!id || busy()) return;
-  selectedEgg(id);
-  hatch(count);
+  const egg = id ? getEgg(id) : undefined;
+  const data = PlayerDataController.getData();
+  const freeSlots = MAX_PET_INVENTORY - (data?.Pets?.size() ?? 0);
+  const clicks = data?.Clicks ?? 0;
+  if (id && egg && !busy() && freeSlots >= count && clicks >= egg.Price * count) {
+   selectedEgg(id);
+   hatch(count);
+  }
  });
 
  const title = new Instance("TextLabel");
@@ -282,6 +278,11 @@ function createEggBillboard() {
  panel.Active = false;
  panel.Parent = billboard;
  eggPanel = panel;
+ const responsiveScale = new Instance("UIScale");
+ responsiveScale.Name = "ResponsiveScale";
+ responsiveScale.Scale = 1;
+ responsiveScale.Parent = panel;
+ billboardScale = responsiveScale;
  addCorner(panel, Theme.sizes.cornerWindow);
  addStroke(panel, Theme.colors.outline, Theme.sizes.strokeStrong);
  addGradient(panel, Theme.colors.windowTop, Theme.colors.windowBottom);
@@ -352,25 +353,12 @@ function createEggBillboard() {
  styleSimulatorButton(auto, autoScale, autoGradient, () => {
   const id = activeEggId;
   if (!id || busy()) return;
-  if (autoHatch()) {
-   stopAutoHatch();
-   return;
-  }
   const egg = getEgg(id);
   const data = PlayerDataController.getData();
-  if (!egg) return;
-  if ((data?.Pets?.size() ?? 0) >= MAX_PET_INVENTORY) {
-   resultMessage("PET INVENTORY FULL");
-   updateBillboardState();
-   return;
-  }
-  if ((data?.Clicks ?? 0) < egg.Price) {
-   resultMessage("NOT ENOUGH CLICKS");
-   updateBillboardState();
-   return;
-  }
+  if (!egg || (data?.Pets?.size() ?? 0) >= MAX_PET_INVENTORY || (data?.Clicks ?? 0) < egg.Price) return;
   selectedEgg(id);
-  startAutoHatch();
+  if (autoHatch()) stopAutoHatch();
+  else startAutoHatch();
   updateBillboardState();
  }, 10, 3);
  const autoLabel = new Instance("TextLabel");
@@ -439,7 +427,7 @@ function updateBillboardState() {
    label.TextColor3 = affordable ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 180, 180);
   }
   if (button) {
-   button.Active = true;
+   button.Active = affordable;
    button.BackgroundTransparency = affordable ? 0 : 0.35;
   }
  }
@@ -447,8 +435,8 @@ function updateBillboardState() {
   const canAuto = egg !== undefined && freeSlots > 0 && clicks >= egg.Price && !busy();
   if (autoButtonState) autoButtonState.Text = autoHatch() ? "ON" : "OFF";
   if (autoButtonGradient) autoButtonGradient.Color = autoHatch() ? Theme.gradients.green : Theme.gradients.red;
-  autoButton.Active = true;
-  autoButton.BackgroundTransparency = canAuto || autoHatch() ? 0 : 0.5;
+  autoButton.Active = canAuto || autoHatch();
+  autoButton.BackgroundTransparency = autoButton.Active ? 0 : 0.5;
  }
  if (statusLabel) {
   if (busy()) statusLabel.Text = "OPENING...";
@@ -461,6 +449,11 @@ function updateBillboardState() {
 
 function updateEggBillboard() {
  if (!eggBillboard) return;
+ const camera = Workspace.CurrentCamera;
+ if (camera && billboardScale) {
+  const viewport = camera.ViewportSize;
+  billboardScale.Scale = math.clamp(math.min(viewport.X / 540, viewport.Y / 390), 0.62, 1);
+ }
  const character = Players.LocalPlayer.Character;
  const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
  const folder = Workspace.FindFirstChild("PetEggs");
