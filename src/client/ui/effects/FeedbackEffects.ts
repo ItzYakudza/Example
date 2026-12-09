@@ -8,6 +8,7 @@ import { clickAreaPosition } from "client/ui/utils/ClickAreaPosition";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 let lastManualClickPosition = new Vector2(0, 0);
+const popupRandom = new Random();
 
 /** Сохранить экранную точку последнего ручного нажатия. */
 export function setManualClickPosition(position: Vector2) {
@@ -55,7 +56,12 @@ export function connectFeedback() {
 			Effects.clickPopup(value, new UDim2(ripplePosition.X.Scale, ripplePosition.X.Offset, ripplePosition.Y.Scale, ripplePosition.Y.Offset - 58));
 			return;
 		}
-		Effects.clickPopup(value, Effects.screenPosition(lastManualClickPosition, -58));
+		const angle = popupRandom.NextNumber(0, math.pi * 2);
+		const distance = popupRandom.NextNumber(52, 104);
+		const popupScreenPosition = lastManualClickPosition.add(
+			new Vector2(math.cos(angle) * distance, math.sin(angle) * distance),
+		);
+		Effects.clickPopup(value, Effects.screenPosition(popupScreenPosition));
 	});
 
 	cleanup(() => {
