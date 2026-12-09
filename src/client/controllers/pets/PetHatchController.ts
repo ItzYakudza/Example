@@ -420,6 +420,7 @@ function EggBillboard() {
   Size: UDim2.fromOffset(560, 394),
   StudsOffsetWorldSpace: new Vector3(0, 6, 0),
   AlwaysOnTop: true,
+  Active: true,
   LightInfluence: 0,
   MaxDistance: EGG_INTERACTION_DISTANCE + 8,
   Enabled: () => activeEggPart() !== undefined,
