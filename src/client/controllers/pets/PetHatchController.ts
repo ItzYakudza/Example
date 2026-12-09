@@ -5,7 +5,7 @@ import { PetRecord } from "shared/data/PlayerData";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import {
  getPet, getEgg, getPetChance, HATCH_COUNTS, VARIANT_CHANCES, SHINY_CHANCE,
- EGG_INTERACTION_DISTANCE,
+ EGG_INTERACTION_DISTANCE, MAX_PET_INVENTORY,
 } from "shared/config/Pets";
 import { preparePet, setPivot } from "./PetVisuals";
 
@@ -66,7 +66,7 @@ function addGradient(parent: Instance, top: Color3, bottom: Color3, rotation = 9
  gradient.Parent = parent;
 }
 
-function createPetViewport(parent: Instance, petId: string, fallbackEmoji: string) {
+function createPetViewport(parent: Instance, petId: string, fallbackEmoji: string): ViewportFrame {
  const viewport = new Instance("ViewportFrame");
  viewport.Name = petId + "Preview";
  viewport.Size = UDim2.fromOffset(86, 82);
@@ -115,6 +115,7 @@ function createPetViewport(parent: Instance, petId: string, fallbackEmoji: strin
   fallback.Font = Enum.Font.GothamBlack;
   fallback.Parent = viewport;
  }
+ return viewport;
 }
 
 function createPetCard(parent: Instance, eggId: string, petIndex: number) {
