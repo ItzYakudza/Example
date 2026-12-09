@@ -181,8 +181,10 @@ function hatchButton(count: number, index: number) {
   size: UDim2.fromOffset(116, 64),
   gradient: index === 0 ? Theme.gradients.green : index === 1 ? Theme.gradients.blue : Theme.gradients.red,
   textSize: 20,
-  disabled: () => !canHatch(count),
-  onClick: () => hatch(count),
+  onClick: () => {
+   selectedEgg(activeEggId() ?? selectedEgg());
+   hatch(count);
+  },
  });
 }
 
@@ -258,7 +260,7 @@ function EggBillboard() {
    Size: UDim2.fromScale(1, 1),
    BackgroundColor3: Color3.fromRGB(255, 255, 255),
    BorderSizePixel: 0,
-   Active: false,
+   Active: true,
    [0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
    [1]: create("UIStroke")({
     Color: Theme.colors.outline,
@@ -387,6 +389,7 @@ function EggBillboard() {
     Size: new UDim2(1, -28, 0, 66),
     Position: UDim2.fromOffset(14, 300),
     BackgroundTransparency: 1,
+    Active: true,
     [0]: create("UIListLayout")({
      FillDirection: Enum.FillDirection.Horizontal,
      HorizontalAlignment: Enum.HorizontalAlignment.Center,
