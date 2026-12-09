@@ -13,6 +13,7 @@ export interface SimButtonProps {
 	strokeColor?: Color3 | (() => Color3);
 	textSize?: number;
 	layoutOrder?: number;
+	zIndex?: number;
 	disabled?: () => boolean;
 	visible?: () => boolean;
 	onClick: () => void;
@@ -32,12 +33,14 @@ export function SimButton(props: SimButtonProps) {
 		AnchorPoint: props.anchorPoint,
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
+		ZIndex: props.zIndex,
 		Visible: props.visible,
 
 		[0]: create("UIScale")({ Scale: animation.scale }),
 
 		[1]: create("TextButton")({
 			Name: "Button",
+			ZIndex: props.zIndex,
 			Size: UDim2.fromScale(1, 1),
 			BackgroundColor3: () =>
 				isDisabled()
@@ -76,6 +79,7 @@ export function SimButton(props: SimButtonProps) {
 			// Подпись отдельным label: у неё своя обводка текста со скошенными углами
 			[3]: create("TextLabel")({
 				Name: "Text",
+				ZIndex: props.zIndex !== undefined ? props.zIndex + 1 : undefined,
 				Size: UDim2.fromScale(1, 1),
 				Position: UDim2.fromScale(0.5, 0.5),
 				AnchorPoint: new Vector2(0.5, 0.5),
