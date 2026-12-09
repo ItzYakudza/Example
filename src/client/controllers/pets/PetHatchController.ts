@@ -65,6 +65,14 @@ function addGradient(parent: Instance, top: Color3, bottom: Color3, rotation = 9
  gradient.Parent = parent;
 }
 
+function addTextStroke(parent: Instance, color = Theme.colors.textOutline, thickness = Theme.sizes.textStroke) {
+ const stroke = new Instance("UIStroke");
+ stroke.Color = color;
+ stroke.Thickness = thickness;
+ stroke.LineJoinMode = Enum.LineJoinMode.Bevel;
+ stroke.Parent = parent;
+}
+
 function createPetViewport(parent: Instance, petId: string, fallbackEmoji: string): ViewportFrame {
  const viewport = new Instance("ViewportFrame");
  viewport.Name = petId + "Preview";
@@ -137,7 +145,7 @@ function createPetCard(parent: Instance, eggId: string, petIndex: number) {
 
  const name = new Instance("TextLabel");
  name.Size = new UDim2(1, -6, 0, 20);
- name.Position = new UDim2(0, 3, 0, 80);
+ name.Position = new UDim2(0, 3, 0, 96);
  name.BackgroundTransparency = 1;
  name.Text = pet.Name;
  name.TextColor3 = Color3.fromRGB(255, 255, 255);
@@ -148,7 +156,7 @@ function createPetCard(parent: Instance, eggId: string, petIndex: number) {
 
  const rarity = new Instance("TextLabel");
  rarity.Size = new UDim2(1, -6, 0, 16);
- rarity.Position = new UDim2(0, 3, 0, 101);
+ rarity.Position = new UDim2(0, 3, 0, 119);
  rarity.BackgroundTransparency = 1;
  rarity.Text = string.upper(pet.Rarity);
  rarity.TextColor3 = PET_RARITY_COLORS[pet.Rarity];
@@ -158,7 +166,7 @@ function createPetCard(parent: Instance, eggId: string, petIndex: number) {
 
  const chance = new Instance("TextLabel");
  chance.Size = new UDim2(1, -6, 0, 16);
- chance.Position = new UDim2(0, 3, 0, 120);
+ chance.Position = new UDim2(0, 3, 0, 140);
  chance.BackgroundTransparency = 1;
  chance.Text = string.format("%.1f", getPetChance(egg, pet.Id)) + "%";
  chance.TextColor3 = Color3.fromRGB(225, 232, 250);
@@ -178,7 +186,7 @@ function animateButtonScale(button: GuiObject, scale: UIScale, hovered: boolean,
  tween.Play();
 }
 
-function styleSimulatorButton(button: TextButton, scale: UIScale, gradient: UIGradient, onClick: () => void) {
+function styleSimulatorButton(button: TextButton, scale: UIScale, gradient: UIGradient, onClick: () => void, cornerRadius = Theme.sizes.cornerButton, strokeThickness = Theme.sizes.stroke) {
  button.AutoButtonColor = false;
  button.Text = "";
  button.Active = true;
@@ -190,16 +198,16 @@ function styleSimulatorButton(button: TextButton, scale: UIScale, gradient: UIGr
  button.MouseButton1Up.Connect(() => animateButtonScale(button, scale, true, false));
  button.BackgroundColor3 = Color3.fromRGB(255, 255, 255);
  button.BorderSizePixel = 0;
- addCorner(button, Theme.sizes.cornerButton);
- addStroke(button, Theme.colors.outline, Theme.sizes.stroke);
+ addCorner(button, cornerRadius);
+ addStroke(button, Theme.colors.outline, strokeThickness);
  gradient.Parent = button;
 }
 
 function createHatchButton(parent: Instance, count: number, index: number) {
  const button = new Instance("TextButton");
  button.Name = "HatchX" + count;
- button.Size = new UDim2(0, 136, 0, 64);
- button.Position = new UDim2(0, 18 + index * 146, 0, 278);
+ button.Size = new UDim2(0, 118, 0, 64);
+ button.Position = new UDim2(0, 18 + index * 128, 0, 278);
  button.ZIndex = 5;
  button.Parent = parent;
 
@@ -232,7 +240,7 @@ function createHatchButton(parent: Instance, count: number, index: number) {
  title.FontFace = Theme.fonts.display;
  title.ZIndex = 7;
  title.Parent = button;
- addStroke(title, Theme.colors.textOutline, Theme.sizes.textStroke);
+ addTextStroke(title);
 
  const price = new Instance("TextLabel");
  price.Name = "Price";
@@ -306,7 +314,7 @@ function createEggBillboard() {
  price.ZIndex = 3;
  price.Parent = panel;
  priceLabel = price;
- addStroke(price, Theme.colors.textOutline, Theme.sizes.textStroke);
+ addTextStroke(price);
 
  const cards = new Instance("Frame");
  cards.Name = "PetCards";
@@ -327,14 +335,14 @@ function createEggBillboard() {
  variantInfo.FontFace = Theme.fonts.bold;
  variantInfo.ZIndex = 3;
  variantInfo.Parent = panel;
- addStroke(variantInfo, Theme.colors.textOutline, Theme.sizes.textStroke);
+ addTextStroke(variantInfo);
 
  for (let i = 0; i < HATCH_COUNTS.size(); i++) createHatchButton(panel, HATCH_COUNTS[i], i);
 
  const auto = new Instance("TextButton");
  auto.Name = "AutoHatch";
- auto.Size = new UDim2(0, 136, 0, 64);
- auto.Position = new UDim2(0, 456, 0, 278);
+ auto.Size = new UDim2(0, 132, 0, 64);
+ auto.Position = new UDim2(0, 410, 0, 278);
  auto.ZIndex = 5;
  auto.Parent = panel;
  const autoScale = new Instance("UIScale");
@@ -352,7 +360,7 @@ function createEggBillboard() {
   if (autoHatch()) stopAutoHatch();
   else startAutoHatch();
   updateBillboardState();
- });
+ }, 10, 3);
  const autoLabel = new Instance("TextLabel");
  autoLabel.Name = "State";
  autoLabel.Size = UDim2.fromScale(1, 1);
@@ -363,7 +371,7 @@ function createEggBillboard() {
  autoLabel.FontFace = Theme.fonts.display;
  autoLabel.ZIndex = 7;
  autoLabel.Parent = auto;
- addStroke(autoLabel, Theme.colors.textOutline, Theme.sizes.textStroke);
+ addTextStroke(autoLabel);
  autoButton = auto;
  autoButtonGradient = autoGradient;
  autoButtonState = autoLabel;
