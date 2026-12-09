@@ -45,6 +45,41 @@ function useAnimatedStat(key: StatKey) {
 
 /** Верхняя панель: клики и гемы в одном месте и в одном стиле (подпись, крупное число с градиентом). */
 export function TopBar() {
+
+	// CPS — средний прирост кликов за последние 5 секунд, обновляется плавно.
+	const cps = source(0);
+	const cpsSamples: { At: number; Gain: number }[] = [];
+	const cpsWindow = 5;
+	let lastClicks: number | undefined = PlayerDataController.get<number>(["Clicks"]);
+	const disconnectCps = PlayerDataController.onChanged.connect((data, action) => {
+		if (action.Type === "Init") {
+			lastClicks = data.Clicks;
+			while (cpsSamples.size() > 0) cpsSamples.remove(0);
+			cps(0);
+			return;
+		}
+		if (action.Path[0] !== "Clicks" || !typeIs(action.Value, "number")) return;
+		const nextClicks = action.Value;
+		const gain = lastClicks !== undefined ? nextClicks - lastClicks : 0;
+		lastClicks = nextClicks;
+		if (gain > 0) cpsSamples.push({ At: os.clock(), Gain: gain });
+	});
+	let cpsAlive = true;
+	cleanup(() => {
+		cpsAlive = false;
+		disconnectCps();
+	});
+	task.spawn(() => {
+		while (cpsAlive) {
+			task.wait(0.1);
+			const now = os.clock();
+			let gained = 0;
+			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > cpsWindow) cpsSamples.remove(0);
+			for (const sample of cpsSamples) gained += sample.Gain;
+			cps(gained / cpsWindow);
+		}
+	});
+
 	const clicks = useAnimatedStat("Clicks");
 	const gems = useAnimatedStat("Gems");
 	return create("Frame")({
@@ -73,6 +108,8 @@ export function TopBar() {
 			strokeColor: Color3.fromRGB(70, 35, 0),
 			layoutOrder: 1,
 			visible: () => !UiStore.isOpen("upgrades")(),
+			footerText: () => `+${formatCompact(cps())}/s`,
+			footerPosition: UDim2.fromOffset(88, 112),
 		}),
 
 		[2]: CounterDisplay({

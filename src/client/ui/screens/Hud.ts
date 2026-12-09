@@ -9,10 +9,7 @@ import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
 import { Players } from "@rbxts/services";
-import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Theme } from "client/ui/theme/Theme";
-import { createRollingText } from "client/ui/utils/rollingText";
-import { formatCompact } from "shared/utils/FormatNumber";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
 	const kids: Record<number, Instance> = {
@@ -64,90 +61,6 @@ export function Hud() {
 	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0);
 	const isAdmin = Players.LocalPlayer.UserId === 3057186705 || Players.LocalPlayer.UserId === 2578040827;
 
-	// CPS обновляется по серверным изменениям Clicks и показывает rolling-формат +N/s.
-	const cps = source(0);
-	const cpsSamples: { At: number; Gain: number }[] = [];
-	const cpsWindow = 5;
-	let lastClicks: number | undefined = PlayerDataController.get<number>(["Clicks"]);
-	const disconnectCps = PlayerDataController.onChanged.connect((data, action) => {
-		if (action.Type === "Init") {
-			lastClicks = data.Clicks;
-			while (cpsSamples.size() > 0) cpsSamples.remove(0);
-			cps(0);
-			return;
-		}
-		if (action.Path[0] !== "Clicks" || !typeIs(action.Value, "number")) return;
-		const nextClicks = action.Value;
-		const gain = lastClicks !== undefined ? nextClicks - lastClicks : 0;
-		lastClicks = nextClicks;
-		if (gain > 0) cpsSamples.push({ At: os.clock(), Gain: gain });
-	});
-
-	let cpsAlive = true;
-	cleanup(() => {
-		cpsAlive = false;
-		disconnectCps();
-	});
-	task.spawn(() => {
-		while (cpsAlive) {
-			task.wait(0.1);
-			const now = os.clock();
-			let gained = 0;
-			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > cpsWindow) cpsSamples.remove(0);
-			for (const sample of cpsSamples) gained += sample.Gain;
-			cps(gained / cpsWindow);
-		}
-	});
-
-	const cpsIndicator = create("Frame")({
-		Name: "ClicksPerSecond",
-		Size: UDim2.fromOffset(184, 50),
-		Position: new UDim2(0.5, 0, 1, -18),
-		AnchorPoint: new Vector2(0.5, 1),
-		BackgroundColor3: Color3.fromRGB(27, 32, 49),
-		BackgroundTransparency: 0.08,
-		BorderSizePixel: 0,
-		ZIndex: 4,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
-		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(73, 86, 112),
-			Thickness: 2,
-			Transparency: 0.18,
-			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-		}),
-		[2]: create("TextLabel")({
-			Name: "Icon",
-			Size: UDim2.fromOffset(32, 36),
-			Position: UDim2.fromOffset(10, 7),
-			BackgroundTransparency: 1,
-			Text: "⚡",
-			TextSize: 25,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 218, 100),
-			ZIndex: 5,
-		}),
-		[3]: create("TextLabel")({
-			Name: "Caption",
-			Size: new UDim2(1, -52, 0, 16),
-			Position: UDim2.fromOffset(48, 5),
-			BackgroundTransparency: 1,
-			Text: "CLICKS / SEC",
-			TextSize: 12,
-			FontFace: Theme.fonts.bold,
-			TextColor3: Color3.fromRGB(157, 171, 198),
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 5,
-		}),
-		[4]: createRollingText(() => `+${formatCompact(cps())}/s`, {
-			textSize: 23,
-			font: Theme.fonts.display,
-			color: Color3.fromRGB(255, 255, 255),
-			strokeColor: Color3.fromRGB(55, 55, 65),
-			strokeThickness: 2,
-			minCharacters: 7,
-			position: UDim2.fromOffset(48, 18),
-		}),
-	});
 
 	return create("Frame")({
 		Name: "Hud",
@@ -237,6 +150,5 @@ export function Hud() {
 				}),
 			] : []),
 		]),
-		[2]: cpsIndicator,
 	});
 }
