@@ -191,7 +191,7 @@ function AutoHatchSwitch() {
  const enabled = () => autoHatch();
  return create("Frame")({
   Name: "AutoHatchSwitch",
-  Size: UDim2.fromOffset(104, 64),
+  Size: UDim2.fromOffset(95, 40),
   BackgroundTransparency: 1,
   [0]: create("UIScale")({ Scale: animation.scale }),
   [1]: create("TextButton")({
@@ -237,7 +237,7 @@ function AutoHatchSwitch() {
     Size: UDim2.fromScale(1, 1),
     BackgroundTransparency: 1,
     Text: () => enabled() ? "ON" : "OFF",
-    TextSize: 27,
+    TextSize: 25,
     FontFace: Theme.fonts.display,
     TextColor3: Color3.fromRGB(255, 255, 255),
     ZIndex: 2,
