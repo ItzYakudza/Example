@@ -188,7 +188,7 @@ function createHatchButton(parent: Instance, count: number, index: number) {
  title.Size = new UDim2(1, 0, 0, 27);
  title.Position = UDim2.fromOffset(0, 4);
  title.BackgroundTransparency = 1;
- title.Text = "OPEN x" + count;
+ title.Text = (index === 0 ? "E" : index === 1 ? "F" : "G") + "  •  x" + count;
  title.TextColor3 = Color3.fromRGB(255, 255, 255);
  title.TextSize = 18;
  title.Font = Enum.Font.GothamBlack;
@@ -294,7 +294,7 @@ function createEggBillboard() {
  variantInfo.Size = new UDim2(1, -24, 0, 18);
  variantInfo.Position = UDim2.fromOffset(12, 207);
  variantInfo.BackgroundTransparency = 1;
- variantInfo.Text = "GOLD " + VARIANT_CHANCES.Gold + "%  •  RAINBOW " + VARIANT_CHANCES.Rainbow + "%  •  SHINY " + SHINY_CHANCE + "%";
+ variantInfo.Text = "NORMAL " + VARIANT_CHANCES.Normal + "%  •  GOLD " + VARIANT_CHANCES.Gold + "%  •  RAINBOW " + VARIANT_CHANCES.Rainbow + "%  •  SHINY " + SHINY_CHANCE + "%";
  variantInfo.TextColor3 = Color3.fromRGB(205, 214, 240);
  variantInfo.TextSize = 11;
  variantInfo.Font = Enum.Font.GothamBold;
@@ -375,7 +375,7 @@ function updateBillboardState() {
   const enoughSpace = freeSlots >= count;
   const affordable = egg !== undefined && clicks >= total && enoughSpace && !busy();
   if (label) {
-   label.Text = !enoughSpace ? "INVENTORY FULL" : total > 0 ? tostring(total) + " CLICKS" : "";
+   label.Text = !enoughSpace ? "NEED " + count + " SLOTS" : total > 0 ? tostring(total) + " CLICKS" : "";
    label.TextColor3 = affordable ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 180, 180);
   }
   if (button) {
