@@ -84,7 +84,18 @@ export const Effects = {
 		track(label, 0.85);
 	},
 
-	/** Короткое белое кольцо в точке клика. */
+	/** Перевод экранной позиции мыши/касания в координаты слоя эффектов. */
+	screenPosition(position: Vector2, offsetY = 0): UDim2 {
+		if (layer === undefined) return UDim2.fromScale(0.5, 0.5);
+		const size = layer.AbsoluteSize;
+		const origin = layer.AbsolutePosition;
+		return UDim2.fromScale(
+			math.clamp((position.X - origin.X) / math.max(size.X, 1), 0, 1),
+			math.clamp((position.Y - origin.Y) / math.max(size.Y, 1), 0, 1),
+		).add(new UDim2(0, 0, 0, offsetY));
+	},
+
+	/** Короткий белый полупрозрачный круг в точке клика. */
 	clickRipple(position: UDim2) {
 		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
 
@@ -92,14 +103,15 @@ export const Effects = {
 			Size: UDim2.fromOffset(12, 12),
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency: 0.72,
 			BorderSizePixel: 0,
 			ZIndex: 50,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({
 				Color: Color3.fromRGB(255, 255, 255),
-				Thickness: 3,
-				Transparency: 0.1,
+				Thickness: 2,
+				Transparency: 0.15,
 			}),
 		});
 		ring.Parent = layer;
@@ -108,6 +120,7 @@ export const Effects = {
 		const tween = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		TweenService.Create(ring, tween, {
 			Size: UDim2.fromOffset(76, 76),
+			BackgroundTransparency: 1,
 		}).Play();
 		const stroke = ring.FindFirstChildOfClass("UIStroke");
 		if (stroke) TweenService.Create(stroke, tween, { Transparency: 1, Thickness: 1 }).Play();

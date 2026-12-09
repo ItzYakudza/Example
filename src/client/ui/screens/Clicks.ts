@@ -155,9 +155,9 @@ export function Clicks() {
 					input.UserInputType === Enum.UserInputType.Touch
 				) {
 					buttonTarget(0.9);
-					const position = UDim2.fromOffset(input.Position.X, input.Position.Y);
+					const position = new Vector2(input.Position.X, input.Position.Y);
 					setManualClickPosition(position);
-					Effects.clickRipple(position);
+					Effects.clickRipple(Effects.screenPosition(position));
 				}
 			},
 			Activated: () => {

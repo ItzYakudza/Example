@@ -7,10 +7,10 @@ import { Assets } from "client/ui/theme/Assets";
 import { clickAreaPosition } from "client/ui/utils/ClickAreaPosition";
 import { formatCompact } from "shared/utils/FormatNumber";
 
-let lastManualClickPosition = UDim2.fromScale(0.5, 0.5);
+let lastManualClickPosition = new Vector2(0, 0);
 
-/** Сохранить точку последнего ручного нажатия для текстового popup. */
-export function setManualClickPosition(position: UDim2) {
+/** Сохранить экранную точку последнего ручного нажатия. */
+export function setManualClickPosition(position: Vector2) {
 	lastManualClickPosition = position;
 }
 
@@ -55,12 +55,7 @@ export function connectFeedback() {
 			Effects.clickPopup(value, new UDim2(ripplePosition.X.Scale, ripplePosition.X.Offset, ripplePosition.Y.Scale, ripplePosition.Y.Offset - 58));
 			return;
 		}
-		Effects.clickPopup(value, new UDim2(
-			lastManualClickPosition.X.Scale,
-			lastManualClickPosition.X.Offset,
-			lastManualClickPosition.Y.Scale,
-			lastManualClickPosition.Y.Offset - 58,
-		));
+		Effects.clickPopup(value, Effects.screenPosition(lastManualClickPosition, -58));
 	});
 
 	cleanup(() => {
