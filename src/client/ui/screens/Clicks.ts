@@ -243,6 +243,9 @@ export function Clicks() {
 			input.UserInputType === Enum.UserInputType.MouseButton1 ||
 			input.UserInputType === Enum.UserInputType.Touch
 		) {
+			const position = new Vector2(input.Position.X, input.Position.Y);
+			setManualClickPosition(position);
+			Effects.clickRipple(Effects.screenPosition(position));
 			ClicksController.fireClick();
 		}
 	});
