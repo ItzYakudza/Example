@@ -34,7 +34,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 	const duration = options.rollDuration ?? 0.16;
 	const stroke = options.strokeThickness ?? 0;
 	const normalize = (value: string) =>
-		string.rep(" ", math.max(0, (options.minCharacters ?? 0) - value.size())) + value;
+		value + string.rep(" ", math.max(0, (options.minCharacters ?? 0) - value.size()));
 	let previous = "";
 	let alive = true;
 	let cells: Frame[] = [];
