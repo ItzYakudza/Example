@@ -138,12 +138,25 @@ function startAutoHatch() {
   while (autoHatch() && loopId === autoLoopId) {
    const egg = getEgg(selectedEgg());
    const data = PlayerDataController.getData();
-   const hasSpace = (data?.Pets?.size() ?? 0) < MAX_PET_INVENTORY;
-   if (!egg || !hasSpace || (data?.Clicks ?? 0) < egg.Price) {
+   const availableSlots = MAX_PET_INVENTORY - (data?.Pets?.size() ?? 0);
+   const availableClicks = data?.Clicks ?? 0;
+   let hatchCount: number | undefined;
+
+   if (egg) {
+    for (const count of HATCH_COUNTS) {
+     if (count <= availableSlots && egg.Price * count <= availableClicks
+      && (hatchCount === undefined || count > hatchCount)) {
+      hatchCount = count;
+     }
+    }
+   }
+
+   if (hatchCount === undefined) {
     stopAutoHatch();
     break;
    }
-   if (!busy()) hatch(1);
+
+   if (!busy()) hatch(hatchCount);
    task.wait(1.15);
   }
  });
@@ -417,7 +430,7 @@ function EggBillboard() {
  };
  return create("BillboardGui")({
   Name: "PetEggBillboard",
-  Size: UDim2.fromOffset(560, 394),
+  Size: UDim2.fromScale(5.6, 3.94),
   StudsOffsetWorldSpace: new Vector3(0, 6, 0),
   AlwaysOnTop: true,
   Active: true,
@@ -523,11 +536,8 @@ function revealPets(eggId: string, records: PetRecord[]) {
   const progress = math.clamp(elapsed / 0.95, 0, 1);
   const currentCamera = Workspace.CurrentCamera;
   if (!currentCamera) break;
-  const shake = math.sin(elapsed * 38) * (1 - progress) * 0.18;
-  const rotation = math.sin(elapsed * 31) * (1 - progress) * 0.42;
   egg.Size = originalSize.mul(0.58 + progress * 0.42);
-  egg.CFrame = currentCamera.CFrame.mul(new CFrame(shake, -0.15, -8))
-   .mul(CFrame.Angles(rotation, elapsed * 1.4, math.sin(elapsed * 27) * (1 - progress) * 0.3));
+  egg.CFrame = currentCamera.CFrame.mul(new CFrame(0, -0.15, -8));
   RunService.RenderStepped.Wait();
  }
  egg.Destroy();
