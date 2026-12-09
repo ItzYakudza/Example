@@ -451,6 +451,7 @@ function updateEggBillboard() {
  activeEggId = nearestId;
  if (eggBillboard.Adornee !== nearestPart) eggBillboard.Adornee = nearestPart;
  if (changed) {
+  if (autoHatch()) stopAutoHatch();
   selectedEgg(nearestId);
   resultMessage("");
   renderEgg(nearestId);
@@ -556,6 +557,13 @@ function startAutoHatch() {
  const loopId = ++autoLoopId;
  task.spawn(() => {
   while (autoHatch() && loopId === autoLoopId) {
+   const egg = getEgg(selectedEgg());
+   const data = PlayerDataController.getData();
+   const hasSpace = (data?.Pets?.size() ?? 0) < MAX_PET_INVENTORY;
+   if (!egg || !hasSpace || (data?.Clicks ?? 0) < egg.Price) {
+    stopAutoHatch();
+    break;
+   }
    if (!busy()) hatch(1);
    task.wait(1.15);
   }
@@ -569,7 +577,24 @@ function stopAutoHatch() {
 }
 
 function hatch(count: number) {
- if (busy()) return;
+ if (busy() || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
+ const egg = getEgg(selectedEgg());
+ const data = PlayerDataController.getData();
+ if (!egg || !data) return;
+ if ((data.Pets?.size() ?? 0) + count > MAX_PET_INVENTORY) {
+  resultMessage("Pet inventory is full.");
+  resultVersion(resultVersion() + 1);
+  if (autoHatch()) stopAutoHatch();
+  updateBillboardState();
+  return;
+ }
+ if (data.Clicks < egg.Price * count) {
+  resultMessage("Not enough clicks.");
+  resultVersion(resultVersion() + 1);
+  if (autoHatch()) stopAutoHatch();
+  updateBillboardState();
+  return;
+ }
  busy(true);
  resultMessage("Opening...");
  resultPets([]);
