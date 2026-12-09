@@ -186,7 +186,7 @@ function animateButtonScale(button: GuiObject, scale: UIScale, hovered: boolean,
  tween.Play();
 }
 
-function styleSimulatorButton(button: TextButton, scale: UIScale, gradient: UIGradient, onClick: () => void, cornerRadius = Theme.sizes.cornerButton, strokeThickness = Theme.sizes.stroke) {
+function styleSimulatorButton(button: TextButton, scale: UIScale, gradient: UIGradient, onClick: () => void, cornerRadius: number = Theme.sizes.cornerButton, strokeThickness: number = Theme.sizes.stroke) {
  button.AutoButtonColor = false;
  button.Text = "";
  button.Active = true;
