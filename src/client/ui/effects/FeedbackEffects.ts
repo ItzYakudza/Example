@@ -13,6 +13,7 @@ import { formatCompact } from "shared/utils/FormatNumber";
  * Вызывать один раз из App (внутри Vide-scope).
  */
 export function connectFeedback() {
+	let autoPopupLeft = true;
 	const disconnect = PlayerDataController.onChanged.connect((_data, action) => {
 		if (action.Type !== "Set") return;
 
@@ -21,15 +22,7 @@ export function connectFeedback() {
 
 		const key = action.Path[0];
 
-		if (key === "Clicks") {
-			const shift = clickAreaShift();
-			Effects.floatText(
-				`+${formatCompact(delta)}`,
-				new UDim2(0.5, shift.X + math.random(-70, 70), 1, -300 + shift.Y),
-				Color3.fromRGB(255, 232, 110),
-				38,
-			);
-		} else if (key === "Gems") {
+		if (key === "Gems") {
 			Effects.floatText(
 				`+${formatCompact(delta)}`,
 				new UDim2(TOP_BAR_ANCHORS.gems.X.Scale, TOP_BAR_ANCHORS.gems.X.Offset, 0, 170),
@@ -49,8 +42,9 @@ export function connectFeedback() {
 		if (auto) {
 			const button = clickAreaPosition();
 			const y = button.Y.Offset - 120;
-			Effects.clickPopup(value, new UDim2(button.X.Scale, button.X.Offset - 145, button.Y.Scale, y));
-			Effects.clickPopup(value, new UDim2(button.X.Scale, button.X.Offset + 145, button.Y.Scale, y));
+			const side = autoPopupLeft ? -1 : 1;
+			autoPopupLeft = !autoPopupLeft;
+			Effects.clickPopup(value, new UDim2(button.X.Scale, button.X.Offset + side * 145, button.Y.Scale, y));
 			return;
 		}
 		const x = math.random(28, 72) / 100;
