@@ -89,6 +89,8 @@ export function SimButton(props: SimButtonProps) {
 				Visible: props.content === undefined,
 				TextSize: props.textSize ?? 30,
 				TextScaled: props.textScaled ?? false,
+				TextWrapped: props.textScaled ?? false,
+				TextYAlignment: Enum.TextYAlignment.Center,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
