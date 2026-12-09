@@ -4,7 +4,7 @@ import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerStateService } from "server/services/PlayerStateService";
 import { clickMultiplier } from "shared/config/Economy";
-import { advanceCombo, comboMultiplier, comboWindow, comboBonus, comboCap, critChance, critMultiplier, gemFindChance, gemFindAmount, COMBO_MIN_GAP } from "shared/config/ClickBonuses";
+import { comboMultiplier, comboWindow, comboBonus, comboCap, critChance, critMultiplier, gemFindChance, gemFindAmount, COMBO_MIN_GAP } from "shared/config/ClickBonuses";
 import { Path } from "shared/utils/Path";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 
@@ -25,22 +25,25 @@ export const ClicksService: ServiceModule & { performClicks(player: Player, coun
   const window = comboWindow(getUpgradeLevel(data, "ComboKeeper"));
   const gap = now - state.Last;
   const comboWasReset = state.Count <= 0 || gap > window;
-  const comboAdvances = comboWasReset || gap >= COMBO_MIN_GAP;
+  // A batch represents clicks spread across the auto-clicker's tick, not simultaneous combo advances.
+  // Cap combo progress by elapsed time so automation cannot bypass COMBO_MIN_GAP.
+  const comboAdvances = comboWasReset ? 1 : math.min(count, math.floor(gap / COMBO_MIN_GAP));
   let comboBonusMultiplier: number;
 
-  if (comboAdvances) {
+  if (comboAdvances > 0) {
    const startingCombo = comboWasReset ? 0 : state.Count;
-   let multiplierTotal = 0;
    const powerBonus = comboBonus(getUpgradeLevel(data, "ComboPower"));
    const cap = comboCap(getUpgradeLevel(data, "ComboSpeed"));
-   for (let i = 1; i <= count; i++) multiplierTotal += comboMultiplier(startingCombo + i, powerBonus, cap);
+   let multiplierTotal = 0;
+   for (let i = 1; i <= count; i++) {
+    multiplierTotal += comboMultiplier(startingCombo + math.min(i, comboAdvances), powerBonus, cap);
+   }
    comboBonusMultiplier = multiplierTotal / count;
-   const [newCount, newLast] = advanceCombo(state.Count, state.Last, now, window, count);
-   state.Count = newCount;
-   state.Last = newLast;
+   state.Count = startingCombo + comboAdvances;
+   state.Last = comboWasReset ? now : state.Last + comboAdvances * COMBO_MIN_GAP;
    combos.set(player, state);
-   PlayerStateService.set(player, ["ComboCount"], newCount);
-   PlayerStateService.set(player, ["ComboExpiresAt"], newLast + window);
+   PlayerStateService.set(player, ["ComboCount"], state.Count);
+   PlayerStateService.set(player, ["ComboExpiresAt"], state.Last + window);
   } else {
    comboBonusMultiplier = comboMultiplier(state.Count, comboBonus(getUpgradeLevel(data, "ComboPower")), comboCap(getUpgradeLevel(data, "ComboSpeed")));
    combos.set(player, state);

@@ -120,15 +120,18 @@ export const Effects = {
 		});
 		container.Parent = layer;
 
-		const duration = 0.65;
+		const duration = 0.95;
 		const info = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		TweenService.Create(scale, new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 }).Play();
 		TweenService.Create(container, info, {
 			Position: new UDim2(position.X.Scale, position.X.Offset + rng.NextInteger(-10, 10), position.Y.Scale, position.Y.Offset - 54),
 		}).Play();
-		TweenService.Create(label, info, { TextTransparency: 1 }).Play();
-		TweenService.Create(stroke, info, { Transparency: 1 }).Play();
-		track(container, duration + 0.05);
+		task.delay(0.2, () => {
+			if (container.Parent === undefined) return;
+			TweenService.Create(label, info, { TextTransparency: 1 }).Play();
+			TweenService.Create(stroke, info, { Transparency: 1 }).Play();
+		});
+		track(container, duration + 0.25);
 	},
 
 	/** Россыпь картинок (гемов) из точки: разлетаются, вращаются и тают. */
