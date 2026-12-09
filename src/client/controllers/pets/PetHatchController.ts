@@ -81,8 +81,8 @@ function PetViewport(pet: PetDefinition) {
 
  return create("ViewportFrame")({
   Name: pet.Id + "Preview",
-  Size: UDim2.fromOffset(84, 88),
-  Position: new UDim2(0.5, 0, 0, 5),
+  Size: UDim2.fromScale(0.875, 0.53),
+  Position: UDim2.fromScale(0.5, 0.03),
   AnchorPoint: new Vector2(0.5, 0),
   BackgroundColor3: Theme.colors.windowBottom,
   BorderSizePixel: 0,
@@ -181,7 +181,7 @@ function hatchButton(count: number, index: number) {
    const detail = slots < count ? "NEED " + count + " SLOTS" : tostring(price) + " CLICKS";
    return key + "  •  x" + count + "\n" + detail;
   },
-  size: UDim2.fromOffset(116, 64),
+  size: UDim2.fromScale(0.207, 0.163),
   gradient: index === 0 ? Theme.gradients.green : index === 1 ? Theme.gradients.blue : Theme.gradients.red,
   textSize: 20,
   zIndex: 5,
@@ -197,7 +197,7 @@ function AutoHatchSwitch() {
  const enabled = () => autoHatch();
  return create("Frame")({
   Name: "AutoHatchSwitch",
-  Size: UDim2.fromOffset(95, 40),
+  Size: UDim2.fromScale(0.17, 0.102),
   BackgroundTransparency: 1,
   [0]: create("UIScale")({ Scale: animation.scale }),
   [1]: create("TextButton")({
@@ -277,8 +277,8 @@ function EggBillboard() {
    }),
    [3]: create("TextLabel")({
     Name: "EggTitle",
-    Size: new UDim2(1, -30, 0, 54),
-    Position: UDim2.fromOffset(15, 5),
+    Size: UDim2.fromScale(0.946, 0.137),
+    Position: UDim2.fromScale(0.027, 0.013),
     BackgroundTransparency: 1,
     Text: () => {
      const egg = activeEggId() ? getEgg(activeEggId()!) : undefined;
@@ -298,8 +298,8 @@ function EggBillboard() {
    }),
    [4]: create("TextLabel")({
     Name: "EggPrice",
-    Size: new UDim2(1, -30, 0, 26),
-    Position: UDim2.fromOffset(15, 58),
+    Size: UDim2.fromScale(0.946, 0.066),
+    Position: UDim2.fromScale(0.027, 0.147),
     BackgroundTransparency: 1,
     Text: () => {
      const egg = activeEggId() ? getEgg(activeEggId()!) : undefined;
@@ -313,14 +313,14 @@ function EggBillboard() {
    }),
    [5]: create("Frame")({
     Name: "Cards",
-    Size: new UDim2(1, -28, 0, 174),
-    Position: UDim2.fromOffset(14, 96),
+    Size: UDim2.fromScale(0.95, 0.442),
+    Position: UDim2.fromScale(0.025, 0.244),
     BackgroundTransparency: 1,
     [0]: create("UIListLayout")({
      FillDirection: Enum.FillDirection.Horizontal,
      HorizontalAlignment: Enum.HorizontalAlignment.Center,
      VerticalAlignment: Enum.VerticalAlignment.Center,
-     Padding: new UDim(0, 6),
+     Padding: new UDim(0.01, 0),
      SortOrder: Enum.SortOrder.LayoutOrder,
     }),
     ...(() => {
@@ -331,7 +331,7 @@ function EggBillboard() {
        const pet = egg.Pets[i];
        cards[index++] = create("Frame")({
         Name: egg.Id + "_" + pet.Id,
-        Size: UDim2.fromOffset(96, 166),
+        Size: UDim2.fromScale(0.1714, 0.4213),
         BackgroundColor3: Color3.fromRGB(255, 255, 255),
         BorderSizePixel: 0,
         LayoutOrder: i,
@@ -341,8 +341,8 @@ function EggBillboard() {
         [2]: create("UIGradient")({ Color: Theme.gradients.gloss, Rotation: 90 }),
         [3]: PetViewport(pet),
         [4]: create("TextLabel")({
-         Size: new UDim2(1, -6, 0, 20),
-         Position: new UDim2(0, 3, 0, 96),
+         Size: UDim2.fromScale(0.9375, 0.12),
+         Position: UDim2.fromScale(0.03125, 0.578),
          BackgroundTransparency: 1,
          Text: pet.Name,
          TextColor3: Color3.fromRGB(255, 255, 255),
@@ -352,8 +352,8 @@ function EggBillboard() {
          [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
         }),
         [5]: create("TextLabel")({
-         Size: new UDim2(1, -6, 0, 16),
-         Position: new UDim2(0, 3, 0, 119),
+         Size: UDim2.fromScale(0.9375, 0.0964),
+         Position: UDim2.fromScale(0.03125, 0.717),
          BackgroundTransparency: 1,
          Text: string.upper(pet.Rarity),
          TextColor3: PET_RARITY_COLORS[pet.Rarity],
@@ -363,7 +363,7 @@ function EggBillboard() {
         }),
         [6]: create("TextLabel")({
          Size: new UDim2(1, -6, 0, 16),
-         Position: new UDim2(0, 3, 0, 140),
+         Position: UDim2.fromScale(0.03125, 0.843),
          BackgroundTransparency: 1,
          Text: string.format("%.1f", getPetChance(egg, pet.Id)) + "%",
          TextColor3: Color3.fromRGB(225, 232, 250),
@@ -378,8 +378,8 @@ function EggBillboard() {
    }),
    [6]: create("TextLabel")({
     Name: "VariantChances",
-    Size: new UDim2(1, -28, 0, 22),
-    Position: UDim2.fromOffset(14, 272),
+    Size: UDim2.fromScale(0.95, 0.056),
+    Position: UDim2.fromScale(0.025, 0.69),
     BackgroundTransparency: 1,
     Text: "NORMAL " + VARIANT_CHANCES.Normal + "%  •  GOLD " + VARIANT_CHANCES.Gold + "%  •  RAINBOW " + VARIANT_CHANCES.Rainbow + "%  •  SHINY " + SHINY_CHANCE + "%",
     TextColor3: Color3.fromRGB(220, 225, 250),
@@ -390,15 +390,15 @@ function EggBillboard() {
    }),
    [7]: create("Frame")({
     Name: "Controls",
-    Size: new UDim2(1, -28, 0, 66),
-    Position: UDim2.fromOffset(14, 300),
+    Size: UDim2.fromScale(0.95, 0.168),
+    Position: UDim2.fromScale(0.025, 0.761),
     BackgroundTransparency: 1,
     Active: true,
     [0]: create("UIListLayout")({
      FillDirection: Enum.FillDirection.Horizontal,
      HorizontalAlignment: Enum.HorizontalAlignment.Center,
      VerticalAlignment: Enum.VerticalAlignment.Center,
-     Padding: new UDim(0, 8),
+     Padding: new UDim(0.014, 0),
      SortOrder: Enum.SortOrder.LayoutOrder,
     }),
     [1]: hatchButton(1, 0),
@@ -408,8 +408,8 @@ function EggBillboard() {
    }),
    [8]: create("TextLabel")({
     Name: "Status",
-    Size: new UDim2(1, -28, 0, 20),
-    Position: UDim2.fromOffset(14, 370),
+    Size: UDim2.fromScale(0.95, 0.051),
+    Position: UDim2.fromScale(0.025, 0.939),
     BackgroundTransparency: 1,
     Text: () => {
      playerDataVersion();
