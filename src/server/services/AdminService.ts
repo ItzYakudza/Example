@@ -18,7 +18,6 @@ const SEARCH_WINDOW = 1.8;
 const ACTION_TIMEOUT = 7;
 // MessagingService payloads are limited; keep each server response compact.
 const MAX_RESULTS_PER_MESSAGE = 3;
-const MAX_VALUE = 9_000_000_000_000_000;
 
 type AdminRole = "Owner" | "Admin" | "Player";
 
@@ -246,7 +245,7 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 		const stat = message.Stat;
 		const value = message.Value;
 		if ((stat !== "Clicks" && stat !== "Rebirths" && stat !== "Gems") ||
-			value === undefined || value !== value || value < 0 || value > MAX_VALUE || math.floor(value) !== value) {
+			value === undefined || value !== value || value < 0 || math.floor(value) !== value) {
 			return makeResult(false, "Invalid statistic value.");
 		}
 
@@ -335,7 +334,7 @@ function performOfflineAdminAction(actorUserId: number, targetUserId: number, me
 			const stat = message.Stat;
 			const value = message.Value;
 			if ((stat !== "Clicks" && stat !== "Rebirths" && stat !== "Gems") ||
-				value === undefined || value !== value || value < 0 || value > MAX_VALUE || math.floor(value) !== value) {
+				value === undefined || value !== value || value < 0 || math.floor(value) !== value) {
 				rejection = "Invalid statistic value.";
 				return false;
 			}
@@ -610,7 +609,7 @@ export const AdminService: ServiceModule = {
 
 		Network.onServerInvoke("AdminSetStat", (actor, targetUserId, stat, value) => {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
-			if (value !== value || value < 0 || value > MAX_VALUE || math.floor(value) !== value) return makeResult(false, "Enter a valid non-negative whole number.");
+			if (value !== value || value < 0 || math.floor(value) !== value) return makeResult(false, "Enter a valid non-negative whole number.");
 			return executeAction(actor, { Type: "SetStat", TargetUserId: targetUserId, Stat: stat, Value: value, RequestId: "" });
 		});
 
