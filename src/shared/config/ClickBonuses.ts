@@ -14,11 +14,11 @@ export function comboMultiplier(combo: number, bonus = COMBO_BASE_BONUS, cap = C
  return 1 + math.min(math.max(combo - 1, 0), cap) * (bonus / cap);
 }
 
-export function advanceCombo(count: number, last: number, now: number, window = COMBO_BASE_WINDOW): LuaTuple<[count: number, last: number]> {
+export function advanceCombo(count: number, last: number, now: number, window = COMBO_BASE_WINDOW, added = 1): LuaTuple<[count: number, last: number]> {
  const gap = now - last;
- if (count <= 0 || gap > window) return $tuple(1, now);
+ if (count <= 0 || gap > window) return $tuple(added, now);
  if (gap < COMBO_MIN_GAP) return $tuple(count, last);
- return $tuple(count + 1, now);
+ return $tuple(count + added, now);
 }
 
 export function critChance(level: number): number { return 0.05 + 0.015 * level; }

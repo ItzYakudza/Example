@@ -38,18 +38,18 @@ export function connectFeedback() {
 
 	// Manual clicks use a random point in the central play area; auto clicks flank the button.
 	const disconnectClickPopups = EventsController.onClickPopup.connect((amount, auto, crit) => {
-		const value = `+${formatCompact(amount)}`;
+		const value = `${crit ? "CRIT! " : ""}+${formatCompact(amount)}`;
 		if (auto) {
 			const button = clickAreaPosition();
 			const y = button.Y.Offset - 120;
 			const side = autoPopupLeft ? -1 : 1;
 			autoPopupLeft = !autoPopupLeft;
-			Effects.clickPopup(value, new UDim2(button.X.Scale, button.X.Offset + side * 400, button.Y.Scale, y), crit);
+			Effects.clickPopup(value, new UDim2(button.X.Scale, button.X.Offset + side * 400, button.Y.Scale, y));
 			return;
 		}
 		const x = math.random(28, 72) / 100;
 		const y = math.random(25, 66) / 100;
-		Effects.clickPopup(value, UDim2.fromScale(x, y), crit);
+		Effects.clickPopup(value, UDim2.fromScale(x, y));
 	});
 
 	cleanup(() => {

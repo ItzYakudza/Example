@@ -4,7 +4,7 @@ import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerStateService } from "server/services/PlayerStateService";
 import { clickMultiplier } from "shared/config/Economy";
-import { advanceCombo,comboMultiplier,comboWindow,comboBonus,comboCap,critChance,critMultiplier,gemFindChance,gemFindAmount } from "shared/config/ClickBonuses";
+import { advanceCombo,comboMultiplier,comboWindow,comboBonus,comboCap,critChance,critMultiplier,gemFindChance,gemFindAmount,COMBO_MIN_GAP } from "shared/config/ClickBonuses";
 import { Path } from "shared/utils/Path";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 interface ComboState {Count:number;Last:number;}

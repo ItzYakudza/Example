@@ -84,64 +84,39 @@ export const Effects = {
 		track(label, 0.85);
 	},
 
-	/** Минималистичный круглый popup для клика. */
-	clickPopup(text: string, position: UDim2, crit = false) {
+	/** Минималистичный текстовый popup для клика. */
+	clickPopup(text: string, position: UDim2) {
 		if (layer === undefined || alive >= MAX_ALIVE) return;
 
 		const scale = create("UIScale")({ Scale: 0.7 });
-		const circle = create("Frame")({
-			Size: UDim2.fromOffset(68, 68),
+		const stroke = create("UIStroke")({
+			Color: OUTLINE,
+			Thickness: 3,
+			LineJoinMode: Enum.LineJoinMode.Bevel,
+		});
+		const label = create("TextLabel")({
+			Size: UDim2.fromOffset(0, 48),
+			AutomaticSize: Enum.AutomaticSize.X,
 			Position: UDim2.fromScale(0.5, 0.5),
 			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: Color3.fromRGB(255, 196, 64),
-			BorderSizePixel: 0,
-			ZIndex: 2,
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("UIStroke")({ Color: Color3.fromRGB(65, 48, 30), Thickness: 3 }),
-			[2]: create("TextLabel")({
-				Size: UDim2.fromScale(0.9, 0.9),
-				Position: UDim2.fromScale(0.5, 0.5),
-				AnchorPoint: new Vector2(0.5, 0.5),
-				BackgroundTransparency: 1,
-				Text: text,
-				TextScaled: true,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				TextXAlignment: Enum.TextXAlignment.Center,
-				TextYAlignment: Enum.TextYAlignment.Center,
-				ZIndex: 3,
-				[0]: create("UIStroke")({ Color: Color3.fromRGB(65, 48, 30), Thickness: 2, LineJoinMode: Enum.LineJoinMode.Bevel }),
-			}),
+			BackgroundTransparency: 1,
+			Text: text,
+			TextSize: 36,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(255, 255, 255),
+			TextXAlignment: Enum.TextXAlignment.Center,
+			TextYAlignment: Enum.TextYAlignment.Center,
+			[0]: stroke,
 		});
-		const number = circle.FindFirstChildOfClass("TextLabel")!;
-		const numberStroke = number.FindFirstChildOfClass("UIStroke")!;
-		const circleStroke = circle.FindFirstChildOfClass("UIStroke")!;
 		const container = create("Frame")({
-			Size: UDim2.fromOffset(92, crit ? 94 : 76),
+			Size: UDim2.fromOffset(280, 56),
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			ZIndex: 50,
 			[0]: scale,
-			[1]: circle,
+			[1]: label,
 		});
-		let critLabel: TextLabel | undefined;
-		if (crit) {
-			critLabel = create("TextLabel")({
-				Size: UDim2.fromOffset(100, 26),
-				Position: UDim2.fromScale(0.5, 0.02),
-				AnchorPoint: new Vector2(0.5, 0.5),
-				BackgroundTransparency: 1,
-				Text: "CRIT!",
-				TextSize: 24,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(255, 75, 75),
-				TextXAlignment: Enum.TextXAlignment.Center,
-				ZIndex: 4,
-				[0]: create("UIStroke")({ Color: Color3.fromRGB(20, 16, 22), Thickness: 3, LineJoinMode: Enum.LineJoinMode.Bevel }),
-			});
-			critLabel.Parent = container;
-		}
 		container.Parent = layer;
 
 		const duration = 0.65;
@@ -150,15 +125,8 @@ export const Effects = {
 		TweenService.Create(container, info, {
 			Position: new UDim2(position.X.Scale, position.X.Offset + rng.NextInteger(-10, 10), position.Y.Scale, position.Y.Offset - 54),
 		}).Play();
-		TweenService.Create(circle, info, { BackgroundTransparency: 1 }).Play();
-		TweenService.Create(circleStroke, info, { Transparency: 1 }).Play();
-		TweenService.Create(number, info, { TextTransparency: 1 }).Play();
-		TweenService.Create(numberStroke, info, { Transparency: 1 }).Play();
-		if (critLabel) {
-			TweenService.Create(critLabel, info, { TextTransparency: 1 }).Play();
-			const stroke = critLabel.FindFirstChildOfClass("UIStroke");
-			if (stroke) TweenService.Create(stroke, info, { Transparency: 1 }).Play();
-		}
+		TweenService.Create(label, info, { TextTransparency: 1 }).Play();
+		TweenService.Create(stroke, info, { Transparency: 1 }).Play();
 		track(container, duration + 0.05);
 	},
 
