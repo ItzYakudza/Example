@@ -2,17 +2,17 @@ import { cleanup, create, source, spring } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { Assets } from "client/ui/theme/Assets";
-import { Theme } from "client/ui/theme/Theme";
 import { createCounter } from "client/ui/utils/animateNumber";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { UiStore } from "client/ui/stores/UiStore";
 
 type StatKey = "Clicks" | "Gems";
 
-/** Плавное изменение числа и короткий импульс при положительном приросте. */
+/** Число с плавным догоняющим счётчиком и «пульсом» при приросте. */
 function useAnimatedStat(key: StatKey) {
 	const display = source(0);
-	const counter = createCounter(0, (value) => display(value));
+	const counter = createCounter(0, (v) => display(v));
+
 	const pulseTarget = source(1);
 	const [pulse] = spring(pulseTarget, 0.14, 0.5);
 
@@ -26,8 +26,8 @@ function useAnimatedStat(key: StatKey) {
 		counter.set(action.Value);
 
 		if (action.Delta !== undefined && action.Delta > 0) {
-			pulseTarget(1.1);
-			task.delay(0.08, () => pulseTarget(1));
+			pulseTarget(1.12);
+			task.delay(0.06, () => pulseTarget(1));
 		}
 	});
 
@@ -43,74 +43,54 @@ function useAnimatedStat(key: StatKey) {
 	return { text: () => formatCompact(display()), pulse };
 }
 
-/** Единая верхняя панель ресурсов. */
+/** Верхняя панель: клики и гемы в одном месте и в одном стиле (подпись, крупное число с градиентом). */
 export function TopBar() {
 	const clicks = useAnimatedStat("Clicks");
 	const gems = useAnimatedStat("Gems");
-	const upgradesOpen = UiStore.isOpen("upgrades");
-
 	return create("Frame")({
 		Name: "TopBar",
-		Size: () => UDim2.fromOffset(upgradesOpen() ? 320 : 632, 108),
-		Position: new UDim2(0.5, 0, 0, 12),
+		Size: () => UiStore.isOpen("upgrades")() ? UDim2.fromOffset(340, 150) : UDim2.fromOffset(760, 150),
+		Position: new UDim2(0.5, 0, 0, 16),
 		AnchorPoint: new Vector2(0.5, 0),
-		BackgroundColor3: Color3.fromRGB(24, 28, 43),
-		BackgroundTransparency: 0.08,
-		BorderSizePixel: 0,
-		ZIndex: 5,
+		BackgroundTransparency: 1,
 
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
-		[1]: create("UIStroke")({
-			Color: Theme.colors.outline,
-			Thickness: 3,
-			Transparency: 0.12,
-			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-		}),
-		[2]: create("UIGradient")({
-			Color: new ColorSequence(Color3.fromRGB(43, 49, 72), Color3.fromRGB(23, 27, 42)),
-			Rotation: 90,
-		}),
-		[3]: create("UIPadding")({
-			PaddingLeft: new UDim(0, 12),
-			PaddingRight: new UDim(0, 12),
-			PaddingTop: new UDim(0, 11),
-			PaddingBottom: new UDim(0, 11),
-		}),
-		[4]: create("UIListLayout")({
+		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
-			Padding: new UDim(0, 10),
+			Padding: new UDim(0, 20),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
-			HorizontalAlignment: Enum.HorizontalAlignment.Center,
+			HorizontalAlignment: () => UiStore.isOpen("upgrades")() ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
 		}),
-		[5]: CounterDisplay({
+
+		[1]: CounterDisplay({
 			name: "Clicks",
 			caption: "CLICKS",
 			icon: Assets.baseCurrency,
 			value: clicks.text,
 			scale: clicks.pulse,
-			width: 294,
-			gradient: new ColorSequence(Color3.fromRGB(255, 245, 150), Color3.fromRGB(255, 158, 35)),
-			strokeColor: Color3.fromRGB(83, 43, 5),
+			width: 400,
+			gradient: new ColorSequence(Color3.fromRGB(255, 245, 130), Color3.fromRGB(255, 160, 30)),
+			strokeColor: Color3.fromRGB(70, 35, 0),
 			layoutOrder: 1,
-			visible: () => !upgradesOpen(),
+			visible: () => !UiStore.isOpen("upgrades")(),
 		}),
-		[6]: CounterDisplay({
+
+		[2]: CounterDisplay({
 			name: "Gems",
 			caption: "GEMS",
 			icon: Assets.gem,
 			value: gems.text,
 			scale: gems.pulse,
-			width: 294,
-			gradient: new ColorSequence(Color3.fromRGB(195, 250, 255), Color3.fromRGB(50, 172, 240)),
-			strokeColor: Color3.fromRGB(0, 48, 78),
+			width: 340,
+			gradient: new ColorSequence(Color3.fromRGB(190, 250, 255), Color3.fromRGB(40, 170, 240)),
+			strokeColor: Color3.fromRGB(0, 40, 75),
 			layoutOrder: 2,
 		}),
 	});
 }
 
-/** Центры карточек в координатах экрана — используются эффектами прироста ресурсов. */
+/** Центры счётчиков в координатах экрана: нужны эффектам, чтобы вылетать из нужного места. */
 export const TOP_BAR_ANCHORS = {
-	clicks: new UDim2(0.5, -152, 0, 66),
-	gems: new UDim2(0.5, 152, 0, 66),
+	clicks: new UDim2(0.5, -180, 0, 76),
+	gems: new UDim2(0.5, 210, 0, 76),
 } as const;

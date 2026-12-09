@@ -1,35 +1,37 @@
 import { cleanup, create, source } from "@rbxts/vide";
-import { Players } from "@rbxts/services";
-import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { IconButton } from "client/ui/components/IconButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
-import { Theme } from "client/ui/theme/Theme";
 import { rebirthCost } from "shared/config/Economy";
 import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
+import { Players } from "@rbxts/services";
+import { PlayerDataController } from "client/controllers/PlayerDataController";
+import { Theme } from "client/ui/theme/Theme";
+import { createRollingText } from "client/ui/utils/rollingText";
+import { formatCompact } from "shared/utils/FormatNumber";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
 	const kids: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
-			Padding: new UDim(0, 10),
+			Padding: new UDim(0, 16),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 		}),
 	};
-	let index = 1;
+	let i = 1;
 	for (const child of children) {
-		kids[index] = child;
-		index++;
+		kids[i] = child;
+		i++;
 	}
 
 	return create("Frame")({
 		Name: name,
-		Size: UDim2.fromOffset(112, 640),
+		Size: UDim2.fromOffset(120, 720),
 		Position: position,
 		AnchorPoint: anchor,
 		BackgroundTransparency: 1,
@@ -37,7 +39,10 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 	});
 }
 
-/** Боковая навигация и индикатор CPS — единый HUD вокруг игровой зоны. */
+/**
+ * Кнопки меню: слева Rebirth, Stats и Upgrades, справа Spin, Codes, Daily и Admin Panel.
+ * Бейдж «!» горит, когда можно сделать реберт или купить апгрейд.
+ */
 export function Hud() {
 	const clicks = PlayerDataStore.get<number>(["Clicks"]);
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
@@ -52,20 +57,18 @@ export function Hud() {
 	const freeSpinReady = () => clock() >= (nextFreeSpin() ?? 0);
 
 	const canRebirth = () => {
-		const completed = rebirths() ?? 0;
-		return (clicks() ?? 0) >= rebirthCost(completed);
+		const done = rebirths() ?? 0;
+		return (clicks() ?? 0) >= rebirthCost(done);
 	};
 
 	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0);
 	const isAdmin = Players.LocalPlayer.UserId === 3057186705 || Players.LocalPlayer.UserId === 2578040827;
 
-	// CPS остаётся отдельным HUD-индикатором: считаем только положительный прирост
-	// серверного значения Clicks, не смешивая его с ресурсной карточкой.
+	// CPS обновляется по серверным изменениям Clicks и показывает rolling-формат +N/s.
 	const cps = source(0);
 	const cpsSamples: { At: number; Gain: number }[] = [];
 	const cpsWindow = 5;
 	let lastClicks: number | undefined = PlayerDataController.get<number>(["Clicks"]);
-
 	const disconnectCps = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") {
 			lastClicks = data.Clicks;
@@ -73,7 +76,6 @@ export function Hud() {
 			cps(0);
 			return;
 		}
-
 		if (action.Path[0] !== "Clicks" || !typeIs(action.Value, "number")) return;
 		const nextClicks = action.Value;
 		const gain = lastClicks !== undefined ? nextClicks - lastClicks : 0;
@@ -86,16 +88,12 @@ export function Hud() {
 		cpsAlive = false;
 		disconnectCps();
 	});
-
 	task.spawn(() => {
 		while (cpsAlive) {
 			task.wait(0.1);
 			const now = os.clock();
 			let gained = 0;
-
-			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > cpsWindow) {
-				cpsSamples.remove(0);
-			}
+			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > cpsWindow) cpsSamples.remove(0);
 			for (const sample of cpsSamples) gained += sample.Gain;
 			cps(gained / cpsWindow);
 		}
@@ -110,7 +108,6 @@ export function Hud() {
 		BackgroundTransparency: 0.08,
 		BorderSizePixel: 0,
 		ZIndex: 4,
-
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
 		[1]: create("UIStroke")({
 			Color: Color3.fromRGB(73, 86, 112),
@@ -141,17 +138,14 @@ export function Hud() {
 			TextXAlignment: Enum.TextXAlignment.Left,
 			ZIndex: 5,
 		}),
-		[4]: create("TextLabel")({
-			Name: "Value",
-			Size: new UDim2(1, -52, 0, 27),
-			Position: UDim2.fromOffset(48, 20),
-			BackgroundTransparency: 1,
-			Text: () => string.format("%.1f", cps()),
-			TextSize: 23,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 255, 255),
-			TextXAlignment: Enum.TextXAlignment.Left,
-			ZIndex: 5,
+		[4]: createRollingText(() => `+${formatCompact(cps())}/s`, {
+			textSize: 23,
+			font: Theme.fonts.display,
+			color: Color3.fromRGB(255, 255, 255),
+			strokeColor: Color3.fromRGB(55, 55, 65),
+			strokeThickness: 2,
+			minCharacters: 7,
+			position: UDim2.fromOffset(48, 18),
 		}),
 	});
 
@@ -160,7 +154,7 @@ export function Hud() {
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
 
-		[0]: Column("LeftButtons", new UDim2(0, 24, 0.5, 0), new Vector2(0, 0.5), [
+		[0]: Column("LeftButtons", new UDim2(0, 32, 0.5, 0), new Vector2(0, 0.5), [
 			IconButton({
 				name: "RebirthButton",
 				image: Assets.rebirth,
@@ -207,7 +201,7 @@ export function Hud() {
 			}),
 		]),
 
-		[1]: Column("RightButtons", new UDim2(1, -24, 0.5, 0), new Vector2(1, 0.5), [
+		[1]: Column("RightButtons", new UDim2(1, -32, 0.5, 0), new Vector2(1, 0.5), [
 			IconButton({
 				name: "SpinButton",
 				image: Assets.dice,
