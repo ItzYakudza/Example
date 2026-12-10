@@ -4,7 +4,7 @@ import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord } from "shared/data/PlayerData";
 import { MAX_EQUIPPED_PETS, PET_FOLLOW, PetMovementType, getPet } from "shared/config/Pets";
 import {
-	FOLLOWER_HIGHLIGHT_LIMIT, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, preparePet, setPivot,
+	FOLLOWER_HIGHLIGHT_LIMIT, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, getPrimary, preparePet, setPivot,
 } from "./PetVisuals";
 
 const PET_ROOT_NAME = "LocalPets";
@@ -15,6 +15,7 @@ interface Follower {
 	Key: string;
 	Movement: PetMovementType;
 	Height: number;
+	WalkBlend: number;
 	Model: Model;
 	Parts: BasePart[];
 	/** True until the pet has been placed ordered to its owner for the first time. */
@@ -97,6 +98,7 @@ function acquireFollower(record: PetRecord, folder: Folder): Follower {
 		Key: key,
 		Movement: getPet(record.PetId)?.Movement ?? "Walk",
 		Height: getExtents(model).Y,
+		WalkBlend: 0,
 		Model: model,
 		Parts: parts,
 		Fresh: true,
@@ -176,6 +178,9 @@ function updateFollowers(deltaTime: number) {
 		state.Accumulator = 0;
 		const alpha = 1 - math.exp(-(near ? 12 : 5) * step);
 
+		const velocity = root.AssemblyLinearVelocity;
+		const horizontalSpeed = new Vector3(velocity.X, 0, velocity.Z).Magnitude;
+		const moving = horizontalSpeed > 0.75;
 		const look = root.CFrame.LookVector;
 		const flatLook = new Vector3(look.X, 0, look.Z);
 		const forward = flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
@@ -195,15 +200,22 @@ function updateFollowers(deltaTime: number) {
 				follower.NextGroundCheck = now + 0.12 + math.random() * 0.06;
 			}
 			const flying = follower.Movement === "Flying";
-			const gait = animationTime * 8;
-			const modelHeight = follower.Height;
+			const primary = getPrimary(follower.Model);
+			const rootHalfHeight = primary ? primary.Size.Y * 0.5 : 0;
+			const walkTarget = moving ? 1 : 0;
+			const blendAlpha = 1 - math.exp(-8 * step);
+			follower.WalkBlend += (walkTarget - follower.WalkBlend) * blendAlpha;
+
+			// PrimaryPart is at the bottom of pet models, so use its own half-height for ground contact.
 			const verticalOffset = flying
-				? PET_FOLLOW.HoverHeight + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
-				: modelHeight * 0.5 + (1 - math.cos(gait)) * 0.055;
+				? rootHalfHeight + follower.Height * 0.7 + PET_FOLLOW.HoverHeight + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
+				: rootHalfHeight;
 			const position = new Vector3(flat.X, follower.GroundY + verticalOffset, flat.Z);
-			const roll = flying ? 0 : math.sin(gait) * 0.09;
-			const pitch = flying ? 0 : math.cos(gait) * 0.035;
-			const target = CFrame.lookAt(position, position.add(forward)).mul(CFrame.Angles(pitch, 0, roll));
+
+			// One shared gait clock; alternating pets sway in opposite directions.
+			const gait = animationTime * 8 + (i % 2) * math.pi;
+			const roll = flying ? 0 : math.sin(gait) * 0.16 * follower.WalkBlend;
+			const target = CFrame.lookAt(position, position.add(forward)).mul(CFrame.Angles(0, 0, roll));
 
 			const current = getPivot(follower.Model);
 			if (follower.Fresh || current.Position.sub(position).Magnitude > 60) {
