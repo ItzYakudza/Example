@@ -162,6 +162,7 @@ export const PetService: ServiceModule & {
 	setEquipped(player: Player, instanceId: string, equipped: boolean): void;
 	setLocked(player: Player, instanceId: string, locked: boolean): void;
 	deletePets(player: Player, instanceIds: string[]): void;
+	deleteUnequippedPets(player: Player): void;
 	equipBest(player: Player): void;
 	unequipAll(player: Player): void;
 } = {
@@ -175,6 +176,7 @@ export const PetService: ServiceModule & {
 		Network.onServer("SetPetEquipped", (player, id, equipped) => this.setEquipped(player, id, equipped));
 		Network.onServer("SetPetLocked", (player, id, locked) => this.setLocked(player, id, locked));
 		Network.onServer("DeletePets", (player, ids) => this.deletePets(player, ids));
+		Network.onServer("DeleteUnequippedPets", player => this.deleteUnequippedPets(player));
 		Network.onServer("EquipBestPets", player => this.equipBest(player));
 		Network.onServer("UnequipAllPets", player => this.unequipAll(player));
 		Network.onServerInvoke("RequestPetVisuals", () => {
@@ -304,6 +306,28 @@ export const PetService: ServiceModule & {
 		if (removed === 0 && protectedCount === 0) return;
 		let message = removed > 0 ? "Deleted " + removed + (removed === 1 ? " pet." : " pets.") : "Nothing deleted.";
 		if (protectedCount > 0) message += " " + protectedCount + " locked or equipped " + (protectedCount === 1 ? "pet was" : "pets were") + " kept.";
+		notice(player, message);
+	},
+
+	deleteUnequippedPets(player) {
+		const data = PlayerDataService.getData(player);
+		if (!data) return;
+
+		const kept: PetRecord[] = [];
+		let removed = 0;
+		let locked = 0;
+		for (const pet of copyInventory(data.Pets)) {
+			if (pet.Equipped || pet.Locked) {
+				kept.push(pet);
+				if (pet.Locked && !pet.Equipped) locked++;
+			} else removed++;
+		}
+
+		if (removed > 0 && !PlayerDataService.set(player, ["Pets"], kept)) return;
+		let message = removed > 0
+			? "Deleted " + removed + (removed === 1 ? " unequipped pet." : " unequipped pets.")
+			: "No removable unequipped pets.";
+		if (locked > 0) message += " " + locked + (locked === 1 ? " locked pet was" : " locked pets were") + " kept.";
 		notice(player, message);
 	},
 

@@ -19,6 +19,7 @@ export const PetController: ServiceModule & {
 	setEquipped(id: string, equipped: boolean): void;
 	setPetLocked(id: string, locked: boolean): void;
 	deletePets(ids: string[]): void;
+	deleteUnequippedPets(): void;
 	setMessage(message: string): void;
 	equipBest(): void;
 	unequipAll(): void;
@@ -50,6 +51,7 @@ export const PetController: ServiceModule & {
 	setEquipped(id: string, equipped: boolean) { Network.fireServer("SetPetEquipped", id, equipped); },
 	setPetLocked(id: string, locked: boolean) { Network.fireServer("SetPetLocked", id, locked); },
 	deletePets(ids: string[]) { if (ids.size() > 0) Network.fireServer("DeletePets", ids); },
+	deleteUnequippedPets() { Network.fireServer("DeleteUnequippedPets"); },
 	equipBest() { Network.fireServer("EquipBestPets"); },
 	unequipAll() { Network.fireServer("UnequipAllPets"); },
 	startAutoHatch() { PetHatchController.startAutoHatch(); },

@@ -78,6 +78,7 @@ export function PetsPanel() {
 		return id !== undefined ? byId().get(id) : undefined;
 	});
 	const equipped = derive(() => shown().filter(record => record.Equipped));
+	const removableUnequippedCount = derive(() => shown().filter(record => !record.Equipped && !record.Locked).size());
 	const visibleIds = derive(() => {
 		const q = string.lower(query());
 		const list = shown().filter(record => matchesQuery(record, q));
@@ -350,21 +351,21 @@ export function PetsPanel() {
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		[1]: SimButton({
-			name: "EquipBest", text: "EQUIP BEST", size: UDim2.fromOffset(160, 44), textSize: 19, layoutOrder: 1,
+			name: "EquipBest", text: "EQUIP BEST", size: UDim2.fromOffset(140, 44), textSize: 18, layoutOrder: 1,
 			color: Color3.fromRGB(65, 190, 110), onClick: () => PetController.equipBest(),
 		}),
 		[2]: SimButton({
-			name: "UnequipAll", text: "UNEQUIP ALL", size: UDim2.fromOffset(160, 44), textSize: 19, layoutOrder: 2,
+			name: "UnequipAll", text: "UNEQUIP ALL", size: UDim2.fromOffset(140, 44), textSize: 18, layoutOrder: 2,
 			color: Color3.fromRGB(210, 95, 95), onClick: () => PetController.unequipAll(),
 		}),
 		[3]: SimButton({
-			name: "Sort", text: () => "SORT: " + string.upper(sortMode()), size: UDim2.fromOffset(180, 44), textSize: 18, layoutOrder: 3,
+			name: "Sort", text: () => "SORT: " + string.upper(sortMode()), size: UDim2.fromOffset(155, 44), textSize: 17, layoutOrder: 3,
 			color: Color3.fromRGB(150, 110, 215),
 			onClick: () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]),
 		}),
 		[4]: SimButton({
 			name: "MultiSelect", text: () => (multiSelect() ? "CANCEL SELECT" : "MULTI SELECT"),
-			size: UDim2.fromOffset(190, 44), textSize: 17, layoutOrder: 4, color: Color3.fromRGB(80, 135, 220),
+			size: UDim2.fromOffset(165, 44), textSize: 16, layoutOrder: 4, color: Color3.fromRGB(80, 135, 220),
 			onClick: () => {
 				multiSelect(!multiSelect());
 				clearSelection();
@@ -373,13 +374,26 @@ export function PetsPanel() {
 		[5]: SimButton({
 			name: "DeleteChecked",
 			text: () => (checkedIds().size() > 0 && confirmKey() === checkedKey() ? "CONFIRM (" : "DELETE (") + checkedIds().size() + ")",
-			size: UDim2.fromOffset(170, 44), textSize: 17, layoutOrder: 5, color: Color3.fromRGB(205, 75, 85),
+			size: UDim2.fromOffset(150, 44), textSize: 16, layoutOrder: 5, color: Color3.fromRGB(205, 75, 85),
 			visible: () => multiSelect(),
 			disabled: () => checkedIds().size() === 0,
 			onClick: () => {
 				if (!askConfirm(checkedKey())) return;
 				PetController.deletePets(checkedIds());
 				checkedIds([]);
+			},
+		}),
+		[6]: SimButton({
+			name: "DeleteUnequipped",
+			text: () => confirmKey() === "DELETE_UNEQUIPPED"
+				? "CONFIRM (" + removableUnequippedCount() + ")"
+				: "DELETE UNEQUIPPED",
+			size: UDim2.fromOffset(190, 44), textSize: 15, layoutOrder: 6, color: Color3.fromRGB(185, 65, 75),
+			disabled: () => removableUnequippedCount() === 0,
+			onClick: () => {
+				if (!askConfirm("DELETE_UNEQUIPPED")) return;
+				PetController.deleteUnequippedPets();
+				clearSelection();
 			},
 		}),
 	});
