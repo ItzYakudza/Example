@@ -12,12 +12,6 @@ import { revealPets } from "./PetReveal";
 const REQUEST_TIMEOUT = 6;
 const MESSAGE_LIFETIME = 6;
 const PROXIMITY_INTERVAL = 0.2;
-const HATCH_KEYS = new Map<Enum.KeyCode, number>([
-	[Enum.KeyCode.E, 0],
-	[Enum.KeyCode.F, 1],
-	[Enum.KeyCode.G, 2],
-]);
-
 const selectedEgg = source("Forest");
 const activeEggId = source<string | undefined>(undefined);
 const panelOpen = source(false);
@@ -185,6 +179,7 @@ function unregisterEgg(child: Instance) {
 		if (activeEggPart() === child) {
 			activeEggId(undefined);
 			activeEggPart(undefined);
+			panelOpen(false);
 			stopAutoHatch();
 		}
 	}
@@ -266,7 +261,7 @@ function start() {
 				egg: activeEgg,
 				adornee: activeEggPart,
 				visible: () => activeEggPart() !== undefined && !revealing(),
-			panelOpen,
+				panelOpen,
 
 				clicks: PetInventory.clicks,
 				freeSlots,
