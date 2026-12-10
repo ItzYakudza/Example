@@ -3,6 +3,7 @@ import { create } from "@rbxts/vide";
 import { PET_MODELS_FOLDER, getPet } from "shared/config/Pets";
 import { PetRecord, PetVariant } from "shared/data/PlayerData";
 import { Theme } from "client/ui/theme/Theme";
+import { weldModelToPrimaryPart } from "shared/utils/ModelUtils";
 
 const LOOK_HIGHLIGHT = "PetLookHighlight";
 const LOOK_SPARKLES = "PetShinyFX";
@@ -33,17 +34,16 @@ export function getPivot(instance: Instance): CFrame {
 	return CFrame.identity;
 }
 
-export function setPivot(instance: Instance, pivot: CFrame) {
+export function setPivot(instance: Model, pivot: CFrame) {
 	// Keep imported templates facing the camera even when their world pivot is repositioned.
 	const target = instance.GetAttribute(FRONT_CORRECTION_ATTRIBUTE) === true
 		? pivot.mul(CFrame.Angles(0, math.pi, 0))
 		: pivot;
-	if (instance.IsA("Model")) instance.PivotTo(target);
-	else if (instance.IsA("BasePart")) instance.CFrame = target;
+	instance.PivotTo(target);
 }
 
 /** Uses the same forward-vector convention as followers; imported templates receive their front correction in setPivot. */
-export function setPetFacing(instance: Instance, position: Vector3, forward: Vector3) {
+export function setPetFacing(instance: Model, position: Vector3, forward: Vector3) {
 	const direction = forward.Magnitude > 0.001 ? forward.Unit : new Vector3(0, 0, -1);
 	setPivot(instance, CFrame.lookAt(position, position.add(direction)));
 }
@@ -55,10 +55,11 @@ export function collectParts(instance: Instance): BasePart[] {
 	return parts;
 }
 
-export function preparePet(instance: Instance): BasePart[] {
+export function preparePet(instance: Model): BasePart[] {
 	const parts = collectParts(instance);
+	const root = instance.PrimaryPart;
 	for (const part of parts) {
-		part.Anchored = true;
+		part.Anchored = part === root;
 		part.CanCollide = false;
 		part.CanTouch = false;
 		part.CanQuery = false;
@@ -67,26 +68,20 @@ export function preparePet(instance: Instance): BasePart[] {
 	return parts;
 }
 
-export function getPrimary(instance: Instance): BasePart | undefined {
-	if (instance.IsA("BasePart")) return instance;
-	if (instance.IsA("Model")) return instance.PrimaryPart ?? collectParts(instance)[0];
-	return undefined;
+export function getPrimary(instance: Model): BasePart | undefined {
+	return instance.PrimaryPart ?? undefined;
 }
 
-export function getExtents(instance: Instance): Vector3 {
-	if (instance.IsA("Model")) return instance.GetExtentsSize();
-	if (instance.IsA("BasePart")) return instance.Size;
-	return new Vector3(2, 2, 2);
+export function getExtents(instance: Model): Vector3 {
+	return instance.GetExtentsSize();
 }
 
 /** Scales a pet so its largest side equals `studs`. */
-export function fitToSize(instance: Instance, studs: number) {
+export function fitToSize(instance: Model, studs: number) {
 	const size = getExtents(instance);
 	const largest = math.max(size.X, size.Y, size.Z);
 	if (largest <= 0) return;
-	const factor = studs / largest;
-	if (instance.IsA("Model")) instance.ScaleTo(instance.GetScale() * factor);
-	else if (instance.IsA("BasePart")) instance.Size = instance.Size.mul(factor);
+	instance.ScaleTo(instance.GetScale() * (studs / largest));
 }
 
 // ---------------------------------------------------------------------------
@@ -124,7 +119,7 @@ function buildProceduralPet(petId: string, variant: PetVariant): Model {
 
 	const model = new Instance("Model");
 	model.Name = petId;
-	const main = addPart(model, "Body", Enum.PartType.Ball, new Vector3(2.2, 2, 2.2), Vector3.zero, body);
+	const main = addPart(model, "Root", Enum.PartType.Ball, new Vector3(2.2, 2, 2.2), Vector3.zero, body);
 	model.PrimaryPart = main;
 	addPart(model, "Belly", Enum.PartType.Ball, new Vector3(1.4, 1.2, 1), new Vector3(0, -0.35, -0.7), belly);
 	addPart(model, "EyeL", Enum.PartType.Ball, new Vector3(0.38, 0.46, 0.3), new Vector3(-0.45, 0.3, -0.98), dark);
@@ -141,16 +136,18 @@ function buildProceduralPet(petId: string, variant: PetVariant): Model {
 		// A small crown-like tuft distinguishes the top rarities at a glance.
 		addPart(model, "Crest", Enum.PartType.Ball, new Vector3(0.5, 0.7, 0.5), new Vector3(0, 1.15, -0.2), Theme.rarity[definition.Rarity]);
 	}
+	weldModelToPrimaryPart(model);
 	return model;
 }
 
-/** A fresh pet model: the designer's template when it exists, otherwise a generated one. */
-export function createPetModel(petId: string, variant: PetVariant = "Normal"): Instance {
+/** A fresh pet model: only Models with a PrimaryPart are valid imported assets. */
+export function createPetModel(petId: string, variant: PetVariant = "Normal"): Model {
 	const template = ReplicatedStorage.FindFirstChild(PET_MODELS_FOLDER)?.FindFirstChild(petId);
-	if (template && (template.IsA("Model") || template.IsA("BasePart"))) {
+	if (template && template.IsA("Model") && template.PrimaryPart) {
 		const clone = template.Clone();
 		// Keep the correction as metadata: later setPivot calls otherwise overwrite the rotation.
 		clone.SetAttribute(FRONT_CORRECTION_ATTRIBUTE, true);
+		weldModelToPrimaryPart(clone);
 		return clone;
 	}
 	return buildProceduralPet(petId, variant);

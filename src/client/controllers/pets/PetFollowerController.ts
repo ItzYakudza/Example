@@ -13,7 +13,7 @@ const POOL_LIMIT_PER_KEY = 6;
 interface Follower {
 	RecordId: string;
 	Key: string;
-	Model: Instance;
+	Model: Model;
 	Parts: BasePart[];
 	/** True until the pet has been placed ordered to its owner for the first time. */
 	Fresh: boolean;
@@ -29,7 +29,7 @@ interface OwnerState {
 	Accumulator: number;
 }
 
-const followerPool = new Map<string, Instance[]>();
+const followerPool = new Map<string, Model[]>();
 const owners = new Map<number, OwnerState>();
 const snapshots = new Map<number, PetRecord[]>();
 const rayParams = new RaycastParams();

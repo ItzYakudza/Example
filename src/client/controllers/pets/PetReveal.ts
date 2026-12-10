@@ -161,7 +161,7 @@ function addPetDetails(gui: ScreenGui, records: PetRecord[]): Frame[] {
 	return anchors;
 }
 
-function updatePetDetails(anchors: Frame[], pets: Instance[], camera: Camera) {
+function updatePetDetails(anchors: Frame[], pets: Model[], camera: Camera) {
 	for (let i = 0; i < anchors.size() && i < pets.size(); i++) {
 		const pivot = getPivot(pets[i]);
 		const bottom = pivot.Position.sub(new Vector3(0, getExtents(pets[i]).Y * 0.58, 0));
@@ -187,7 +187,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 	const shakeTime = options.Fast ? 0.5 : 0.75;
 	const showTime = 2.7;
 	const eggs: BasePart[] = [];
-	const shown: Instance[] = [];
+	const shown: Model[] = [];
 	const lights: BasePart[] = [];
 
 	try {
@@ -243,7 +243,6 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		const currentCamera = Workspace.CurrentCamera;
 		if (!currentCamera) return;
 		const modelScales: number[] = [];
-		const partSizes: Vector3[] = [];
 		for (let i = 0; i < records.size(); i++) {
 			const record = records[i];
 			const pet = createPetModel(record.PetId, record.Variant);
@@ -251,18 +250,8 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			const petParts = preparePet(pet);
 			for (const part of petParts) part.CastShadow = false;
 			fitToSize(pet, PET_SIZE);
-			if (pet.IsA("Model")) {
-				modelScales.push(pet.GetScale());
-				pet.ScaleTo(pet.GetScale() * 0.72);
-				partSizes.push(Vector3.zero);
-			} else if (pet.IsA("BasePart")) {
-				modelScales.push(0);
-				partSizes.push(pet.Size);
-				pet.Size = pet.Size.mul(0.72);
-			} else {
-				modelScales.push(0);
-				partSizes.push(Vector3.zero);
-			}
+			modelScales.push(pet.GetScale());
+			pet.ScaleTo(pet.GetScale() * 0.72);
 			const definition = getPet(record.PetId);
 			const color = record.Variant !== "Normal" ? variantColor(record.Variant)
 				: definition ? Theme.rarity[definition.Rarity] : variantColor("Normal");
@@ -290,8 +279,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				const worldPosition = activeCamera.CFrame.PointToWorldSpace(localPosition);
 				// Use the exact same facing convention as pets following their owner.
 				setPetFacing(pet, worldPosition, activeCamera.CFrame.LookVector);
-				if (pet.IsA("Model")) pet.ScaleTo(modelScales[i] * scale * pop);
-				else if (pet.IsA("BasePart")) pet.Size = partSizes[i].mul(scale * pop);
+				pet.ScaleTo(modelScales[i] * scale * pop);
 			}
 			updatePetDetails(petTextAnchors, shown, activeCamera);
 			RunService.RenderStepped.Wait();
