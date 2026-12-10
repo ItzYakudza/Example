@@ -6,6 +6,7 @@ import { Theme } from "client/ui/theme/Theme";
 
 const LOOK_HIGHLIGHT = "PetLookHighlight";
 const LOOK_SPARKLES = "PetShinyFX";
+const FRONT_CORRECTION_ATTRIBUTE = "PetFrontCorrection";
 
 /** Roblox renders a limited number of Highlights at once, so every pet effect shares one budget. */
 export const FOLLOWER_HIGHLIGHT_LIMIT = 18;
@@ -33,8 +34,12 @@ export function getPivot(instance: Instance): CFrame {
 }
 
 export function setPivot(instance: Instance, pivot: CFrame) {
-	if (instance.IsA("Model")) instance.PivotTo(pivot);
-	else if (instance.IsA("BasePart")) instance.CFrame = pivot;
+	// Keep imported templates facing the camera even when their world pivot is repositioned.
+	const target = instance.GetAttribute(FRONT_CORRECTION_ATTRIBUTE) === true
+		? pivot.mul(CFrame.Angles(0, math.pi, 0))
+		: pivot;
+	if (instance.IsA("Model")) instance.PivotTo(target);
+	else if (instance.IsA("BasePart")) instance.CFrame = target;
 }
 
 export function collectParts(instance: Instance): BasePart[] {
@@ -138,8 +143,8 @@ export function createPetModel(petId: string, variant: PetVariant = "Normal"): I
 	const template = ReplicatedStorage.FindFirstChild(PET_MODELS_FOLDER)?.FindFirstChild(petId);
 	if (template && (template.IsA("Model") || template.IsA("BasePart"))) {
 		const clone = template.Clone();
-		// Designer templates face +Z; gameplay and viewport cameras expect -Z.
-		setPivot(clone, getPivot(clone).mul(CFrame.Angles(0, math.pi, 0)));
+		// Keep the correction as metadata: later setPivot calls otherwise overwrite the rotation.
+		clone.SetAttribute(FRONT_CORRECTION_ATTRIBUTE, true);
 		return clone;
 	}
 	return buildProceduralPet(petId, variant);
