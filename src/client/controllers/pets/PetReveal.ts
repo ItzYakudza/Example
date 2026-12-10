@@ -210,7 +210,6 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		}
 
 		const baseSize = eggTemplate.Size;
-		const baseTransparency = eggTemplate.Transparency;
 		const cracks: Highlight[] = [];
 		for (const egg of eggs) {
 			const crack = new Instance("Highlight");
