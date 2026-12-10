@@ -148,9 +148,9 @@ function addPetDetails(gui: ScreenGui, records: PetRecord[]): Frame[] {
 		outlinedText(anchor, "PetName", string.upper(definition?.Name ?? record.PetId), Color3.fromRGB(255, 255, 255), 0);
 		outlinedText(anchor, "Rarity", string.upper(definition?.Rarity ?? "UNKNOWN"),
 			definition ? Theme.rarity[definition.Rarity] : Color3.fromRGB(220, 225, 250), 22);
-		const type = petType(record);
-		if (type !== undefined) {
-			outlinedText(anchor, "Type", type,
+		const typeLabel = petType(record);
+		if (typeLabel !== undefined) {
+			outlinedText(anchor, "Type", typeLabel,
 				record.Shiny ? Color3.fromRGB(255, 245, 150) : variantColor(record.Variant), 44);
 		}
 		anchors.push(anchor);
