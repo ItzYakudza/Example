@@ -254,9 +254,14 @@ export function PetsPanel() {
 	}) as TextBox;
 	cleanup(searchBox.GetPropertyChangedSignal("Text").Connect(() => query(searchBox.Text)));
 
-	const teamSlots = create("Frame")({
+	const teamSlots = create("ScrollingFrame")({
 		Name: "TeamSlots",
-		Size: new UDim2(0, 3 * 48 + 2 * 8, 0, 48),
+		Size: new UDim2(0, 440, 0, 48),
+		CanvasSize: UDim2.fromOffset(0, 0),
+		AutomaticCanvasSize: Enum.AutomaticSize.X,
+		ScrollingDirection: Enum.ScrollingDirection.X,
+		ScrollBarThickness: 5,
+		ScrollBarImageColor3: Color3.fromRGB(145, 150, 195),
 		Position: UDim2.fromOffset(300, 3),
 		BackgroundTransparency: 1,
 		[0]: create("UIListLayout")({

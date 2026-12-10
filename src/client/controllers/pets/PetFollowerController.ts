@@ -185,11 +185,12 @@ function updateFollowers(deltaTime: number) {
 		const flatLook = new Vector3(look.X, 0, look.Z);
 		const forward = flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
 
+		const perRow = count > 12 ? math.ceil(math.sqrt(count)) : PET_FOLLOW.PerRow;
 		for (let i = 0; i < count; i++) {
 			const follower = state.Followers[i];
-			const column = i % PET_FOLLOW.PerRow;
-			const row = math.floor(i / PET_FOLLOW.PerRow);
-			const inRow = math.min(PET_FOLLOW.PerRow, count - row * PET_FOLLOW.PerRow);
+			const column = i % perRow;
+			const row = math.floor(i / perRow);
+			const inRow = math.min(perRow, count - row * perRow);
 			const sideways = (column - (inRow - 1) / 2) * PET_FOLLOW.Spacing;
 			const behind = PET_FOLLOW.BehindOffset + row * PET_FOLLOW.RowSpacing;
 			const flat = root.Position.add(root.CFrame.RightVector.mul(sideways)).sub(forward.mul(behind));
