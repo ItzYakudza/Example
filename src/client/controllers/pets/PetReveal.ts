@@ -1,5 +1,5 @@
 import { Players, RunService, Workspace } from "@rbxts/services";
-import { mount } from "@rbxts/vide";
+import { create, mount, source } from "@rbxts/vide";
 import { getPet } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { Theme } from "client/ui/theme/Theme";
@@ -71,7 +71,7 @@ function petType(record: PetRecord): string | undefined {
 	return variant === "Normal" ? undefined : string.upper(variant);
 }
 
-function createRevealGui(options: RevealOptions): ScreenGui {
+function createRevealGui(options: RevealOptions): { gui: ScreenGui; setTapCount: (count: number) => void } {
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 	const gui = new Instance("ScreenGui");
 	gui.Name = "PetRevealUI";
@@ -80,24 +80,30 @@ function createRevealGui(options: RevealOptions): ScreenGui {
 	gui.DisplayOrder = 1000;
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
 
+	const tapText = source("TAP (0/6)");
+	mount(() => create("TextLabel")({
+		Name: "TapProgress",
+		Size: UDim2.fromOffset(260, 42),
+		Position: new UDim2(0.5, 0, 1, -64),
+		AnchorPoint: new Vector2(0.5, 1),
+		BackgroundTransparency: 1,
+		Text: tapText,
+		TextColor3: Color3.fromRGB(255, 255, 255),
+		TextSize: 28,
+		FontFace: Theme.fonts.display,
+		ZIndex: 40,
+		[0]: create("UIStroke")({ Color: Color3.fromRGB(15, 15, 20), Thickness: 3, LineJoinMode: Enum.LineJoinMode.Bevel }),
+	}), gui);
+
 	if (options.Fast) {
 		let stopButton: Frame | undefined;
 		mount(() => {
 			stopButton = SimButton({
-				name: "StopAuto",
-				text: "STOP AUTO",
-				size: UDim2.fromOffset(140, 35),
-				position: new UDim2(0.5, 0, 1, -14),
-				anchorPoint: new Vector2(0.5, 1),
-				textSize: 20,
-				color: Color3.fromRGB(255, 255, 255),
-				gradient: Theme.gradients.red,
-				strokeColor: Theme.colors.outline,
-				zIndex: 30,
-				onClick: () => {
-					options.StopAuto();
-					stopButton?.Destroy();
-				},
+				name: "StopAuto", text: "STOP AUTO", size: UDim2.fromOffset(140, 35),
+				position: new UDim2(0.5, 0, 1, -14), anchorPoint: new Vector2(0.5, 1),
+				textSize: 20, color: Color3.fromRGB(255, 255, 255), gradient: Theme.gradients.red,
+				strokeColor: Theme.colors.outline, zIndex: 30,
+				onClick: () => { options.StopAuto(); stopButton?.Destroy(); },
 			});
 			return stopButton;
 		}, gui);
@@ -109,9 +115,8 @@ function createRevealGui(options: RevealOptions): ScreenGui {
 	details.BackgroundTransparency = 1;
 	details.Parent = gui;
 	gui.Parent = playerGui;
-	return gui;
+	return { gui, setTapCount: (count: number) => tapText("TAP (" + count + "/6)") };
 }
-
 function outlinedText(parent: Instance, name: string, text: string, color: Color3, y: number): TextLabel {
 	const label = new Instance("TextLabel");
 	label.Name = name;
@@ -185,7 +190,8 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		child.Enabled = false;
 	}
 
-	const revealGui = createRevealGui(options);
+	const revealUi = createRevealGui(options);
+	const revealGui = revealUi.gui;
 	const shakeTime = options.Fast ? 0.34 : 0.48;
 	const eggs: BasePart[] = [];
 	const shown: Model[] = [];
@@ -254,8 +260,10 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			if (options.Fast && now >= nextAutoTap && animationStart === 0) {
 				animationStart = now;
 				nextAutoTap = now + tapAnimationDuration;
+				revealUi.setTapCount(completedTaps + 1);
 			} else if (!options.Fast && options.GetTapCount() > completedTaps && animationStart === 0) {
 				animationStart = now;
+				revealUi.setTapCount(options.GetTapCount());
 			}
 
 			if (animationStart > 0) {
@@ -269,12 +277,13 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 					const egg = eggs[i];
 					if (!egg.Parent) continue;
 					const direction = i % 2 === 0 ? 1 : -1;
-					const angle = math.rad(7 + crackStage * 3) * pulse * direction;
-					const squash = 1 - pulse * (0.035 + crackStage * 0.004);
+					const swing = math.sin(progress * math.pi * 3.2) * math.exp(-progress * 1.65);
+					const angle = swing * math.rad(38 + crackStage * 3);
+					const squash = 1 - pulse * (0.055 + crackStage * 0.006);
 					egg.Size = new Vector3(baseSize.X * squash, baseSize.Y * (1 + pulse * 0.025), baseSize.Z * squash);
 					egg.CFrame = currentCamera.CFrame
 						.mul(new CFrame(gridPosition(i, eggs.size())))
-						.mul(CFrame.Angles(0, angle, 0));
+						.mul(CFrame.Angles(0, angle * direction, 0));
 					crackLines[i][(crackStage - 1) * 2].Visible = true;
 					crackLines[i][(crackStage - 1) * 2 + 1].Visible = true;
 				}
