@@ -215,6 +215,8 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		}
 
 		const baseSize = eggTemplate.Size;
+		// Keep the template's authored orientation; the reveal animation adds a visible rocking tilt on top.
+		const eggBaseRotation = eggTemplate.CFrame.Rotation;
 		const crackLines: Frame[][] = [];
 		for (const egg of eggs) {
 			const surface = new Instance("SurfaceGui");
@@ -281,7 +283,8 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 					egg.Size = new Vector3(baseSize.X * squash, baseSize.Y * (1 + pulse * 0.025), baseSize.Z * squash);
 					egg.CFrame = currentCamera.CFrame
 						.mul(new CFrame(gridPosition(i, eggs.size())))
-						.mul(CFrame.Angles(0, angle, 0));
+						.mul(eggBaseRotation)
+						.mul(CFrame.Angles(angle * 0.35, 0, angle));
 					crackLines[i][(crackStage - 1) * 2].Visible = true;
 					crackLines[i][(crackStage - 1) * 2 + 1].Visible = true;
 				}
@@ -296,7 +299,9 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				updateRevealLights(lights, currentCamera);
 				for (let i = 0; i < eggs.size(); i++) {
 					eggs[i].Size = baseSize;
-					eggs[i].CFrame = currentCamera.CFrame.mul(new CFrame(gridPosition(i, eggs.size())));
+					eggs[i].CFrame = currentCamera.CFrame
+						.mul(new CFrame(gridPosition(i, eggs.size())))
+						.mul(eggBaseRotation);
 				}
 			}
 			RunService.PreRender.Wait();
