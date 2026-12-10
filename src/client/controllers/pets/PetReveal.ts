@@ -47,6 +47,8 @@ function updateRevealLights(lights: BasePart[], camera: Camera) {
 export interface RevealOptions {
 	/** Shorter animation, used by auto-hatch. */
 	Fast: boolean;
+	/** Number of player taps received during the egg cracking sequence. */
+	GetTapCount: () => number;
 	/** Polled every frame; returning true ends the animation immediately. */
 	ShouldSkip: () => boolean;
 	/** Stops auto-hatch without skipping the current reveal. */
@@ -209,32 +211,73 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 
 		const baseSize = eggTemplate.Size;
 		const baseTransparency = eggTemplate.Transparency;
-		const shakeStart = os.clock();
-		while (!options.ShouldSkip() && eggs.size() > 0) {
-			const progress = math.clamp((os.clock() - shakeStart) / shakeTime, 0, 1);
-			const currentCamera = Workspace.CurrentCamera;
-			if (!currentCamera) break;
-			updateRevealLights(lights, currentCamera);
-			const shakeStrength = math.sin(math.clamp(progress / 0.78, 0, 1) * math.pi * 0.5);
-			const burst = math.clamp((progress - 0.8) / 0.2, 0, 1);
-			const burstEase = burst * burst * (3 - 2 * burst);
-			for (let i = 0; i < eggs.size(); i++) {
-				const egg = eggs[i];
-				if (!egg.Parent) continue;
-				const phase = i * 0.55;
-				const wobble = math.sin(os.clock() * (38 + progress * 42) + phase) * math.rad(23) * shakeStrength;
-				const pulse = 1 + math.sin(progress * math.pi * 7 + phase) * 0.075 * shakeStrength;
-				const burstScale = 1 + 0.18 * math.sin(burst * math.pi) - burstEase * 0.9;
-				const bob = math.sin(os.clock() * 19 + phase) * 0.16 * (1 - burstEase);
-				egg.Size = baseSize.mul(pulse * burstScale);
-				egg.Transparency = baseTransparency + (1 - baseTransparency) * burstEase;
-				egg.CFrame = currentCamera.CFrame
-					.mul(new CFrame(gridPosition(i, eggs.size()).add(new Vector3(0, bob, 0))))
-					.mul(CFrame.Angles(0, 0, wobble));
+		const cracks: Highlight[] = [];
+		for (const egg of eggs) {
+			const crack = new Instance("Highlight");
+			crack.Name = "EggCracks";
+			crack.Adornee = egg;
+			crack.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop;
+			crack.FillTransparency = 1;
+			crack.OutlineTransparency = 1;
+			crack.OutlineColor = Color3.fromRGB(45, 30, 25);
+			crack.Parent = egg;
+			cracks.push(crack);
+		}
+
+		// Manual hatching advances only when the player taps. Auto hatch supplies taps itself.
+		let completedTaps = 0;
+		let animationStart = 0;
+		const tapAnimationDuration = options.Fast ? 0.14 : 0.22;
+		let nextAutoTap = os.clock() + 0.12;
+		while (!options.ShouldSkip() && completedTaps < 6) {
+			const now = os.clock();
+			if (options.Fast && now >= nextAutoTap && animationStart === 0) {
+				animationStart = now;
+				nextAutoTap = now + tapAnimationDuration;
+			} else if (!options.Fast && options.GetTapCount() > completedTaps && animationStart === 0) {
+				animationStart = now;
 			}
-			if (progress >= 1) break;
+
+			if (animationStart > 0) {
+				const progress = math.clamp((now - animationStart) / tapAnimationDuration, 0, 1);
+				const pulse = math.sin(progress * math.pi);
+				const crackStage = math.min(6, completedTaps + 1);
+				const currentCamera = Workspace.CurrentCamera;
+				if (!currentCamera) break;
+				updateRevealLights(lights, currentCamera);
+				for (let i = 0; i < eggs.size(); i++) {
+					const egg = eggs[i];
+					if (!egg.Parent) continue;
+					const direction = i % 2 === 0 ? 1 : -1;
+					const angle = math.rad(7 + crackStage * 3) * pulse * direction;
+					const squash = 1 - pulse * (0.035 + crackStage * 0.004);
+					egg.Size = new Vector3(baseSize.X * squash, baseSize.Y * (1 + pulse * 0.025), baseSize.Z * squash);
+					egg.CFrame = currentCamera.CFrame
+						.mul(new CFrame(gridPosition(i, eggs.size())))
+						.mul(CFrame.Angles(0, angle, 0));
+					cracks[i].OutlineTransparency = 1 - crackStage * 0.12;
+					cracks[i].OutlineColor = crackStage >= 5
+						? Color3.fromRGB(255, 235, 190)
+						: Color3.fromRGB(45, 30, 25);
+				}
+				if (progress >= 1) {
+					completedTaps++;
+					animationStart = 0;
+				}
+			} else {
+				// No idle wobble: eggs stay still until the next tap.
+				const currentCamera = Workspace.CurrentCamera;
+				if (!currentCamera) break;
+				updateRevealLights(lights, currentCamera);
+				for (let i = 0; i < eggs.size(); i++) {
+					eggs[i].Size = baseSize;
+					eggs[i].CFrame = currentCamera.CFrame.mul(new CFrame(gridPosition(i, eggs.size())));
+				}
+			}
 			RunService.PreRender.Wait();
 		}
+		if (options.ShouldSkip()) return;
+
 		for (const egg of eggs) egg.Destroy();
 		eggs.clear();
 		if (options.ShouldSkip()) return;
@@ -263,31 +306,25 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		// Fast, staggered pop-in with a short bounce. The animation finishes
 		// before the dedicated two-second still reveal.
 		const entranceDuration = options.Fast ? 0.62 : 0.82;
-		const staggerDuration = 0.16;
 		const entranceStart = os.clock();
 		while (!options.ShouldSkip()) {
 			const elapsed = os.clock() - entranceStart;
 			const activeCamera = Workspace.CurrentCamera;
-			if (!activeCamera || elapsed >= entranceDuration + staggerDuration) break;
+			if (!activeCamera || elapsed >= entranceDuration) break;
 			updateRevealLights(lights, activeCamera);
+			const t = math.clamp(elapsed / entranceDuration, 0, 1);
+			const eased = 1 - math.pow(1 - t, 3);
+			const bounce = t < 1 ? math.sin(t * math.pi) * 0.16 : 0;
+			const scalePop = t < 1
+				? 0.72 + 0.36 * eased + math.sin(t * math.pi) * 0.10
+				: 1;
+			// Every pet uses the same progress value, so none can lag behind another.
 			for (let i = 0; i < shown.size(); i++) {
 				const pet = shown[i];
-				const delay = (i % COLUMNS) * (staggerDuration / math.max(1, COLUMNS - 1));
-				const t = math.clamp((elapsed - delay) / entranceDuration, 0, 1);
-				const eased = 1 - math.pow(1 - t, 3);
-				const bounce = t < 1 ? math.sin(t * math.pi) * 0.16 : 0;
-				const scalePop = t < 1
-					? 0.72 + 0.36 * eased + math.sin(t * math.pi) * 0.10
-					: 1;
 				const position = gridPosition(i, shown.size());
 				const enterOffset = (1 - eased) * 1.35;
-				const localPosition = new Vector3(
-					position.X,
-					position.Y - enterOffset + bounce,
-					-9,
-				);
+				const localPosition = new Vector3(position.X, position.Y - enterOffset + bounce, -9);
 				const worldPosition = activeCamera.CFrame.PointToWorldSpace(localPosition);
-				// Use the exact same facing convention as pets following their owner.
 				setPetFacing(pet, worldPosition, activeCamera.CFrame.LookVector);
 				pet.ScaleTo(modelScales[i] * scalePop);
 			}

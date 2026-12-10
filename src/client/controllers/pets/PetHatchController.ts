@@ -27,6 +27,7 @@ const eggParts = new Map<string, BasePart>();
 let requestToken = 0;
 let messageToken = 0;
 let skipRequested = false;
+let revealTapCount = 0;
 
 // ---------------------------------------------------------------------------
 // Messages
@@ -147,8 +148,9 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 	const eggPart = eggParts.get(eggId);
 	if (eggPart) {
 		skipRequested = false;
+		revealTapCount = 0;
 		revealing(true);
-		const [ok, err] = pcall(() => revealPets(eggPart, pets, { Fast: autoHatch(), ShouldSkip: () => skipRequested, StopAuto: stopAutoHatch }));
+		const [ok, err] = pcall(() => revealPets(eggPart, pets, { Fast: autoHatch(), GetTapCount: () => revealTapCount, ShouldSkip: () => skipRequested, StopAuto: stopAutoHatch }));
 		if (!ok) warn(`[PetHatchController] Reveal failed: ${err}`);
 		revealing(false);
 		skipRequested = false;
@@ -229,11 +231,18 @@ function init() {
 	Network.onClient("PetHatchResult", onHatchResult);
 
 	UserInputService.InputBegan.Connect((input, processed) => {
-		if (processed) return;
-		if (input.KeyCode === Enum.KeyCode.E) {
-			if (busy() || revealing()) return;
-			openPanel();
+		// During the reveal, mouse clicks, touches, and keyboard presses crack every egg together.
+		if (revealing()) {
+			if (
+				input.UserInputType === Enum.UserInputType.MouseButton1
+				|| input.UserInputType === Enum.UserInputType.Touch
+				|| input.KeyCode === Enum.KeyCode.Space
+				|| input.KeyCode === Enum.KeyCode.Return
+			) revealTapCount = math.min(6, revealTapCount + 1);
+			return;
 		}
+		if (processed || busy()) return;
+		if (input.KeyCode === Enum.KeyCode.E) openPanel();
 	});
 
 	let elapsed = 0;
