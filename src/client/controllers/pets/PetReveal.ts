@@ -295,11 +295,18 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			RunService.PreRender.Wait();
 		}
 
-		// Keep the final reveal completely still for exactly two seconds.
+		// Keep pets still relative to the camera for exactly two seconds.
+		// Their camera-space positions and facing stay fixed while the camera moves.
 		const stillStart = os.clock();
 		while (!options.ShouldSkip() && os.clock() - stillStart < 2) {
 			const activeCamera = Workspace.CurrentCamera;
 			if (!activeCamera) break;
+			updateRevealLights(lights, activeCamera);
+			for (let i = 0; i < shown.size(); i++) {
+				const position = gridPosition(i, shown.size());
+				const worldPosition = activeCamera.CFrame.PointToWorldSpace(position);
+				setPetFacing(shown[i], worldPosition, activeCamera.CFrame.LookVector);
+			}
 			updatePetDetails(petTextAnchors, shown, activeCamera);
 			RunService.PreRender.Wait();
 		}
