@@ -43,7 +43,6 @@ export function connectFeedback() {
 		}
 	});
 
-
 	// Manual clicks use a random point in the central play area; auto clicks flank the button.
 	const disconnectClickPopups = EventsController.onClickPopup.connect((amount, auto, crit) => {
 		const value = `${crit ? '<font color="#FF5555">CRIT!</font> ' : ""}+${formatCompact(amount)}`;
@@ -52,7 +51,7 @@ export function connectFeedback() {
 			const side = autoPopupLeft ? -1 : 1;
 			autoPopupLeft = !autoPopupLeft;
 			// Keep auto feedback well clear of the click button, but vary each spawn.
-			const horizontalOffset = popupRandom.NextNumber(400, 520);
+			const horizontalOffset = popupRandom.NextNumber(500, 700);
 			const verticalOffset = popupRandom.NextNumber(-110, -30);
 			const ripplePosition = new UDim2(
 				button.X.Scale,
