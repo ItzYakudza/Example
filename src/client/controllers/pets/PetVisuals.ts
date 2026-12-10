@@ -136,7 +136,12 @@ function buildProceduralPet(petId: string, variant: PetVariant): Model {
 /** A fresh pet model: the designer's template when it exists, otherwise a generated one. */
 export function createPetModel(petId: string, variant: PetVariant = "Normal"): Instance {
 	const template = ReplicatedStorage.FindFirstChild(PET_MODELS_FOLDER)?.FindFirstChild(petId);
-	if (template && (template.IsA("Model") || template.IsA("BasePart"))) return template.Clone();
+	if (template && (template.IsA("Model") || template.IsA("BasePart"))) {
+		const clone = template.Clone();
+		// Designer templates face +Z; gameplay and viewport cameras expect -Z.
+		setPivot(clone, getPivot(clone).mul(CFrame.Angles(0, math.pi, 0)));
+		return clone;
+	}
 	return buildProceduralPet(petId, variant);
 }
 

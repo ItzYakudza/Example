@@ -84,10 +84,10 @@ function createRevealGui(options: RevealOptions): ScreenGui {
 			stopButton = SimButton({
 				name: "StopAuto",
 				text: "STOP AUTO",
-				size: UDim2.fromOffset(190, 54),
-				position: new UDim2(0.5, 0, 1, -18),
+				size: UDim2.fromOffset(148, 42),
+				position: new UDim2(0.5, 0, 1, -14),
 				anchorPoint: new Vector2(0.5, 1),
-				textSize: 25,
+				textSize: 20,
 				color: Color3.fromRGB(255, 255, 255),
 				gradient: Theme.gradients.red,
 				strokeColor: Theme.colors.outline,
@@ -184,7 +184,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 	}
 
 	const revealGui = createRevealGui(options);
-	const shakeTime = options.Fast ? 0.45 : 0.9;
+	const shakeTime = options.Fast ? 0.5 : 0.75;
 	const showTime = 2.7;
 	const eggs: BasePart[] = [];
 	const shown: Instance[] = [];
@@ -209,18 +209,29 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		}
 
 		const baseSize = eggTemplate.Size;
+		const baseTransparency = eggTemplate.Transparency;
 		const shakeStart = os.clock();
 		while (!options.ShouldSkip() && eggs.size() > 0) {
 			const progress = math.clamp((os.clock() - shakeStart) / shakeTime, 0, 1);
 			const currentCamera = Workspace.CurrentCamera;
 			if (!currentCamera) break;
 			updateRevealLights(lights, currentCamera);
+			const shakeStrength = math.sin(math.clamp(progress / 0.78, 0, 1) * math.pi * 0.5);
+			const burst = math.clamp((progress - 0.8) / 0.2, 0, 1);
+			const burstEase = burst * burst * (3 - 2 * burst);
 			for (let i = 0; i < eggs.size(); i++) {
 				const egg = eggs[i];
 				if (!egg.Parent) continue;
-				const bob = math.sin(progress * 18 + i * 0.35) * 0.08 * (1 - progress);
-				egg.Size = baseSize.mul(0.58 + progress * 0.42);
-				egg.CFrame = currentCamera.CFrame.mul(new CFrame(gridPosition(i, eggs.size()).add(new Vector3(0, bob, 0))));
+				const phase = i * 0.55;
+				const wobble = math.sin(os.clock() * (24 + progress * 30) + phase) * math.rad(17) * shakeStrength;
+				const pulse = 1 + math.sin(progress * math.pi * 5) * 0.045 * shakeStrength;
+				const burstScale = 1 + 0.18 * math.sin(burst * math.pi) - burstEase * 0.9;
+				const bob = math.sin(os.clock() * 12 + phase) * 0.1 * (1 - burstEase);
+				egg.Size = baseSize.mul(pulse * burstScale);
+				egg.Transparency = baseTransparency + (1 - baseTransparency) * burstEase;
+				egg.CFrame = currentCamera.CFrame
+					.mul(new CFrame(gridPosition(i, eggs.size()).add(new Vector3(0, bob, 0))))
+					.mul(CFrame.Angles(0, 0, wobble));
 			}
 			if (progress >= 1) break;
 			RunService.RenderStepped.Wait();
@@ -231,6 +242,8 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 
 		const currentCamera = Workspace.CurrentCamera;
 		if (!currentCamera) return;
+		const modelScales: number[] = [];
+		const partSizes: Vector3[] = [];
 		for (let i = 0; i < records.size(); i++) {
 			const record = records[i];
 			const pet = createPetModel(record.PetId, record.Variant);
@@ -238,6 +251,15 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			const petParts = preparePet(pet);
 			for (const part of petParts) part.CastShadow = false;
 			fitToSize(pet, PET_SIZE);
+			if (pet.IsA("Model")) {
+				modelScales.push(pet.GetScale());
+				pet.ScaleTo(pet.GetScale() * 0.72);
+				partSizes.push(Vector3.zero);
+			} else {
+				modelScales.push(0);
+				partSizes.push(pet.Size);
+				pet.Size = pet.Size.mul(0.72);
+			}
 			const definition = getPet(record.PetId);
 			const color = record.Variant !== "Normal" ? variantColor(record.Variant)
 				: definition ? Theme.rarity[definition.Rarity] : variantColor("Normal");
@@ -248,17 +270,23 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		const petTextAnchors = addPetDetails(revealGui, records);
 
 		const showStart = os.clock();
+		const entranceDuration = 0.42;
 		while (!options.ShouldSkip()) {
 			const elapsed = os.clock() - showStart;
 			const activeCamera = Workspace.CurrentCamera;
 			if (!activeCamera || elapsed >= showTime) break;
 			updateRevealLights(lights, activeCamera);
-			const entrance = math.clamp(elapsed / 0.32, 0, 1);
-			const pop = 1 - math.pow(1 - entrance, 3);
+			const t = math.clamp(elapsed / entranceDuration, 0, 1);
+			const eased = 1 - math.pow(1 - t, 3);
+			const pop = t < 1 ? 1 + 0.035 * math.sin(t * math.pi) : 1;
+			const scale = 0.72 + 0.28 * eased;
 			for (let i = 0; i < shown.size(); i++) {
+				const pet = shown[i];
 				const position = gridPosition(i, shown.size());
-				const offset = new CFrame(position.X * pop, (position.Y - 0.2 * (1 - pop)) * pop, -9 - (1 - pop) * 2);
-				setPivot(shown[i], activeCamera.CFrame.mul(offset));
+				const offset = new CFrame(position.X, position.Y - 0.85 * (1 - eased), -9);
+				setPivot(pet, activeCamera.CFrame.mul(offset));
+				if (pet.IsA("Model")) pet.ScaleTo(modelScales[i] * scale * pop);
+				else if (pet.IsA("BasePart")) pet.Size = partSizes[i].mul(scale * pop);
 			}
 			updatePetDetails(petTextAnchors, shown, activeCamera);
 			RunService.RenderStepped.Wait();
