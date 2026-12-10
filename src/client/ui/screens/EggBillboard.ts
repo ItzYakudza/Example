@@ -1,5 +1,8 @@
 import { create, values } from "@rbxts/vide";
 import { SimButton } from "client/ui/components/SimButton";
+import { Price } from "client/ui/components/Price";
+import { Assets } from "client/ui/theme/Assets";
+import { formatCompact } from "shared/utils/FormatNumber";
 import { Window } from "client/ui/components/Window";
 import { Theme } from "client/ui/theme/Theme";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
@@ -55,17 +58,52 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 	});
 }
 
-function HatchButton(props: EggBillboardProps, count: number, index: number) {
+function HatchButton(props: EggBillboardProps, count: number) {
 	const disabled = () => props.freeSlots() < count || props.clicks() < (props.egg()?.Price ?? 0) * count;
 	return SimButton({
 		name: "HatchX" + count,
 		text: "OPEN x" + count,
 		size: UDim2.fromOffset(142, 64),
-		color: HATCH_COLORS[index],
+		color: () => disabled() ? Color3.fromRGB(125, 130, 145) : Color3.fromRGB(80, 205, 105),
+		gradient: () => disabled()
+			? new ColorSequence(Color3.fromRGB(190, 195, 205), Color3.fromRGB(105, 110, 125))
+			: Theme.gradients.green,
+		strokeColor: () => disabled() ? Color3.fromRGB(75, 80, 95) : Color3.fromRGB(25, 125, 45),
 		textSize: 21,
 		zIndex: 5,
 		disabled,
 		onClick: () => props.onHatch(count),
+	});
+}
+
+function HatchOption(props: EggBillboardProps, count: number) {
+	const totalPrice = () => formatCompact((props.egg()?.Price ?? 0) * count);
+	return create("Frame")({
+		Name: "HatchOptionX" + count,
+		Size: UDim2.fromOffset(142, 104),
+		BackgroundTransparency: 1,
+		[0]: Price({
+			name: "HatchPrice",
+			icon: Assets.baseCurrency,
+			value: totalPrice,
+			height: 28,
+			iconSize: 22,
+			textSize: 21,
+			fontFace: Theme.fonts.display,
+			color: Color3.fromRGB(255, 235, 135),
+			strokeColor: Theme.colors.textOutline,
+			strokeThickness: 3,
+			position: UDim2.fromScale(0.5, 0.13),
+			zIndex: 6,
+		}),
+		[1]: HatchButton(props, count),
+		[2]: create("Frame")({
+			Name: "ButtonPosition",
+			Size: UDim2.fromOffset(1, 1),
+			Position: UDim2.fromOffset(0, 40),
+			BackgroundTransparency: 1,
+			Visible: false,
+		}),
 	});
 }
 
@@ -134,7 +172,7 @@ function EggWorldBillboard(props: EggBillboardProps) {
 				Selectable: true,
 				Activated: props.onOpenPanel,
 				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[1]: create("UIStroke")({ Color: Color3.fromRGB(30, 30, 30), Thickness: 2 }),
+				[1]: create("UIStroke")({ Color: Color3.fromRGB(30, 30, 30), Thickness: 2, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
 			}),
 		}),
 	});
@@ -144,7 +182,7 @@ function EggWorldBillboard(props: EggBillboardProps) {
 function HatchControls(props: EggBillboardProps) {
 	const buttons = create("Frame")({
 		Name: "HatchOptions",
-		Size: UDim2.fromOffset(620, 76),
+		Size: UDim2.fromOffset(620, 108),
 		BackgroundTransparency: 1,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
@@ -153,14 +191,16 @@ function HatchControls(props: EggBillboardProps) {
 			Padding: new UDim(0, 10),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
-		[1]: HatchButton(props, HATCH_COUNTS[0], 0),
-		[2]: HatchButton(props, HATCH_COUNTS[1], 1),
-		[3]: HatchButton(props, HATCH_COUNTS[2], 2),
+		[1]: HatchOption(props, HATCH_COUNTS[0]),
+		[2]: HatchOption(props, HATCH_COUNTS[1]),
+		[3]: HatchOption(props, HATCH_COUNTS[2]),
 		[4]: SimButton({
 			name: "AutoHatch",
 			text: () => props.autoHatch() ? "AUTO: ON" : "AUTO: OFF",
 			size: UDim2.fromOffset(142, 64),
-			color: () => props.autoHatch() ? Color3.fromRGB(80, 195, 110) : Color3.fromRGB(115, 120, 145),
+			color: () => props.autoHatch() ? Color3.fromRGB(80, 205, 105) : Color3.fromRGB(225, 75, 75),
+			gradient: () => props.autoHatch() ? Theme.gradients.green : Theme.gradients.red,
+			strokeColor: () => props.autoHatch() ? Color3.fromRGB(25, 125, 45) : Color3.fromRGB(145, 25, 35),
 			textSize: 18,
 			zIndex: 5,
 			onClick: props.onToggleAuto,
@@ -176,7 +216,7 @@ function HatchControls(props: EggBillboardProps) {
 		[0]: Window({
 			name: "EggHatchWindow",
 			title: "Hatch Eggs",
-			size: UDim2.fromOffset(700, 230),
+			size: UDim2.fromOffset(700, 270),
 			visible: props.panelOpen,
 			onClose: props.onClosePanel,
 			children: [buttons],
