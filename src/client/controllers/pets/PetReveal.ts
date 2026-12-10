@@ -1,4 +1,5 @@
 import { Players, RunService, Workspace } from "@rbxts/services";
+import { mount } from "@rbxts/vide";
 import { getPet } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { Theme } from "client/ui/theme/Theme";
@@ -79,23 +80,25 @@ function createRevealGui(options: RevealOptions): ScreenGui {
 
 	if (options.Fast) {
 		let stopButton: Frame | undefined;
-		stopButton = SimButton({
-			name: "StopAuto",
-			text: "STOP AUTO",
-			size: UDim2.fromOffset(190, 54),
-			position: new UDim2(0.5, 0, 1, -18),
-			anchorPoint: new Vector2(0.5, 1),
-			textSize: 25,
-			color: Color3.fromRGB(255, 255, 255),
-			gradient: Theme.gradients.red,
-			strokeColor: Theme.colors.outline,
-			zIndex: 30,
-			onClick: () => {
-				options.StopAuto();
-				stopButton?.Destroy();
-			},
-		});
-		stopButton.Parent = gui;
+		mount(() => {
+			stopButton = SimButton({
+				name: "StopAuto",
+				text: "STOP AUTO",
+				size: UDim2.fromOffset(190, 54),
+				position: new UDim2(0.5, 0, 1, -18),
+				anchorPoint: new Vector2(0.5, 1),
+				textSize: 25,
+				color: Color3.fromRGB(255, 255, 255),
+				gradient: Theme.gradients.red,
+				strokeColor: Theme.colors.outline,
+				zIndex: 30,
+				onClick: () => {
+					options.StopAuto();
+					stopButton?.Destroy();
+				},
+			});
+			return stopButton;
+		}, gui);
 	}
 
 	const details = new Instance("Frame");
@@ -215,9 +218,9 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			for (let i = 0; i < eggs.size(); i++) {
 				const egg = eggs[i];
 				if (!egg.Parent) continue;
-				const roll = math.sin(progress * 38 + i * 0.35) * math.rad(14) * (0.25 + progress);
+				const bob = math.sin(progress * 18 + i * 0.35) * 0.08 * (1 - progress);
 				egg.Size = baseSize.mul(0.58 + progress * 0.42);
-				egg.CFrame = currentCamera.CFrame.mul(new CFrame(gridPosition(i, eggs.size()))).mul(CFrame.Angles(0, 0, roll));
+				egg.CFrame = currentCamera.CFrame.mul(new CFrame(gridPosition(i, eggs.size()).add(new Vector3(0, bob, 0))));
 			}
 			if (progress >= 1) break;
 			RunService.RenderStepped.Wait();
@@ -255,7 +258,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			for (let i = 0; i < shown.size(); i++) {
 				const position = gridPosition(i, shown.size());
 				const offset = new CFrame(position.X * pop, (position.Y - 0.2 * (1 - pop)) * pop, -9 - (1 - pop) * 2);
-				setPivot(shown[i], activeCamera.CFrame.mul(offset).mul(CFrame.Angles(0, i * 0.7, 0)));
+				setPivot(shown[i], activeCamera.CFrame.mul(offset));
 			}
 			updatePetDetails(petTextAnchors, shown, activeCamera);
 			RunService.RenderStepped.Wait();

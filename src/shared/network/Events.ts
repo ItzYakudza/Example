@@ -82,5 +82,5 @@ export const RATE_LIMITS:{readonly [K in keyof ServerEvents|keyof Functions]?:Ra
  Click:{PerSecond:30,Burst:100},Rebirth:{PerSecond:8,Burst:20},BuyUpgrade:{PerSecond:8,Burst:20},UnlockUpgradeCategory:{PerSecond:4,Burst:8},SetAuto:{PerSecond:4,Burst:10},SetAutoRebirth:{PerSecond:4,Burst:10},SetAutoRebirthCount:{PerSecond:4,Burst:10},
  RedeemCode:{PerSecond:1,Burst:3},Spin:{PerSecond:1,Burst:2},ClaimDaily:{PerSecond:1,Burst:2},SearchAdminPlayers:{PerSecond:4,Burst:10},AdminSetStat:{PerSecond:2,Burst:5},AdminResetData:{PerSecond:1,Burst:2},AdminGrantGamePass:{PerSecond:1,Burst:2},AdminKick:{PerSecond:1,Burst:2},AdminBan:{PerSecond:1,Burst:2},AdminUnban:{PerSecond:1,Burst:2},AdminAnnounce:{PerSecond:1,Burst:2},
  RequestDataSnapshot:{PerSecond:1,Burst:5},GetPlayerData:{PerSecond:1,Burst:4},RequestPetVisuals:{PerSecond:1,Burst:3},
- HatchPets:{PerSecond:1,Burst:2},BuyGemEgg:{PerSecond:1,Burst:2},SetPetEquipped:{PerSecond:5,Burst:10},SetPetLocked:{PerSecond:5,Burst:10},DeletePets:{PerSecond:2,Burst:4},EquipBestPets:{PerSecond:1,Burst:2},UnequipAllPets:{PerSecond:1,Burst:2},
+ HatchPets:{PerSecond:2,Burst:4},BuyGemEgg:{PerSecond:1,Burst:2},SetPetEquipped:{PerSecond:5,Burst:10},SetPetLocked:{PerSecond:5,Burst:10},DeletePets:{PerSecond:2,Burst:4},EquipBestPets:{PerSecond:1,Burst:2},UnequipAllPets:{PerSecond:1,Burst:2},
 };
