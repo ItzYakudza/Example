@@ -125,10 +125,6 @@ function togglePanel() {
 	panelOpen(!panelOpen());
 }
 
-function closePanel() {
-	panelOpen(false);
-}
-
 function openEgg(id: string, count: number) {
 	if (!getEgg(id)) return;
 	selectedEgg(id);
