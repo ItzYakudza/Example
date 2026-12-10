@@ -5,7 +5,7 @@ import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { Theme } from "client/ui/theme/Theme";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
-	EGG_INTERACTION_DISTANCE, EggDefinition, HATCH_COUNTS, PetDefinition, SHINY_CHANCE, VARIANT_CHANCES, getPetChance,
+	EggDefinition, HATCH_COUNTS, PetDefinition, SHINY_CHANCE, VARIANT_CHANCES, getPetChance,
 } from "shared/config/Pets";
 
 export interface EggBillboardProps {
@@ -160,13 +160,15 @@ export function EggBillboard(props: EggBillboardProps) {
 		AlwaysOnTop: true,
 		Active: true,
 		LightInfluence: 0,
-		MaxDistance: EGG_INTERACTION_DISTANCE + 8,
+		MaxDistance: 1000,
 		Enabled: false,
 		Adornee: props.adornee,
 		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
 		[0]: create("Frame")({
 			Name: "Panel",
 			Size: UDim2.fromScale(1, 1),
+			Position: UDim2.fromScale(0.5, 0.5),
+			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
 			Active: true,
@@ -218,44 +220,22 @@ export function EggBillboard(props: EggBillboardProps) {
 		}),
 	});
 
-	let visibilityTween: Tween | undefined;
-	let visibilityGeneration = 0;
+	// Keep the BillboardGui enabled: its Adornee becomes undefined outside the
+	// interaction radius. This lets the same instance animate every enter/leave.
+	billboard.Enabled = true;
 	effect(() => {
 		const visible = props.visible();
-		const generation = ++visibilityGeneration;
 		visibilityTween?.Cancel();
-
-		// mount() parents the BillboardGui after this component factory returns.
-		// Defer the tween so the first animation starts only after it is in the world.
-		task.defer(() => {
-			if (generation !== visibilityGeneration || !billboard.Parent) return;
-
-			if (visible) {
-				billboard.Enabled = true;
-				panelScale.Scale = 0;
-				visibilityTween = TweenService.Create(
-					panelScale,
-					new TweenInfo(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-					{ Scale: 1 },
-				);
-				visibilityTween.Play();
-				return;
-			}
-
-			if (!billboard.Enabled) return;
-			visibilityTween = TweenService.Create(
-				panelScale,
-				new TweenInfo(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-				{ Scale: 0 },
-			);
-			const tween = visibilityTween;
-			tween.Completed.Connect((state) => {
-				if (state === Enum.PlaybackState.Completed && generation === visibilityGeneration) {
-					billboard.Enabled = false;
-				}
-			});
-			tween.Play();
-		});
+		visibilityTween = TweenService.Create(
+			panelScale,
+			new TweenInfo(
+				visible ? 0.3 : 0.2,
+				visible ? Enum.EasingStyle.Back : Enum.EasingStyle.Quad,
+				visible ? Enum.EasingDirection.Out : Enum.EasingDirection.In,
+			),
+			{ Scale: visible ? 1 : 0 },
+		);
+		visibilityTween.Play();
 	});
 
 	return billboard;
