@@ -1,4 +1,6 @@
 import { create, derive, values } from "@rbxts/vide";
+
+const UserInputService = game.GetService("UserInputService");
 import { SimButton } from "client/ui/components/SimButton";
 import { Theme } from "client/ui/theme/Theme";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
@@ -122,9 +124,9 @@ function EggWorldBillboard(props: EggBillboardProps) {
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
 				BorderSizePixel: 0,
 				AutoButtonColor: true,
-				Text: "E",
+				Text: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? "Open" : "E",
 				TextColor3: Color3.fromRGB(20, 20, 20),
-				TextSize: 28,
+				TextSize: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? 18 : 28,
 				FontFace: Theme.fonts.display,
 				Active: true,
 				Selectable: true,
