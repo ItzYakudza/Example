@@ -2,8 +2,7 @@ import { Players, RunService, Workspace } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord } from "shared/data/PlayerData";
-import { getPet } from "shared/config/Pets";
-import { MAX_EQUIPPED_PETS, PET_FOLLOW } from "shared/config/Pets";
+import { MAX_EQUIPPED_PETS, PET_FOLLOW, PetMovementType, getPet } from "shared/config/Pets";
 import {
 	FOLLOWER_HIGHLIGHT_LIMIT, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, preparePet, setPivot,
 } from "./PetVisuals";
@@ -14,7 +13,7 @@ const POOL_LIMIT_PER_KEY = 6;
 interface Follower {
 	RecordId: string;
 	Key: string;
-	Movement: "Walk" | "Flying";
+	Movement: PetMovementType;
 	Height: number;
 	Model: Model;
 	Parts: BasePart[];
