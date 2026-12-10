@@ -192,7 +192,6 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 
 	const revealUi = createRevealGui(options);
 	const revealGui = revealUi.gui;
-	const shakeTime = options.Fast ? 0.34 : 0.48;
 	const eggs: BasePart[] = [];
 	const shown: Model[] = [];
 	const lights: BasePart[] = [];
@@ -276,14 +275,13 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				for (let i = 0; i < eggs.size(); i++) {
 					const egg = eggs[i];
 					if (!egg.Parent) continue;
-					const direction = i % 2 === 0 ? 1 : -1;
-					const swing = math.sin(progress * math.pi * 3.2) * math.exp(-progress * 1.65);
-					const angle = swing * math.rad(38 + crackStage * 3);
+					const swing = math.sin(progress * math.pi * 3.2 + 0.65) * math.exp(-progress * 1.45);
+					const angle = swing * math.rad(48 + crackStage * 3);
 					const squash = 1 - pulse * (0.055 + crackStage * 0.006);
 					egg.Size = new Vector3(baseSize.X * squash, baseSize.Y * (1 + pulse * 0.025), baseSize.Z * squash);
 					egg.CFrame = currentCamera.CFrame
 						.mul(new CFrame(gridPosition(i, eggs.size())))
-						.mul(CFrame.Angles(0, angle * direction, 0));
+						.mul(CFrame.Angles(0, angle, 0));
 					crackLines[i][(crackStage - 1) * 2].Visible = true;
 					crackLines[i][(crackStage - 1) * 2 + 1].Visible = true;
 				}
