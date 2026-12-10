@@ -120,9 +120,13 @@ function toggleAutoHatch() {
 	else startAutoHatch();
 }
 
-function togglePanel() {
+function openPanel() {
 	if (!activeEggId() || busy() || revealing()) return;
-	panelOpen(!panelOpen());
+	panelOpen(true);
+}
+
+function closePanel() {
+	panelOpen(false);
 }
 
 function openEgg(id: string, count: number) {
@@ -228,7 +232,7 @@ function init() {
 		if (processed) return;
 		if (input.KeyCode === Enum.KeyCode.E) {
 			if (busy() || revealing()) return;
-			togglePanel();
+			openPanel();
 		}
 	});
 
@@ -264,7 +268,8 @@ function start() {
 				autoHatch,
 				onHatch: hatch,
 				onToggleAuto: toggleAutoHatch,
-				onTogglePanel: togglePanel,
+				onOpenPanel: openPanel,
+				onClosePanel: closePanel,
 			});
 		},
 		playerGui,
