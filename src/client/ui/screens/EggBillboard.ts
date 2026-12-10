@@ -64,6 +64,7 @@ function HatchButton(props: EggBillboardProps, count: number) {
 		name: "HatchX" + count,
 		text: "OPEN x" + count,
 		size: UDim2.fromOffset(142, 64),
+		position: UDim2.fromOffset(0, 40),
 		color: () => disabled() ? Color3.fromRGB(125, 130, 145) : Color3.fromRGB(80, 205, 105),
 		gradient: () => disabled()
 			? new ColorSequence(Color3.fromRGB(190, 195, 205), Color3.fromRGB(105, 110, 125))
@@ -97,13 +98,6 @@ function HatchOption(props: EggBillboardProps, count: number) {
 			zIndex: 6,
 		}),
 		[1]: HatchButton(props, count),
-		[2]: create("Frame")({
-			Name: "ButtonPosition",
-			Size: UDim2.fromOffset(1, 1),
-			Position: UDim2.fromOffset(0, 40),
-			BackgroundTransparency: 1,
-			Visible: false,
-		}),
 	});
 }
 
