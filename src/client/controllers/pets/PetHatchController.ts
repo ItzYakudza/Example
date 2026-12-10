@@ -244,15 +244,17 @@ function init() {
 
 function start() {
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
-	const activeEgg = derive(() => {
-		const id = activeEggId();
-		return id ? getEgg(id) : undefined;
-	});
-	const freeSlots = derive(() => MAX_PET_INVENTORY - PetInventory.pets().size());
 
+	// derive() must be created inside mount's reactive scope.
 	mount(
-		() =>
-			EggBillboard({
+		() => {
+			const activeEgg = derive(() => {
+				const id = activeEggId();
+				return id ? getEgg(id) : undefined;
+			});
+			const freeSlots = derive(() => MAX_PET_INVENTORY - PetInventory.pets().size());
+
+			return EggBillboard({
 				egg: activeEgg,
 				adornee: activeEggPart,
 				visible: () => activeEggPart() !== undefined && !revealing(),
@@ -269,7 +271,8 @@ function start() {
 					if (egg && PetInventory.clicks() < egg.Price) return "NOT ENOUGH CLICKS";
 					return "E / F / G  •  CHOOSE HATCH AMOUNT";
 				},
-			}),
+			});
+		},
 		playerGui,
 	);
 
