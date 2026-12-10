@@ -51,7 +51,15 @@ export function connectFeedback() {
 			const button = clickAreaPosition();
 			const side = autoPopupLeft ? -1 : 1;
 			autoPopupLeft = !autoPopupLeft;
-			const ripplePosition = new UDim2(button.X.Scale, button.X.Offset + side * 400, button.Y.Scale, button.Y.Offset - 70);
+			// Keep auto feedback well clear of the click button, but vary each spawn.
+			const horizontalOffset = popupRandom.NextNumber(400, 520);
+			const verticalOffset = popupRandom.NextNumber(-110, -30);
+			const ripplePosition = new UDim2(
+				button.X.Scale,
+				button.X.Offset + side * horizontalOffset,
+				button.Y.Scale,
+				button.Y.Offset + verticalOffset,
+			);
 			Effects.clickRipple(ripplePosition);
 			Effects.clickPopup(value, new UDim2(ripplePosition.X.Scale, ripplePosition.X.Offset, ripplePosition.Y.Scale, ripplePosition.Y.Offset - 58));
 			return;
