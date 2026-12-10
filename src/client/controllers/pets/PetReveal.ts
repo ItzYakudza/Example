@@ -2,6 +2,7 @@ import { Players, RunService, Workspace } from "@rbxts/services";
 import { getPet } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { Theme } from "client/ui/theme/Theme";
+import { SimButton } from "client/ui/components/SimButton";
 import {
 	REVEAL_HIGHLIGHT_LIMIT, addHighlight, createPetModel, fitToSize, getExtents, getPivot, preparePet, setPivot, variantColor,
 } from "./PetVisuals";
@@ -61,10 +62,10 @@ function gridPosition(index: number, total: number, lift = 0): Vector3 {
 	return new Vector3(x, y, -9);
 }
 
-function petType(record: PetRecord): string {
+function petType(record: PetRecord): string | undefined {
 	const variant = record.Variant ?? "Normal";
 	if (record.Shiny) return variant === "Normal" ? "SHINY" : "SHINY " + string.upper(variant);
-	return variant === "Normal" ? "NORMAL" : string.upper(variant);
+	return variant === "Normal" ? undefined : string.upper(variant);
 }
 
 function createRevealGui(options: RevealOptions): ScreenGui {
@@ -77,40 +78,23 @@ function createRevealGui(options: RevealOptions): ScreenGui {
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
 
 	if (options.Fast) {
-		const stopButton = new Instance("TextButton");
-		stopButton.Name = "StopAuto";
-		stopButton.Size = UDim2.fromOffset(190, 54);
-		stopButton.Position = new UDim2(0.5, 0, 1, -18);
-		stopButton.AnchorPoint = new Vector2(0.5, 1);
-		stopButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255);
-		stopButton.BorderSizePixel = 0;
-		stopButton.AutoButtonColor = false;
-		stopButton.Text = "STOP AUTO";
-		stopButton.TextSize = 25;
-		stopButton.TextColor3 = Color3.fromRGB(255, 255, 255);
-		stopButton.FontFace = Theme.fonts.display;
-		stopButton.ZIndex = 20;
-		stopButton.Activated.Connect(() => {
-			options.StopAuto();
-			stopButton.Destroy();
+		let stopButton: Frame | undefined;
+		stopButton = SimButton({
+			name: "StopAuto",
+			text: "STOP AUTO",
+			size: UDim2.fromOffset(190, 54),
+			position: new UDim2(0.5, 0, 1, -18),
+			anchorPoint: new Vector2(0.5, 1),
+			textSize: 25,
+			color: Color3.fromRGB(255, 255, 255),
+			gradient: Theme.gradients.red,
+			strokeColor: Theme.colors.outline,
+			zIndex: 30,
+			onClick: () => {
+				options.StopAuto();
+				stopButton?.Destroy();
+			},
 		});
-		const corner = new Instance("UICorner");
-		corner.CornerRadius = new UDim(0, Theme.sizes.cornerButton);
-		corner.Parent = stopButton;
-		const stroke = new Instance("UIStroke");
-		stroke.Color = Theme.colors.outline;
-		stroke.Thickness = Theme.sizes.stroke;
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
-		stroke.Parent = stopButton;
-		const gradient = new Instance("UIGradient");
-		gradient.Color = Theme.gradients.red;
-		gradient.Rotation = 90;
-		gradient.Parent = stopButton;
-		const textStroke = new Instance("UIStroke");
-		textStroke.Color = Theme.colors.textOutline;
-		textStroke.Thickness = Theme.sizes.textStroke;
-		textStroke.LineJoinMode = Enum.LineJoinMode.Bevel;
-		textStroke.Parent = stopButton;
 		stopButton.Parent = gui;
 	}
 
@@ -164,8 +148,11 @@ function addPetDetails(gui: ScreenGui, records: PetRecord[]): Frame[] {
 		outlinedText(anchor, "PetName", string.upper(definition?.Name ?? record.PetId), Color3.fromRGB(255, 255, 255), 0);
 		outlinedText(anchor, "Rarity", string.upper(definition?.Rarity ?? "UNKNOWN"),
 			definition ? Theme.rarity[definition.Rarity] : Color3.fromRGB(220, 225, 250), 22);
-		outlinedText(anchor, "Type", petType(record),
-			record.Shiny ? Color3.fromRGB(255, 245, 150) : variantColor(record.Variant), 44);
+		const type = petType(record);
+		if (type !== undefined) {
+			outlinedText(anchor, "Type", type,
+				record.Shiny ? Color3.fromRGB(255, 245, 150) : variantColor(record.Variant), 44);
+		}
 		anchors.push(anchor);
 	}
 	return anchors;
@@ -195,7 +182,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 
 	const revealGui = createRevealGui(options);
 	const shakeTime = options.Fast ? 0.45 : 0.9;
-	const showTime = options.Fast ? 1.1 : 2.3;
+	const showTime = 2.7;
 	const eggs: BasePart[] = [];
 	const shown: Instance[] = [];
 	const lights: BasePart[] = [];
@@ -263,11 +250,12 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			const activeCamera = Workspace.CurrentCamera;
 			if (!activeCamera || elapsed >= showTime) break;
 			updateRevealLights(lights, activeCamera);
-			const pop = math.clamp(elapsed / 0.25, 0, 1);
+			const entrance = math.clamp(elapsed / 0.32, 0, 1);
+			const pop = 1 - math.pow(1 - entrance, 3);
 			for (let i = 0; i < shown.size(); i++) {
-				const position = gridPosition(i, shown.size(), math.sin(elapsed * 4 + i * 1.3) * 0.2 - 0.25);
-				const offset = new CFrame(position.X * pop, position.Y * pop, -9 - (1 - pop) * 3);
-				setPivot(shown[i], activeCamera.CFrame.mul(offset).mul(CFrame.Angles(0, elapsed * 0.85 + i * 0.7, 0)));
+				const position = gridPosition(i, shown.size());
+				const offset = new CFrame(position.X * pop, (position.Y - 0.2 * (1 - pop)) * pop, -9 - (1 - pop) * 2);
+				setPivot(shown[i], activeCamera.CFrame.mul(offset).mul(CFrame.Angles(0, i * 0.7, 0)));
 			}
 			updatePetDetails(petTextAnchors, shown, activeCamera);
 			RunService.RenderStepped.Wait();
