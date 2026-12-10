@@ -5,7 +5,7 @@ import { PetRecord } from "shared/data/PlayerData";
 import { Theme } from "client/ui/theme/Theme";
 import { SimButton } from "client/ui/components/SimButton";
 import {
-	REVEAL_HIGHLIGHT_LIMIT, addHighlight, createPetModel, fitToSize, getExtents, getPivot, preparePet, setPivot, variantColor,
+	REVEAL_HIGHLIGHT_LIMIT, addHighlight, createPetModel, fitToSize, getExtents, getPivot, preparePet, setPetFacing, variantColor,
 } from "./PetVisuals";
 
 const COLUMNS = 4;
@@ -286,8 +286,10 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			for (let i = 0; i < shown.size(); i++) {
 				const pet = shown[i];
 				const position = gridPosition(i, shown.size());
-				const offset = new CFrame(position.X, position.Y - 0.85 * (1 - eased), -9);
-				setPivot(pet, activeCamera.CFrame.mul(offset));
+				const localPosition = new Vector3(position.X, position.Y - 0.85 * (1 - eased), -9);
+				const worldPosition = activeCamera.CFrame.PointToWorldSpace(localPosition);
+				// Use the exact same facing convention as pets following their owner.
+				setPetFacing(pet, worldPosition, activeCamera.CFrame.LookVector);
 				if (pet.IsA("Model")) pet.ScaleTo(modelScales[i] * scale * pop);
 				else if (pet.IsA("BasePart")) pet.Size = partSizes[i].mul(scale * pop);
 			}

@@ -42,6 +42,12 @@ export function setPivot(instance: Instance, pivot: CFrame) {
 	else if (instance.IsA("BasePart")) instance.CFrame = target;
 }
 
+/** Uses the same forward-vector convention as followers; imported templates receive their front correction in setPivot. */
+export function setPetFacing(instance: Instance, position: Vector3, forward: Vector3) {
+	const direction = forward.Magnitude > 0.001 ? forward.Unit : new Vector3(0, 0, -1);
+	setPivot(instance, CFrame.lookAt(position, position.add(direction)));
+}
+
 export function collectParts(instance: Instance): BasePart[] {
 	const parts: BasePart[] = [];
 	if (instance.IsA("BasePart")) parts.push(instance);
@@ -225,12 +231,13 @@ export function fillViewport(viewport: ViewportFrame, petId: string | undefined,
 
 	const model = createPetModel(petId, variant);
 	preparePet(model);
-	setPivot(model, CFrame.identity);
 	model.Parent = world;
 	const size = getExtents(model);
 	const focus = new Vector3(0, size.Y * 0.1, 0);
 	const distance = math.max(3, size.Magnitude * 1.4);
 	camera.CFrame = CFrame.lookAt(focus.add(new Vector3(distance * 0.35, size.Y * 0.18, distance)), focus);
+	// Match the follower convention: the uncorrected pivot faces away from the viewer.
+	setPetFacing(model, Vector3.zero, camera.CFrame.LookVector);
 }
 
 export function PetViewport(props: PetViewportProps, petId?: string, variant: PetVariant = "Normal"): ViewportFrame {
