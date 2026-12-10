@@ -91,7 +91,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   }
  }));
 
- connections.push(RunService.RenderStepped.Connect((dt) => {
+ connections.push(RunService.PreRender.Connect((dt) => {
   if (!camera) return;
 
   if (mouseDown) {

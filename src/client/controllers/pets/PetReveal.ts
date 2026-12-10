@@ -233,7 +233,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 					.mul(CFrame.Angles(0, 0, wobble));
 			}
 			if (progress >= 1) break;
-			RunService.RenderStepped.Wait();
+			RunService.PreRender.Wait();
 		}
 		for (const egg of eggs) egg.Destroy();
 		eggs.clear();
@@ -292,7 +292,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				pet.ScaleTo(modelScales[i] * scalePop);
 			}
 			updatePetDetails(petTextAnchors, shown, activeCamera);
-			RunService.RenderStepped.Wait();
+			RunService.PreRender.Wait();
 		}
 
 		// Keep the final reveal completely still for exactly two seconds.
@@ -301,7 +301,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			const activeCamera = Workspace.CurrentCamera;
 			if (!activeCamera) break;
 			updatePetDetails(petTextAnchors, shown, activeCamera);
-			RunService.RenderStepped.Wait();
+			RunService.PreRender.Wait();
 		}
 	} finally {
 		for (const egg of eggs) if (egg.Parent) egg.Destroy();
