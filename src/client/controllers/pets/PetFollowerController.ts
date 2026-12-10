@@ -193,6 +193,10 @@ function updateFollowers(deltaTime: number) {
 		// Every row is centered independently and bends toward the owner at its outer edges.
 		const flyingPets = state.Followers.filter(follower => follower.Movement === "Flying");
 		const walkingPets = state.Followers.filter(follower => follower.Movement !== "Flying");
+		// Keep smaller pets toward the front of each movement group; larger models get rear rows.
+		const bySize = (a: Follower, b: Follower) => a.Width * a.Depth - b.Width * b.Depth;
+		flyingPets.sort(bySize);
+		walkingPets.sort(bySize);
 		const right = forward.Cross(new Vector3(0, 1, 0)).Unit;
 		const rowWidth = math.max(1, PET_FOLLOW.PerRow);
 		const rowGap = 0.65;
