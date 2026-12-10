@@ -255,10 +255,13 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				modelScales.push(pet.GetScale());
 				pet.ScaleTo(pet.GetScale() * 0.72);
 				partSizes.push(Vector3.zero);
-			} else {
+			} else if (pet.IsA("BasePart")) {
 				modelScales.push(0);
 				partSizes.push(pet.Size);
 				pet.Size = pet.Size.mul(0.72);
+			} else {
+				modelScales.push(0);
+				partSizes.push(Vector3.zero);
 			}
 			const definition = getPet(record.PetId);
 			const color = record.Variant !== "Normal" ? variantColor(record.Variant)
