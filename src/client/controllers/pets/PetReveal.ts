@@ -282,7 +282,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 					const squash = 1 - pulse * (0.055 + crackStage * 0.006);
 					egg.Size = new Vector3(baseSize.X * squash, baseSize.Y * (1 + pulse * 0.025), baseSize.Z * squash);
 					egg.CFrame = currentCamera.CFrame
-						.mul(new CFrame(gridPosition(i, eggs.size())))
+						.mul(new CFrame(gridPosition(i, eggs.size(), currentCamera)))
 						.mul(eggBaseRotation)
 						.mul(CFrame.Angles(angle * 0.35, 0, angle));
 					crackLines[i][(crackStage - 1) * 2].Visible = true;
@@ -300,7 +300,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				for (let i = 0; i < eggs.size(); i++) {
 					eggs[i].Size = baseSize;
 					eggs[i].CFrame = currentCamera.CFrame
-						.mul(new CFrame(gridPosition(i, eggs.size())))
+						.mul(new CFrame(gridPosition(i, eggs.size(), currentCamera)))
 						.mul(eggBaseRotation);
 				}
 			}
@@ -351,7 +351,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			// Every pet uses the same progress value, so none can lag behind another.
 			for (let i = 0; i < shown.size(); i++) {
 				const pet = shown[i];
-				const position = gridPosition(i, shown.size());
+				const position = gridPosition(i, shown.size(), activeCamera);
 				const enterOffset = (1 - eased) * 1.35;
 				const localPosition = new Vector3(position.X, position.Y - enterOffset + bounce, -9);
 				const worldPosition = activeCamera.CFrame.PointToWorldSpace(localPosition);
@@ -370,7 +370,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			if (!activeCamera) break;
 			updateRevealLights(lights, activeCamera);
 			for (let i = 0; i < shown.size(); i++) {
-				const position = gridPosition(i, shown.size());
+				const position = gridPosition(i, shown.size(), activeCamera);
 				const worldPosition = activeCamera.CFrame.PointToWorldSpace(position);
 				setPetFacing(shown[i], worldPosition, activeCamera.CFrame.LookVector);
 			}

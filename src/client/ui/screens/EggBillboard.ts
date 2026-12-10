@@ -186,7 +186,7 @@ function EggWorldBillboard(props: EggBillboardProps) {
 function HatchControls(props: EggBillboardProps) {
 	const buttons = create("Frame")({
 		Name: "HatchOptions",
-		Size: UDim2.fromOffset(620, 108),
+		Size: UDim2.fromOffset(760, 108),
 		BackgroundTransparency: 1,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
@@ -198,7 +198,8 @@ function HatchControls(props: EggBillboardProps) {
 		[1]: HatchOption(props, HATCH_COUNTS[0]),
 		[2]: HatchOption(props, HATCH_COUNTS[1]),
 		[3]: HatchOption(props, HATCH_COUNTS[2]),
-		[4]: create("Frame")({
+		[4]: HatchOption(props, HATCH_COUNTS[3]),
+		[5]: create("Frame")({
 			Name: "AutoHatchOption",
 			Size: UDim2.fromOffset(142, 104),
 			BackgroundTransparency: 1,
@@ -241,7 +242,7 @@ function HatchControls(props: EggBillboardProps) {
 		[0]: Window({
 			name: "EggHatchWindow",
 			title: "HATCH EGGS",
-			size: UDim2.fromOffset(700, 230),
+			size: UDim2.fromOffset(820, 230),
 			visible: props.panelOpen,
 			onClose: props.onClosePanel,
 			children: [buttons],

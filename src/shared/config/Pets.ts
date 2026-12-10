@@ -32,7 +32,7 @@ export interface PetLike {
 // ---------------------------------------------------------------------------
 export const MAX_EQUIPPED_PETS = 3;
 export const MAX_PET_INVENTORY = 200;
-export const HATCH_COUNTS = [1, 3, 8] as const;
+export const HATCH_COUNTS = [1, 3, 8, 99] as const;
 export const EGG_INTERACTION_DISTANCE = 11;
 export const EGG_WORLD_LAYOUT = {
 	Size: new Vector3(3.1, 4.4, 3.1),
