@@ -15,6 +15,8 @@ interface Follower {
 	Key: string;
 	Movement: PetMovementType;
 	Height: number;
+	Width: number;
+	Depth: number;
 	WalkBlend: number;
 	Model: Model;
 	Parts: BasePart[];
@@ -98,6 +100,8 @@ function acquireFollower(record: PetRecord, folder: Folder): Follower {
 		Key: key,
 		Movement: getPet(record.PetId)?.Movement ?? "Walk",
 		Height: getExtents(model).Y,
+		Width: getExtents(model).X,
+		Depth: getExtents(model).Z,
 		WalkBlend: 0,
 		Model: model,
 		Parts: parts,
@@ -185,61 +189,74 @@ function updateFollowers(deltaTime: number) {
 		const flatLook = new Vector3(look.X, 0, look.Z);
 		const forward = flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
 
-		// Keep movement types in separate formations: flying pets lead, walking pets trail.
+		// PS99-style formation: flying pets occupy the front rows, walking pets the rows behind them.
+		// Every row is centered independently and bends toward the owner at its outer edges.
 		const flyingPets = state.Followers.filter(follower => follower.Movement === "Flying");
 		const walkingPets = state.Followers.filter(follower => follower.Movement !== "Flying");
+		const right = forward.Cross(new Vector3(0, 1, 0)).Unit;
+		const rowWidth = math.max(1, PET_FOLLOW.PerRow);
+		const rowGap = 0.65;
+		const curvature = 0.025;
+		let nextRowDepth = 0;
 
-		const updateFormation = (followers: Follower[], flying: boolean) => {
-			const groupCount = followers.size();
-			if (groupCount === 0) return;
-			const perRow = groupCount > 12 ? math.ceil(math.sqrt(groupCount)) : PET_FOLLOW.PerRow;
-
-			for (let i = 0; i < groupCount; i++) {
-				const follower = followers[i];
-				const column = i % perRow;
-				const row = math.floor(i / perRow);
-				const inRow = math.min(perRow, groupCount - row * perRow);
-				const sideways = (column - (inRow - 1) / 2) * PET_FOLLOW.Spacing;
-				const depth = PET_FOLLOW.BehindOffset + row * PET_FOLLOW.RowSpacing;
-				// Flying rows are placed in front of the character; walking rows stay behind.
-				const direction = flying ? 1 : -1;
-				const flat = root.Position
-					.add(root.CFrame.RightVector.mul(sideways))
-					.add(forward.mul(depth * direction));
-
-				if (follower.Fresh || now >= follower.NextGroundCheck) {
-					const hit = Workspace.Raycast(new Vector3(flat.X, root.Position.Y + 3, flat.Z), new Vector3(0, -30, 0), rayParams);
-					follower.GroundY = hit?.Position.Y ?? root.Position.Y - 3;
-					follower.NextGroundCheck = now + 0.12 + math.random() * 0.06;
+		const updateFormation = (followers: Follower[]) => {
+			for (let rowStart = 0; rowStart < followers.size(); rowStart += rowWidth) {
+				const rowEnd = math.min(rowStart + rowWidth, followers.size());
+				let totalWidth = 0;
+				let maxDepth = 0;
+				for (let i = rowStart; i < rowEnd; i++) {
+					const follower = followers[i];
+					totalWidth += math.max(follower.Width, 1);
+					maxDepth = math.max(maxDepth, follower.Depth);
 				}
-				const primary = getPrimary(follower.Model);
-				const rootHalfHeight = primary ? primary.Size.Y * 0.5 : 0;
-				const walkTarget = moving ? 1 : 0;
-				const blendAlpha = 1 - math.exp(-8 * step);
-				follower.WalkBlend += (walkTarget - follower.WalkBlend) * blendAlpha;
+				totalWidth += rowGap * math.max(0, rowEnd - rowStart - 1);
+				let cursorX = -totalWidth * 0.5;
 
-				// PrimaryPart is at the bottom of pet models, so use its own half-height for ground contact.
-				const verticalOffset = flying
-					? rootHalfHeight + follower.Height * 0.25 + PET_FOLLOW.HoverHeight * 0.5 + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
-					: rootHalfHeight;
-				const position = new Vector3(flat.X, follower.GroundY + verticalOffset, flat.Z);
+				for (let i = rowStart; i < rowEnd; i++) {
+					const follower = followers[i];
+					const flying = follower.Movement === "Flying";
+					const width = math.max(follower.Width, 1);
+					const sideways = cursorX + width * 0.5;
+					cursorX += width + rowGap;
 
-				// One shared gait clock; alternating walking pets sway in opposite directions.
-				const gait = animationTime * 8 + (i % 2) * math.pi;
-				const roll = flying ? 0 : math.sin(gait) * 0.16 * follower.WalkBlend;
-				const target = CFrame.lookAt(position, position.add(forward)).mul(CFrame.Angles(0, 0, roll));
+					// The quadratic offset makes the row curve forward at both ends.
+					const curveOffset = math.min(sideways * sideways * curvature, PET_FOLLOW.RowSpacing * 0.75);
+					const depth = PET_FOLLOW.BehindOffset + nextRowDepth - curveOffset;
+					const flat = root.Position.add(right.mul(sideways)).sub(forward.mul(depth));
 
-				const current = getPivot(follower.Model);
-				if (follower.Fresh || current.Position.sub(position).Magnitude > 60) {
-					setPivot(follower.Model, target);
-					follower.Fresh = false;
-					setHidden(follower, false);
-				} else setPivot(follower.Model, current.Lerp(target, alpha));
+					if (follower.Fresh || now >= follower.NextGroundCheck) {
+						const hit = Workspace.Raycast(new Vector3(flat.X, root.Position.Y + 3, flat.Z), new Vector3(0, -30, 0), rayParams);
+						follower.GroundY = hit?.Position.Y ?? root.Position.Y - 3;
+						follower.NextGroundCheck = now + 0.12 + math.random() * 0.06;
+					}
+					const primary = getPrimary(follower.Model);
+					const rootHalfHeight = primary ? primary.Size.Y * 0.5 : 0;
+					const walkTarget = moving ? 1 : 0;
+					const blendAlpha = 1 - math.exp(-8 * step);
+					follower.WalkBlend += (walkTarget - follower.WalkBlend) * blendAlpha;
+
+					const verticalOffset = flying
+						? rootHalfHeight + follower.Height * 0.25 + PET_FOLLOW.HoverHeight * 0.5 + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
+						: rootHalfHeight;
+					const position = new Vector3(flat.X, follower.GroundY + verticalOffset, flat.Z);
+					const gait = animationTime * 8 + (i % 2) * math.pi;
+					const roll = flying ? 0 : math.sin(gait) * 0.16 * follower.WalkBlend;
+					const target = CFrame.lookAt(position, position.add(forward)).mul(CFrame.Angles(0, 0, roll));
+
+					const current = getPivot(follower.Model);
+					if (follower.Fresh || current.Position.sub(position).Magnitude > 60) {
+						setPivot(follower.Model, target);
+						follower.Fresh = false;
+						setHidden(follower, false);
+					} else setPivot(follower.Model, current.Lerp(target, alpha));
+				}
+				nextRowDepth += maxDepth + PET_FOLLOW.RowSpacing;
 			}
 		};
 
-		updateFormation(flyingPets, true);
-		updateFormation(walkingPets, false);
+		// Flying group is placed first (closest to the character); walking group starts behind it.
+		updateFormation(flyingPets);
+		updateFormation(walkingPets);
 	}
 }
 

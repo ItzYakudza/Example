@@ -54,7 +54,7 @@ export const PET_FOLLOW = {
 	Spacing: 3.2,
 	BehindOffset: 4,
 	RowSpacing: 2.8,
-	PerRow: 3,
+	PerRow: 8,
 	HoverHeight: 1.4,
 	BobHeight: 0.22,
 	/** Owners closer than this to the camera are updated every frame. */
