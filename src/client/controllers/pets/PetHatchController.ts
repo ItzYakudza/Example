@@ -143,7 +143,7 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 	if (eggPart) {
 		skipRequested = false;
 		revealing(true);
-		const [ok, err] = pcall(() => revealPets(eggPart, pets, { Fast: autoHatch(), ShouldSkip: () => skipRequested }));
+		const [ok, err] = pcall(() => revealPets(eggPart, pets, { Fast: autoHatch(), ShouldSkip: () => skipRequested, StopAuto: stopAutoHatch }));
 		if (!ok) warn(`[PetHatchController] Reveal failed: ${err}`);
 		revealing(false);
 		skipRequested = false;
