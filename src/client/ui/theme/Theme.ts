@@ -5,14 +5,7 @@
 export const Theme = {
 	eggBillboard: {
 		worldOffset: new Vector3(0, 4.5, 0),
-		panelSize: UDim2.fromScale(5.6, 3.9),
-		promptButtonSize: UDim2.fromScale(0.42, 0.2),
-		panelCorner: 22,
-		cardCorner: 12,
-		cardStroke: 3,
-		cardTextStroke: 2,
-		autoOn: Color3.fromRGB(85, 205, 105),
-		autoOff: Color3.fromRGB(220, 75, 75),
+		worldOffset: new Vector3(0, 4.5, 0),
 		animationOpen: 0.28,
 		animationClose: 0.18,
 	},

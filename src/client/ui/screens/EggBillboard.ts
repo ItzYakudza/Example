@@ -1,6 +1,7 @@
 import { create, derive, effect, values } from "@rbxts/vide";
 import { TweenService } from "@rbxts/services";
 import { SimButton } from "client/ui/components/SimButton";
+import { Window } from "client/ui/components/Window";
 import { Theme } from "client/ui/theme/Theme";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
@@ -22,52 +23,53 @@ export interface EggBillboardProps {
 	onClosePanel: () => void;
 }
 
-const HATCH_GRADIENTS = [Theme.gradients.green, Theme.gradients.blue, Theme.gradients.red];
+const HATCH_COLORS = [
+	Color3.fromRGB(90, 205, 115),
+	Color3.fromRGB(75, 160, 235),
+	Color3.fromRGB(185, 125, 235),
+];
 
 function PetCard(egg: EggDefinition, pet: PetDefinition) {
 	return create("Frame")({
 		Name: egg.Id + "_" + pet.Id,
-		Size: UDim2.fromScale(0.185, 0.94),
-		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		Size: UDim2.fromOffset(112, 160),
+		BackgroundColor3: Color3.fromRGB(35, 42, 75),
 		BorderSizePixel: 0,
 		LayoutOrder: egg.Pets.indexOf(pet),
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.eggBillboard.cardCorner) }),
-		[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.eggBillboard.cardStroke }),
-		[2]: create("UIGradient")({ Color: Theme.gradients.gloss, Rotation: 90 }),
-		[3]: PetViewport({
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+		[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 2 }),
+		[2]: PetViewport({
 			name: pet.Id + "Preview",
-			size: UDim2.fromScale(0.9, 0.58),
-			position: UDim2.fromScale(0.5, 0.015),
-			anchorPoint: new Vector2(0.5, 0),
+			size: UDim2.fromOffset(104, 100),
+			position: UDim2.fromOffset(4, 2),
 		}, pet.Id),
-		[4]: create("TextLabel")({
-			Size: UDim2.fromScale(0.92, 0.13),
-			Position: UDim2.fromScale(0.04, 0.62),
+		[3]: create("TextLabel")({
+			Size: UDim2.new(1, -8, 0, 22),
+			Position: UDim2.fromOffset(4, 102),
 			BackgroundTransparency: 1,
 			Text: pet.Name,
 			TextColor3: Color3.fromRGB(255, 255, 255),
-			TextScaled: true,
+			TextSize: 15,
 			FontFace: Theme.fonts.bold,
 			TextTruncate: Enum.TextTruncate.AtEnd,
-			[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: Theme.eggBillboard.cardTextStroke }),
+			[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1 }),
 		}),
-		[5]: create("TextLabel")({
-			Size: UDim2.fromScale(0.92, 0.105),
-			Position: UDim2.fromScale(0.04, 0.765),
+		[4]: create("TextLabel")({
+			Size: UDim2.new(1, -8, 0, 20),
+			Position: UDim2.fromOffset(4, 124),
 			BackgroundTransparency: 1,
 			Text: string.upper(pet.Rarity),
 			TextColor3: Theme.rarity[pet.Rarity],
-			TextScaled: true,
+			TextSize: 14,
 			FontFace: Theme.fonts.display,
-			[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: Theme.eggBillboard.cardTextStroke }),
 		}),
-		[6]: create("TextLabel")({
-			Size: UDim2.fromScale(0.92, 0.09),
-			Position: UDim2.fromScale(0.04, 0.89),
+		[5]: create("TextLabel")({
+			Size: UDim2.new(1, -8, 0, 16),
+			Position: UDim2.fromOffset(4, 142),
 			BackgroundTransparency: 1,
 			Text: string.format("%.1f", getPetChance(egg, pet.Id)) + "%",
 			TextColor3: Color3.fromRGB(225, 232, 250),
-			TextScaled: true,
+			TextSize: 12,
 			FontFace: Theme.fonts.bold,
 		}),
 	});
@@ -75,174 +77,182 @@ function PetCard(egg: EggDefinition, pet: PetDefinition) {
 
 function HatchButton(props: EggBillboardProps, count: number, index: number) {
 	const disabled = () => props.freeSlots() < count || props.clicks() < (props.egg()?.Price ?? 0) * count;
-	const text = derive(() => {
-		const price = (props.egg()?.Price ?? 0) * count;
-		return "x" + count + "\n" + tostring(price) + " CLICKS";
-	});
+	const price = derive(() => (props.egg()?.Price ?? 0) * count);
 	return SimButton({
 		name: "HatchX" + count,
-		text,
-		size: UDim2.fromScale(0.3, 0.86),
-		gradient: HATCH_GRADIENTS[index],
-		textScaled: true,
+		text: () => "OPEN x" + count + "\n" + tostring(price()) + " CLICKS",
+		size: UDim2.fromOffset(190, 66),
+		color: HATCH_COLORS[index],
+		textSize: 19,
+		textScaled: false,
 		zIndex: 5,
 		disabled,
 		onClick: () => props.onHatch(count),
 	});
 }
 
-function textLabel(name: string, text: string | (() => string), size: UDim2, position: UDim2, color: Color3, font: Font) {
-	return create("TextLabel")({
-		Name: name,
-		Size: size,
-		Position: position,
-		BackgroundTransparency: 1,
-		Text: text,
-		TextColor3: color,
-		TextScaled: true,
-		FontFace: font,
-		ZIndex: 3,
-		[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: Theme.sizes.textStroke, LineJoinMode: Enum.LineJoinMode.Bevel }),
-	});
-}
-
-/** Pet Simulator-style egg interaction: a compact E prompt opens the hatch selection panel. */
-export function EggBillboard(props: EggBillboardProps) {
-	const promptScale = new Instance("UIScale");
-	const panelScale = new Instance("UIScale");
-	promptScale.Scale = 1;
-	panelScale.Scale = 0.82;
-	let promptTween: Tween | undefined;
-	let panelTween: Tween | undefined;
-
+function HatchPanel(props: EggBillboardProps) {
 	const cards = values(
 		() => props.egg()?.Pets ?? [],
 		(pet) => PetCard(props.egg()!, pet),
 	);
+	const title = derive(() => string.upper(props.egg()?.Name ?? "EGG"));
+	const chanceText = "NORMAL " + VARIANT_CHANCES.Normal + "%   •   GOLD " + VARIANT_CHANCES.Gold +
+		"%   •   RAINBOW " + VARIANT_CHANCES.Rainbow + "%   •   SHINY " + SHINY_CHANCE + "%";
+
+	const content = create("Frame")({
+		Name: "EggHatchContent",
+		Size: UDim2.fromOffset(720, 390),
+		BackgroundTransparency: 1,
+		[0]: create("TextLabel")({
+			Name: "EggPrice",
+			Size: UDim2.new(1, -32, 0, 28),
+			Position: UDim2.fromOffset(16, 0),
+			BackgroundTransparency: 1,
+			Text: () => (props.egg() ? tostring(props.egg()!.Price) + " CLICKS / EGG" : ""),
+			TextColor3: Color3.fromRGB(255, 225, 125),
+			TextSize: 18,
+			FontFace: Theme.fonts.bold,
+		}),
+		[1]: create("Frame")({
+			Name: "PetCards",
+			Size: UDim2.new(1, -24, 0, 166),
+			Position: UDim2.fromOffset(12, 34),
+			BackgroundTransparency: 1,
+			[0]: create("UIListLayout")({
+				FillDirection: Enum.FillDirection.Horizontal,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				VerticalAlignment: Enum.VerticalAlignment.Center,
+				Padding: new UDim(0, 8),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+			}),
+			[1]: cards,
+		}),
+		[2]: create("TextLabel")({
+			Name: "VariantChances",
+			Size: UDim2.new(1, -24, 0, 24),
+			Position: UDim2.fromOffset(12, 204),
+			BackgroundTransparency: 1,
+			Text: chanceText,
+			TextColor3: Color3.fromRGB(220, 225, 250),
+			TextSize: 14,
+			FontFace: Theme.fonts.bold,
+		}),
+		[3]: create("Frame")({
+			Name: "HatchButtons",
+			Size: UDim2.new(1, -24, 0, 70),
+			Position: UDim2.fromOffset(12, 234),
+			BackgroundTransparency: 1,
+			[0]: create("UIListLayout")({
+				FillDirection: Enum.FillDirection.Horizontal,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				VerticalAlignment: Enum.VerticalAlignment.Center,
+				Padding: new UDim(0, 12),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+			}),
+			[1]: HatchButton(props, HATCH_COUNTS[0], 0),
+			[2]: HatchButton(props, HATCH_COUNTS[1], 1),
+			[3]: HatchButton(props, HATCH_COUNTS[2], 2),
+		}),
+		[4]: SimButton({
+			name: "AutoHatch",
+			text: () => props.autoHatch() ? "AUTO: ON" : "AUTO: OFF",
+			size: UDim2.fromOffset(150, 42),
+			position: UDim2.fromOffset(12, 316),
+			color: () => props.autoHatch() ? Color3.fromRGB(80, 195, 110) : Color3.fromRGB(115, 120, 145),
+			textSize: 17,
+			zIndex: 5,
+			onClick: props.onToggleAuto,
+		}),
+		[5]: create("TextLabel")({
+			Name: "Status",
+			Size: UDim2.new(1, -190, 0, 42),
+			Position: UDim2.fromOffset(178, 316),
+			BackgroundTransparency: 1,
+			Text: props.status,
+			TextColor3: Color3.fromRGB(225, 230, 250),
+			TextSize: 16,
+			FontFace: Theme.fonts.bold,
+			TextXAlignment: Enum.TextXAlignment.Left,
+			TextWrapped: true,
+		}),
+	});
+
+	return Window({
+		name: "EggHatchWindow",
+		title: title(),
+		size: UDim2.fromOffset(800, 520),
+		visible: () => props.visible() && props.panelOpen(),
+		onClose: props.onClosePanel,
+		backgroundTransparency: 0,
+		children: [content],
+	});
+}
+
+/**
+ * The BillboardGui intentionally contains only the plain interaction prompt.
+ * All hatch controls live in a normal ScreenGui built with Vide components.
+ */
+export function EggBillboard(props: EggBillboardProps) {
+	const promptScale = new Instance("UIScale");
+	promptScale.Scale = 1;
+	let promptTween: Tween | undefined;
 
 	const billboard = create("BillboardGui")({
 		Name: "PetEggBillboard",
-		Size: Theme.eggBillboard.panelSize,
+		Size: UDim2.fromOffset(180, 64),
 		StudsOffsetWorldSpace: Theme.eggBillboard.worldOffset,
 		AlwaysOnTop: true,
 		Active: true,
 		LightInfluence: 0,
 		MaxDistance: 1000,
-		Enabled: false,
 		Adornee: props.adornee,
-		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
+		Enabled: true,
 		[0]: create("Frame")({
 			Name: "Prompt",
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
-			Active: true,
-			Visible: () => props.visible() && !props.panelOpen(),
+			Visible: props.visible,
 			[0]: promptScale,
-			[1]: SimButton({
-				name: "OpenEgg",
-				text: "E   OPEN",
-				size: Theme.eggBillboard.promptButtonSize,
-				position: UDim2.fromScale(0.5, 0.5),
-				anchorPoint: new Vector2(0.5, 0.5),
-				gradient: Theme.gradients.green,
-				textScaled: true,
-				zIndex: 5,
-				onClick: props.onTogglePanel,
-			}),
-		}),
-		[1]: create("Frame")({
-			Name: "Panel",
-			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BorderSizePixel: 0,
-			Active: true,
-			Visible: () => props.visible() && props.panelOpen(),
-			[0]: panelScale,
-			[1]: create("UICorner")({ CornerRadius: new UDim(0, Theme.eggBillboard.panelCorner) }),
-			[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.strokeStrong, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
-			[3]: create("UIGradient")({ Color: new ColorSequence(Theme.colors.windowTop, Theme.colors.windowBottom), Rotation: 90 }),
-			[4]: textLabel("EggTitle", () => string.upper(props.egg()?.Name ?? "EGG"),
-				UDim2.fromScale(0.78, 0.12), UDim2.fromScale(0.11, 0.018), Color3.fromRGB(255, 255, 255), Theme.fonts.display),
-			[5]: textLabel("EggPrice", () => (props.egg() ? tostring(props.egg()!.Price) + " CLICKS / EGG" : ""),
-				UDim2.fromScale(0.8, 0.065), UDim2.fromScale(0.1, 0.135), Color3.fromRGB(255, 225, 125), Theme.fonts.bold),
-			[6]: create("Frame")({
-				Name: "Cards",
-				Size: UDim2.fromScale(0.95, 0.45),
-				Position: UDim2.fromScale(0.025, 0.22),
-				BackgroundTransparency: 1,
-				[0]: create("UIListLayout")({
-					FillDirection: Enum.FillDirection.Horizontal,
-					HorizontalAlignment: Enum.HorizontalAlignment.Center,
-					VerticalAlignment: Enum.VerticalAlignment.Center,
-					Padding: new UDim(0.01, 0),
-					SortOrder: Enum.SortOrder.LayoutOrder,
-				}),
-				[1]: cards,
-			}),
-			[7]: textLabel("VariantChances",
-				"NORMAL " + VARIANT_CHANCES.Normal + "%  •  GOLD " + VARIANT_CHANCES.Gold + "%  •  RAINBOW " + VARIANT_CHANCES.Rainbow + "%  •  SHINY " + SHINY_CHANCE + "%",
-				UDim2.fromScale(0.95, 0.055), UDim2.fromScale(0.025, 0.68), Color3.fromRGB(220, 225, 250), Theme.fonts.bold),
-			[8]: create("Frame")({
-				Name: "Controls",
-				Size: UDim2.fromScale(0.94, 0.17),
-				Position: UDim2.fromScale(0.03, 0.755),
-				BackgroundTransparency: 1,
-				Active: true,
-				[0]: create("UIListLayout")({
-					FillDirection: Enum.FillDirection.Horizontal,
-					HorizontalAlignment: Enum.HorizontalAlignment.Center,
-					VerticalAlignment: Enum.VerticalAlignment.Center,
-					Padding: new UDim(0.025, 0),
-					SortOrder: Enum.SortOrder.LayoutOrder,
-				}),
-				[1]: HatchButton(props, HATCH_COUNTS[0], 0),
-				[2]: HatchButton(props, HATCH_COUNTS[1], 1),
-				[3]: HatchButton(props, HATCH_COUNTS[2], 2),
-			}),
-			[9]: SimButton({
-				name: "AutoHatch",
-				text: () => props.autoHatch() ? "AUTO ON" : "AUTO OFF",
-				size: UDim2.fromScale(0.19, 0.09),
-				position: UDim2.fromScale(0.025, 0.885),
-				color: () => props.autoHatch() ? Theme.eggBillboard.autoOn : Theme.eggBillboard.autoOff,
-				gradient: Theme.gradients.gloss,
-				textScaled: true,
-				zIndex: 5,
-				onClick: props.onToggleAuto,
-			}),
-			[10]: textLabel("Status", props.status,
-				UDim2.fromScale(0.68, 0.075), UDim2.fromScale(0.25, 0.895), Color3.fromRGB(220, 225, 250), Theme.fonts.bold),
-			[11]: SimButton({
-				name: "Close",
-				text: "X",
-				size: UDim2.fromScale(0.105, 0.105),
-				position: UDim2.fromScale(0.88, 0.015),
-				gradient: Theme.gradients.red,
-				textScaled: true,
-				zIndex: 7,
-				onClick: props.onClosePanel,
+			[1]: create("TextButton")({
+				Name: "OpenEgg",
+				Size: UDim2.fromScale(1, 1),
+				BackgroundColor3: Color3.fromRGB(255, 255, 255),
+				BorderSizePixel: 0,
+				AutoButtonColor: true,
+				Text: "E",
+				TextColor3: Color3.fromRGB(20, 20, 20),
+				TextSize: 30,
+				FontFace: Theme.fonts.display,
+				Activated: props.onTogglePanel,
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
 			}),
 		}),
 	});
 
-	billboard.Enabled = true;
 	effect(() => {
-		const opened = props.visible() && props.panelOpen();
+		const visible = props.visible() && !props.panelOpen();
 		promptTween?.Cancel();
-		panelTween?.Cancel();
 		promptTween = TweenService.Create(
 			promptScale,
-			new TweenInfo(opened ? Theme.eggBillboard.animationClose : Theme.eggBillboard.animationOpen, Enum.EasingStyle.Back, opened ? Enum.EasingDirection.In : Enum.EasingDirection.Out),
-			{ Scale: opened ? 0.72 : 1 },
-		);
-		panelTween = TweenService.Create(
-			panelScale,
-			new TweenInfo(opened ? Theme.eggBillboard.animationOpen : Theme.eggBillboard.animationClose, Enum.EasingStyle.Back, opened ? Enum.EasingDirection.Out : Enum.EasingDirection.In),
-			{ Scale: opened ? 1 : 0.82 },
+			new TweenInfo(visible ? Theme.eggBillboard.animationOpen : Theme.eggBillboard.animationClose, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale: visible ? 1 : 0.75 },
 		);
 		promptTween.Play();
-		panelTween.Play();
 	});
 
-	return billboard;
+	const screenGui = create("ScreenGui")({
+		Name: "EggHatchScreen",
+		ResetOnSpawn: false,
+		IgnoreGuiInset: true,
+		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
+		Enabled: true,
+		[0]: HatchPanel(props),
+	});
+
+	return create("Folder")({
+		Name: "EggInteractionUI",
+		[0]: billboard,
+		[1]: screenGui,
+	});
 }
