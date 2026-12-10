@@ -179,17 +179,17 @@ function addPetDetails(gui: ScreenGui, records: PetRecord[]) {
 		rarity.ZIndex = 6;
 		rarity.Parent = card;
 
-		const type = new Instance("TextLabel");
-		type.Name = "Type";
-		type.Size = UDim2.fromScale(0.48, 0.38);
-		type.Position = UDim2.fromScale(0.49, 0.56);
-		type.BackgroundTransparency = 1;
-		type.Text = petType(record);
-		type.TextColor3 = record.Shiny ? Color3.fromRGB(255, 245, 150) : variantColor(record.Variant);
-		type.TextScaled = true;
-		type.FontFace = Theme.fonts.bold;
-		type.ZIndex = 6;
-		type.Parent = card;
+		const typeLabel = new Instance("TextLabel");
+		typeLabel.Name = "Type";
+		typeLabel.Size = UDim2.fromScale(0.48, 0.38);
+		typeLabel.Position = UDim2.fromScale(0.49, 0.56);
+		typeLabel.BackgroundTransparency = 1;
+		typeLabel.Text = petType(record);
+		typeLabel.TextColor3 = record.Shiny ? Color3.fromRGB(255, 245, 150) : variantColor(record.Variant);
+		typeLabel.TextScaled = true;
+		typeLabel.FontFace = Theme.fonts.bold;
+		typeLabel.ZIndex = 6;
+		typeLabel.Parent = card;
 
 		card.Parent = details;
 	}
@@ -252,7 +252,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 
 		const currentCamera = Workspace.CurrentCamera;
 		if (!currentCamera) return;
-		lights.push(...createRevealLights(currentCamera));
+		for (const light of createRevealLights(currentCamera)) lights.push(light);
 		for (let i = 0; i < records.size(); i++) {
 			const record = records[i];
 			const pet = createPetModel(record.PetId, record.Variant);
