@@ -61,7 +61,7 @@ function HatchButton(props: EggBillboardProps, count: number, index: number) {
 		color: HATCH_COLORS[index],
 		textSize: 18,
 		textScaled: false,
-		zIndex: 5,
+		zIndex: 115,
 		disabled,
 		onClick: () => props.onHatch(count),
 	});
