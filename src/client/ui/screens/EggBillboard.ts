@@ -148,6 +148,7 @@ function label(name: string, text: string | (() => string), size: UDim2, positio
 export function EggBillboard(props: EggBillboardProps) {
 	const panelScale = new Instance("UIScale");
 	panelScale.Scale = 0;
+	let visibilityTween: Tween | undefined;
 	const cards = values(
 		() => props.egg()?.Pets ?? [],
 		(pet) => PetCard(props.egg()!, pet),
