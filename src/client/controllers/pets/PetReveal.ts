@@ -175,8 +175,8 @@ function updatePetDetails(anchors: Frame[], pets: Instance[], camera: Camera) {
 	for (let i = 0; i < anchors.size() && i < pets.size(); i++) {
 		const pivot = getPivot(pets[i]);
 		const bottom = pivot.Position.sub(new Vector3(0, getExtents(pets[i]).Y * 0.58, 0));
-		const projected = camera.WorldToViewportPoint(bottom);
-		anchors[i].Visible = projected.Z > 0;
+		const [projected, onScreen] = camera.WorldToViewportPoint(bottom);
+		anchors[i].Visible = onScreen && projected.Z > 0;
 		anchors[i].Position = UDim2.fromOffset(projected.X, projected.Y + 6);
 	}
 }
