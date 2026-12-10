@@ -168,7 +168,15 @@ function registerEgg(child: Instance) {
 }
 
 function unregisterEgg(child: Instance) {
-	for (const [id, part] of eggParts) if (part === child) eggParts.delete(id);
+	for (const [id, part] of eggParts) {
+		if (part !== child) continue;
+		eggParts.delete(id);
+		if (activeEggPart() === child) {
+			activeEggId(undefined);
+			activeEggPart(undefined);
+			stopAutoHatch();
+		}
+	}
 }
 
 function updateNearestEgg() {
@@ -196,9 +204,10 @@ function updateNearestEgg() {
 		}
 	}
 
-	if (nearestId === activeEggId()) return;
+	const nearestPart = nearestId ? eggParts.get(nearestId) : undefined;
+	if (nearestId === activeEggId() && nearestPart === activeEggPart()) return;
 	activeEggId(nearestId);
-	activeEggPart(nearestId ? eggParts.get(nearestId) : undefined);
+	activeEggPart(nearestPart);
 	if (nearestId) selectedEgg(nearestId);
 	setMessage("");
 	if (autoHatch()) stopAutoHatch();
@@ -264,11 +273,16 @@ function start() {
 		playerGui,
 	);
 
-	const folder = Workspace.WaitForChild(PET_EGGS_FOLDER, 30);
-	if (!folder) return;
-	for (const child of folder.GetChildren()) registerEgg(child);
+	// Wait until the server-created folder replicates. Subscribe before scanning so
+	// eggs added during startup cannot be missed.
+	const folder = Workspace.WaitForChild(PET_EGGS_FOLDER);
+	if (!folder.IsA("Folder")) {
+		warn(`[PetHatchController] ${PET_EGGS_FOLDER} exists but is not a Folder.`);
+		return;
+	}
 	folder.ChildAdded.Connect(registerEgg);
 	folder.ChildRemoved.Connect(unregisterEgg);
+	for (const child of folder.GetChildren()) registerEgg(child);
 }
 
 export const PetHatchController = {
