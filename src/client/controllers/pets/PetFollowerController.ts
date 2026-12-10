@@ -2,9 +2,10 @@ import { Players, RunService, Workspace } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord } from "shared/data/PlayerData";
+import { getPet } from "shared/config/Pets";
 import { MAX_EQUIPPED_PETS, PET_FOLLOW } from "shared/config/Pets";
 import {
-	FOLLOWER_HIGHLIGHT_LIMIT, applyLook, clearLook, collectParts, createPetModel, followerKey, getPivot, preparePet, setPetFacing,
+	FOLLOWER_HIGHLIGHT_LIMIT, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, preparePet, setPivot,
 } from "./PetVisuals";
 
 const PET_ROOT_NAME = "LocalPets";
@@ -13,6 +14,7 @@ const POOL_LIMIT_PER_KEY = 6;
 interface Follower {
 	RecordId: string;
 	Key: string;
+	Movement: "Walk" | "Flying";
 	Model: Model;
 	Parts: BasePart[];
 	/** True until the pet has been placed ordered to its owner for the first time. */
@@ -20,7 +22,6 @@ interface Follower {
 	Hidden: boolean;
 	GroundY: number;
 	NextGroundCheck: number;
-	Phase: number;
 }
 interface OwnerState {
 	Player: Player;
@@ -32,6 +33,7 @@ interface OwnerState {
 const followerPool = new Map<string, Model[]>();
 const owners = new Map<number, OwnerState>();
 const snapshots = new Map<number, PetRecord[]>();
+let animationTime = 0;
 const rayParams = new RaycastParams();
 rayParams.FilterType = Enum.RaycastFilterType.Exclude;
 let petRoot: Folder | undefined;
@@ -93,13 +95,13 @@ function acquireFollower(record: PetRecord, folder: Folder): Follower {
 	const follower: Follower = {
 		RecordId: record.Id,
 		Key: key,
+		Movement: getPet(record.PetId)?.Movement ?? "Walk",
 		Model: model,
 		Parts: parts,
 		Fresh: true,
 		Hidden: false,
 		GroundY: 0,
 		NextGroundCheck: 0,
-		Phase: math.random() * math.pi * 2,
 	};
 	setHidden(follower, true); // shown by the first update, once it stands ordered to the owner
 	return follower;
@@ -149,6 +151,7 @@ function removeOwner(userId: number) {
 // Per-frame movement
 // ---------------------------------------------------------------------------
 function updateFollowers(deltaTime: number) {
+	animationTime += deltaTime;
 	const camera = Workspace.CurrentCamera;
 	if (!camera) return;
 	const now = os.clock();
@@ -190,16 +193,23 @@ function updateFollowers(deltaTime: number) {
 				follower.GroundY = hit?.Position.Y ?? root.Position.Y - 3;
 				follower.NextGroundCheck = now + 0.12 + math.random() * 0.06;
 			}
-			const bob = math.sin(now * 3 + follower.Phase) * PET_FOLLOW.BobHeight;
-			const position = new Vector3(flat.X, follower.GroundY + PET_FOLLOW.HoverHeight + bob, flat.Z);
-			const target = CFrame.lookAt(position, position.add(forward));
+			const flying = follower.Movement === "Flying";
+			const gait = animationTime * 8;
+			const modelHeight = getExtents(follower.Model).Y;
+			const verticalOffset = flying
+				? PET_FOLLOW.HoverHeight + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
+				: modelHeight * 0.5 + (1 - math.cos(gait)) * 0.055;
+			const position = new Vector3(flat.X, follower.GroundY + verticalOffset, flat.Z);
+			const roll = flying ? 0 : math.sin(gait) * 0.09;
+			const pitch = flying ? 0 : math.cos(gait) * 0.035;
+			const target = CFrame.lookAt(position, position.add(forward)).mul(CFrame.Angles(pitch, 0, roll));
 
 			const current = getPivot(follower.Model);
 			if (follower.Fresh || current.Position.sub(position).Magnitude > 60) {
-				setPetFacing(follower.Model, position, forward);
+				setPivot(follower.Model, target);
 				follower.Fresh = false;
 				setHidden(follower, false);
-			} else setPetFacing(follower.Model, current.Lerp(target, alpha).Position, current.Lerp(target, alpha).LookVector);
+			} else setPivot(follower.Model, current.Lerp(target, alpha));
 		}
 	}
 }
