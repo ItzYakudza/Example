@@ -9,6 +9,8 @@ const PRIORITY_HEADROOM = 4;
 
 let layer: Frame | undefined;
 let alive = 0;
+let alivePopups = 0;
+const MAX_ALIVE_POPUPS = 60;
 
 const OUTLINE = Theme.colors.textOutline;
 
@@ -129,7 +131,8 @@ export const Effects = {
 
 	/** Минималистичный текстовый popup для клика. */
 	clickPopup(text: string, position: UDim2) {
-		if (layer === undefined || alive >= MAX_ALIVE) return;
+		if (layer === undefined || alivePopups >= MAX_ALIVE_POPUPS) return;
+		alivePopups++;
 
 		const scale = create("UIScale")({ Scale: 0.62 });
 		const stroke = create("UIStroke")({
@@ -175,6 +178,9 @@ export const Effects = {
 		TweenService.Create(label, info, { TextTransparency: 1 }).Play();
 		TweenService.Create(stroke, info, { Transparency: 1 }).Play();
 		track(container, duration + 0.05);
+		task.delay(duration + 0.05, () => {
+			alivePopups--;
+		});
 	},
 
 	/** Россыпь картинок (гемов) из точки: разлетаются, вращаются и тают. */
