@@ -64,7 +64,7 @@ export function connectFeedback() {
 			return;
 		}
 		const angle = popupRandom.NextNumber(0, math.pi * 2);
-		const distance = popupRandom.NextNumber(52, 104);
+		const distance = popupRandom.NextNumber(26, 56);
 		const popupScreenPosition = lastManualClickPosition.add(
 			new Vector2(math.cos(angle) * distance, math.sin(angle) * distance),
 		);

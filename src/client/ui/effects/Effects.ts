@@ -100,26 +100,26 @@ export const Effects = {
 		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
 
 		const ring = create("Frame")({
-			Size: UDim2.fromOffset(12, 12),
+			Size: UDim2.fromOffset(16, 16),
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BackgroundTransparency: 0.72,
+			BackgroundTransparency: 0.62,
 			BorderSizePixel: 0,
 			ZIndex: 50,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({
 				Color: Color3.fromRGB(255, 255, 255),
-				Thickness: 2,
-				Transparency: 0.15,
+				Thickness: 3,
+				Transparency: 0.08,
 			}),
 		});
 		ring.Parent = layer;
 
-		const duration = 0.35;
+		const duration = 0.42;
 		const tween = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		TweenService.Create(ring, tween, {
-			Size: UDim2.fromOffset(76, 76),
+			Size: UDim2.fromOffset(100, 100),
 			BackgroundTransparency: 1,
 		}).Play();
 		const stroke = ring.FindFirstChildOfClass("UIStroke");
@@ -131,21 +131,21 @@ export const Effects = {
 	clickPopup(text: string, position: UDim2) {
 		if (layer === undefined || alive >= MAX_ALIVE) return;
 
-		const scale = create("UIScale")({ Scale: 0.7 });
+		const scale = create("UIScale")({ Scale: 0.62 });
 		const stroke = create("UIStroke")({
 			Color: OUTLINE,
-			Thickness: 3,
+			Thickness: 4,
 			LineJoinMode: Enum.LineJoinMode.Bevel,
 		});
 		const label = create("TextLabel")({
-			Size: UDim2.fromOffset(0, 48),
+			Size: UDim2.fromOffset(0, 64),
 			AutomaticSize: Enum.AutomaticSize.X,
 			Position: UDim2.fromScale(0.5, 0.5),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Text: text,
 			RichText: true,
-			TextSize: 36,
+			TextSize: 46,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			TextXAlignment: Enum.TextXAlignment.Center,
@@ -153,7 +153,7 @@ export const Effects = {
 			[0]: stroke,
 		});
 		const container = create("Frame")({
-			Size: UDim2.fromOffset(280, 56),
+			Size: UDim2.fromOffset(360, 72),
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
@@ -165,7 +165,10 @@ export const Effects = {
 
 		const duration = 0.75;
 		const info = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
-		TweenService.Create(scale, new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 }).Play();
+		TweenService.Create(scale, new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1.12 }).Play();
+		task.delay(0.12, () => {
+			TweenService.Create(scale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale: 1 }).Play();
+		});
 		TweenService.Create(container, info, {
 			Position: new UDim2(position.X.Scale, position.X.Offset + rng.NextInteger(-10, 10), position.Y.Scale, position.Y.Offset - 54),
 		}).Play();
