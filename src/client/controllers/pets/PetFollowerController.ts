@@ -15,6 +15,7 @@ interface Follower {
 	RecordId: string;
 	Key: string;
 	Movement: "Walk" | "Flying";
+	Height: number;
 	Model: Model;
 	Parts: BasePart[];
 	/** True until the pet has been placed ordered to its owner for the first time. */
@@ -96,6 +97,7 @@ function acquireFollower(record: PetRecord, folder: Folder): Follower {
 		RecordId: record.Id,
 		Key: key,
 		Movement: getPet(record.PetId)?.Movement ?? "Walk",
+		Height: getExtents(model).Y,
 		Model: model,
 		Parts: parts,
 		Fresh: true,
@@ -195,7 +197,7 @@ function updateFollowers(deltaTime: number) {
 			}
 			const flying = follower.Movement === "Flying";
 			const gait = animationTime * 8;
-			const modelHeight = getExtents(follower.Model).Y;
+			const modelHeight = follower.Height;
 			const verticalOffset = flying
 				? PET_FOLLOW.HoverHeight + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
 				: modelHeight * 0.5 + (1 - math.cos(gait)) * 0.055;
