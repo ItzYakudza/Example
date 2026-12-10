@@ -3,7 +3,7 @@ import { getPet } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { Theme } from "client/ui/theme/Theme";
 import {
-	REVEAL_HIGHLIGHT_LIMIT, addHighlight, createPetModel, fitToSize, getPrimary, preparePet, setPivot, variantColor,
+	REVEAL_HIGHLIGHT_LIMIT, addHighlight, createPetModel, fitToSize, preparePet, setPivot, variantColor,
 } from "./PetVisuals";
 
 const COLUMNS = 4;
@@ -35,7 +35,7 @@ function petType(record: PetRecord): string {
 	return variant === "Normal" ? "NORMAL" : string.upper(variant);
 }
 
-function createRevealGui(records: PetRecord[], options: RevealOptions): ScreenGui {
+function createRevealGui(options: RevealOptions): ScreenGui {
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 	const gui = new Instance("ScreenGui");
 	gui.Name = "PetRevealUI";
@@ -181,7 +181,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		child.Enabled = false;
 	}
 
-	const revealGui = createRevealGui(records, options);
+	const revealGui = createRevealGui(options);
 	const shakeTime = options.Fast ? 0.45 : 0.9;
 	const showTime = options.Fast ? 1.1 : 2.3;
 	const eggs: BasePart[] = [];
