@@ -84,7 +84,7 @@ function createRevealGui(options: RevealOptions): ScreenGui {
 			stopButton = SimButton({
 				name: "StopAuto",
 				text: "STOP AUTO",
-				size: UDim2.fromOffset(148, 42),
+				size: UDim2.fromOffset(140, 35),
 				position: new UDim2(0.5, 0, 1, -14),
 				anchorPoint: new Vector2(0.5, 1),
 				textSize: 20,
