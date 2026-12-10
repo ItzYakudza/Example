@@ -210,17 +210,38 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		}
 
 		const baseSize = eggTemplate.Size;
-		const cracks: Highlight[] = [];
+		const crackLines: Frame[][] = [];
 		for (const egg of eggs) {
-			const crack = new Instance("Highlight");
-			crack.Name = "EggCracks";
-			crack.Adornee = egg;
-			crack.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop;
-			crack.FillTransparency = 1;
-			crack.OutlineTransparency = 1;
-			crack.OutlineColor = Color3.fromRGB(45, 30, 25);
-			crack.Parent = egg;
-			cracks.push(crack);
+			const surface = new Instance("SurfaceGui");
+			surface.Name = "EggCracks";
+			surface.Face = Enum.NormalId.Front;
+			surface.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize;
+			surface.CanvasSize = new Vector2(256, 256);
+			surface.AlwaysOnTop = true;
+			surface.LightInfluence = 0;
+			surface.Parent = egg;
+
+			const lines: Frame[] = [];
+			for (let stage = 0; stage < 6; stage++) {
+				const angle = stage * math.pi / 3;
+				for (let segment = 0; segment < 2; segment++) {
+					const line = new Instance("Frame");
+					line.Name = "CrackLine";
+					line.AnchorPoint = new Vector2(0.5, 0.5);
+					line.Size = UDim2.fromOffset(3, segment === 0 ? 30 : 22);
+					line.Position = UDim2.fromOffset(
+						128 + math.cos(angle) * (18 + segment * 22),
+						128 + math.sin(angle) * (18 + segment * 22),
+					);
+					line.Rotation = angle * 180 / math.pi + (segment === 0 ? 0 : 38);
+					line.BackgroundColor3 = Color3.fromRGB(45, 30, 25);
+					line.BorderSizePixel = 0;
+					line.Visible = false;
+					line.Parent = surface;
+					lines.push(line);
+				}
+			}
+			crackLines.push(lines);
 		}
 
 		// Manual hatching advances only when the player taps. Auto hatch supplies taps itself.
@@ -254,10 +275,8 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 					egg.CFrame = currentCamera.CFrame
 						.mul(new CFrame(gridPosition(i, eggs.size())))
 						.mul(CFrame.Angles(0, angle, 0));
-					cracks[i].OutlineTransparency = 1 - crackStage * 0.12;
-					cracks[i].OutlineColor = crackStage >= 5
-						? Color3.fromRGB(255, 235, 190)
-						: Color3.fromRGB(45, 30, 25);
+					crackLines[i][(crackStage - 1) * 2].Visible = true;
+					crackLines[i][(crackStage - 1) * 2 + 1].Visible = true;
 				}
 				if (progress >= 1) {
 					completedTaps++;
