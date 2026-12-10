@@ -1,462 +1,539 @@
-import { create, effect, source } from "@rbxts/vide";
-import { ReplicatedStorage } from "@rbxts/services";
+import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
+import { PetViewport, fillViewport } from "client/controllers/pets/PetVisuals";
 import { Window } from "client/ui/components/Window";
 import { SimButton } from "client/ui/components/SimButton";
-import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import {
- getPet, getPetMultiplier, equippedPetMultiplier,
- MAX_EQUIPPED_PETS, MAX_PET_INVENTORY,
+	MAX_EQUIPPED_PETS, MAX_PET_INVENTORY, equippedPetMultiplier, getPet, getPetMultiplier, rarityRank,
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
 
+type SortMode = "Power" | "Rarity" | "Newest";
+const SORT_MODES: SortMode[] = ["Power", "Rarity", "Newest"];
+const CARD_SIZE = UDim2.fromOffset(170, 176);
+const CONFIRM_SECONDS = 3;
 
-const PET_RARITY_COLORS = {
- Common: Color3.fromRGB(155, 165, 185),
- Uncommon: Color3.fromRGB(80, 205, 120),
- Rare: Color3.fromRGB(75, 160, 245),
- Epic: Color3.fromRGB(185, 100, 245),
- Legendary: Color3.fromRGB(255, 190, 65),
-} as const;
+const COLOR_EQUIPPED = Color3.fromRGB(120, 245, 160);
+const COLOR_LOCKED = Color3.fromRGB(255, 205, 80);
+const COLOR_SELECTED = Color3.fromRGB(135, 165, 255);
+const COLOR_GOLD = Color3.fromRGB(255, 215, 105);
+const COLOR_RAINBOW = Color3.fromRGB(215, 170, 255);
+
+function matchesQuery(record: PetRecord, query: string): boolean {
+	if (query.size() === 0) return true;
+	const definition = getPet(record.PetId);
+	const text = string.lower(
+		(definition?.Name ?? record.PetId) + " " + (definition?.Rarity ?? "") + " " + record.Variant +
+		(record.Shiny ? " shiny" : "") + (record.Locked ? " locked" : "") + (record.Equipped ? " equipped" : ""),
+	);
+	return string.find(text, query, 1, true)[0] !== undefined;
+}
+
+function sortRecords(list: PetRecord[], mode: SortMode) {
+	const power = new Map<string, number>();
+	const rank = new Map<string, number>();
+	for (const record of list) {
+		power.set(record.Id, getPetMultiplier(record));
+		const definition = getPet(record.PetId);
+		rank.set(record.Id, definition ? rarityRank(definition.Rarity) : -1);
+	}
+	list.sort((a, b) => {
+		if (mode === "Rarity" && rank.get(a.Id) !== rank.get(b.Id)) return (rank.get(a.Id) ?? 0) > (rank.get(b.Id) ?? 0);
+		if (mode === "Newest" && a.AcquiredAt !== b.AcquiredAt) return a.AcquiredAt > b.AcquiredAt;
+		if (power.get(a.Id) !== power.get(b.Id)) return (power.get(a.Id) ?? 0) > (power.get(b.Id) ?? 0);
+		return a.Id < b.Id;
+	});
+}
 
 export function PetsPanel() {
- const open = UiStore.isOpen("pets");
- const pets = PlayerDataStore.get<PetRecord[]>(["Pets"]);
- const clicks = PlayerDataStore.get<number>(["Clicks"]);
- const searchText = source("");
- const selectedId = source<string | undefined>(undefined);
- const selectedIds = source<string[]>([]);
- const multiSelect = source(false);
+	const open = UiStore.isOpen("pets");
 
- const searchBox = create("TextBox")({
-  Name: "PetSearch",
-  Size: new UDim2(0, 300, 0, 42),
-  Position: new UDim2(1, -8, 0.5, 0),
-  AnchorPoint: new Vector2(1, 0.5),
-  BackgroundColor3: Color3.fromRGB(34, 39, 76),
-  BorderSizePixel: 0,
-  ClearTextOnFocus: false,
-  PlaceholderText: "Search pets...",
-  PlaceholderColor3: Color3.fromRGB(165, 175, 210),
-  Text: "",
-  TextColor3: Color3.fromRGB(255, 255, 255),
-  TextSize: 20,
-  FontFace: Theme.fonts.bold,
-  [0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-  [1]: create("UIPadding")({ PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12) }),
- }) as TextBox;
- searchBox.GetPropertyChangedSignal("Text").Connect(() => searchText(searchBox.Text));
+	// Inventory is only copied while the window is open; a closed panel costs nothing.
+	const shown = source<PetRecord[]>([]);
+	const clicks = source(0);
+	effect(() => {
+		if (!open()) return;
+		shown(PetController.pets());
+		clicks(PetController.clicks());
+	});
 
- const cards: Instance[] = [];
- for (let index = 0; index < MAX_PET_INVENTORY; index++) {
-  const cardIndex = index;
-  cards.push(create("TextButton")({
-   Name: "PetSlot" + index,
-   Size: UDim2.fromOffset(170, 176),
-   BackgroundColor3: () => {
-    const record = pets()?.[cardIndex];
-    if (!record) return Color3.fromRGB(45, 50, 80);
-    if (selectedIds().includes(record.Id) || selectedId() === record.Id) return Color3.fromRGB(92, 100, 165);
-    return record.Equipped ? Color3.fromRGB(48, 91, 77) : Color3.fromRGB(37, 45, 70);
-   },
-   BorderSizePixel: 0,
-   AutoButtonColor: false,
-   Visible: () => {
-    const record = pets()?.[cardIndex];
-    if (!record) return false;
-    const def = getPet(record.PetId);
-    if (!def) return true;
-    const query = string.lower(searchText());
-    if (query.size() === 0) return true;
-    const text = string.lower(def.Name + " " + def.Rarity + " " + (record.Variant ?? "Normal") +
-     (record.Shiny ? " shiny" : "") + (record.Locked ? " locked" : ""));
-    const [found] = string.find(text, query);
-    return found !== undefined;
-   },
-   Text: "",
-   TextSize: 1,
-   TextWrapped: true,
-   TextStrokeColor3: Color3.fromRGB(12, 16, 30),
-   TextStrokeTransparency: 1,
-   TextYAlignment: Enum.TextYAlignment.Center,
-   FontFace: Theme.fonts.bold,
-   TextColor3: () => {
-    const record = pets()?.[cardIndex];
-    const def = record ? getPet(record.PetId) : undefined;
-    if (record?.Variant === "Rainbow") return Color3.fromRGB(215, 170, 255);
-    if (record?.Variant === "Gold") return Color3.fromRGB(255, 215, 105);
-    return record?.Equipped ? Color3.fromRGB(255, 255, 255)
-     : def ? PET_RARITY_COLORS[def.Rarity] : Color3.fromRGB(255, 255, 255);
-   },
-   Activated: () => {
-    const record = pets()?.[cardIndex];
-    if (!record) return;
-    if (multiSelect()) {
-     const selectedCopy = [...selectedIds()];
-     const indexOf = selectedCopy.indexOf(record.Id);
-     if (indexOf >= 0) {
-      const filtered = selectedCopy.filter(id => id !== record.Id);
-      selectedIds(filtered);
-      return;
-     } else selectedCopy.push(record.Id);
-     selectedIds(selectedCopy);
-    } else {
-     selectedId(record.Id);
-    }
-   },
-   [0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
-   [1]: create("UIStroke")({
-    Color: () => {
-     const record = pets()?.[cardIndex];
-     const def = record ? getPet(record.PetId) : undefined;
-     return selectedIds().includes(record?.Id ?? "") || selectedId() === record?.Id
-      ? Color3.fromRGB(135, 165, 255)
-      : record?.Locked ? Color3.fromRGB(255, 205, 80)
-      : record?.Equipped ? Color3.fromRGB(120, 245, 160)
-      : def ? PET_RARITY_COLORS[def.Rarity] : Color3.fromRGB(25, 30, 55);
-    },
-    Thickness: () => {
-     const record = pets()?.[cardIndex];
-     return record?.Locked || record?.Equipped || selectedIds().includes(record?.Id ?? "") || selectedId() === record?.Id ? 4 : 2;
-    },
-   }),
-   [2]: create("Frame")({
-    Name: "RarityAccent",
-    Size: new UDim2(1, 0, 0, 8),
-    BackgroundColor3: () => {
-     const record = pets()?.[cardIndex];
-     const def = record ? getPet(record.PetId) : undefined;
-     return def ? PET_RARITY_COLORS[def.Rarity] : Color3.fromRGB(80, 90, 130);
-    },
-    BorderSizePixel: 0,
-    [0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
-   }),
-   [3]: create("TextLabel")({
-    Name: "PetEmoji",
-    Size: new UDim2(1, -12, 0, 58),
-    Position: UDim2.fromOffset(6, 12),
-    BackgroundTransparency: 1,
-    Text: () => {
-     const record = pets()?.[cardIndex];
-     const def = record ? getPet(record.PetId) : undefined;
-     return def?.Emoji ?? "?";
-    },
-    TextSize: 42,
-    FontFace: Theme.fonts.display,
-    TextColor3: Color3.fromRGB(255, 255, 255),
-   }),
-   [4]: create("TextLabel")({
-    Name: "PetName",
-    Size: new UDim2(1, -12, 0, 30),
-    Position: UDim2.fromOffset(6, 72),
-    BackgroundTransparency: 1,
-    Text: () => {
-     const record = pets()?.[cardIndex];
-     const def = record ? getPet(record.PetId) : undefined;
-     return def?.Name ?? "Unknown Pet";
-    },
-    TextSize: 19,
-    TextTruncate: Enum.TextTruncate.AtEnd,
-    FontFace: Theme.fonts.display,
-    TextColor3: Color3.fromRGB(255, 255, 255),
-    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
-   }),
-   [5]: create("TextLabel")({
-    Name: "PetMultiplier",
-    Size: new UDim2(1, -12, 0, 24),
-    Position: UDim2.fromOffset(6, 104),
-    BackgroundTransparency: 1,
-    Text: () => {
-     const record = pets()?.[cardIndex];
-     return record ? "x" + string.format("%.2f", getPetMultiplier(record)) : "";
-    },
-    TextSize: 20,
-    FontFace: Theme.fonts.display,
-    TextColor3: Color3.fromRGB(255, 225, 125),
-    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
-   }),
-   [6]: create("TextLabel")({
-    Name: "PetStatus",
-    Size: new UDim2(1, -12, 0, 24),
-    Position: UDim2.fromOffset(6, 136),
-    BackgroundTransparency: 1,
-    Text: () => {
-     const record = pets()?.[cardIndex];
-     const def = record ? getPet(record.PetId) : undefined;
-     if (!record || !def) return "";
-     const variant = record.Shiny ? "SHINY" : record.Variant !== "Normal" ? string.upper(record.Variant ?? "") : string.upper(def.Rarity);
-     return (record.Locked ? "🔒 " : "") + (record.Equipped ? "EQUIPPED" : variant);
-    },
-    TextSize: 14,
-    FontFace: Theme.fonts.bold,
-    TextColor3: () => {
-     const record = pets()?.[cardIndex];
-     return record?.Equipped ? Color3.fromRGB(145, 255, 175)
-      : record?.Locked ? Color3.fromRGB(255, 215, 115)
-      : Color3.fromRGB(205, 215, 245);
-    },
-   }),
-  }));
- }
+	const query = source("");
+	const sortMode = source<SortMode>("Power");
+	const multiSelect = source(false);
+	const selectedId = source<string | undefined>(undefined);
+	const checkedIds = source<string[]>([]);
+	const confirmKey = source("");
+	let confirmToken = 0;
 
- const teamActions = create("Frame")({
-  Name: "TeamActions",
-  Size: new UDim2(1, 0, 0, 48),
-  LayoutOrder: 3,
-  BackgroundTransparency: 1,
-  [0]: SimButton({
-   name: "EquipBest", text: "EQUIP BEST", size: UDim2.fromOffset(172, 44),
-   position: UDim2.fromOffset(0, 2), textSize: 19, color: Color3.fromRGB(65, 190, 110),
-   onClick: () => PetController.equipBest(),
-  }),
-  [1]: SimButton({
-   name: "UnequipAll", text: "UNEQUIP", size: UDim2.fromOffset(150, 44),
-   position: UDim2.fromOffset(180, 2), textSize: 19, color: Color3.fromRGB(210, 95, 95),
-   onClick: () => PetController.unequipAll(),
-  }),
-  [2]: SimButton({
-   name: "MultiSelect", text: () => multiSelect() ? "CANCEL SELECT" : "MULTI SELECT",
-   size: UDim2.fromOffset(180, 44), position: UDim2.fromOffset(338, 2), textSize: 17,
-   color: Color3.fromRGB(80, 135, 220),
-   onClick: () => {
-    multiSelect(!multiSelect());
-    selectedIds([]);
-    selectedId(undefined);
-   },
-  }),
-  [3]: SimButton({
-   name: "DeleteSelected", text: () => "DELETE (" + selectedIds().size() + ")",
-   size: UDim2.fromOffset(160, 44), position: UDim2.fromOffset(526, 2), textSize: 17,
-   color: Color3.fromRGB(205, 75, 85),
-   disabled: () => selectedIds().size() === 0,
-   onClick: () => {
-    PetController.deletePets(selectedIds());
-    selectedIds([]);
-    multiSelect(false);
-    PetController.setMessage("Unlocked, unequipped pets deleted. Locked/equipped pets are protected.");
-   },
-  }),
- });
+	const byId = derive(() => {
+		const map = new Map<string, PetRecord>();
+		for (const record of shown()) map.set(record.Id, record);
+		return map;
+	});
+	const selected = derive(() => {
+		const id = selectedId();
+		return id !== undefined ? byId().get(id) : undefined;
+	});
+	const equipped = derive(() => shown().filter(record => record.Equipped));
+	const visibleIds = derive(() => {
+		const q = string.lower(query());
+		const list = shown().filter(record => matchesQuery(record, q));
+		sortRecords(list, sortMode());
+		return list.map(record => record.Id);
+	});
 
- const previewViewport = create("ViewportFrame")({
-  Name: "PetPreviewViewport",
-  Size: UDim2.fromOffset(96, 82),
-  Position: UDim2.fromOffset(0, 0),
-  BackgroundColor3: Color3.fromRGB(28, 34, 65),
-  BorderSizePixel: 0,
-  [0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
- }) as ViewportFrame;
- const previewWorld = new Instance("WorldModel");
- previewWorld.Parent = previewViewport;
- const previewCamera = new Instance("Camera");
- previewCamera.Parent = previewViewport;
- previewViewport.CurrentCamera = previewCamera;
+	const isSelected = (id: string) => selectedId() === id || checkedIds().includes(id);
 
- effect(() => {
-  const id = selectedId();
-  const record = pets()?.find(pet => pet.Id === id);
-  previewWorld.ClearAllChildren();
-  if (!record) return;
-  const folder = ReplicatedStorage.FindFirstChild("PetModels");
-  const template = folder?.FindFirstChild(record.PetId);
-  if (!template || (!template.IsA("Model") && !template.IsA("BasePart"))) return;
-  const clone = template.Clone();
-  if (clone.IsA("Model")) {
-   clone.PivotTo(CFrame.identity);
-   for (const part of clone.GetDescendants()) {
-    if (part.IsA("BasePart")) {
-     part.Anchored = true;
-     part.CanCollide = false;
-   }
-   }
-  } else {
-   clone.CFrame = CFrame.identity;
-   clone.Anchored = true;
-   clone.CanCollide = false;
-  }
-  clone.Parent = previewWorld;
-  const size = clone.IsA("Model") ? clone.GetExtentsSize() : clone.Size;
-  const distance = math.max(3, size.Magnitude * 1.35);
-  previewCamera.CFrame = CFrame.lookAt(new Vector3(0, size.Y * 0.12, distance), Vector3.zero);
- });
+	function askConfirm(key: string): boolean {
+		if (confirmKey() === key) {
+			confirmToken++;
+			confirmKey("");
+			return true;
+		}
+		confirmKey(key);
+		const token = ++confirmToken;
+		task.delay(CONFIRM_SECONDS, () => {
+			if (token === confirmToken) confirmKey("");
+		});
+		return false;
+	}
 
- const selectedText = create("TextLabel")({
-  Name: "SelectedPetDetails",
-  Size: new UDim2(1, -108, 1, 0),
-  Position: UDim2.fromOffset(108, 0),
-  BackgroundTransparency: 1,
-  TextXAlignment: Enum.TextXAlignment.Left,
-  TextYAlignment: Enum.TextYAlignment.Center,
-  TextWrapped: true,
-  TextSize: 17,
-  FontFace: Theme.fonts.bold,
-  TextColor3: Color3.fromRGB(240, 243, 255),
-  Text: () => {
-   const record = pets()?.find(pet => pet.Id === selectedId());
-   if (!record) return multiSelect() ? "Select pets to delete multiple at once." : "Select a pet to preview it.";
-   const def = getPet(record.PetId);
-   if (!def) return "Unknown pet";
-   return def.Emoji + "  " + (record.Variant !== "Normal" ? record.Variant + " " : "") +
-    (record.Shiny ? "Shiny " : "") + def.Name + "\n" + def.Rarity + " • x" +
-    string.format("%.2f", getPetMultiplier(record)) + " • " +
-    (record.Equipped ? "Equipped" : "Not equipped") + " • " + (record.Locked ? "Locked" : "Unlocked");
-  },
- });
+	function clearSelection() {
+		selectedId(undefined);
+		checkedIds([]);
+	}
 
- const selectedInfo = create("Frame")({
-  Name: "SelectedPetPreview",
-  Size: new UDim2(1, -470, 0, 82),
-  BackgroundTransparency: 1,
-  [0]: previewViewport,
-  [1]: selectedText,
- });
+	function onCardClick(id: string) {
+		if (multiSelect()) {
+			const current = checkedIds();
+			checkedIds(current.includes(id) ? current.filter(other => other !== id) : [...current, id]);
+		} else selectedId(selectedId() === id ? undefined : id);
+	}
 
- const selectedActions = create("Frame")({
-  Name: "SelectedActions",
-  Size: new UDim2(0, 455, 0, 82),
-  Position: new UDim2(1, 0, 0, 0),
-  AnchorPoint: new Vector2(1, 0),
-  BackgroundTransparency: 1,
-  [0]: SimButton({
-   name: "EquipSelected",
-   text: () => pets()?.find(pet => pet.Id === selectedId())?.Equipped ? "UNEQUIP" : "EQUIP",
-   size: UDim2.fromOffset(105, 48), position: UDim2.fromOffset(0, 7), textSize: 17,
-   color: Color3.fromRGB(65, 170, 110),
-   disabled: () => selectedId() === undefined,
-   onClick: () => {
-    const record = pets()?.find(pet => pet.Id === selectedId());
-    if (record) PetController.setEquipped(record.Id, !record.Equipped);
-   },
-  }),
-  [1]: SimButton({
-   name: "LockSelected",
-   text: () => pets()?.find(pet => pet.Id === selectedId())?.Locked ? "UNLOCK" : "LOCK",
-   size: UDim2.fromOffset(105, 48), position: UDim2.fromOffset(113, 7), textSize: 17,
-   color: Color3.fromRGB(210, 160, 65),
-   disabled: () => selectedId() === undefined,
-   onClick: () => {
-    const record = pets()?.find(pet => pet.Id === selectedId());
-    if (record) PetController.setPetLocked(record.Id, !record.Locked);
-   },
-  }),
-  [2]: SimButton({
-   name: "DeleteSelected", text: "DELETE",
-   size: UDim2.fromOffset(105, 48), position: UDim2.fromOffset(226, 7), textSize: 17,
-   color: Color3.fromRGB(205, 75, 85),
-   disabled: () => {
-    const record = pets()?.find(pet => pet.Id === selectedId());
-    return record === undefined || record.Locked || record.Equipped;
-   },
-   onClick: () => {
-    const id = selectedId();
-    if (id) PetController.deletePets([id]);
-    selectedId(undefined);
-   },
-  }),
-  [3]: SimButton({
-   name: "ClearSelection", text: "CLEAR",
-   size: UDim2.fromOffset(105, 48), position: UDim2.fromOffset(339, 7), textSize: 17,
-   color: Color3.fromRGB(85, 105, 150),
-   disabled: () => selectedId() === undefined,
-   onClick: () => selectedId(undefined),
-  }),
- });
+	// ---- Card --------------------------------------------------------------
+	function Card(id: string, index: () => number) {
+		const record = () => byId().get(id);
+		const definition = () => {
+			const current = record();
+			return current ? getPet(current.PetId) : undefined;
+		};
+		const rarityColor = () => {
+			const def = definition();
+			return def ? Theme.rarity[def.Rarity] : Color3.fromRGB(80, 90, 130);
+		};
+		return create("TextButton")({
+			Name: "Pet",
+			Size: CARD_SIZE,
+			LayoutOrder: index,
+			AutoButtonColor: false,
+			BorderSizePixel: 0,
+			Text: "",
+			BackgroundColor3: () => {
+				if (isSelected(id)) return Color3.fromRGB(92, 100, 165);
+				return record()?.Equipped ? Color3.fromRGB(48, 91, 77) : Color3.fromRGB(37, 45, 70);
+			},
+			Activated: () => onCardClick(id),
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+			[1]: create("UIStroke")({
+				Color: () => {
+					if (isSelected(id)) return COLOR_SELECTED;
+					const current = record();
+					if (current?.Locked) return COLOR_LOCKED;
+					if (current?.Equipped) return COLOR_EQUIPPED;
+					return rarityColor();
+				},
+				Thickness: () => (isSelected(id) || record()?.Locked || record()?.Equipped ? 4 : 2),
+			}),
+			[2]: create("Frame")({
+				Name: "RarityAccent",
+				Size: new UDim2(1, 0, 0, 8),
+				BackgroundColor3: rarityColor,
+				BorderSizePixel: 0,
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+			}),
+			[3]: create("TextLabel")({
+				Name: "PetEmoji",
+				Size: new UDim2(1, -12, 0, 58),
+				Position: UDim2.fromOffset(6, 12),
+				BackgroundTransparency: 1,
+				Text: () => definition()?.Emoji ?? "?",
+				TextSize: 42,
+				FontFace: Theme.fonts.display,
+			}),
+			[4]: create("TextLabel")({
+				Name: "Badges",
+				Size: new UDim2(1, -12, 0, 22),
+				Position: UDim2.fromOffset(6, 12),
+				BackgroundTransparency: 1,
+				TextXAlignment: Enum.TextXAlignment.Left,
+				Text: () => (record()?.Locked ? "🔒" : ""),
+				TextSize: 18,
+				FontFace: Theme.fonts.display,
+			}),
+			[5]: create("TextLabel")({
+				Name: "ShinyBadge",
+				Size: new UDim2(1, -12, 0, 22),
+				Position: UDim2.fromOffset(6, 12),
+				BackgroundTransparency: 1,
+				TextXAlignment: Enum.TextXAlignment.Right,
+				Text: () => (record()?.Shiny ? "✨" : ""),
+				TextSize: 18,
+				FontFace: Theme.fonts.display,
+			}),
+			[6]: create("TextLabel")({
+				Name: "PetName",
+				Size: new UDim2(1, -12, 0, 30),
+				Position: UDim2.fromOffset(6, 72),
+				BackgroundTransparency: 1,
+				Text: () => definition()?.Name ?? "Unknown Pet",
+				TextSize: 19,
+				TextTruncate: Enum.TextTruncate.AtEnd,
+				FontFace: Theme.fonts.display,
+				TextColor3: () => {
+					const variant = record()?.Variant;
+					return variant === "Rainbow" ? COLOR_RAINBOW : variant === "Gold" ? COLOR_GOLD : Color3.fromRGB(255, 255, 255);
+				},
+				[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
+			}),
+			[7]: create("TextLabel")({
+				Name: "PetMultiplier",
+				Size: new UDim2(1, -12, 0, 24),
+				Position: UDim2.fromOffset(6, 104),
+				BackgroundTransparency: 1,
+				Text: () => {
+					const current = record();
+					return current ? "x" + string.format("%.2f", getPetMultiplier(current)) : "";
+				},
+				TextSize: 20,
+				FontFace: Theme.fonts.display,
+				TextColor3: Color3.fromRGB(255, 225, 125),
+				[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
+			}),
+			[8]: create("TextLabel")({
+				Name: "PetStatus",
+				Size: new UDim2(1, -12, 0, 24),
+				Position: UDim2.fromOffset(6, 136),
+				BackgroundTransparency: 1,
+				Text: () => {
+					const current = record();
+					const def = definition();
+					if (!current || !def) return "";
+					if (current.Equipped) return "EQUIPPED";
+					return current.Variant !== "Normal" ? string.upper(current.Variant) : string.upper(def.Rarity);
+				},
+				TextSize: 14,
+				FontFace: Theme.fonts.bold,
+				TextColor3: () => (record()?.Equipped ? Color3.fromRGB(145, 255, 175) : Color3.fromRGB(205, 215, 245)),
+			}),
+		});
+	}
 
- const detailRow = create("Frame")({
-  Name: "PetDetails",
-  Size: new UDim2(1, 0, 0, 82),
-  LayoutOrder: 4,
-  BackgroundTransparency: 1,
-  [0]: selectedInfo,
-  [1]: selectedActions,
- });
+	const cards = values(visibleIds, (id, index) => Card(id, index));
 
- const inventory = create("ScrollingFrame")({
-  Name: "PetInventory",
-  Size: new UDim2(1, 0, 1, -270),
-  LayoutOrder: 5,
-  BackgroundColor3: Color3.fromRGB(25, 29, 59),
-  BorderSizePixel: 0,
-  ScrollBarThickness: 8,
-  ScrollBarImageColor3: Color3.fromRGB(145, 150, 195),
-  CanvasSize: UDim2.fromOffset(0, 0),
-  AutomaticCanvasSize: Enum.AutomaticSize.Y,
-  ScrollingDirection: Enum.ScrollingDirection.Y,
-  [0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
-  [1]: create("UIPadding")({
-   PaddingTop: new UDim(0, 12), PaddingBottom: new UDim(0, 12),
-   PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12),
-  }),
-  [2]: create("UIGridLayout")({
-   CellSize: UDim2.fromOffset(170, 176),
-   CellPadding: UDim2.fromOffset(10, 10),
-   SortOrder: Enum.SortOrder.LayoutOrder,
-  }),
- });
- for (let i = 0; i < cards.size(); i++) {
-  (cards[i] as GuiObject).LayoutOrder = i;
-  cards[i].Parent = inventory;
- }
+	// ---- Header ------------------------------------------------------------
+	const searchBox = create("TextBox")({
+		Name: "PetSearch",
+		Size: new UDim2(0, 280, 0, 42),
+		Position: new UDim2(1, -8, 0.5, 0),
+		AnchorPoint: new Vector2(1, 0.5),
+		BackgroundColor3: Color3.fromRGB(34, 39, 76),
+		BorderSizePixel: 0,
+		ClearTextOnFocus: false,
+		PlaceholderText: "Search pets...",
+		PlaceholderColor3: Color3.fromRGB(165, 175, 210),
+		Text: "",
+		TextColor3: Color3.fromRGB(255, 255, 255),
+		TextSize: 20,
+		FontFace: Theme.fonts.bold,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+		[1]: create("UIPadding")({ PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12) }),
+	}) as TextBox;
+	cleanup(searchBox.GetPropertyChangedSignal("Text").Connect(() => query(searchBox.Text)));
 
- const header = create("Frame")({
-  Name: "InventoryHeader",
-  Size: new UDim2(1, 0, 0, 54),
-  LayoutOrder: 1,
-  BackgroundTransparency: 1,
-  [0]: create("TextLabel")({
-   Name: "TeamCount",
-   Size: new UDim2(0.55, 0, 1, 0),
-   BackgroundTransparency: 1,
-   Text: () => {
-    let count = 0;
-    for (const pet of pets() ?? []) if (pet.Equipped) count++;
-    return "YOUR TEAM  " + count + "/" + MAX_EQUIPPED_PETS;
-   },
-   TextXAlignment: Enum.TextXAlignment.Left,
-   TextSize: 28,
-   FontFace: Theme.fonts.display,
-   TextColor3: Color3.fromRGB(225, 230, 245),
-   [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
-  }),
-  [1]: searchBox,
- });
+	const teamSlots = create("Frame")({
+		Name: "TeamSlots",
+		Size: new UDim2(0, 3 * 48 + 2 * 8, 0, 48),
+		Position: UDim2.fromOffset(300, 3),
+		BackgroundTransparency: 1,
+		[0]: create("UIListLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			Padding: new UDim(0, 8),
+			SortOrder: Enum.SortOrder.LayoutOrder,
+		}),
+		...(() => {
+			const slots: Record<number, Instance> = {};
+			for (let i = 0; i < MAX_EQUIPPED_PETS; i++) {
+				const slotIndex = i;
+				slots[i + 1] = create("TextButton")({
+					Name: "TeamSlot" + i,
+					Size: UDim2.fromOffset(48, 48),
+					LayoutOrder: i,
+					AutoButtonColor: false,
+					BorderSizePixel: 0,
+					BackgroundColor3: () => (equipped()[slotIndex] ? Color3.fromRGB(48, 91, 77) : Color3.fromRGB(37, 45, 70)),
+					Text: () => (equipped()[slotIndex] ? getPet(equipped()[slotIndex].PetId)?.Emoji ?? "?" : "+"),
+					TextSize: 28,
+					FontFace: Theme.fonts.display,
+					TextColor3: Color3.fromRGB(205, 215, 245),
+					Activated: () => {
+						const record = equipped()[slotIndex];
+						if (record) PetController.setEquipped(record.Id, false);
+					},
+					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+					[1]: create("UIStroke")({
+						Color: () => (equipped()[slotIndex] ? COLOR_EQUIPPED : Color3.fromRGB(25, 30, 55)),
+						Thickness: 3,
+					}),
+				});
+			}
+			return slots;
+		})(),
+	});
 
- const summary = create("TextLabel")({
-  Name: "InventorySummary",
-  Size: new UDim2(1, 0, 0, 38),
-  LayoutOrder: 2,
-  BackgroundTransparency: 1,
-  Text: () => {
-   const records = pets() ?? [];
-   let equipped = 0;
-   let locked = 0;
-   for (const pet of records) {
-    if (pet.Equipped) equipped++;
-    if (pet.Locked) locked++;
-   }
-   return "PETS  " + records.size() + "/" + MAX_PET_INVENTORY +
-    "   •   LOCKED " + locked +
-    "   •   CLICK BONUS x" + string.format("%.2f", equippedPetMultiplier(records)) +
-    "   •   " + formatCompact(clicks() ?? 0) + " CLICKS" +
-    (PetController.resultMessage() !== "" ? "   •   " + PetController.resultMessage() : "");
-  },
-  TextSize: 18,
-  FontFace: Theme.fonts.bold,
-  TextColor3: Color3.fromRGB(215, 222, 250),
-  TextXAlignment: Enum.TextXAlignment.Left,
-  [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
- });
+	const header = create("Frame")({
+		Name: "InventoryHeader",
+		Size: new UDim2(1, 0, 0, 54),
+		LayoutOrder: 1,
+		BackgroundTransparency: 1,
+		[0]: create("TextLabel")({
+			Name: "TeamCount",
+			Size: UDim2.fromOffset(290, 54),
+			BackgroundTransparency: 1,
+			Text: () => "YOUR TEAM  " + equipped().size() + "/" + MAX_EQUIPPED_PETS,
+			TextXAlignment: Enum.TextXAlignment.Left,
+			TextSize: 28,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(225, 230, 245),
+			[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
+		}),
+		[1]: teamSlots,
+		[2]: searchBox,
+	});
 
- return Window({
-  name: "PetsPanel",
-  title: "PET INVENTORY",
-  size: UDim2.fromOffset(1040, 780),
-  visible: open,
-  onClose: () => UiStore.close(),
+	const summary = create("TextLabel")({
+		Name: "InventorySummary",
+		Size: new UDim2(1, 0, 0, 30),
+		LayoutOrder: 2,
+		BackgroundTransparency: 1,
+		Text: () => {
+			let locked = 0;
+			for (const record of shown()) if (record.Locked) locked++;
+			const message = PetController.resultMessage();
+			return (
+				"PETS  " + shown().size() + "/" + MAX_PET_INVENTORY + "   •   LOCKED " + locked +
+				"   •   CLICK BONUS x" + string.format("%.2f", equippedPetMultiplier(shown())) +
+				"   •   " + formatCompact(clicks()) + " CLICKS" + (message !== "" ? "   •   " + message : "")
+			);
+		},
+		TextSize: 18,
+		FontFace: Theme.fonts.bold,
+		TextColor3: Color3.fromRGB(215, 222, 250),
+		TextXAlignment: Enum.TextXAlignment.Left,
+		TextTruncate: Enum.TextTruncate.AtEnd,
+		[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
+	});
+
+	// ---- Actions -----------------------------------------------------------
+	const checkedKey = () => checkedIds().join(",");
+	const actions = create("Frame")({
+		Name: "TeamActions",
+		Size: new UDim2(1, 0, 0, 48),
+		LayoutOrder: 3,
+		BackgroundTransparency: 1,
+		[0]: create("UIListLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			Padding: new UDim(0, 8),
+			VerticalAlignment: Enum.VerticalAlignment.Center,
+			SortOrder: Enum.SortOrder.LayoutOrder,
+		}),
+		[1]: SimButton({
+			name: "EquipBest", text: "EQUIP BEST", size: UDim2.fromOffset(160, 44), textSize: 19, layoutOrder: 1,
+			color: Color3.fromRGB(65, 190, 110), onClick: () => PetController.equipBest(),
+		}),
+		[2]: SimButton({
+			name: "UnequipAll", text: "UNEQUIP ALL", size: UDim2.fromOffset(160, 44), textSize: 19, layoutOrder: 2,
+			color: Color3.fromRGB(210, 95, 95), onClick: () => PetController.unequipAll(),
+		}),
+		[3]: SimButton({
+			name: "Sort", text: () => "SORT: " + string.upper(sortMode()), size: UDim2.fromOffset(180, 44), textSize: 18, layoutOrder: 3,
+			color: Color3.fromRGB(150, 110, 215),
+			onClick: () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]),
+		}),
+		[4]: SimButton({
+			name: "MultiSelect", text: () => (multiSelect() ? "CANCEL SELECT" : "MULTI SELECT"),
+			size: UDim2.fromOffset(190, 44), textSize: 17, layoutOrder: 4, color: Color3.fromRGB(80, 135, 220),
+			onClick: () => {
+				multiSelect(!multiSelect());
+				clearSelection();
+			},
+		}),
+		[5]: SimButton({
+			name: "DeleteChecked",
+			text: () => (checkedIds().size() > 0 && confirmKey() === checkedKey() ? "CONFIRM (" : "DELETE (") + checkedIds().size() + ")",
+			size: UDim2.fromOffset(170, 44), textSize: 17, layoutOrder: 5, color: Color3.fromRGB(205, 75, 85),
+			visible: () => multiSelect(),
+			disabled: () => checkedIds().size() === 0,
+			onClick: () => {
+				if (!askConfirm(checkedKey())) return;
+				PetController.deletePets(checkedIds());
+				checkedIds([]);
+			},
+		}),
+	});
+
+	// ---- Selected pet ------------------------------------------------------
+	const previewViewport = PetViewport({
+		name: "PetPreviewViewport",
+		size: UDim2.fromOffset(96, 82),
+		backgroundColor: Color3.fromRGB(28, 34, 65),
+	});
+	effect(() => {
+		const record = selected();
+		fillViewport(previewViewport, record?.PetId, record?.Variant ?? "Normal");
+	});
+
+	const selectedText = create("TextLabel")({
+		Name: "SelectedPetDetails",
+		Size: new UDim2(1, -108, 1, 0),
+		Position: UDim2.fromOffset(108, 0),
+		BackgroundTransparency: 1,
+		TextXAlignment: Enum.TextXAlignment.Left,
+		TextYAlignment: Enum.TextYAlignment.Center,
+		TextWrapped: true,
+		TextSize: 17,
+		FontFace: Theme.fonts.bold,
+		TextColor3: Color3.fromRGB(240, 243, 255),
+		Text: () => {
+			const record = selected();
+			if (!record) return multiSelect() ? "Tap pets to select them, then delete." : "Select a pet to preview it.";
+			const def = getPet(record.PetId);
+			if (!def) return "Unknown pet";
+			const power = getPetMultiplier(record);
+			return (
+				def.Emoji + "  " + (record.Variant !== "Normal" ? record.Variant + " " : "") + (record.Shiny ? "Shiny " : "") + def.Name +
+				"\n" + def.Rarity + " • x" + string.format("%.2f", power) + " • +" + string.format("%.2f", math.max(0, power - 1)) + " click bonus" +
+				"\n" + (record.Equipped ? "Equipped" : "Not equipped") + " • " + (record.Locked ? "Locked" : "Unlocked")
+			);
+		},
+	});
+
+	const canEditSelected = () => selected() !== undefined;
+	const detailRow = create("Frame")({
+		Name: "PetDetails",
+		Size: new UDim2(1, 0, 0, 82),
+		LayoutOrder: 4,
+		BackgroundTransparency: 1,
+		[0]: create("Frame")({
+			Name: "SelectedPetPreview",
+			Size: new UDim2(1, -470, 0, 82),
+			BackgroundTransparency: 1,
+			[0]: previewViewport,
+			[1]: selectedText,
+		}),
+		[1]: create("Frame")({
+			Name: "SelectedActions",
+			Size: new UDim2(0, 455, 0, 82),
+			Position: new UDim2(1, 0, 0, 0),
+			AnchorPoint: new Vector2(1, 0),
+			BackgroundTransparency: 1,
+			[0]: SimButton({
+				name: "EquipSelected", text: () => (selected()?.Equipped ? "UNEQUIP" : "EQUIP"),
+				size: UDim2.fromOffset(105, 48), position: UDim2.fromOffset(0, 7), textSize: 17, color: Color3.fromRGB(65, 170, 110),
+				disabled: () => !canEditSelected(),
+				onClick: () => {
+					const record = selected();
+					if (record) PetController.setEquipped(record.Id, !record.Equipped);
+				},
+			}),
+			[1]: SimButton({
+				name: "LockSelected", text: () => (selected()?.Locked ? "UNLOCK" : "LOCK"),
+				size: UDim2.fromOffset(105, 48), position: UDim2.fromOffset(113, 7), textSize: 17, color: Color3.fromRGB(210, 160, 65),
+				disabled: () => !canEditSelected(),
+				onClick: () => {
+					const record = selected();
+					if (record) PetController.setPetLocked(record.Id, !record.Locked);
+				},
+			}),
+			[2]: SimButton({
+				name: "DeleteSelected", text: () => (selectedId() !== undefined && confirmKey() === selectedId() ? "SURE?" : "DELETE"),
+				size: UDim2.fromOffset(105, 48), position: UDim2.fromOffset(226, 7), textSize: 17, color: Color3.fromRGB(205, 75, 85),
+				disabled: () => {
+					const record = selected();
+					return record === undefined || record.Locked || record.Equipped;
+				},
+				onClick: () => {
+					const record = selected();
+					if (!record || !askConfirm(record.Id)) return;
+					PetController.deletePets([record.Id]);
+					selectedId(undefined);
+				},
+			}),
+			[3]: SimButton({
+				name: "ClearSelection", text: "CLEAR",
+				size: UDim2.fromOffset(105, 48), position: UDim2.fromOffset(339, 7), textSize: 17, color: Color3.fromRGB(85, 105, 150),
+				disabled: () => selectedId() === undefined && checkedIds().size() === 0,
+				onClick: clearSelection,
+			}),
+		}),
+	});
+
+	// ---- Inventory grid ----------------------------------------------------
+	const inventory = create("Frame")({
+		Name: "PetInventoryHolder",
+		Size: new UDim2(1, 0, 1, -262),
+		LayoutOrder: 5,
+		BackgroundColor3: Color3.fromRGB(25, 29, 59),
+		BorderSizePixel: 0,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+		[1]: create("ScrollingFrame")({
+			Name: "PetInventory",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			ScrollBarThickness: 8,
+			ScrollBarImageColor3: Color3.fromRGB(145, 150, 195),
+			CanvasSize: UDim2.fromOffset(0, 0),
+			AutomaticCanvasSize: Enum.AutomaticSize.Y,
+			ScrollingDirection: Enum.ScrollingDirection.Y,
+			[0]: create("UIPadding")({
+				PaddingTop: new UDim(0, 12), PaddingBottom: new UDim(0, 12),
+				PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12),
+			}),
+			[1]: create("UIGridLayout")({
+				CellSize: CARD_SIZE,
+				CellPadding: UDim2.fromOffset(10, 10),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+			}),
+			[2]: cards,
+		}),
+		[2]: create("TextLabel")({
+			Name: "EmptyState",
+			Size: UDim2.fromScale(0.8, 0.3),
+			Position: UDim2.fromScale(0.5, 0.5),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Visible: () => visibleIds().size() === 0,
+			Text: () =>
+				shown().size() === 0
+					? "No pets yet.\nHatch eggs next to the spawn to get your first pet!"
+					: "No pets match your search.",
+			TextWrapped: true,
+			TextSize: 24,
+			FontFace: Theme.fonts.bold,
+			TextColor3: Color3.fromRGB(190, 198, 230),
+		}),
+	});
+
+	return Window({
+		name: "PetsPanel",
+		title: "PET INVENTORY",
+		size: UDim2.fromOffset(1040, 780),
+		visible: open,
+		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("pets"),
-  children: [header, summary, teamActions, detailRow, inventory],
- });
+		children: [header, summary, actions, detailRow, inventory],
+	});
 }

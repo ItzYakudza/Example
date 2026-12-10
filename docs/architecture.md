@@ -24,11 +24,13 @@ Server services mutate persisted data through `PlayerDataService.set/increment/d
 
 ## Pet system
 
+- **Server** (`PetService`) owns inventory, equip/lock/delete rules, egg rolls and charging. Hatching writes the pets first and charges afterwards, every action answers the client (`PetHatchResult` / `PetNotice`), and follower visuals are rebroadcast from `PlayerDataService.onChanged` for the `Pets` path, so any writer keeps other players' followers in sync.
+- `shared/config/Pets.ts` is the single source of truth for eggs, pets, limits, world layout, follow layout, power formulas and `bestPetIds` (used by Equip Best). Rarity *colors* are a UI token in `Theme.rarity`.
 - `PetController` is the stable client facade used by UI.
-- `controllers/pets/PetHatchController` owns egg discovery, hatch UI, input and reveal animation.
-- `controllers/pets/PetFollowerController` owns follower snapshots, positioning and pooling.
-- `controllers/pets/PetVisuals` owns model preparation and pivot helpers.
-- `shared/config/Pets.ts` is the source of truth for pet rarity colors, equip/inventory limits and egg interaction/layout settings.
+- `controllers/pets/PetInventory` caches the local inventory/clicks as Vide sources; UI must read these instead of deep-copying `PlayerData`.
+- `controllers/pets/PetHatchController` owns egg discovery, proximity, hatch requests, auto-hatch and the hatch state. Its world menu is `ui/screens/EggBillboard`; the animation is `controllers/pets/PetReveal`.
+- `controllers/pets/PetFollowerController` owns follower snapshots, positioning and pooling. `controllers/pets/PetVisuals` owns model creation (designer model from `ReplicatedStorage.PetModels` or a generated fallback), the shared Highlight budget and viewports.
+- `Init()` of these controllers only registers listeners; anything that yields (remote invokes, `WaitForChild`) runs in `Start()`.
 
 ## Verification
 
