@@ -44,7 +44,7 @@ function PetCard(egg: EggDefinition, pet: PetDefinition) {
 			position: UDim2.fromOffset(4, 2),
 		}, pet.Id),
 		[3]: create("TextLabel")({
-			Size: UDim2.new(1, -8, 0, 22),
+			Size: UDim2.fromScale(1, 0).add(UDim2.fromOffset(-8, 22)),
 			Position: UDim2.fromOffset(4, 102),
 			BackgroundTransparency: 1,
 			Text: pet.Name,
@@ -55,7 +55,7 @@ function PetCard(egg: EggDefinition, pet: PetDefinition) {
 			[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1 }),
 		}),
 		[4]: create("TextLabel")({
-			Size: UDim2.new(1, -8, 0, 20),
+			Size: UDim2.fromScale(1, 0).add(UDim2.fromOffset(-8, 20)),
 			Position: UDim2.fromOffset(4, 124),
 			BackgroundTransparency: 1,
 			Text: string.upper(pet.Rarity),
@@ -64,7 +64,7 @@ function PetCard(egg: EggDefinition, pet: PetDefinition) {
 			FontFace: Theme.fonts.display,
 		}),
 		[5]: create("TextLabel")({
-			Size: UDim2.new(1, -8, 0, 16),
+			Size: UDim2.fromScale(1, 0).add(UDim2.fromOffset(-8, 16)),
 			Position: UDim2.fromOffset(4, 142),
 			BackgroundTransparency: 1,
 			Text: string.format("%.1f", getPetChance(egg, pet.Id)) + "%",
@@ -106,7 +106,7 @@ function HatchPanel(props: EggBillboardProps) {
 		BackgroundTransparency: 1,
 		[0]: create("TextLabel")({
 			Name: "EggPrice",
-			Size: UDim2.new(1, -32, 0, 28),
+			Size: UDim2.fromScale(1, 0).add(UDim2.fromOffset(-32, 28)),
 			Position: UDim2.fromOffset(16, 0),
 			BackgroundTransparency: 1,
 			Text: () => (props.egg() ? tostring(props.egg()!.Price) + " CLICKS / EGG" : ""),
@@ -116,7 +116,7 @@ function HatchPanel(props: EggBillboardProps) {
 		}),
 		[1]: create("Frame")({
 			Name: "PetCards",
-			Size: UDim2.new(1, -24, 0, 166),
+			Size: UDim2.fromScale(1, 0).add(UDim2.fromOffset(-24, 166)),
 			Position: UDim2.fromOffset(12, 34),
 			BackgroundTransparency: 1,
 			[0]: create("UIListLayout")({
@@ -130,7 +130,7 @@ function HatchPanel(props: EggBillboardProps) {
 		}),
 		[2]: create("TextLabel")({
 			Name: "VariantChances",
-			Size: UDim2.new(1, -24, 0, 24),
+			Size: UDim2.fromScale(1, 0).add(UDim2.fromOffset(-24, 24)),
 			Position: UDim2.fromOffset(12, 204),
 			BackgroundTransparency: 1,
 			Text: chanceText,
@@ -140,7 +140,7 @@ function HatchPanel(props: EggBillboardProps) {
 		}),
 		[3]: create("Frame")({
 			Name: "HatchButtons",
-			Size: UDim2.new(1, -24, 0, 70),
+			Size: UDim2.fromScale(1, 0).add(UDim2.fromOffset(-24, 70)),
 			Position: UDim2.fromOffset(12, 234),
 			BackgroundTransparency: 1,
 			[0]: create("UIListLayout")({
@@ -166,7 +166,7 @@ function HatchPanel(props: EggBillboardProps) {
 		}),
 		[5]: create("TextLabel")({
 			Name: "Status",
-			Size: UDim2.new(1, -190, 0, 42),
+			Size: UDim2.fromScale(1, 0).add(UDim2.fromOffset(-190, 42)),
 			Position: UDim2.fromOffset(178, 316),
 			BackgroundTransparency: 1,
 			Text: props.status,
