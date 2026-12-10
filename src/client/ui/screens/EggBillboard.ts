@@ -1,4 +1,5 @@
-import { create, derive, values } from "@rbxts/vide";
+import { create, derive, effect, values } from "@rbxts/vide";
+import { TweenService } from "@rbxts/services";
 import { SimButton } from "client/ui/components/SimButton";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { Theme } from "client/ui/theme/Theme";
@@ -145,20 +146,22 @@ function label(name: string, text: string | (() => string), size: UDim2, positio
 
 /** World-space hatch menu shown above the nearest egg. Cards exist only for the egg being looked at. */
 export function EggBillboard(props: EggBillboardProps) {
+	const panelScale = new Instance("UIScale");
+	panelScale.Scale = 0;
 	const cards = values(
 		() => props.egg()?.Pets ?? [],
 		(pet) => PetCard(props.egg()!, pet),
 	);
 
-	return create("BillboardGui")({
+	const billboard = create("BillboardGui")({
 		Name: "PetEggBillboard",
 		Size: UDim2.fromScale(5.6, 3.94),
 		StudsOffsetWorldSpace: new Vector3(0, 6, 0),
 		AlwaysOnTop: true,
 		Active: true,
 		LightInfluence: 0,
-		MaxDistance: EGG_INTERACTION_DISTANCE + 8,
-		Enabled: props.visible,
+		MaxDistance: EGG_INTERACTION_DISTANCE,
+		Enabled: false,
 		Adornee: props.adornee,
 		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
 		[0]: create("Frame")({
@@ -211,6 +214,35 @@ export function EggBillboard(props: EggBillboardProps) {
 			}),
 			[8]: label("Status", props.status,
 				UDim2.fromScale(0.95, 0.051), UDim2.fromScale(0.025, 0.939), Color3.fromRGB(205, 215, 245), Theme.fonts.bold),
+			[9]: panelScale,
 		}),
 	});
+
+	let visibilityTween: Tween | undefined;
+	effect(() => {
+		const visible = props.visible();
+		visibilityTween?.Cancel();
+		if (visible) {
+			billboard.Enabled = true;
+			panelScale.Scale = 0.82;
+			visibilityTween = TweenService.Create(
+				panelScale,
+				new TweenInfo(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale: 1 },
+			);
+			visibilityTween.Play();
+		} else {
+			visibilityTween = TweenService.Create(
+				panelScale,
+				new TweenInfo(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ Scale: 0 },
+			);
+			visibilityTween.Completed.Once(() => {
+				if (!props.visible()) billboard.Enabled = false;
+			});
+			visibilityTween.Play();
+		}
+	});
+
+	return billboard;
 }

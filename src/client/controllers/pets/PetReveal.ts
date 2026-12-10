@@ -10,6 +10,32 @@ const COLUMNS = 4;
 const PET_SIZE = 2.2;
 const GRID_SPACING = 3;
 
+function createRevealLights(camera: Camera): BasePart[] {
+	const lights: BasePart[] = [];
+	for (const x of [-7, 7]) {
+		const holder = new Instance("Part");
+		holder.Name = "PetRevealLight";
+		holder.Size = new Vector3(0.2, 0.2, 0.2);
+		holder.Transparency = 1;
+		holder.Anchored = true;
+		holder.CanCollide = false;
+		holder.CanTouch = false;
+		holder.CanQuery = false;
+		holder.CastShadow = false;
+		const light = new Instance("PointLight");
+		light.Name = "PetRevealFill";
+		light.Color = Color3.fromRGB(235, 242, 255);
+		light.Brightness = 3;
+		light.Range = 38;
+		light.Shadows = false;
+		light.Parent = holder;
+		holder.CFrame = camera.CFrame.mul(new CFrame(x, 0, -7));
+		holder.Parent = camera;
+		lights.push(holder);
+	}
+	return lights;
+}
+
 export interface RevealOptions {
 	/** Shorter animation, used by auto-hatch. */
 	Fast: boolean;
@@ -186,6 +212,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 	const showTime = options.Fast ? 1.1 : 2.3;
 	const eggs: BasePart[] = [];
 	const shown: Instance[] = [];
+	const lights: BasePart[] = [];
 
 	try {
 		const camera = Workspace.CurrentCamera;
@@ -225,6 +252,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 
 		const currentCamera = Workspace.CurrentCamera;
 		if (!currentCamera) return;
+		lights.push(...createRevealLights(currentCamera));
 		for (let i = 0; i < records.size(); i++) {
 			const record = records[i];
 			const pet = createPetModel(record.PetId, record.Variant);
@@ -245,6 +273,9 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			const elapsed = os.clock() - showStart;
 			const activeCamera = Workspace.CurrentCamera;
 			if (!activeCamera || elapsed >= showTime) break;
+			for (let i = 0; i < lights.size(); i++) {
+				lights[i].CFrame = activeCamera.CFrame.mul(new CFrame(i === 0 ? -7 : 7, 0, -7));
+			}
 			const pop = math.clamp(elapsed / 0.25, 0, 1);
 			for (let i = 0; i < shown.size(); i++) {
 				const position = gridPosition(i, shown.size(), math.sin(elapsed * 4 + i * 1.3) * 0.2 - 0.25);
@@ -256,6 +287,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 	} finally {
 		for (const egg of eggs) if (egg.Parent) egg.Destroy();
 		for (const pet of shown) if (pet.Parent) pet.Destroy();
+		for (const light of lights) if (light.Parent) light.Destroy();
 		if (revealGui.Parent) revealGui.Destroy();
 		for (const entry of previousUi) if (entry.gui.Parent) entry.gui.Enabled = entry.enabled;
 	}
