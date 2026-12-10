@@ -1,4 +1,5 @@
 import { create, values } from "@rbxts/vide";
+import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { SimButton } from "client/ui/components/SimButton";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
@@ -25,12 +26,6 @@ export interface EggBillboardProps {
 	onOpenPanel: () => void;
 	onClosePanel: () => void;
 }
-
-const HATCH_COLORS = [
-	Color3.fromRGB(90, 205, 115),
-	Color3.fromRGB(75, 160, 235),
-	Color3.fromRGB(185, 125, 235),
-];
 
 function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 	return create("Frame")({
@@ -65,13 +60,10 @@ function HatchButton(props: EggBillboardProps, count: number) {
 		text: "OPEN x" + count,
 		size: UDim2.fromOffset(142, 64),
 		position: UDim2.fromOffset(0, 40),
-		color: () => disabled() ? Color3.fromRGB(125, 130, 145) : Color3.fromRGB(80, 205, 105),
-		gradient: () => disabled()
-			? new ColorSequence(Color3.fromRGB(190, 195, 205), Color3.fromRGB(105, 110, 125))
-			: Theme.gradients.green,
-		strokeColor: () => disabled() ? Color3.fromRGB(75, 80, 95) : Color3.fromRGB(25, 125, 45),
-		textSize: 21,
-		zIndex: 5,
+		color: Color3.fromRGB(70, 200, 100),
+		gradient: Theme.gradients.gloss,
+		strokeColor: Theme.colors.outline,
+		textSize: 22,
 		disabled,
 		onClick: () => props.onHatch(count),
 	});
@@ -103,6 +95,7 @@ function HatchOption(props: EggBillboardProps, count: number) {
 
 /** One world BillboardGui with a centered, evenly spaced pet grid and a large interaction prompt. */
 function EggWorldBillboard(props: EggBillboardProps) {
+	const interactionAnimation = useButtonAnimation(1.08, 0.9);
 	const cards = values(
 		() => props.egg()?.Pets ?? [],
 		(pet) => {
@@ -157,16 +150,33 @@ function EggWorldBillboard(props: EggBillboardProps) {
 				AnchorPoint: new Vector2(0.5, 0),
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
 				BorderSizePixel: 0,
-				AutoButtonColor: true,
-				Text: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? "Open" : "E",
-				TextColor3: Color3.fromRGB(20, 20, 20),
-				TextSize: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? 22 : 38,
-				FontFace: Theme.fonts.display,
+				AutoButtonColor: false,
+				Text: "",
 				Active: true,
 				Selectable: true,
 				Activated: props.onOpenPanel,
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[1]: create("UIStroke")({ Color: Color3.fromRGB(30, 30, 30), Thickness: 2, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
+				MouseEnter: interactionAnimation.hover,
+				MouseLeave: interactionAnimation.idle,
+				MouseButton1Down: interactionAnimation.press,
+				MouseButton1Up: interactionAnimation.hover,
+				[0]: create("UIScale")({ Scale: interactionAnimation.scale }),
+				[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+				[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 3, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
+				[3]: create("UIGradient")({ Color: Theme.gradients.gloss, Rotation: 90 }),
+				[4]: create("TextLabel")({
+					Name: "Prompt",
+					Size: UDim2.fromScale(1, 1),
+					BackgroundTransparency: 1,
+					Text: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? "Open" : "E",
+					TextColor3: Color3.fromRGB(255, 255, 255),
+					TextSize: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? 22 : 38,
+					FontFace: Theme.fonts.display,
+					[0]: create("UIStroke")({
+						Color: Theme.colors.textOutline,
+						Thickness: 3,
+						LineJoinMode: Enum.LineJoinMode.Bevel,
+					}),
+				}),
 			}),
 		}),
 	});
@@ -188,16 +198,36 @@ function HatchControls(props: EggBillboardProps) {
 		[1]: HatchOption(props, HATCH_COUNTS[0]),
 		[2]: HatchOption(props, HATCH_COUNTS[1]),
 		[3]: HatchOption(props, HATCH_COUNTS[2]),
-		[4]: SimButton({
-			name: "AutoHatch",
-			text: () => props.autoHatch() ? "AUTO: ON" : "AUTO: OFF",
-			size: UDim2.fromOffset(142, 64),
-			color: () => props.autoHatch() ? Color3.fromRGB(80, 205, 105) : Color3.fromRGB(225, 75, 75),
-			gradient: () => props.autoHatch() ? Theme.gradients.green : Theme.gradients.red,
-			strokeColor: () => props.autoHatch() ? Color3.fromRGB(25, 125, 45) : Color3.fromRGB(145, 25, 35),
-			textSize: 18,
-			zIndex: 5,
-			onClick: props.onToggleAuto,
+		[4]: create("Frame")({
+			Name: "AutoHatchOption",
+			Size: UDim2.fromOffset(142, 104),
+			BackgroundTransparency: 1,
+			[0]: create("TextLabel")({
+				Name: "AutoLabel",
+				Size: UDim2.fromOffset(142, 28),
+				Position: UDim2.fromOffset(0, 0),
+				BackgroundTransparency: 1,
+				Text: "AUTO HATCH",
+				TextSize: 20,
+				FontFace: Theme.fonts.display,
+				TextColor3: Color3.fromRGB(255, 255, 255),
+				[0]: create("UIStroke")({
+					Color: Theme.colors.textOutline,
+					Thickness: 3,
+					LineJoinMode: Enum.LineJoinMode.Bevel,
+				}),
+			}),
+			[1]: SimButton({
+				name: "AutoHatch",
+				text: () => props.autoHatch() ? "ON" : "OFF",
+				size: UDim2.fromOffset(142, 64),
+				position: UDim2.fromOffset(0, 40),
+				color: () => props.autoHatch() ? Color3.fromRGB(70, 200, 100) : Color3.fromRGB(225, 75, 75),
+				gradient: () => props.autoHatch() ? Theme.gradients.green : Theme.gradients.red,
+				strokeColor: Theme.colors.outline,
+				textSize: 24,
+				onClick: props.onToggleAuto,
+			}),
 		}),
 	});
 
@@ -209,8 +239,8 @@ function HatchControls(props: EggBillboardProps) {
 		Enabled: true,
 		[0]: Window({
 			name: "EggHatchWindow",
-			title: "Hatch Eggs",
-			size: UDim2.fromOffset(700, 270),
+			title: "HATCH EGGS",
+			size: UDim2.fromOffset(700, 230),
 			visible: props.panelOpen,
 			onClose: props.onClosePanel,
 			children: [buttons],
