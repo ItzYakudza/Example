@@ -269,15 +269,6 @@ function start() {
 				onHatch: hatch,
 				onToggleAuto: toggleAutoHatch,
 				onTogglePanel: togglePanel,
-				onClosePanel: closePanel,
-				status: () => {
-					if (busy()) return "OPENING...";
-					if (resultMessage() !== "") return resultMessage();
-					if (freeSlots() <= 0) return "PET INVENTORY FULL";
-					const egg = activeEgg();
-					if (egg && PetInventory.clicks() < egg.Price) return "NOT ENOUGH CLICKS";
-					return "SELECT AN OPENING";
-				},
 			});
 		},
 		playerGui,
