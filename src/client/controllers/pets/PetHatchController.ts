@@ -1,627 +1,277 @@
-import { Players, ReplicatedStorage, RunService, UserInputService, Workspace } from "@rbxts/services";
-import { create, mount, source } from "@rbxts/vide";
+import { Players, RunService, UserInputService, Workspace } from "@rbxts/services";
+import { derive, mount, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { PetRecord } from "shared/data/PlayerData";
-import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { SimButton } from "client/ui/components/SimButton";
-import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
-import { Theme } from "client/ui/theme/Theme";
+import { EggBillboard } from "client/ui/screens/EggBillboard";
 import {
- EGGS, getPet, getEgg, getPetChance, HATCH_COUNTS, VARIANT_CHANCES, SHINY_CHANCE,
- EGG_INTERACTION_DISTANCE, MAX_PET_INVENTORY, PetDefinition,
+	EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, HATCH_COUNTS, MAX_PET_INVENTORY, PET_EGGS_FOLDER, getEgg,
 } from "shared/config/Pets";
-import { preparePet, setPivot } from "./PetVisuals";
+import { PetInventory } from "./PetInventory";
+import { revealPets } from "./PetReveal";
+
+const REQUEST_TIMEOUT = 6;
+const MESSAGE_LIFETIME = 6;
+const PROXIMITY_INTERVAL = 0.2;
+const HATCH_KEYS = new Map<Enum.KeyCode, number>([
+	[Enum.KeyCode.E, 0],
+	[Enum.KeyCode.F, 1],
+	[Enum.KeyCode.G, 2],
+]);
 
 const selectedEgg = source("Forest");
 const activeEggId = source<string | undefined>(undefined);
 const activeEggPart = source<BasePart | undefined>(undefined);
 const busy = source(false);
+const revealing = source(false);
 const resultPets = source<PetRecord[]>([]);
 const resultMessage = source("");
 const resultVersion = source(0);
 const autoHatch = source(false);
-const playerDataVersion = source(0);
 
-const PET_RARITY_COLORS = {
- Common: Color3.fromRGB(155, 165, 185),
- Uncommon: Color3.fromRGB(80, 205, 120),
- Rare: Color3.fromRGB(75, 160, 245),
- Epic: Color3.fromRGB(185, 100, 245),
- Legendary: Color3.fromRGB(255, 190, 65),
-} as const;
+const eggParts = new Map<string, BasePart>();
+let requestToken = 0;
+let messageToken = 0;
+let skipRequested = false;
 
-let requestId = 0;
-let autoLoopId = 0;
-let pendingEggId = "Forest";
-let unmountBillboard: (() => void) | undefined;
-
-function findEggPart(id: string): BasePart | undefined {
- const folder = Workspace.FindFirstChild("PetEggs");
- const part = folder?.FindFirstChild(id + "Egg");
- return part?.IsA("BasePart") ? part : undefined;
+// ---------------------------------------------------------------------------
+// Messages
+// ---------------------------------------------------------------------------
+function setMessage(message: string) {
+	resultMessage(message);
+	resultVersion(resultVersion() + 1);
+	const token = ++messageToken;
+	if (message === "") return;
+	task.delay(MESSAGE_LIFETIME, () => {
+		if (token === messageToken) resultMessage("");
+	});
 }
 
-function PetViewport(pet: PetDefinition) {
- const world = new Instance("WorldModel");
- const camera = new Instance("Camera");
- const folder = ReplicatedStorage.FindFirstChild("PetModels");
- const template = folder?.FindFirstChild(pet.Id);
- let fallback: Instance | undefined;
-
- if (template && (template.IsA("Model") || template.IsA("BasePart"))) {
-  const clone = template.Clone();
-  const parts: BasePart[] = [];
-  if (clone.IsA("BasePart")) parts.push(clone);
-  for (const descendant of clone.GetDescendants()) {
-   if (descendant.IsA("BasePart")) parts.push(descendant);
-  }
-  for (const part of parts) {
-   part.Anchored = true;
-   part.CanCollide = false;
-   part.CanTouch = false;
-   part.CanQuery = false;
-  }
-  if (clone.IsA("Model")) clone.PivotTo(CFrame.identity);
-  else clone.CFrame = CFrame.identity;
-  clone.Parent = world;
-
-  const size = clone.IsA("Model") ? clone.GetExtentsSize() : clone.Size;
-  const focus = new Vector3(0, size.Y * 0.12, 0);
-  const distance = math.max(2.8, size.Magnitude * 1.45);
-  camera.CFrame = CFrame.lookAt(focus.add(new Vector3(0, size.Y * 0.08, distance)), focus);
- } else {
-  fallback = create("TextLabel")({
-   Size: UDim2.fromScale(1, 1),
-   BackgroundTransparency: 1,
-   Text: pet.Emoji,
-   TextScaled: true,
-   FontFace: Theme.fonts.display,
-  });
- }
-
- return create("ViewportFrame")({
-  Name: pet.Id + "Preview",
-  Size: UDim2.fromScale(0.875, 0.53),
-  Position: UDim2.fromScale(0.5, 0.03),
-  AnchorPoint: new Vector2(0.5, 0),
-  BackgroundColor3: Theme.colors.windowBottom,
-  BorderSizePixel: 0,
-  Ambient: Color3.fromRGB(210, 220, 255),
-  LightColor: Color3.fromRGB(255, 255, 255),
-  LightDirection: new Vector3(-1, -1, -1),
-  CurrentCamera: camera,
-  [0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-  [1]: world,
-  [2]: camera,
-  ...(fallback !== undefined ? { [3]: fallback } : {}),
- });
-}
-
-function hatch(count: number) {
- if (busy() || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
- const egg = getEgg(selectedEgg());
- const data = PlayerDataController.getData();
- if (!egg || !data) return;
- if ((data.Pets?.size() ?? 0) + count > MAX_PET_INVENTORY) {
-  resultMessage("Pet inventory is full.");
-  resultVersion(resultVersion() + 1);
-  if (autoHatch()) stopAutoHatch();
-  return;
- }
- if (data.Clicks < egg.Price * count) {
-  resultMessage("Not enough clicks.");
-  resultVersion(resultVersion() + 1);
-  if (autoHatch()) stopAutoHatch();
-  return;
- }
-
- busy(true);
- resultMessage("Opening...");
- resultPets([]);
- pendingEggId = selectedEgg();
- const currentRequest = ++requestId;
- Network.fireServer("HatchPets", pendingEggId, count);
- task.delay(5, () => {
-  if (!busy() || currentRequest !== requestId) return;
-  busy(false);
-  resultMessage("Request timed out. Please try again.");
-  resultVersion(resultVersion() + 1);
-  if (autoHatch()) stopAutoHatch();
- });
-}
-
-function startAutoHatch() {
- if (autoHatch()) return;
- autoHatch(true);
- const loopId = ++autoLoopId;
- task.spawn(() => {
-  while (autoHatch() && loopId === autoLoopId) {
-   const egg = getEgg(selectedEgg());
-   const data = PlayerDataController.getData();
-   const availableSlots = MAX_PET_INVENTORY - (data?.Pets?.size() ?? 0);
-   const availableClicks = data?.Clicks ?? 0;
-   let hatchCount: number | undefined;
-
-   if (egg) {
-    for (const count of HATCH_COUNTS) {
-     if (count <= availableSlots && egg.Price * count <= availableClicks
-      && (hatchCount === undefined || count > hatchCount)) {
-      hatchCount = count;
-     }
-    }
-   }
-
-   if (hatchCount === undefined) {
-    stopAutoHatch();
-    break;
-   }
-
-   if (!busy()) hatch(hatchCount);
-   task.wait(1.15);
-  }
- });
+// ---------------------------------------------------------------------------
+// Hatching
+// ---------------------------------------------------------------------------
+function largestAffordableCount(eggId: string): number | undefined {
+	const egg = getEgg(eggId);
+	if (!egg) return undefined;
+	const slots = MAX_PET_INVENTORY - PetInventory.pets().size();
+	const clicks = PetInventory.clicks();
+	let best: number | undefined;
+	for (const count of HATCH_COUNTS) {
+		if (count <= slots && egg.Price * count <= clicks && (best === undefined || count > best)) best = count;
+	}
+	return best;
 }
 
 function stopAutoHatch() {
- autoHatch(false);
- autoLoopId++;
+	autoHatch(false);
 }
 
-function hatchButton(count: number, index: number) {
- const key = index === 0 ? "E" : index === 1 ? "F" : "G";
- return SimButton({
-  name: "HatchX" + count,
-  text: () => {
-   playerDataVersion();
-   const id = activeEggId();
-   const egg = id ? getEgg(id) : undefined;
-   const data = PlayerDataController.getData();
-   const slots = MAX_PET_INVENTORY - (data?.Pets?.size() ?? 0);
-   const price = egg ? egg.Price * count : 0;
-   const detail = slots < count ? "NEED " + count + " SLOTS" : tostring(price) + " CLICKS";
-   return key + "  •  x" + count + "\n" + detail;
-  },
-  size: UDim2.fromScale(0.207, 0.163),
-  gradient: index === 0 ? Theme.gradients.green : index === 1 ? Theme.gradients.blue : Theme.gradients.red,
-  textScaled: true,
-  zIndex: 5,
-  onClick: () => {
-   selectedEgg(activeEggId() ?? selectedEgg());
-   hatch(count);
-  },
- });
+function hatch(count: number) {
+	if (busy() || revealing() || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
+	// selectedEgg follows the nearest egg (see updateNearestEgg) and is set explicitly by openEgg.
+	const eggId = selectedEgg();
+	const egg = getEgg(eggId);
+	if (!egg) return;
+
+	if (PetInventory.pets().size() + count > MAX_PET_INVENTORY) {
+		setMessage("Pet inventory is full.");
+		stopAutoHatch();
+		return;
+	}
+	if (PetInventory.clicks() < egg.Price * count) {
+		setMessage("Not enough clicks.");
+		stopAutoHatch();
+		return;
+	}
+
+	busy(true);
+	setMessage("");
+	resultPets([]);
+	const token = ++requestToken;
+	Network.fireServer("HatchPets", eggId, count);
+	// The server drops calls over its rate limit without replying, so never wait forever.
+	task.delay(REQUEST_TIMEOUT, () => {
+		if (!busy() || token !== requestToken) return;
+		busy(false);
+		setMessage("The egg did not respond. Please try again.");
+		stopAutoHatch();
+	});
 }
 
-function AutoHatchSwitch() {
- const animation = useButtonAnimation();
- const enabled = () => autoHatch();
- return create("Frame")({
-  Name: "AutoHatchSwitch",
-  Size: UDim2.fromScale(0.17, 0.102),
-  BackgroundTransparency: 1,
-  [0]: create("UIScale")({ Scale: animation.scale }),
-  [1]: create("TextButton")({
-   Name: "Button",
-   Size: UDim2.fromScale(1, 1),
-   BackgroundColor3: Color3.fromRGB(255, 255, 255),
-   BorderSizePixel: 0,
-   AutoButtonColor: false,
-   Text: "",
-   Active: true,
-   Selectable: true,
-   Activated: () => {
-    if (enabled()) stopAutoHatch();
-    else {
-     const id = activeEggId();
-     const egg = id ? getEgg(id) : undefined;
-     const data = PlayerDataController.getData();
-     if (egg && !busy() && (data?.Pets?.size() ?? 0) < MAX_PET_INVENTORY && (data?.Clicks ?? 0) >= egg.Price) {
-      selectedEgg(id!);
-      startAutoHatch();
-     } else {
-      resultMessage("Need clicks and a free pet slot.");
-      resultVersion(resultVersion() + 1);
-     }
-    }
-   },
-   MouseEnter: animation.hover,
-   MouseLeave: animation.idle,
-   MouseButton1Down: animation.press,
-   MouseButton1Up: animation.hover,
-   [0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-   [1]: create("UIStroke")({
-    Color: Theme.colors.outline,
-    Thickness: 3,
-    ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-   }),
-   [2]: create("UIGradient")({
-    Color: () => enabled() ? Theme.gradients.green : Theme.gradients.red,
-    Rotation: 90,
-   }),
-   [3]: create("TextLabel")({
-    Name: "State",
-    Size: UDim2.fromScale(1, 1),
-    BackgroundTransparency: 1,
-    Text: () => enabled() ? "ON" : "OFF",
-    TextScaled: true,
-    FontFace: Theme.fonts.display,
-    TextColor3: Color3.fromRGB(255, 255, 255),
-    ZIndex: 2,
-    [0]: create("UIStroke")({
-     Color: Theme.colors.textOutline,
-     Thickness: 3,
-     LineJoinMode: Enum.LineJoinMode.Bevel,
-    }),
-   }),
-  }),
- });
+function autoStep() {
+	if (!autoHatch() || busy() || revealing()) return;
+	const eggId = activeEggId();
+	const count = eggId ? largestAffordableCount(eggId) : undefined;
+	if (count === undefined) {
+		stopAutoHatch();
+		setMessage(eggId ? "Auto hatch stopped: need clicks and free slots." : "Auto hatch stopped: you left the egg.");
+		return;
+	}
+	hatch(count);
 }
 
-function EggBillboard() {
- const children: Record<number, Instance> = {
-  [0]: create("Frame")({
-   Name: "Panel",
-   Size: UDim2.fromScale(1, 1),
-   BackgroundColor3: Color3.fromRGB(255, 255, 255),
-   BorderSizePixel: 0,
-   Active: true,
-   [0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
-   [1]: create("UIStroke")({
-    Color: Theme.colors.outline,
-    Thickness: Theme.sizes.strokeStrong,
-    ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-   }),
-   [2]: create("UIGradient")({
-    Color: new ColorSequence(Theme.colors.windowTop, Theme.colors.windowBottom),
-    Rotation: 90,
-   }),
-   [3]: create("TextLabel")({
-    Name: "EggTitle",
-    Size: UDim2.fromScale(0.946, 0.137),
-    Position: UDim2.fromScale(0.027, 0.013),
-    BackgroundTransparency: 1,
-    Text: () => {
-     const egg = activeEggId() ? getEgg(activeEggId()!) : undefined;
-     return egg ? string.upper(egg.Name) : "EGG";
-    },
-    TextColor3: Color3.fromRGB(255, 255, 255),
-    TextScaled: true,
-    FontFace: Theme.fonts.display,
-    TextXAlignment: Enum.TextXAlignment.Center,
-    TextTruncate: Enum.TextTruncate.AtEnd,
-    ZIndex: 3,
-    [0]: create("UIStroke")({
-     Color: Theme.colors.textOutline,
-     Thickness: Theme.sizes.textStrokeStrong,
-     LineJoinMode: Enum.LineJoinMode.Bevel,
-    }),
-   }),
-   [4]: create("TextLabel")({
-    Name: "EggPrice",
-    Size: UDim2.fromScale(0.946, 0.066),
-    Position: UDim2.fromScale(0.027, 0.147),
-    BackgroundTransparency: 1,
-    Text: () => {
-     const egg = activeEggId() ? getEgg(activeEggId()!) : undefined;
-     return egg ? tostring(egg.Price) + " CLICKS / EGG" : "";
-    },
-    TextColor3: Color3.fromRGB(255, 225, 125),
-    TextScaled: true,
-    FontFace: Theme.fonts.bold,
-    ZIndex: 3,
-    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 3 }),
-   }),
-   [5]: create("Frame")({
-    Name: "Cards",
-    Size: UDim2.fromScale(0.95, 0.442),
-    Position: UDim2.fromScale(0.025, 0.244),
-    BackgroundTransparency: 1,
-    [0]: create("UIListLayout")({
-     FillDirection: Enum.FillDirection.Horizontal,
-     HorizontalAlignment: Enum.HorizontalAlignment.Center,
-     VerticalAlignment: Enum.VerticalAlignment.Center,
-     Padding: new UDim(0.01, 0),
-     SortOrder: Enum.SortOrder.LayoutOrder,
-    }),
-    ...(() => {
-     const cards: Record<number, Instance> = {};
-     let index = 1;
-     for (const egg of EGGS) {
-      for (let i = 0; i < egg.Pets.size(); i++) {
-       const pet = egg.Pets[i];
-       cards[index++] = create("Frame")({
-        Name: egg.Id + "_" + pet.Id,
-        Size: UDim2.fromScale(0.1714, 0.4213),
-        BackgroundColor3: Color3.fromRGB(255, 255, 255),
-        BorderSizePixel: 0,
-        LayoutOrder: i,
-        Visible: () => activeEggId() === egg.Id,
-        [0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerPanel) }),
-        [1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.stroke }),
-        [2]: create("UIGradient")({ Color: Theme.gradients.gloss, Rotation: 90 }),
-        [3]: PetViewport(pet),
-        [4]: create("TextLabel")({
-         Size: UDim2.fromScale(0.9375, 0.12),
-         Position: UDim2.fromScale(0.03125, 0.578),
-         BackgroundTransparency: 1,
-         Text: pet.Name,
-         TextColor3: Color3.fromRGB(255, 255, 255),
-         TextScaled: true,
-         FontFace: Theme.fonts.bold,
-         TextTruncate: Enum.TextTruncate.AtEnd,
-         [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
-        }),
-        [5]: create("TextLabel")({
-         Size: UDim2.fromScale(0.9375, 0.0964),
-         Position: UDim2.fromScale(0.03125, 0.717),
-         BackgroundTransparency: 1,
-         Text: string.upper(pet.Rarity),
-         TextColor3: PET_RARITY_COLORS[pet.Rarity],
-         TextScaled: true,
-         FontFace: Theme.fonts.display,
-         [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
-        }),
-        [6]: create("TextLabel")({
-         Size: UDim2.fromScale(0.9375, 0.0964),
-         Position: UDim2.fromScale(0.03125, 0.843),
-         BackgroundTransparency: 1,
-         Text: string.format("%.1f", getPetChance(egg, pet.Id)) + "%",
-         TextColor3: Color3.fromRGB(225, 232, 250),
-         TextScaled: true,
-         FontFace: Theme.fonts.bold,
-        }),
-       });
-      }
-     }
-     return cards;
-    })(),
-   }),
-   [6]: create("TextLabel")({
-    Name: "VariantChances",
-    Size: UDim2.fromScale(0.95, 0.056),
-    Position: UDim2.fromScale(0.025, 0.69),
-    BackgroundTransparency: 1,
-    Text: "NORMAL " + VARIANT_CHANCES.Normal + "%  •  GOLD " + VARIANT_CHANCES.Gold + "%  •  RAINBOW " + VARIANT_CHANCES.Rainbow + "%  •  SHINY " + SHINY_CHANCE + "%",
-    TextColor3: Color3.fromRGB(220, 225, 250),
-    TextScaled: true,
-    FontFace: Theme.fonts.bold,
-    ZIndex: 3,
-    [0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
-   }),
-   [7]: create("Frame")({
-    Name: "Controls",
-    Size: UDim2.fromScale(0.95, 0.168),
-    Position: UDim2.fromScale(0.025, 0.761),
-    BackgroundTransparency: 1,
-    Active: true,
-    [0]: create("UIListLayout")({
-     FillDirection: Enum.FillDirection.Horizontal,
-     HorizontalAlignment: Enum.HorizontalAlignment.Center,
-     VerticalAlignment: Enum.VerticalAlignment.Center,
-     Padding: new UDim(0.014, 0),
-     SortOrder: Enum.SortOrder.LayoutOrder,
-    }),
-    [1]: hatchButton(1, 0),
-    [2]: hatchButton(3, 1),
-    [3]: hatchButton(8, 2),
-    [4]: AutoHatchSwitch(),
-   }),
-   [8]: create("TextLabel")({
-    Name: "Status",
-    Size: UDim2.fromScale(0.95, 0.051),
-    Position: UDim2.fromScale(0.025, 0.939),
-    BackgroundTransparency: 1,
-    Text: () => {
-     playerDataVersion();
-     if (busy()) return "OPENING...";
-     if (resultMessage() !== "") return resultMessage();
-     const data = PlayerDataController.getData();
-     if ((data?.Pets?.size() ?? 0) >= MAX_PET_INVENTORY) return "PET INVENTORY FULL";
-     const egg = activeEggId() ? getEgg(activeEggId()!) : undefined;
-     if (egg && (data?.Clicks ?? 0) < egg.Price) return "NOT ENOUGH CLICKS";
-     return "E / F / G  •  CHOOSE HATCH AMOUNT";
-    },
-    TextColor3: Color3.fromRGB(205, 215, 245),
-    TextScaled: true,
-    FontFace: Theme.fonts.bold,
-    ZIndex: 3,
-   }),
-  }),
- };
- return create("BillboardGui")({
-  Name: "PetEggBillboard",
-  Size: UDim2.fromScale(5.6, 3.94),
-  StudsOffsetWorldSpace: new Vector3(0, 6, 0),
-  AlwaysOnTop: true,
-  Active: true,
-  LightInfluence: 0,
-  MaxDistance: EGG_INTERACTION_DISTANCE + 8,
-  Enabled: () => activeEggPart() !== undefined,
-  Adornee: () => activeEggPart(),
-  ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
-  ...children,
- });
+function startAutoHatch() {
+	if (autoHatch()) return;
+	if (!activeEggId()) {
+		setMessage("Stand next to an egg to auto hatch.");
+		return;
+	}
+	autoHatch(true);
+	autoStep();
 }
 
-function updateEggBillboard() {
- const character = Players.LocalPlayer.Character;
- const root = character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
- const folder = Workspace.FindFirstChild("PetEggs");
- if (!root || !folder) {
-  activeEggPart(undefined);
-  activeEggId(undefined);
-  if (autoHatch()) stopAutoHatch();
-  return;
- }
-
- let nearestId: string | undefined;
- let nearestPart: BasePart | undefined;
- let nearestDistance = EGG_INTERACTION_DISTANCE;
-
- const currentId = activeEggId();
- if (currentId) {
-  const current = findEggPart(currentId);
-  if (current) {
-   const distance = root.Position.sub(current.Position).Magnitude;
-   if (distance <= EGG_INTERACTION_DISTANCE + 2) {
-    nearestId = currentId;
-    nearestPart = current;
-    nearestDistance = distance;
-   }
-  }
- }
-
- for (const child of folder.GetChildren()) {
-  if (!child.IsA("BasePart")) continue;
-  const id = string.gsub(child.Name, "Egg$", "")[0];
-  if (!getEgg(id)) continue;
-  const distance = root.Position.sub(child.Position).Magnitude;
-  if (distance <= EGG_INTERACTION_DISTANCE && distance < nearestDistance) {
-   nearestDistance = distance;
-   nearestId = id;
-   nearestPart = child;
-  }
- }
-
- if (!nearestId || !nearestPart) {
-  activeEggPart(undefined);
-  activeEggId(undefined);
-  if (autoHatch()) stopAutoHatch();
-  return;
- }
-
- if (currentId !== nearestId) {
-  if (autoHatch()) stopAutoHatch();
-  selectedEgg(nearestId);
-  resultMessage("");
- }
- activeEggId(nearestId);
- activeEggPart(nearestPart);
-}
-
-function setupEggBillboards() {
- if (unmountBillboard) return;
- const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
- unmountBillboard = mount(EggBillboard, playerGui);
- task.spawn(() => {
-  const folder = Workspace.WaitForChild("PetEggs", 30);
-  if (!folder || !folder.IsA("Folder")) return;
-  while (Players.LocalPlayer.Parent) {
-   updateEggBillboard();
-   playerDataVersion(playerDataVersion() + 1);
-   task.wait(0.2);
-  }
- });
-}
-
-function revealPets(eggId: string, records: PetRecord[]) {
- const camera = Workspace.CurrentCamera;
- const eggTemplate = findEggPart(eggId);
- if (!camera || !eggTemplate || records.size() === 0) return;
-
- const egg = eggTemplate.Clone();
- egg.Name = "LocalEggOpening";
- egg.Anchored = true;
- egg.CanCollide = false;
- egg.CanTouch = false;
- egg.CanQuery = false;
- egg.Parent = camera;
- const originalSize = eggTemplate.Size;
- egg.Size = originalSize.mul(0.58);
- egg.LocalTransparencyModifier = 0;
-
- const openingStarted = os.clock();
- while (os.clock() - openingStarted < 0.95 && egg.Parent) {
-  const elapsed = os.clock() - openingStarted;
-  const progress = math.clamp(elapsed / 0.95, 0, 1);
-  const currentCamera = Workspace.CurrentCamera;
-  if (!currentCamera) break;
-  egg.Size = originalSize.mul(0.58 + progress * 0.42);
-  egg.CFrame = currentCamera.CFrame.mul(new CFrame(0, -0.15, -8));
-  RunService.RenderStepped.Wait();
- }
- egg.Destroy();
-
- const modelsFolder = ReplicatedStorage.FindFirstChild("PetModels");
- const revealed: Instance[] = [];
- for (let i = 0; i < records.size(); i++) {
-  const record = records[i];
-  const definition = getPet(record.PetId);
-  const template = modelsFolder?.FindFirstChild(record.PetId);
-  if (!definition || !template || (!template.IsA("Model") && !template.IsA("BasePart"))) continue;
-
-  const pet = template.Clone();
-  pet.Name = "Hatched_" + record.PetId;
-  preparePet(pet);
-  if (pet.IsA("Model")) pet.ScaleTo(0.72);
-  else pet.Size = pet.Size.mul(0.72);
-
-  const highlight = new Instance("Highlight");
-  highlight.Name = "HatchRevealHighlight";
-  highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop;
-  highlight.FillTransparency = 0.72;
-  highlight.OutlineTransparency = 0;
-  highlight.FillColor = record.Variant === "Rainbow" ? Color3.fromRGB(190, 115, 255)
-   : record.Variant === "Gold" ? Color3.fromRGB(255, 205, 75) : PET_RARITY_COLORS[definition.Rarity];
-  highlight.OutlineColor = highlight.FillColor;
-  highlight.Parent = pet;
-  pet.Parent = camera;
-  revealed.push(pet);
- }
-
- const revealStarted = os.clock();
- while (os.clock() - revealStarted < 2.25 && revealed.size() > 0) {
-  const elapsed = os.clock() - revealStarted;
-  const currentCamera = Workspace.CurrentCamera;
-  if (!currentCamera) break;
-  for (let i = 0; i < revealed.size(); i++) {
-   const pet = revealed[i];
-   const offsetX = (i - (revealed.size() - 1) / 2) * 2.65;
-   const bob = math.sin(elapsed * 4 + i * 1.3) * 0.22;
-   const turn = elapsed * 0.85 + i * 0.7;
-   const target = currentCamera.CFrame.mul(new CFrame(offsetX, -0.25 + bob, -8))
-    .mul(CFrame.Angles(0, turn, 0));
-   setPivot(pet, target);
-  }
-  RunService.RenderStepped.Wait();
- }
- for (const pet of revealed) pet.Destroy();
+function toggleAutoHatch() {
+	if (autoHatch()) stopAutoHatch();
+	else startAutoHatch();
 }
 
 function openEgg(id: string, count: number) {
- if (busy() || !getEgg(id) || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
- selectedEgg(id);
- hatch(count);
+	if (!getEgg(id)) return;
+	selectedEgg(id);
+	hatch(count);
 }
 
-function init() {
- Network.onClient("PetHatchResult", (success, message, pets) => {
-  busy(false);
-  resultMessage(message);
-  resultPets(pets);
-  resultVersion(resultVersion() + 1);
-  if (success) revealPets(pendingEggId, pets);
-  else if (autoHatch()) stopAutoHatch();
- });
+function onHatchResult(success: boolean, message: string, pets: PetRecord[], eggId: string) {
+	busy(false);
+	resultPets(pets);
+	setMessage(message);
+	if (!success) {
+		stopAutoHatch();
+		return;
+	}
 
- setupEggBillboards();
- UserInputService.InputBegan.Connect((input, processed) => {
-  if (processed || busy() || !activeEggId()) return;
-  const index = input.KeyCode === Enum.KeyCode.E ? 0
-   : input.KeyCode === Enum.KeyCode.F ? 1
-   : input.KeyCode === Enum.KeyCode.G ? 2 : -1;
-  if (index < 0) return;
-  selectedEgg(activeEggId()!);
-  const count = index === 0 ? HATCH_COUNTS[0] : index === 1 ? HATCH_COUNTS[1] : HATCH_COUNTS[2];
-  hatch(count);
- });
+	const eggPart = eggParts.get(eggId);
+	if (eggPart) {
+		skipRequested = false;
+		revealing(true);
+		const [ok, err] = pcall(() => revealPets(eggPart, pets, { Fast: autoHatch(), ShouldSkip: () => skipRequested }));
+		if (!ok) warn(`[PetHatchController] Reveal failed: ${err}`);
+		revealing(false);
+		skipRequested = false;
+	}
+	if (autoHatch()) task.delay(0.1, autoStep);
+}
+
+// ---------------------------------------------------------------------------
+// Egg discovery and proximity
+// ---------------------------------------------------------------------------
+function eggIdOf(part: Instance): string | undefined {
+	const attribute = part.GetAttribute(EGG_ID_ATTRIBUTE);
+	if (typeIs(attribute, "string") && getEgg(attribute)) return attribute;
+	const [name] = string.gsub(part.Name, "Egg$", "");
+	return getEgg(name) ? name : undefined;
+}
+
+function registerEgg(child: Instance) {
+	if (!child.IsA("BasePart")) return;
+	const id = eggIdOf(child);
+	if (id) eggParts.set(id, child);
+}
+
+function unregisterEgg(child: Instance) {
+	for (const [id, part] of eggParts) if (part === child) eggParts.delete(id);
+}
+
+function updateNearestEgg() {
+	const root = Players.LocalPlayer.Character?.FindFirstChild("HumanoidRootPart");
+	let nearestId: string | undefined;
+	let nearestDistance = EGG_INTERACTION_DISTANCE;
+
+	if (root && root.IsA("BasePart")) {
+		// Hysteresis: keep the current egg slightly past the boundary so the menu does not flicker.
+		const current = activeEggId();
+		const currentPart = current ? eggParts.get(current) : undefined;
+		if (current && currentPart) {
+			const distance = root.Position.sub(currentPart.Position).Magnitude;
+			if (distance <= EGG_INTERACTION_DISTANCE + 2) {
+				nearestId = current;
+				nearestDistance = distance;
+			}
+		}
+		for (const [id, part] of eggParts) {
+			const distance = root.Position.sub(part.Position).Magnitude;
+			if (distance < nearestDistance) {
+				nearestDistance = distance;
+				nearestId = id;
+			}
+		}
+	}
+
+	if (nearestId === activeEggId()) return;
+	activeEggId(nearestId);
+	activeEggPart(nearestId ? eggParts.get(nearestId) : undefined);
+	if (nearestId) selectedEgg(nearestId);
+	setMessage("");
+	if (autoHatch()) stopAutoHatch();
+}
+
+// ---------------------------------------------------------------------------
+// Lifecycle
+// ---------------------------------------------------------------------------
+/** Registers listeners only. Anything that yields lives in start(). */
+function init() {
+	PetInventory.init();
+	Network.onClient("PetHatchResult", onHatchResult);
+
+	UserInputService.InputBegan.Connect((input, processed) => {
+		if (processed) return;
+		const index = HATCH_KEYS.get(input.KeyCode);
+		if (index === undefined) return;
+		if (revealing()) {
+			skipRequested = true;
+			return;
+		}
+		if (!activeEggId()) return;
+		hatch(HATCH_COUNTS[index]);
+	});
+
+	let elapsed = 0;
+	RunService.Heartbeat.Connect(deltaTime => {
+		elapsed += deltaTime;
+		if (elapsed < PROXIMITY_INTERVAL) return;
+		elapsed = 0;
+		updateNearestEgg();
+	});
+}
+
+function start() {
+	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
+	const activeEgg = derive(() => {
+		const id = activeEggId();
+		return id ? getEgg(id) : undefined;
+	});
+	const freeSlots = derive(() => MAX_PET_INVENTORY - PetInventory.pets().size());
+
+	mount(
+		() =>
+			EggBillboard({
+				egg: activeEgg,
+				adornee: activeEggPart,
+				visible: () => activeEggPart() !== undefined && !revealing(),
+				clicks: PetInventory.clicks,
+				freeSlots,
+				autoHatch,
+				onHatch: hatch,
+				onToggleAuto: toggleAutoHatch,
+				status: () => {
+					if (busy()) return "OPENING...";
+					if (resultMessage() !== "") return resultMessage();
+					if (freeSlots() <= 0) return "PET INVENTORY FULL";
+					const egg = activeEgg();
+					if (egg && PetInventory.clicks() < egg.Price) return "NOT ENOUGH CLICKS";
+					return "E / F / G  •  CHOOSE HATCH AMOUNT";
+				},
+			}),
+		playerGui,
+	);
+
+	const folder = Workspace.WaitForChild(PET_EGGS_FOLDER, 30);
+	if (!folder) return;
+	for (const child of folder.GetChildren()) registerEgg(child);
+	folder.ChildAdded.Connect(registerEgg);
+	folder.ChildRemoved.Connect(unregisterEgg);
 }
 
 export const PetHatchController = {
- selectedEgg, busy, resultPets, resultMessage, resultVersion, autoHatch,
- init, openEgg, hatch, startAutoHatch, stopAutoHatch,
- setMessage(message: string) {
-  resultMessage(message);
-  resultVersion(resultVersion() + 1);
- },
+	selectedEgg, busy, revealing, resultPets, resultMessage, resultVersion, autoHatch,
+	init, start, openEgg, hatch, startAutoHatch, stopAutoHatch, setMessage,
 };

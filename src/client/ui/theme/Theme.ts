@@ -9,6 +9,14 @@ export const Theme = {
 		windowTop: Color3.fromRGB(86, 74, 170),
 		windowBottom: Color3.fromRGB(36, 40, 86),
 	},
+	/** Pet rarity colors shared by egg cards, the inventory and the hatch reveal. */
+	rarity: {
+		Common: Color3.fromRGB(155, 165, 185),
+		Uncommon: Color3.fromRGB(80, 205, 120),
+		Rare: Color3.fromRGB(75, 160, 245),
+		Epic: Color3.fromRGB(185, 100, 245),
+		Legendary: Color3.fromRGB(255, 190, 65),
+	},
 	gradients: {
 		gloss: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 175, 190)),
 		red: new ColorSequence(Color3.fromRGB(255, 125, 125), Color3.fromRGB(205, 35, 45)),

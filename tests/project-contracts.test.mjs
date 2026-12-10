@@ -67,27 +67,35 @@ test("data schema migrations are contiguous up to DATA_VERSION", () => {
 
 test("pet limits, colors and egg placement are defined centrally", () => {
 	const config = read("src/shared/config/Pets.ts");
+	const theme = read("src/client/ui/theme/Theme.ts");
 	const follower = read("src/client/controllers/pets/PetFollowerController.ts");
 	const hatch = read("src/client/controllers/pets/PetHatchController.ts");
 	const service = read("src/server/services/PetService.ts");
 	const panel = read("src/client/ui/screens/PetsPanel.ts");
+	const billboard = read("src/client/ui/screens/EggBillboard.ts");
 
 	assert.match(config, /export const MAX_EQUIPPED_PETS\s*=\s*\d+/);
 	assert.match(follower, /MAX_EQUIPPED_PETS/);
 	assert.doesNotMatch(follower, /equipped\.size\(\)\s*<\s*\d+/);
 	assert.doesNotMatch(config, /PET_RARITY_COLORS/);
-	assert.match(panel, /const PET_RARITY_COLORS/);
-	assert.doesNotMatch(panel, /const RARITY_COLORS/);
+	// Rarity colors are a UI token: one table in Theme, no per-screen copies.
+	assert.match(theme, /rarity:\s*\{/);
+	assert.match(panel, /Theme\.rarity/);
+	assert.match(billboard, /Theme\.rarity/);
+	for (const source of [panel, billboard, hatch]) assert.doesNotMatch(source, /PET_RARITY_COLORS|RARITY_COLORS\s*=/);
 	assert.match(config, /export const EGG_INTERACTION_DISTANCE/);
 	assert.match(hatch, /EGG_INTERACTION_DISTANCE/);
 	assert.match(service, /EGG_INTERACTION_DISTANCE/);
 	assert.match(config, /export const EGG_WORLD_LAYOUT/);
 	assert.match(service, /EGG_WORLD_LAYOUT/);
+	assert.match(config, /export const PET_EGGS_FOLDER/);
+	assert.doesNotMatch(service, /"PetEggs"/, "egg folder name must come from shared config");
 });
 
 test("PetController remains a stable facade over independent pet systems", () => {
 	const facade = read("src/client/controllers/PetController.ts");
 	const hatch = read("src/client/controllers/pets/PetHatchController.ts");
+	const reveal = read("src/client/controllers/pets/PetReveal.ts");
 	const followers = read("src/client/controllers/pets/PetFollowerController.ts");
 
 	for (const method of [
@@ -96,12 +104,47 @@ test("PetController remains a stable facade over independent pet systems", () =>
 	]) {
 		assert.match(facade, new RegExp(`\\b${method}\s*\\(`), `PetController lost public method ${method}`);
 	}
-	assert.match(facade, /DependsOn:\s*\["PlayerDataController"\]/);
-	assert.match(hatch, /function revealPets/);
+	assert.match(facade, /DependsOn:\s*\[\s*"PlayerDataController"\s*\]/);
+	assert.match(reveal, /export function revealPets/);
+	assert.match(hatch, /revealPets/);
 	assert.match(followers, /followerPool/);
 	assert.match(followers, /function updateFollowers/);
 	assert.doesNotMatch(hatch, /PetController\./, "Hatch module must not depend back on the facade");
 	assert.doesNotMatch(followers, /PetController\./, "Follower module must not depend back on the facade");
+});
+
+test("pet controllers keep Init synchronous and defer yielding work to start()", () => {
+	// Bootstrap runs Init without yield: remote invokes and WaitForChild belong in start().
+	const hatch = read("src/client/controllers/pets/PetHatchController.ts");
+	const followers = read("src/client/controllers/pets/PetFollowerController.ts");
+	const facade = read("src/client/controllers/PetController.ts");
+	const hatchInit = section(hatch, "function init() {", "function start() {");
+	const followerInit = section(followers, "function init() {", "function start() {");
+	for (const body of [hatchInit, followerInit]) {
+		assert.doesNotMatch(body, /invokeServer|WaitForChild|task\.wait/);
+	}
+	assert.match(followers, /function start\(\)[\s\S]*invokeServer\("RequestPetVisuals"\)/);
+	assert.match(facade, /Start\(\)\s*\{/);
+});
+
+test("pet server rules: shared best-pets selection, no server tweens, visuals follow data changes", () => {
+	const service = read("src/server/services/PetService.ts");
+	const config = read("src/shared/config/Pets.ts");
+	assert.match(service, /bestPetIds\(/);
+	assert.doesNotMatch(service, /TweenService/);
+	assert.doesNotMatch(service, /inventory\.sort\(/, "Equip Best must not reorder the player's inventory");
+	assert.match(service, /PlayerDataService\.onChanged\.connect/);
+	assert.match(service, /PlayerDataService\.decrement\(player, \["Clicks"\]/);
+	assert.match(config, /export function bestPetIds/);
+});
+
+test("pet panel reads a cached inventory source instead of deep-copying per binding", () => {
+	const panel = read("src/client/ui/screens/PetsPanel.ts");
+	const inventory = read("src/client/controllers/pets/PetInventory.ts");
+	assert.match(inventory, /PlayerDataController\.onChanged\.connect/);
+	assert.match(panel, /values\(/);
+	assert.doesNotMatch(panel, /PlayerDataStore\.get/);
+	assert.doesNotMatch(panel, /MAX_PET_INVENTORY;\s*index\+\+/, "cards are created per pet, not 200 permanent buttons");
 });
 
 test("leaderstats update from data change notifications instead of polling", () => {
