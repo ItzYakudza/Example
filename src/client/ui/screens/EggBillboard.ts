@@ -160,7 +160,7 @@ export function EggBillboard(props: EggBillboardProps) {
 		AlwaysOnTop: true,
 		Active: true,
 		LightInfluence: 0,
-		MaxDistance: EGG_INTERACTION_DISTANCE,
+		MaxDistance: EGG_INTERACTION_DISTANCE + 8,
 		Enabled: false,
 		Adornee: props.adornee,
 		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
@@ -219,29 +219,43 @@ export function EggBillboard(props: EggBillboardProps) {
 	});
 
 	let visibilityTween: Tween | undefined;
+	let visibilityGeneration = 0;
 	effect(() => {
 		const visible = props.visible();
+		const generation = ++visibilityGeneration;
 		visibilityTween?.Cancel();
-		if (visible) {
-			billboard.Enabled = true;
-			panelScale.Scale = 0.82;
+
+		// mount() parents the BillboardGui after this component factory returns.
+		// Defer the tween so the first animation starts only after it is in the world.
+		task.defer(() => {
+			if (generation !== visibilityGeneration || !billboard.Parent) return;
+
+			if (visible) {
+				billboard.Enabled = true;
+				panelScale.Scale = 0;
+				visibilityTween = TweenService.Create(
+					panelScale,
+					new TweenInfo(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{ Scale: 1 },
+				);
+				visibilityTween.Play();
+				return;
+			}
+
+			if (!billboard.Enabled) return;
 			visibilityTween = TweenService.Create(
 				panelScale,
-				new TweenInfo(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-				{ Scale: 1 },
-			);
-			visibilityTween.Play();
-		} else {
-			visibilityTween = TweenService.Create(
-				panelScale,
-				new TweenInfo(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				new TweenInfo(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 				{ Scale: 0 },
 			);
-			visibilityTween.Completed.Once(() => {
-				if (!props.visible()) billboard.Enabled = false;
+			const tween = visibilityTween;
+			tween.Completed.Connect((state) => {
+				if (state === Enum.PlaybackState.Completed && generation === visibilityGeneration) {
+					billboard.Enabled = false;
+				}
 			});
-			visibilityTween.Play();
-		}
+			tween.Play();
+		});
 	});
 
 	return billboard;

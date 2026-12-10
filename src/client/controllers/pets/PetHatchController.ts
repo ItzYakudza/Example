@@ -190,7 +190,7 @@ function updateNearestEgg() {
 		const currentPart = current ? eggParts.get(current) : undefined;
 		if (current && currentPart) {
 			const distance = root.Position.sub(currentPart.Position).Magnitude;
-			if (distance <= EGG_INTERACTION_DISTANCE + 2) {
+			if (distance <= EGG_INTERACTION_DISTANCE + 1) {
 				nearestId = current;
 				nearestDistance = distance;
 			}
