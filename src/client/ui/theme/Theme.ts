@@ -5,7 +5,6 @@
 export const Theme = {
 	eggBillboard: {
 		worldOffset: new Vector3(0, 4.5, 0),
-		worldOffset: new Vector3(0, 4.5, 0),
 		animationOpen: 0.28,
 		animationClose: 0.18,
 	},

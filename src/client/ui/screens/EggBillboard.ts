@@ -212,7 +212,7 @@ export function EggBillboard(props: EggBillboardProps) {
 			Name: "Prompt",
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
-			Visible: props.visible,
+			Visible: () => props.visible() && !props.panelOpen(),
 			[0]: promptScale,
 			[1]: create("TextButton")({
 				Name: "OpenEgg",
