@@ -4,7 +4,7 @@ import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord } from "shared/data/PlayerData";
 import { MAX_EQUIPPED_PETS, PET_FOLLOW } from "shared/config/Pets";
 import {
-	FOLLOWER_HIGHLIGHT_LIMIT, applyLook, clearLook, collectParts, createPetModel, followerKey, getPivot, preparePet, setPivot,
+	FOLLOWER_HIGHLIGHT_LIMIT, applyLook, clearLook, collectParts, createPetModel, followerKey, getPivot, preparePet, setPetFacing,
 } from "./PetVisuals";
 
 const PET_ROOT_NAME = "LocalPets";
@@ -196,10 +196,10 @@ function updateFollowers(deltaTime: number) {
 
 			const current = getPivot(follower.Model);
 			if (follower.Fresh || current.Position.sub(position).Magnitude > 60) {
-				setPivot(follower.Model, target);
+				setPetFacing(follower.Model, position, forward);
 				follower.Fresh = false;
 				setHidden(follower, false);
-			} else setPivot(follower.Model, current.Lerp(target, alpha));
+			} else setPetFacing(follower.Model, current.Lerp(target, alpha).Position, current.Lerp(target, alpha).LookVector);
 		}
 	}
 }
