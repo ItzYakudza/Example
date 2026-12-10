@@ -25,7 +25,7 @@ const HATCH_GRADIENTS = [Theme.gradients.green, Theme.gradients.blue, Theme.grad
 function PetCard(egg: EggDefinition, pet: PetDefinition) {
 	return create("Frame")({
 		Name: egg.Id + "_" + pet.Id,
-		Size: UDim2.fromScale(0.1714, 0.4213),
+		Size: UDim2.fromScale(0.18, 0.92),
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BorderSizePixel: 0,
 		LayoutOrder: egg.Pets.indexOf(pet),
@@ -75,7 +75,7 @@ function AutoSwitch(props: EggBillboardProps) {
 	const animation = useButtonAnimation();
 	return create("Frame")({
 		Name: "AutoHatchSwitch",
-		Size: UDim2.fromScale(0.17, 0.102),
+		Size: UDim2.fromScale(0.17, 0.86),
 		BackgroundTransparency: 1,
 		[0]: create("UIScale")({ Scale: animation.scale }),
 		[1]: create("TextButton")({
@@ -120,7 +120,7 @@ function HatchButton(props: EggBillboardProps, count: number, index: number) {
 	return SimButton({
 		name: "HatchX" + count,
 		text: label,
-		size: UDim2.fromScale(0.207, 0.163),
+		size: UDim2.fromScale(0.207, 0.86),
 		gradient: HATCH_GRADIENTS[index],
 		textScaled: true,
 		zIndex: 5,
