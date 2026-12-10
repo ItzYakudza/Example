@@ -184,8 +184,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 	}
 
 	const revealGui = createRevealGui(options);
-	const shakeTime = options.Fast ? 0.5 : 0.75;
-	const showTime = 2.7;
+	const shakeTime = options.Fast ? 0.34 : 0.48;
 	const eggs: BasePart[] = [];
 	const shown: Model[] = [];
 	const lights: BasePart[] = [];
@@ -223,10 +222,10 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				const egg = eggs[i];
 				if (!egg.Parent) continue;
 				const phase = i * 0.55;
-				const wobble = math.sin(os.clock() * (24 + progress * 30) + phase) * math.rad(17) * shakeStrength;
-				const pulse = 1 + math.sin(progress * math.pi * 5) * 0.045 * shakeStrength;
+				const wobble = math.sin(os.clock() * (38 + progress * 42) + phase) * math.rad(23) * shakeStrength;
+				const pulse = 1 + math.sin(progress * math.pi * 7 + phase) * 0.075 * shakeStrength;
 				const burstScale = 1 + 0.18 * math.sin(burst * math.pi) - burstEase * 0.9;
-				const bob = math.sin(os.clock() * 12 + phase) * 0.1 * (1 - burstEase);
+				const bob = math.sin(os.clock() * 19 + phase) * 0.16 * (1 - burstEase);
 				egg.Size = baseSize.mul(pulse * burstScale);
 				egg.Transparency = baseTransparency + (1 - baseTransparency) * burstEase;
 				egg.CFrame = currentCamera.CFrame
@@ -261,26 +260,46 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		}
 		const petTextAnchors = addPetDetails(revealGui, records);
 
-		const showStart = os.clock();
-		const entranceDuration = 0.42;
+		// Fast, staggered pop-in with a short bounce. The animation finishes
+		// before the dedicated two-second still reveal.
+		const entranceDuration = options.Fast ? 0.62 : 0.82;
+		const staggerDuration = 0.16;
+		const entranceStart = os.clock();
 		while (!options.ShouldSkip()) {
-			const elapsed = os.clock() - showStart;
+			const elapsed = os.clock() - entranceStart;
 			const activeCamera = Workspace.CurrentCamera;
-			if (!activeCamera || elapsed >= showTime) break;
+			if (!activeCamera || elapsed >= entranceDuration + staggerDuration) break;
 			updateRevealLights(lights, activeCamera);
-			const t = math.clamp(elapsed / entranceDuration, 0, 1);
-			const eased = 1 - math.pow(1 - t, 3);
-			const pop = t < 1 ? 1 + 0.035 * math.sin(t * math.pi) : 1;
-			const scale = 0.72 + 0.28 * eased;
 			for (let i = 0; i < shown.size(); i++) {
 				const pet = shown[i];
+				const delay = (i % COLUMNS) * (staggerDuration / math.max(1, COLUMNS - 1));
+				const t = math.clamp((elapsed - delay) / entranceDuration, 0, 1);
+				const eased = 1 - math.pow(1 - t, 3);
+				const bounce = t < 1 ? math.sin(t * math.pi) * 0.16 : 0;
+				const scalePop = t < 1
+					? 0.72 + 0.36 * eased + math.sin(t * math.pi) * 0.10
+					: 1;
 				const position = gridPosition(i, shown.size());
-				const localPosition = new Vector3(position.X, position.Y - 0.85 * (1 - eased), -9);
+				const enterOffset = (1 - eased) * 1.35;
+				const localPosition = new Vector3(
+					position.X,
+					position.Y - enterOffset + bounce,
+					-9,
+				);
 				const worldPosition = activeCamera.CFrame.PointToWorldSpace(localPosition);
 				// Use the exact same facing convention as pets following their owner.
 				setPetFacing(pet, worldPosition, activeCamera.CFrame.LookVector);
-				pet.ScaleTo(modelScales[i] * scale * pop);
+				pet.ScaleTo(modelScales[i] * scalePop);
 			}
+			updatePetDetails(petTextAnchors, shown, activeCamera);
+			RunService.RenderStepped.Wait();
+		}
+
+		// Keep the final reveal completely still for exactly two seconds.
+		const stillStart = os.clock();
+		while (!options.ShouldSkip() && os.clock() - stillStart < 2) {
+			const activeCamera = Workspace.CurrentCamera;
+			if (!activeCamera) break;
 			updatePetDetails(petTextAnchors, shown, activeCamera);
 			RunService.RenderStepped.Wait();
 		}
