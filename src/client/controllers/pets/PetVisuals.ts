@@ -177,7 +177,7 @@ export function addHighlight(instance: Instance, color: Color3, fill: number, al
 	highlight.Parent = instance;
 }
 
-export function applyLook(instance: Instance, record: { Variant?: PetVariant; Shiny?: boolean }, limit: number) {
+export function applyLook(instance: Model, record: { Variant?: PetVariant; Shiny?: boolean }, limit: number) {
 	clearLook(instance);
 	const variant = record.Variant ?? "Normal";
 	if (variant === "Normal" && !record.Shiny) return;
