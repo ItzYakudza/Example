@@ -111,8 +111,8 @@ function startAutoHatch() {
 		setMessage("Stand next to an egg to auto hatch.");
 		return;
 	}
+	// Enabling auto only arms it. The loop starts after the next successful manual hatch.
 	autoHatch(true);
-	autoStep();
 }
 
 function toggleAutoHatch() {
@@ -231,8 +231,8 @@ function init() {
 	UserInputService.InputBegan.Connect((input, processed) => {
 		if (processed) return;
 		if (input.KeyCode === Enum.KeyCode.E) {
-			if (revealing()) skipRequested = true;
-			else togglePanel();
+			if (busy() || revealing()) return;
+			togglePanel();
 		}
 	});
 
@@ -260,7 +260,7 @@ function start() {
 			return EggBillboard({
 				egg: activeEgg,
 				adornee: activeEggPart,
-				visible: () => activeEggPart() !== undefined && !revealing(),
+				visible: () => activeEggPart() !== undefined && !busy() && !revealing(),
 				panelOpen,
 
 				clicks: PetInventory.clicks,
