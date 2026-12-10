@@ -208,7 +208,7 @@ function updateFollowers(deltaTime: number) {
 
 			// PrimaryPart is at the bottom of pet models, so use its own half-height for ground contact.
 			const verticalOffset = flying
-				? rootHalfHeight + follower.Height * 0.7 + PET_FOLLOW.HoverHeight + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
+				? rootHalfHeight + follower.Height * 0.25 + PET_FOLLOW.HoverHeight * 0.5 + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
 				: rootHalfHeight;
 			const position = new Vector3(flat.X, follower.GroundY + verticalOffset, flat.Z);
 
