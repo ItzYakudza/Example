@@ -8,9 +8,10 @@ import {
 	REVEAL_HIGHLIGHT_LIMIT, addHighlight, createPetModel, fitToSize, getExtents, getPivot, preparePet, setPetFacing, variantColor,
 } from "./PetVisuals";
 
-const COLUMNS = 4;
+const DEFAULT_COLUMNS = 4;
 const PET_SIZE = 2.2;
 const GRID_SPACING = 3;
+const LARGE_GRID_SPACING = 2.5;
 
 function createRevealLights(camera: Camera): BasePart[] {
 	const lights: BasePart[] = [];
@@ -55,14 +56,33 @@ export interface RevealOptions {
 	StopAuto: () => void;
 }
 
-function gridPosition(index: number, total: number, lift = 0): Vector3 {
-	const row = math.floor(index / COLUMNS);
-	const inRow = math.min(COLUMNS, total - row * COLUMNS);
-	const column = index % COLUMNS;
-	const rows = math.ceil(total / COLUMNS);
-	const x = (column - (inRow - 1) / 2) * GRID_SPACING;
-	const y = ((rows - 1) / 2 - row) * GRID_SPACING + lift;
-	return new Vector3(x, y, -9);
+function gridPosition(index: number, total: number, camera: Camera, lift = 0): Vector3 {
+	if (total <= 8) {
+		const row = math.floor(index / DEFAULT_COLUMNS);
+		const inRow = math.min(DEFAULT_COLUMNS, total - row * DEFAULT_COLUMNS);
+		const column = index % DEFAULT_COLUMNS;
+		const rows = math.ceil(total / DEFAULT_COLUMNS);
+		const x = (column - (inRow - 1) / 2) * GRID_SPACING;
+		const y = ((rows - 1) / 2 - row) * GRID_SPACING + lift;
+		return new Vector3(x, y, -9);
+	}
+
+	const aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1);
+	const columns = math.min(total, math.ceil(math.sqrt(total * aspect)));
+	const rows = math.ceil(total / columns);
+	const spacing = LARGE_GRID_SPACING;
+	const inRow = math.min(columns, total - math.floor(index / columns) * columns);
+	const row = math.floor(index / columns);
+	const column = index % columns;
+	const width = (columns - 1) * spacing;
+	const height = (rows - 1) * spacing;
+	const halfFovTangent = math.tan(math.rad(camera.FieldOfView) / 2);
+	const horizontalDistance = width / math.max(2 * halfFovTangent * aspect, 0.01);
+	const verticalDistance = height / math.max(2 * halfFovTangent, 0.01);
+	const depth = math.max(9, horizontalDistance, verticalDistance) * 1.12;
+	const x = (column - (inRow - 1) / 2) * spacing;
+	const y = ((rows - 1) / 2 - row) * spacing + lift;
+	return new Vector3(x, y, -depth);
 }
 
 function petType(record: PetRecord): string | undefined {
@@ -353,7 +373,7 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				const pet = shown[i];
 				const position = gridPosition(i, shown.size(), activeCamera);
 				const enterOffset = (1 - eased) * 1.35;
-				const localPosition = new Vector3(position.X, position.Y - enterOffset + bounce, -9);
+				const localPosition = new Vector3(position.X, position.Y - enterOffset + bounce, position.Z);
 				const worldPosition = activeCamera.CFrame.PointToWorldSpace(localPosition);
 				setPetFacing(pet, worldPosition, activeCamera.CFrame.LookVector);
 				pet.ScaleTo(modelScales[i] * scalePop);
