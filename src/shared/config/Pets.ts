@@ -97,29 +97,29 @@ export const SHINY_CHANCE = 5;
 export const EGGS: EggDefinition[] = [
 	{
 		Id: "Forest", Name: "Forest Egg", Price: 250, Color: Color3.fromRGB(90, 190, 110), Pets: [
-			{ Id: "Bunny", Name: "Bunny", Rarity: "Common", Multiplier: 1.10, Emoji: "🐰", Weight: 45 Movement: "Walk", },
-			{ Id: "Fox", Name: "Fox", Rarity: "Common", Multiplier: 1.15, Emoji: "🦊", Weight: 30 Movement: "Walk", },
-			{ Id: "Deer", Name: "Deer", Rarity: "Uncommon", Multiplier: 1.25, Emoji: "🦌", Weight: 17 Movement: "Walk", },
-			{ Id: "Owl", Name: "Owl", Rarity: "Rare", Multiplier: 1.5, Emoji: "🦉", Weight: 7 Movement: "Flying", },
-			{ Id: "Treant", Name: "Treant", Rarity: "Legendary", Multiplier: 2.5, Emoji: "🌳", Weight: 1 Movement: "Walk", },
+			{ Id: "Bunny", Name: "Bunny", Rarity: "Common", Multiplier: 1.10, Emoji: "🐰", Weight: 45, Movement: "Walk", },
+			{ Id: "Fox", Name: "Fox", Rarity: "Common", Multiplier: 1.15, Emoji: "🦊", Weight: 30, Movement: "Walk", },
+			{ Id: "Deer", Name: "Deer", Rarity: "Uncommon", Multiplier: 1.25, Emoji: "🦌", Weight: 17, Movement: "Walk", },
+			{ Id: "Owl", Name: "Owl", Rarity: "Rare", Multiplier: 1.5, Emoji: "🦉", Weight: 7, Movement: "Flying", },
+			{ Id: "Treant", Name: "Treant", Rarity: "Legendary", Multiplier: 2.5, Emoji: "🌳", Weight: 1, Movement: "Walk", },
 		],
 	},
 	{
 		Id: "Ocean", Name: "Ocean Egg", Price: 2500, Color: Color3.fromRGB(70, 165, 235), Pets: [
-			{ Id: "Crab", Name: "Crab", Rarity: "Common", Multiplier: 1.2, Emoji: "🦀", Weight: 45 Movement: "Walk", },
-			{ Id: "Seal", Name: "Seal", Rarity: "Common", Multiplier: 1.3, Emoji: "🦭", Weight: 30 Movement: "Walk", },
-			{ Id: "Shark", Name: "Shark", Rarity: "Uncommon", Multiplier: 1.5, Emoji: "🦈", Weight: 17 Movement: "Walk", },
-			{ Id: "Dolphin", Name: "Dolphin", Rarity: "Epic", Multiplier: 2, Emoji: "🐬", Weight: 7 Movement: "Walk", },
-			{ Id: "Kraken", Name: "Kraken", Rarity: "Legendary", Multiplier: 3.5, Emoji: "🐙", Weight: 1 Movement: "Walk", },
+			{ Id: "Crab", Name: "Crab", Rarity: "Common", Multiplier: 1.2, Emoji: "🦀", Weight: 45, Movement: "Walk", },
+			{ Id: "Seal", Name: "Seal", Rarity: "Common", Multiplier: 1.3, Emoji: "🦭", Weight: 30, Movement: "Walk", },
+			{ Id: "Shark", Name: "Shark", Rarity: "Uncommon", Multiplier: 1.5, Emoji: "🦈", Weight: 17, Movement: "Walk", },
+			{ Id: "Dolphin", Name: "Dolphin", Rarity: "Epic", Multiplier: 2, Emoji: "🐬", Weight: 7, Movement: "Walk", },
+			{ Id: "Kraken", Name: "Kraken", Rarity: "Legendary", Multiplier: 3.5, Emoji: "🐙", Weight: 1, Movement: "Walk", },
 		],
 	},
 	{
 		Id: "Cosmic", Name: "Cosmic Egg", Price: 25000, Color: Color3.fromRGB(155, 95, 225), Pets: [
-			{ Id: "Alien", Name: "Alien", Rarity: "Common", Multiplier: 1.5, Emoji: "👽", Weight: 45 Movement: "Flying", },
-			{ Id: "MoonCat", Name: "Moon Cat", Rarity: "Uncommon", Multiplier: 1.8, Emoji: "🐈", Weight: 30 Movement: "Walk", },
-			{ Id: "Comet", Name: "Comet", Rarity: "Rare", Multiplier: 2.2, Emoji: "☄️", Weight: 17 Movement: "Flying", },
-			{ Id: "UFO", Name: "UFO", Rarity: "Epic", Multiplier: 3, Emoji: "🛸", Weight: 7 Movement: "Flying", },
-			{ Id: "GalaxyDragon", Name: "Galaxy Dragon", Rarity: "Legendary", Multiplier: 5, Emoji: "🐉", Weight: 1 Movement: "Flying", },
+			{ Id: "Alien", Name: "Alien", Rarity: "Common", Multiplier: 1.5, Emoji: "👽", Weight: 45, Movement: "Flying", },
+			{ Id: "MoonCat", Name: "Moon Cat", Rarity: "Uncommon", Multiplier: 1.8, Emoji: "🐈", Weight: 30, Movement: "Walk", },
+			{ Id: "Comet", Name: "Comet", Rarity: "Rare", Multiplier: 2.2, Emoji: "☄️", Weight: 17, Movement: "Flying", },
+			{ Id: "UFO", Name: "UFO", Rarity: "Epic", Multiplier: 3, Emoji: "🛸", Weight: 7, Movement: "Flying", },
+			{ Id: "GalaxyDragon", Name: "Galaxy Dragon", Rarity: "Legendary", Multiplier: 5, Emoji: "🐉", Weight: 1, Movement: "Flying", },
 		],
 	},
 ];
