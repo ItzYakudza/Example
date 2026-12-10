@@ -11,7 +11,7 @@ import {
 const DEFAULT_COLUMNS = 4;
 const PET_SIZE = 2.2;
 const GRID_SPACING = 3;
-const LARGE_GRID_SPACING = 2.5;
+const LARGE_GRID_SPACING = 3.6;
 
 function createRevealLights(camera: Camera): BasePart[] {
 	const lights: BasePart[] = [];
