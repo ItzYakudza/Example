@@ -235,6 +235,10 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		}
 
 		const baseSize = eggTemplate.Size;
+		// Keep mass hatches readable without letting neighboring eggs overlap.
+		const eggScale = eggs.size() <= 3 ? 1 : eggs.size() <= 8 ? 0.82
+			: math.clamp(1.25 / math.sqrt(eggs.size() / 8), 0.34, 0.72);
+		const scaledEggSize = baseSize.mul(eggScale);
 		// Keep the template's authored orientation; the reveal animation adds a visible rocking tilt on top.
 		const eggBaseRotation = eggTemplate.CFrame.Rotation;
 		const crackLines: Frame[][] = [];
@@ -271,11 +275,35 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			crackLines.push(lines);
 		}
 
+		// Spring-like entrance: eggs scale up from the center of each camera-space cell.
+		const eggEntranceStart = os.clock();
+		const eggEntranceDuration = options.Fast ? 0.24 : 0.38;
+		while (!options.ShouldSkip()) {
+			const cameraNow = Workspace.CurrentCamera;
+			if (!cameraNow) break;
+			const t = math.clamp((os.clock() - eggEntranceStart) / eggEntranceDuration, 0, 1);
+			const spring = 1 + math.sin(t * math.pi) * 0.16 - (1 - t) * (1 - t);
+			updateRevealLights(lights, cameraNow);
+			for (let i = 0; i < eggs.size(); i++) {
+				const egg = eggs[i];
+				const phase = i * 2.399;
+				egg.Size = scaledEggSize.mul(math.max(0.04, spring));
+				const position = gridPosition(i, eggs.size(), cameraNow, (1 - t) * -1.1);
+				egg.CFrame = cameraNow.CFrame.mul(new CFrame(position))
+					.mul(eggBaseRotation)
+					.mul(CFrame.Angles(0, 0, math.sin(t * math.pi + phase) * (1 - t) * 0.12));
+			}
+			if (t >= 1) break;
+			RunService.PreRender.Wait();
+		}
+
 		// Manual hatching advances only when the player taps. Auto hatch supplies taps itself.
+		// Each egg gets a deterministic phase offset so a mass hatch never moves in perfect sync.
 		let completedTaps = 0;
 		let animationStart = 0;
 		const tapAnimationDuration = options.Fast ? 0.14 : 0.22;
 		let nextAutoTap = os.clock() + 0.12;
+		const wobbleStart = os.clock();
 		while (!options.ShouldSkip() && completedTaps < 6) {
 			const now = os.clock();
 			if (options.Fast && now >= nextAutoTap && animationStart === 0) {
@@ -287,47 +315,60 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				revealUi.setTapCount(options.GetTapCount());
 			}
 
-			if (animationStart > 0) {
-				const progress = math.clamp((now - animationStart) / tapAnimationDuration, 0, 1);
-				const pulse = math.sin(progress * math.pi);
-				const crackStage = math.min(6, completedTaps + 1);
-				const currentCamera = Workspace.CurrentCamera;
-				if (!currentCamera) break;
-				updateRevealLights(lights, currentCamera);
-				for (let i = 0; i < eggs.size(); i++) {
-					const egg = eggs[i];
-					if (!egg.Parent) continue;
-					const swing = math.sin(progress * math.pi * 3.2 + 0.65) * math.exp(-progress * 1.45);
-					const angle = swing * math.rad(48 + crackStage * 3);
-					const squash = 1 - pulse * (0.055 + crackStage * 0.006);
-					egg.Size = new Vector3(baseSize.X * squash, baseSize.Y * (1 + pulse * 0.025), baseSize.Z * squash);
-					egg.CFrame = currentCamera.CFrame
-						.mul(new CFrame(gridPosition(i, eggs.size(), currentCamera)))
-						.mul(eggBaseRotation)
-						.mul(CFrame.Angles(angle * 0.35, 0, angle));
+			const currentCamera = Workspace.CurrentCamera;
+			if (!currentCamera) break;
+			updateRevealLights(lights, currentCamera);
+			const progress = animationStart > 0
+				? math.clamp((now - animationStart) / tapAnimationDuration, 0, 1) : 0;
+			const pulse = animationStart > 0 ? math.sin(progress * math.pi) : 0;
+			const crackStage = math.min(6, completedTaps + 1);
+			for (let i = 0; i < eggs.size(); i++) {
+				const egg = eggs[i];
+				if (!egg.Parent) continue;
+				const phase = i * 2.399;
+				const idleTime = now - wobbleStart;
+				const idle = math.sin(idleTime * 2.4 + phase) * 0.035;
+				const hit = animationStart > 0
+					? math.sin(progress * math.pi * 3.2 + phase) * math.exp(-progress * 1.45) : 0;
+				const angle = idle + hit * math.rad(48 + crackStage * 3);
+				const squash = 1 - pulse * (0.055 + crackStage * 0.006);
+				egg.Size = new Vector3(scaledEggSize.X * squash, scaledEggSize.Y * (1 + pulse * 0.025), scaledEggSize.Z * squash);
+				const hop = animationStart > 0 ? pulse * 0.12 : math.abs(idle) * 0.3;
+				egg.CFrame = currentCamera.CFrame
+					.mul(new CFrame(gridPosition(i, eggs.size(), currentCamera, hop)))
+					.mul(eggBaseRotation)
+					.mul(CFrame.Angles(angle * 0.35, 0, angle));
+				if (animationStart > 0) {
 					crackLines[i][(crackStage - 1) * 2].Visible = true;
 					crackLines[i][(crackStage - 1) * 2 + 1].Visible = true;
 				}
-				if (progress >= 1) {
-					completedTaps++;
-					animationStart = 0;
-				}
-			} else {
-				// No idle wobble: eggs stay still until the next tap.
-				const currentCamera = Workspace.CurrentCamera;
-				if (!currentCamera) break;
-				updateRevealLights(lights, currentCamera);
-				for (let i = 0; i < eggs.size(); i++) {
-					eggs[i].Size = baseSize;
-					eggs[i].CFrame = currentCamera.CFrame
-						.mul(new CFrame(gridPosition(i, eggs.size(), currentCamera)))
-						.mul(eggBaseRotation);
-				}
+			}
+			if (animationStart > 0 && progress >= 1) {
+				completedTaps++;
+				animationStart = 0;
 			}
 			RunService.PreRender.Wait();
 		}
 		if (options.ShouldSkip()) return;
 
+		// Final impact: a quick punch-in before the eggs disappear into the pet reveal.
+		const crackStart = os.clock();
+		const crackDuration = options.Fast ? 0.12 : 0.18;
+		while (!options.ShouldSkip()) {
+			const cameraNow = Workspace.CurrentCamera;
+			if (!cameraNow) break;
+			const t = math.clamp((os.clock() - crackStart) / crackDuration, 0, 1);
+			const punch = 1 + math.sin(t * math.pi) * 0.22;
+			updateRevealLights(lights, cameraNow);
+			for (let i = 0; i < eggs.size(); i++) {
+				const egg = eggs[i];
+				egg.Size = scaledEggSize.mul(punch * (1 - t * 0.18));
+				egg.CFrame = cameraNow.CFrame.mul(new CFrame(gridPosition(i, eggs.size(), cameraNow)))
+					.mul(eggBaseRotation).mul(CFrame.Angles(0, 0, math.sin(i * 2.399) * 0.08));
+			}
+			if (t >= 1) break;
+			RunService.PreRender.Wait();
+		}
 		for (const egg of eggs) egg.Destroy();
 		eggs.clear();
 		if (options.ShouldSkip()) return;
@@ -395,6 +436,28 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 				setPetFacing(shown[i], worldPosition, activeCamera.CFrame.LookVector);
 			}
 			updatePetDetails(petTextAnchors, shown, activeCamera);
+			RunService.PreRender.Wait();
+		}
+
+		// Collect: pets shrink and drift down together, like being added to the inventory.
+		const collectStart = os.clock();
+		const collectDuration = options.Fast ? 0.28 : 0.42;
+		while (!options.ShouldSkip()) {
+			const elapsed = os.clock() - collectStart;
+			const t = math.clamp(elapsed / collectDuration, 0, 1);
+			const eased = t * t * (3 - 2 * t);
+			const activeCamera = Workspace.CurrentCamera;
+			if (!activeCamera) break;
+			for (let i = 0; i < shown.size(); i++) {
+				const pet = shown[i];
+				const position = gridPosition(i, shown.size(), activeCamera);
+				const localPosition = new Vector3(position.X, position.Y - eased * 3.8, position.Z);
+				const worldPosition = activeCamera.CFrame.PointToWorldSpace(localPosition);
+				setPetFacing(pet, worldPosition, activeCamera.CFrame.LookVector);
+				pet.ScaleTo(modelScales[i] * math.max(0.025, 1 - eased));
+				if (petTextAnchors[i]) petTextAnchors[i].Visible = t < 0.35;
+			}
+			if (t >= 1) break;
 			RunService.PreRender.Wait();
 		}
 	} finally {
