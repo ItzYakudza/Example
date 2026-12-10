@@ -20,6 +20,7 @@ const HATCH_KEYS = new Map<Enum.KeyCode, number>([
 
 const selectedEgg = source("Forest");
 const activeEggId = source<string | undefined>(undefined);
+const panelOpen = source(false);
 const activeEggPart = source<BasePart | undefined>(undefined);
 const busy = source(false);
 const revealing = source(false);
@@ -83,6 +84,7 @@ function hatch(count: number) {
 		return;
 	}
 
+	panelOpen(false);
 	busy(true);
 	setMessage("");
 	resultPets([]);
@@ -122,6 +124,15 @@ function startAutoHatch() {
 function toggleAutoHatch() {
 	if (autoHatch()) stopAutoHatch();
 	else startAutoHatch();
+}
+
+function togglePanel() {
+	if (!activeEggId() || busy() || revealing()) return;
+	panelOpen(!panelOpen());
+}
+
+function closePanel() {
+	panelOpen(false);
 }
 
 function openEgg(id: string, count: number) {
@@ -208,6 +219,7 @@ function updateNearestEgg() {
 	if (nearestId === activeEggId() && nearestPart === activeEggPart()) return;
 	activeEggId(nearestId);
 	activeEggPart(nearestPart);
+	panelOpen(false);
 	if (nearestId) selectedEgg(nearestId);
 	setMessage("");
 	if (autoHatch()) stopAutoHatch();
@@ -223,14 +235,10 @@ function init() {
 
 	UserInputService.InputBegan.Connect((input, processed) => {
 		if (processed) return;
-		const index = HATCH_KEYS.get(input.KeyCode);
-		if (index === undefined) return;
-		if (revealing()) {
-			skipRequested = true;
-			return;
+		if (input.KeyCode === Enum.KeyCode.E) {
+			if (revealing()) skipRequested = true;
+			else togglePanel();
 		}
-		if (!activeEggId()) return;
-		hatch(HATCH_COUNTS[index]);
 	});
 
 	let elapsed = 0;
@@ -258,18 +266,22 @@ function start() {
 				egg: activeEgg,
 				adornee: activeEggPart,
 				visible: () => activeEggPart() !== undefined && !revealing(),
+			panelOpen,
+
 				clicks: PetInventory.clicks,
 				freeSlots,
 				autoHatch,
 				onHatch: hatch,
 				onToggleAuto: toggleAutoHatch,
+				onTogglePanel: togglePanel,
+				onClosePanel: closePanel,
 				status: () => {
 					if (busy()) return "OPENING...";
 					if (resultMessage() !== "") return resultMessage();
 					if (freeSlots() <= 0) return "PET INVENTORY FULL";
 					const egg = activeEgg();
 					if (egg && PetInventory.clicks() < egg.Price) return "NOT ENOUGH CLICKS";
-					return "E / F / G  •  CHOOSE HATCH AMOUNT";
+					return "SELECT AN OPENING";
 				},
 			});
 		},
@@ -289,6 +301,6 @@ function start() {
 }
 
 export const PetHatchController = {
-	selectedEgg, busy, revealing, resultPets, resultMessage, resultVersion, autoHatch,
+	selectedEgg, busy, revealing, resultPets, resultMessage, resultVersion, autoHatch, panelOpen,
 	init, start, openEgg, hatch, startAutoHatch, stopAutoHatch, setMessage,
 };

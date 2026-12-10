@@ -3,6 +3,18 @@
  * Keep reusable colors, dimensions and motion values here; feature-specific accents stay with their screens.
  */
 export const Theme = {
+	eggBillboard: {
+		worldOffset: new Vector3(0, 4.5, 0),
+		panelSize: UDim2.fromScale(5.6, 3.9),
+		promptSize: UDim2.fromScale(5.6, 3.9),
+		promptButtonSize: UDim2.fromScale(0.42, 0.2),
+		panelCorner: 22,
+		cardCorner: 12,
+		cardStroke: 3,
+		cardTextStroke: 2,
+		animationOpen: 0.28,
+		animationClose: 0.18,
+	},
 	colors: {
 		outline: Color3.fromRGB(15, 16, 32),
 		textOutline: Color3.fromRGB(20, 20, 30),
