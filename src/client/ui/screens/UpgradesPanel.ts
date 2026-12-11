@@ -911,23 +911,47 @@ function buildMap(
 	const isMainMap = nodes === MAIN_UPGRADE_TREE;
 	const hasHub = true;
 
-	// Ставим узел "???" строго по аксиальным координатам сетки (следующая ячейка по направлению ветки)
+	// Explicit ??? slots keep branch endings aligned with the authored axial map.
+	const explicitMysteryCoords: Record<string, Vector2> = isMainMap
+		? {
+				ClickPower_III: new Vector2(-1, -3),
+				GemBoost_II: new Vector2(3, 0),
+				RebirthSlots_II: new Vector2(-3, 3),
+			}
+		: nodes === CATEGORY_UPGRADE_TREES.Precision
+			? {
+					CritChance_II: new Vector2(0, 1),
+					CritPower_II: new Vector2(1, 0),
+				}
+			: nodes === CATEGORY_UPGRADE_TREES.Combo
+				? { ComboKeeper_II: new Vector2(0, 1) }
+				: nodes === CATEGORY_UPGRADE_TREES.Fortune
+					? {
+							GemFinder_III: new Vector2(-1, 1),
+							GemFinder_III_2: new Vector2(0, 1),
+							GemFinder_III_3: new Vector2(1, 0),
+						}
+					: {};
+
 	const terminalUpgradeNodes = nodes.filter(
 		(node) => node.Type === "Upgrade" && !nodes.some((candidate) => candidate.Parent === node.Id),
 	);
 
 	const occupiedCells = new Set<string>();
-	cells.forEach((cell) => occupiedCells.add(`${cell.X},${cell.Y}`));
+	cells.forEach((cell) => occupiedCells.add(\`\${cell.X},\${cell.Y}\`));
 	occupiedCells.add("0,0");
 
 	for (const node of terminalUpgradeNodes) {
 		const baseCell = cells.get(node.Id) ?? Vector2.zero;
 		const dir = directions.get(node.Id) ?? AXIAL_DIRECTIONS[0];
-		let mysteryCell = baseCell.add(dir);
-		while (occupiedCells.has(`${mysteryCell.X},${mysteryCell.Y}`)) {
-			mysteryCell = mysteryCell.add(dir);
+		let mysteryCell = explicitMysteryCoords[node.Id];
+		if (!mysteryCell) {
+			mysteryCell = baseCell.add(dir);
+			while (occupiedCells.has(\`\${mysteryCell.X},\${mysteryCell.Y}\`)) {
+				mysteryCell = mysteryCell.add(dir);
+			}
 		}
-		occupiedCells.add(`${mysteryCell.X},${mysteryCell.Y}`);
+		occupiedCells.add(\`\${mysteryCell.X},\${mysteryCell.Y}\`);
 		positions.set("Mystery_" + node.Id, axialToScreen(mysteryCell));
 	}
 
