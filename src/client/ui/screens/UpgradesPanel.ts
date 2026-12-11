@@ -661,12 +661,15 @@ function buildMap(
 	}
 	let totalTierCount = 0;
 	for (const node of nodes) {
-		if (node.Type === "Upgrade" && node.Level === 1) totalTierCount += nodeStates.get(node.Id)?.tierCount ?? 0;
+		if (node.Type === "Feature") totalTierCount++;
+		else if (node.Type === "Upgrade" && node.Level === 1) totalTierCount += nodeStates.get(node.Id)?.tierCount ?? 0;
 	}
 	const totalTierProgress = () => {
 		let total = 0;
 		for (const node of nodes) {
-			if (node.Type === "Upgrade" && node.Level === 1) total += nodeStates.get(node.Id)?.tierProgress() ?? 0;
+			const state = nodeStates.get(node.Id);
+			if (node.Type === "Feature") total += state?.level() ?? 0;
+			else if (node.Type === "Upgrade" && node.Level === 1) total += state?.tierProgress() ?? 0;
 		}
 		return total;
 	};

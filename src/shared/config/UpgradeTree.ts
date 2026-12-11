@@ -80,7 +80,7 @@ export function upgradeTierCost(def: (typeof UPGRADES)[number], tier: number, cu
 }
 
 const TREE_ORIGINS: Record<UpgradeId, Vector2> = {
- ClickPower: new Vector2(0, 1), AutoClicker: new Vector2(-1, 1), GemBoost: new Vector2(0, 2), RebirthSlots: new Vector2(2, -1),
+ ClickPower: new Vector2(1, 1), AutoClicker: new Vector2(0, 2), GemBoost: new Vector2(1, 2), RebirthSlots: new Vector2(2, -1),
  CritChance: new Vector2(0, 0), CritPower: new Vector2(0, 1), ComboPower: new Vector2(0, 0), ComboKeeper: new Vector2(0, 1), ComboSpeed: new Vector2(1, -1), GemFinder: new Vector2(0, 0),
 };
 const TREE_DIRECTIONS: Record<UpgradeId, Vector2> = {
@@ -125,14 +125,14 @@ export function getUpgradeCategory(id: string): UpgradeCategoryDef | undefined {
 }
 
 function categoryNode(id: UpgradeCategoryId): UpgradeTreeNode {
- const position = id === "Precision" ? new Vector2(-2, 1) : id === "Combo" ? new Vector2(1, 2) : new Vector2(3, -2);
+ const position = id === "Precision" ? new Vector2(-1, 2) : id === "Combo" ? new Vector2(2, 2) : new Vector2(3, -1);
  return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: position.X, Y: position.Y };
 }
 function featureChain(): UpgradeTreeNode[] {
  const nodes: UpgradeTreeNode[] = [];
  for (let i = 0; i < FEATURE_UNLOCKS.size(); i++) {
   const def = FEATURE_UNLOCKS[i];
-  nodes.push({ Type: "Feature", Id: "Unlock_" + def.Id, FeatureId: def.Id, Parent: def.Parent ? "Unlock_" + def.Parent : undefined, X: i, Y: 0 });
+  nodes.push({ Type: "Feature", Id: "Unlock_" + def.Id, FeatureId: def.Id, Parent: def.Parent ? "Unlock_" + def.Parent : undefined, X: i === 0 ? 0 : i, Y: i === 0 ? 1 : 0 });
  }
  return nodes;
 }
