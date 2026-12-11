@@ -118,16 +118,23 @@ export const Effects = {
 		});
 		ring.Parent = layer;
 
-		// Короткие белые лучи случайной длины расходятся радиально из центра клика.
+		// Лучи начинаются у внешнего края круга и торчат наружу по радиусу.
 		const rayCount = rng.NextInteger(8, 12);
 		for (let i = 0; i < rayCount; i++) {
 			const angle = rng.NextNumber(0, math.pi * 2);
-			const length = rng.NextInteger(24, 58);
+			const length = rng.NextInteger(38, 68);
+			const innerRadius = rng.NextInteger(66, 82);
 			const ray = create("Frame")({
 				Size: UDim2.fromOffset(rng.NextInteger(3, 6), length),
-				Position: position,
+				Position: new UDim2(
+					position.X.Scale,
+					position.X.Offset + math.cos(angle) * innerRadius,
+					position.Y.Scale,
+					position.Y.Offset + math.sin(angle) * innerRadius,
+				),
+				// Нижний торец касается круга, длинная ось направлена радиально наружу.
 				AnchorPoint: new Vector2(0.5, 1),
-				Rotation: math.deg(angle),
+				Rotation: math.deg(angle) - 90,
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
 				BackgroundTransparency: rng.NextNumber(0.28, 0.52),
 				BorderSizePixel: 0,
@@ -140,9 +147,9 @@ export const Effects = {
 			TweenService.Create(ray, rayTween, {
 				Position: new UDim2(
 					position.X.Scale,
-					position.X.Offset + math.cos(angle) * length * 0.72,
+					position.X.Offset + math.cos(angle) * (innerRadius + 10),
 					position.Y.Scale,
-					position.Y.Offset + math.sin(angle) * length * 0.72,
+					position.Y.Offset + math.sin(angle) * (innerRadius + 10),
 				),
 				BackgroundTransparency: 1,
 			}).Play();
