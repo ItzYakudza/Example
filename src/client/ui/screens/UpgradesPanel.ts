@@ -268,13 +268,13 @@ function createHexagonLayer(
 		let sliceColor = keypoints[0].Value;
 		for (let point = 1; point < keypoints.size(); point++) {
 			const previous = keypoints[point - 1];
-			const next = keypoints[point];
-			if (progress <= next.Time) {
-				const alpha = (progress - previous.Time) / math.max(next.Time - previous.Time, 0.0001);
-				sliceColor = previous.Value.Lerp(next.Value, math.clamp(alpha, 0, 1));
+			const nextKeypoint = keypoints[point];
+			if (progress <= nextKeypoint.Time) {
+				const alpha = (progress - previous.Time) / math.max(nextKeypoint.Time - previous.Time, 0.0001);
+				sliceColor = previous.Value.Lerp(nextKeypoint.Value, math.clamp(alpha, 0, 1));
 				break;
 			}
-			sliceColor = next.Value;
+			sliceColor = nextKeypoint.Value;
 		}
 
 		slices[index] = create("Frame")({
