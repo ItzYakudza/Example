@@ -176,11 +176,10 @@ export const Effects = {
 	clickButtonRipple(parent: GuiObject, buttonCenter: Vector2, buttonSize: Vector2, buttonZIndex: number) {
 		if (alive >= MAX_ALIVE * 2) return;
 
-		// Render in the button's own parent so its lower ZIndex is truly behind the button.
-		const expansion = 18;
+		// Keep the flash centered on the button while rendering it behind the button itself.
 		const center = buttonCenter.sub(parent.AbsolutePosition);
 		const overlay = create("Frame")({
-			Size: UDim2.fromOffset(buttonSize.X + 12, buttonSize.Y + 12),
+			Size: UDim2.fromOffset(buttonSize.X + 56, buttonSize.Y + 56),
 			Position: UDim2.fromOffset(center.X, center.Y),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
@@ -189,13 +188,13 @@ export const Effects = {
 			Active: false,
 			Selectable: false,
 			ZIndex: math.max(1, buttonZIndex - 1),
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 36) }),
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 42) }),
 		});
 		overlay.Parent = parent;
 
 		const duration = 0.48;
 		TweenService.Create(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size: UDim2.fromOffset(buttonSize.X + expansion * 2, buttonSize.Y + expansion * 2),
+			Size: UDim2.fromOffset(buttonSize.X + 112, buttonSize.Y + 112),
 			BackgroundTransparency: 1,
 		}).Play();
 		track(overlay, duration + 0.05);
