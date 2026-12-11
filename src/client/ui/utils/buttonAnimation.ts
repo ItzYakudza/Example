@@ -5,10 +5,9 @@ import { Theme } from "client/ui/theme/Theme";
 export function useButtonAnimation(
 	hoverScale: number = Theme.motion.buttonHoverScale,
 	pressScale: number = Theme.motion.buttonPressScale,
-	damping: number = Theme.motion.buttonSpringDamping,
 ) {
 	const target = source(1);
-	const [scale] = spring(target, Theme.motion.buttonSpringSpeed, damping);
+	const [scale] = spring(target, Theme.motion.buttonSpringSpeed, Theme.motion.buttonSpringDamping);
 
 	return {
 		scale,

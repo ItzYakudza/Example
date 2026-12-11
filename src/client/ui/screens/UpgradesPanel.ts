@@ -338,10 +338,10 @@ function UpgradeNodeCard(
 	zoom: () => number,
 ) {
 	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 1);
+	const [appearScale] = spring(appearTarget, 0.18, 0.7);
 	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 1);
-	const buttonAnimation = useButtonAnimation(1.06, 0.9, 1);
+	const [revealY] = spring(revealTarget, 0.18, 0.7);
+	const buttonAnimation = useButtonAnimation(1.06, 0.9);
 	const isHovered = source(false);
 
 	let alive = true;
@@ -461,7 +461,7 @@ function UpgradeNodeCard(
 
 	const selectButton = create("TextButton")({
 		Name: "Select",
-		Size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
+		Size: () => UDim2.fromOffset(HEX_WIDTH / buttonAnimation.scale(), HEX_HEIGHT / buttonAnimation.scale()),
 		Position: new UDim2(0.5, 0, 0.5, 0),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
@@ -732,9 +732,9 @@ function UpgradeNodeCard(
 
 function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay = 0) {
 	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 1);
+	const [appearScale] = spring(appearTarget, 0.18, 0.7);
 	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 1);
+	const [revealY] = spring(revealTarget, 0.18, 0.7);
 
 	let alive = true;
 	let wasVisible = false;
@@ -878,7 +878,7 @@ function buildMap(
 	if (hasHub) {
 		const hubCenterX = CANVAS_PADDING - metrics.minX;
 		const hubCenterY = CANVAS_PADDING - metrics.minY;
-		const hubButtonAnimation = useButtonAnimation(1.06, 0.9, 1);
+		const hubButtonAnimation = useButtonAnimation(1.06, 0.9);
 		
 		children[nodeIndex++] = create("Frame")({
 			Name: "Hub",
@@ -901,7 +901,7 @@ function buildMap(
 			),
 			2: create("TextButton")({
 				Name: "HubAction",
-				Size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
+				Size: () => UDim2.fromOffset(HEX_WIDTH / hubButtonAnimation.scale(), HEX_HEIGHT / hubButtonAnimation.scale()),
 				Position: new UDim2(0.5, 0, 0.5, 0),
 				AnchorPoint: new Vector2(0.5, 0.5),
 				BackgroundTransparency: 1,
@@ -1003,9 +1003,9 @@ export function UpgradesPanel() {
 	const panX = source(0);
 	const panY = source(0);
 
-	const [smoothZoom] = spring(zoom, 0.18, 1);
-	const [smoothPanX] = spring(panX, 0.18, 1);
-	const [smoothPanY] = spring(panY, 0.18, 1);
+	const [smoothZoom] = spring(zoom, 0.18, 0.7);
+	const [smoothPanX] = spring(panX, 0.18, 0.7);
+	const [smoothPanY] = spring(panY, 0.18, 0.7);
 	const renderedZoom = () => math.round(smoothZoom() * 1000) / 1000;
 	const renderedPanX = () => math.round(smoothPanX());
 	const renderedPanY = () => math.round(smoothPanY());

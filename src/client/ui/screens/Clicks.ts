@@ -14,8 +14,10 @@ import { formatNumber } from "shared/utils/FormatNumber";
 /** Нижняя часть интерфейса: кнопка ручного клика и переключатель автокликера. */
 export function Clicks() {
 	// Нажатие и наведение
+	const buttonTarget = source(1);
+	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
 	const pressDepthTarget = source(0);
-	const [pressDepth] = spring(pressDepthTarget, 0.1, 1);
+	const [pressDepth] = spring(pressDepthTarget, 0.1, 0.65);
 	let isPressingButton = false;
 
 	// Базовая сила клика и питомцы нужны для подписи над кнопкой.
@@ -76,9 +78,9 @@ export function Clicks() {
 			[2]: create("ImageButton")({
 				Name: "ClickButton",
 				Size: UDim2.fromOffset(200, 200),
-				Position: () => new UDim2(0.5, 0, 0, pressDepth()),
+				Position: UDim2.fromScale(0.5, 0),
 				AnchorPoint: new Vector2(0.5, 0),
-				BackgroundColor3: Color3.fromRGB(45, 195, 255),
+				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				Image: "",
 				AutoButtonColor: false,
@@ -90,6 +92,7 @@ export function Clicks() {
 						input.UserInputType === Enum.UserInputType.Touch
 					) {
 						isPressingButton = true;
+						buttonTarget(0.9);
 						pressDepthTarget(12);
 						const position = new Vector2(input.Position.X, input.Position.Y);
 						setManualClickPosition(position);
@@ -99,33 +102,49 @@ export function Clicks() {
 				Activated: () => {
 					ClicksController.fireClick();
 				},
+				MouseEnter: () => {
+					if (!isPressingButton) buttonTarget(1.08);
+				},
 				MouseLeave: () => {
-					if (!isPressingButton) pressDepthTarget(0);
+					if (!isPressingButton) {
+						buttonTarget(1);
+						pressDepthTarget(0);
+					}
 				},
 
-				[0]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
-				[1]: create("UIStroke")({
-					Color: Color3.fromRGB(255, 255, 255),
-					Transparency: 0.75,
-					Thickness: 3,
-					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-				}),
-				[2]: create("UIGradient")({
-					Color: new ColorSequence(
-						Color3.fromRGB(105, 229, 255),
-						Color3.fromRGB(30, 160, 235),
-					),
-					Rotation: 90,
-				}),
-				[3]: create("ImageLabel")({
-					Name: "ClickIcon",
-					Size: UDim2.fromOffset(142, 142),
-					Position: UDim2.fromScale(0.5, 0.5),
-					AnchorPoint: new Vector2(0.5, 0.5),
-					BackgroundTransparency: 1,
-					Image: Assets.clickButton,
-					ScaleType: Enum.ScaleType.Fit,
-					ZIndex: 4,
+				[0]: create("Frame")({
+					Name: "ClickButtonVisual",
+					Size: UDim2.fromOffset(200, 200),
+					Position: () => UDim2.fromOffset(0, pressDepth()),
+					BackgroundColor3: Color3.fromRGB(45, 195, 255),
+					BorderSizePixel: 0,
+					ZIndex: 3,
+
+					[0]: create("UIScale")({ Scale: buttonScale }),
+					[1]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
+					[2]: create("UIStroke")({
+						Color: Color3.fromRGB(255, 255, 255),
+						Transparency: 0.75,
+						Thickness: 3,
+						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+					}),
+					[3]: create("UIGradient")({
+						Color: new ColorSequence(
+							Color3.fromRGB(105, 229, 255),
+							Color3.fromRGB(30, 160, 235),
+						),
+						Rotation: 90,
+					}),
+					[4]: create("ImageLabel")({
+						Name: "ClickIcon",
+						Size: UDim2.fromOffset(142, 142),
+						Position: UDim2.fromScale(0.5, 0.5),
+						AnchorPoint: new Vector2(0.5, 0.5),
+						BackgroundTransparency: 1,
+						Image: Assets.clickButton,
+						ScaleType: Enum.ScaleType.Fit,
+						ZIndex: 4,
+					}),
 				}),
 			}),
 		}),
@@ -138,6 +157,7 @@ export function Clicks() {
 			input.UserInputType === Enum.UserInputType.Touch
 		) {
 			isPressingButton = false;
+			buttonTarget(1);
 			pressDepthTarget(0);
 		}
 	});
