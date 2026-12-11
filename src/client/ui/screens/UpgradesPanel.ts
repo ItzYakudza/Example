@@ -262,7 +262,8 @@ function createHexagonLayer(
 	for (let index = 0; index < rows; index++) {
 		const progress = (index + 0.5) / rows;
 		const distanceFromCenter = math.abs(progress - 0.5);
-		const widthFactor = math.clamp((0.5 - distanceFromCenter) * 4, 0, 1);
+		// Flat-top hexagon: the top and bottom edges are half the full width.
+		const widthFactor = 1 - distanceFromCenter;
 		const sliceWidth = (width - inset * 2) * widthFactor;
 		let sliceColor = keypoints[0].Value;
 		for (let point = 1; point < keypoints.size(); point++) {
