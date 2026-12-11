@@ -30,7 +30,7 @@ import { UpgradeProgress } from "shared/data/PlayerData";
 import { Badge } from "client/ui/components/Badge";
 
 // Строгие пропорции правильного Flat-Top шестиугольника (Width = Height * 2 / sqrt(3))
-const HEX_HEIGHT = 152;
+const HEX_HEIGHT = 128;
 const HEX_WIDTH = math.round(HEX_HEIGHT * (2 / math.sqrt(3))); // 176px
 const HEX_GAP = 14;
 
@@ -664,8 +664,8 @@ function UpgradeNodeCard(
 		),
 		2: create("ImageLabel")({
 			Name: "UpgradeIcon",
-			Size: UDim2.fromOffset(64, 64),
-			Position: new UDim2(0.5, 0, 0.5, -26),
+			Size: UDim2.fromOffset(54, 54),
+			Position: new UDim2(0.5, 0, 0.5, -22),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Image: nodeIcon,
@@ -675,31 +675,31 @@ function UpgradeNodeCard(
 		}),
 		3: create("TextLabel")({
 			Name: "UpgradeName",
-			Size: () => UDim2.fromOffset(142 * textBoost(), 34 * textBoost()),
-			Position: new UDim2(0.5, 0, 0.5, 22),
+			Size: () => UDim2.fromOffset(130 * textBoost(), 30 * textBoost()),
+			Position: new UDim2(0.5, 0, 0.5, 18),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Text: nodeTitle(node),
 			TextColor3: () => (state.parentPurchased() ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(165, 170, 185)),
-			TextSize: () => math.round(14 * textBoost()),
+			TextSize: () => math.round(12 * textBoost()),
 			FontFace: UI_FONT,
 			TextWrapped: true,
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
 			ZIndex: 11,
-			0: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
+			0: create("UIStroke")({ Color: () => colors.bottom.Lerp(Color3.fromRGB(0, 0, 0), 0.48), Thickness: 1.5 }),
 		}),
 		4:
 			node.Type === "Category"
 				? create("TextLabel")({
 						Name: "CategoryProgress",
-						Size: UDim2.fromOffset(130, 32),
-						Position: new UDim2(0.5, 0, 0.5, 48),
+						Size: UDim2.fromOffset(120, 28),
+						Position: new UDim2(0.5, 0, 0.5, 40),
 						AnchorPoint: new Vector2(0.5, 0.5),
 						BackgroundTransparency: 1,
 						Text: state.categoryProgress,
 						TextColor3: Color3.fromRGB(245, 245, 255),
-						TextSize: 20,
+						TextSize: 17,
 						FontFace: UI_FONT,
 						TextXAlignment: Enum.TextXAlignment.Center,
 						TextYAlignment: Enum.TextYAlignment.Center,
@@ -712,10 +712,11 @@ function UpgradeNodeCard(
 						position: new UDim2(0.5, 0, 0.5, 48),
 						icon: Assets.gem,
 						value: () => (state.cost() === 0 ? 0 : formatCompact(state.cost())),
-						height: 32,
-						iconSize: 24,
-						textSize: 19,
-						color: Color3.fromRGB(195, 198, 205),
+						height: 28,
+						iconSize: 20,
+						textSize: 16,
+						color: () => (state.gems() ?? 0) >= state.cost() ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 155, 155),
+						strokeColor: colors.bottom.Lerp(Color3.fromRGB(0, 0, 0), 0.48),
 						visible: () => !state.purchased(),
 					}),
 		5: createSolidHexLayer(
@@ -885,7 +886,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 			BackgroundTransparency: 1,
 			Text: "???",
 			TextColor3: Color3.fromRGB(190, 195, 210),
-			TextSize: 42,
+			TextSize: 36,
 			FontFace: UI_FONT,
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
