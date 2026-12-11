@@ -1,0 +1,377 @@
+import { HttpService, Players, Workspace } from "@rbxts/services";
+import { ServiceModule } from "shared/Bootstrap";
+import { Network } from "shared/network/Network";
+import { PlayerDataService } from "./PlayerDataService";
+import {
+	EGGS, EggDefinition, EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, EGG_WORLD_LAYOUT,
+	MAX_EQUIPPED_PETS, MAX_PET_INVENTORY, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet,
+	rollPet, rollShiny, rollVariant,
+} from "shared/config/Pets";
+import { PlayerData, PetRecord } from "shared/data/PlayerData";
+import { PetVisualSnapshot } from "shared/network/Events";
+import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
+import { canHatch, eggOpenAmount, hatchCount, isHatchChoice } from "shared/config/EggOpening";
+import { getUpgradeLevel } from "shared/config/Upgrades";
+import { addEggDecor } from "shared/utils/EggBuilder";
+
+// ---------------------------------------------------------------------------
+// World eggs
+// ---------------------------------------------------------------------------
+function getEggPart(id: string): BasePart | undefined {
+	const part = Workspace.FindFirstChild(PET_EGGS_FOLDER)?.FindFirstChild(eggPartName(id));
+	return part?.IsA("BasePart") ? part : undefined;
+}
+
+function isNearEgg(player: Player, eggId: string): boolean {
+	const part = getEggPart(eggId);
+	const root = player.Character?.FindFirstChild("HumanoidRootPart");
+	return (
+		part !== undefined &&
+		root !== undefined &&
+		root.IsA("BasePart") &&
+		root.Position.sub(part.Position).Magnitude <= EGG_INTERACTION_DISTANCE
+	);
+}
+
+/** Creates missing egg parts and tags every egg part (including designer-made ones) with its egg id. */
+function createEggs() {
+	let folder = Workspace.FindFirstChild(PET_EGGS_FOLDER) as Folder | undefined;
+	if (!folder) {
+		folder = new Instance("Folder");
+		folder.Name = PET_EGGS_FOLDER;
+		folder.Parent = Workspace;
+	}
+	const spawn = Workspace.FindFirstChildWhichIsA("SpawnLocation", true) as SpawnLocation | undefined;
+	const origin = spawn?.Position ?? Vector3.zero;
+
+	for (let i = 0; i < EGGS.size(); i++) {
+		const definition = EGGS[i];
+		const existing = folder.FindFirstChild(eggPartName(definition.Id));
+		if (existing && existing.IsA("BasePart")) {
+			existing.SetAttribute(EGG_ID_ATTRIBUTE, definition.Id);
+			continue;
+		}
+		const centeredIndex = i - (EGGS.size() - 1) / 2;
+		const part = new Instance("Part");
+		part.Name = eggPartName(definition.Id);
+		part.Shape = Enum.PartType.Ball;
+		part.Size = EGG_WORLD_LAYOUT.Size;
+		part.Position = new Vector3(
+			origin.X + centeredIndex * EGG_WORLD_LAYOUT.HorizontalSpacing,
+			origin.Y + EGG_WORLD_LAYOUT.HeightOffset,
+			origin.Z + EGG_WORLD_LAYOUT.ForwardOffset,
+		);
+		part.Anchored = true;
+		part.CanCollide = true;
+		part.SetAttribute(EGG_ID_ATTRIBUTE, definition.Id);
+		// Position is set above, so the decoration is placed relative to the final egg location.
+		addEggDecor(part, definition, part, "Full");
+		part.Parent = folder;
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Inventory helpers
+// ---------------------------------------------------------------------------
+function copyRecord(pet: PetRecord): PetRecord {
+	return {
+		Id: pet.Id,
+		PetId: pet.PetId,
+		AcquiredAt: pet.AcquiredAt,
+		Equipped: pet.Equipped === true,
+		Variant: pet.Variant ?? "Normal",
+		Shiny: pet.Shiny === true,
+		Locked: pet.Locked === true,
+	};
+}
+
+function copyInventory(pets: PetRecord[] | undefined): PetRecord[] {
+	const result: PetRecord[] = [];
+	for (const pet of pets ?? []) result.push(copyRecord(pet));
+	return result;
+}
+
+function rollRecord(egg: EggDefinition): PetRecord {
+	return {
+		Id: HttpService.GenerateGUID(false),
+		PetId: rollPet(egg).Id,
+		AcquiredAt: os.time(),
+		Equipped: false,
+		Variant: rollVariant(),
+		Shiny: rollShiny(),
+		Locked: false,
+	};
+}
+
+function describe(record: PetRecord): string {
+	const name = getPet(record.PetId)?.Name ?? record.PetId;
+	return (record.Variant !== "Normal" ? record.Variant + " " : "") + (record.Shiny ? "Shiny " : "") + name;
+}
+
+function notice(player: Player, message: string) {
+	Network.fireClient("PetNotice", player, message);
+}
+
+/**
+ * Rolls `count` pets from `egg` and stores them. The inventory write happens before the caller charges anything,
+ * so a missing profile can never cost the player currency without a pet.
+ */
+function addRolledPets(player: Player, data: PlayerData, egg: EggDefinition, count: number): PetRecord[] | undefined {
+	const inventory = copyInventory(data.Pets);
+	const added: PetRecord[] = [];
+	for (let i = 0; i < count; i++) {
+		const record = rollRecord(egg);
+		inventory.push(record);
+		added.push(record);
+	}
+	return PlayerDataService.set(player, ["Pets"], inventory) ? added : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Visual replication
+// ---------------------------------------------------------------------------
+function getVisualSnapshot(player: Player): PetVisualSnapshot {
+	const data = PlayerDataService.getData(player);
+	const pets: PetRecord[] = [];
+	if (!data) return { UserId: player.UserId, Username: player.Name, Pets: pets };
+	for (const pet of data.Pets ?? []) {
+		if (pet.Equipped && pets.size() < MAX_EQUIPPED_PETS) pets.push(copyRecord(pet));
+	}
+	return { UserId: player.UserId, Username: player.Name, Pets: pets };
+}
+
+const dirtyPlayers = new Set<Player>();
+
+/** Coalesces any number of Pets writes in a frame into one broadcast. */
+function markVisualsDirty(player: Player) {
+	if (dirtyPlayers.has(player)) return;
+	dirtyPlayers.add(player);
+	task.defer(() => {
+		dirtyPlayers.delete(player);
+		if (!player.IsDescendantOf(Players)) return;
+		const snapshot = getVisualSnapshot(player);
+		Network.fireAllClients("PetVisualsUpdate", snapshot.UserId, snapshot.Username, snapshot.Pets);
+	});
+}
+
+// ---------------------------------------------------------------------------
+// Service
+// ---------------------------------------------------------------------------
+function sendHatchResult(player: Player, success: boolean, message: string, eggId: string, pets: PetRecord[] = []) {
+	Network.fireClient("PetHatchResult", player, success, message, pets, eggId);
+}
+
+export const PetService: ServiceModule & {
+	/** `choice` is the hatch button (1..HATCH_BUTTON_COUNT); the server decides how many eggs that means. */
+	hatch(player: Player, eggId: string, choice: number): void;
+	buyGemEgg(player: Player, offerId: string): void;
+	setEquipped(player: Player, instanceId: string, equipped: boolean): void;
+	setLocked(player: Player, instanceId: string, locked: boolean): void;
+	deletePets(player: Player, instanceIds: string[]): void;
+	deleteUnequippedPets(player: Player): void;
+	equipBest(player: Player): void;
+	unequipAll(player: Player): void;
+} = {
+	Id: "PetService",
+	DependsOn: ["PlayerDataService"],
+
+	Init() {
+		createEggs();
+		Network.onServer("HatchPets", (player, eggId, choice) => this.hatch(player, eggId, choice));
+		Network.onServer("BuyGemEgg", (player, offerId) => this.buyGemEgg(player, offerId));
+		Network.onServer("SetPetEquipped", (player, id, equipped) => this.setEquipped(player, id, equipped));
+		Network.onServer("SetPetLocked", (player, id, locked) => this.setLocked(player, id, locked));
+		Network.onServer("DeletePets", (player, ids) => this.deletePets(player, ids));
+		Network.onServer("DeleteUnequippedPets", player => this.deleteUnequippedPets(player));
+		Network.onServer("EquipBestPets", player => this.equipBest(player));
+		Network.onServer("UnequipAllPets", player => this.unequipAll(player));
+		Network.onServerInvoke("RequestPetVisuals", () => {
+			const snapshots: PetVisualSnapshot[] = [];
+			for (const player of Players.GetPlayers()) snapshots.push(getVisualSnapshot(player));
+			return snapshots;
+		});
+
+		// Every writer (hatching, equipping, admin tools, future systems) refreshes followers through one path.
+		PlayerDataService.onChanged.connect((player, action) => {
+			if (action.Path[0] === "Pets") markVisualsDirty(player);
+		});
+	},
+
+	PlayerAdded(player: Player) {
+		markVisualsDirty(player);
+	},
+
+	PlayerRemoving(player: Player) {
+		dirtyPlayers.delete(player);
+		Network.fireAllClients("PetVisualsUpdate", player.UserId, player.Name, []);
+	},
+
+	hatch(player, eggId, choice) {
+		const data = PlayerDataService.getData(player);
+		const egg = getEgg(eggId);
+		if (!data || !egg || !isHatchChoice(choice)) {
+			sendHatchResult(player, false, "This egg is unavailable.", eggId);
+			return;
+		}
+		if (!isNearEgg(player, eggId)) {
+			sendHatchResult(player, false, "Move closer to the egg.", eggId);
+			return;
+		}
+
+		// The client only names a button. How many eggs it means is decided here from the player's own data.
+		const maxOpen = eggOpenAmount(getUpgradeLevel(data, "EggOpenAmount"));
+		const freeSlots = MAX_PET_INVENTORY - (data.Pets?.size() ?? 0);
+		const count = hatchCount(choice, maxOpen, freeSlots, data.Clicks, egg.Price);
+		if (count > freeSlots || freeSlots <= 0) {
+			sendHatchResult(player, false, "Pet inventory is full.", eggId);
+			return;
+		}
+		const cost = egg.Price * count;
+		if (!canHatch(count, maxOpen, freeSlots, data.Clicks, egg.Price)) {
+			sendHatchResult(player, false, "Not enough clicks. Need " + cost + ".", eggId);
+			return;
+		}
+
+		const added = addRolledPets(player, data, egg, count);
+		if (!added) {
+			sendHatchResult(player, false, "Purchase failed. Try again.", eggId);
+			return;
+		}
+		PlayerDataService.decrement(player, ["Clicks"], cost);
+		sendHatchResult(player, true, count === 1 ? "You got " + describe(added[0]) + "!" : "Hatched " + count + " pets!", eggId, added);
+	},
+
+	buyGemEgg(player, offerId) {
+		const data = PlayerDataService.getData(player);
+		const offer = getGemShopOffer(offerId);
+		const egg = offer ? getGemShopEgg(offer) : undefined;
+		if (!data || !offer || !egg) {
+			Network.fireClient("ShopPurchaseResult", player, false, "This offer is unavailable.");
+			return;
+		}
+		if ((data.Pets?.size() ?? 0) >= MAX_PET_INVENTORY) {
+			Network.fireClient("ShopPurchaseResult", player, false, "Pet inventory is full.");
+			return;
+		}
+		if (data.Gems < offer.Price) {
+			Network.fireClient("ShopPurchaseResult", player, false, "Not enough gems.");
+			return;
+		}
+
+		const added = addRolledPets(player, data, egg, 1);
+		if (!added) {
+			Network.fireClient("ShopPurchaseResult", player, false, "Purchase failed. Try again.");
+			return;
+		}
+		PlayerDataService.decrement(player, ["Gems"], offer.Price);
+		Network.fireClient("ShopPurchaseResult", player, true, "You received " + describe(added[0]) + "!");
+	},
+
+	setEquipped(player, instanceId, equipped) {
+		const data = PlayerDataService.getData(player);
+		if (!data) return;
+		const inventory = copyInventory(data.Pets);
+		let equippedCount = 0;
+		let target: PetRecord | undefined;
+		for (const pet of inventory) {
+			if (pet.Equipped) equippedCount++;
+			if (pet.Id === instanceId) target = pet;
+		}
+		if (!target || target.Equipped === equipped) return;
+		if (equipped && equippedCount >= MAX_EQUIPPED_PETS) {
+			notice(player, "Your team is full (" + MAX_EQUIPPED_PETS + "/" + MAX_EQUIPPED_PETS + "). Unequip a pet first.");
+			return;
+		}
+		target.Equipped = equipped;
+		PlayerDataService.set(player, ["Pets"], inventory);
+	},
+
+	setLocked(player, instanceId, locked) {
+		const data = PlayerDataService.getData(player);
+		if (!data) return;
+		const inventory = copyInventory(data.Pets);
+		const target = inventory.find(pet => pet.Id === instanceId);
+		if (!target || target.Locked === locked) return;
+		target.Locked = locked;
+		PlayerDataService.set(player, ["Pets"], inventory);
+	},
+
+	deletePets(player, instanceIds) {
+		const data = PlayerDataService.getData(player);
+		if (!data) return;
+		const selected = new Set<string>();
+		for (const id of instanceIds) selected.add(id);
+
+		const kept: PetRecord[] = [];
+		let removed = 0;
+		let protectedCount = 0;
+		for (const pet of copyInventory(data.Pets)) {
+			if (!selected.has(pet.Id)) kept.push(pet);
+			else if (pet.Locked || pet.Equipped) {
+				protectedCount++;
+				kept.push(pet);
+			} else removed++;
+		}
+
+		if (removed > 0 && !PlayerDataService.set(player, ["Pets"], kept)) return;
+		if (removed === 0 && protectedCount === 0) return;
+		let message = removed > 0 ? "Deleted " + removed + (removed === 1 ? " pet." : " pets.") : "Nothing deleted.";
+		if (protectedCount > 0) message += " " + protectedCount + " locked or equipped " + (protectedCount === 1 ? "pet was" : "pets were") + " kept.";
+		notice(player, message);
+	},
+
+	deleteUnequippedPets(player) {
+		const data = PlayerDataService.getData(player);
+		if (!data) return;
+
+		const kept: PetRecord[] = [];
+		let removed = 0;
+		let locked = 0;
+		for (const pet of copyInventory(data.Pets)) {
+			if (pet.Equipped || pet.Locked) {
+				kept.push(pet);
+				if (pet.Locked && !pet.Equipped) locked++;
+			} else removed++;
+		}
+
+		if (removed > 0 && !PlayerDataService.set(player, ["Pets"], kept)) return;
+		let message = removed > 0
+			? "Deleted " + removed + (removed === 1 ? " unequipped pet." : " unequipped pets.")
+			: "No removable unequipped pets.";
+		if (locked > 0) message += " " + locked + (locked === 1 ? " locked pet was" : " locked pets were") + " kept.";
+		notice(player, message);
+	},
+
+	equipBest(player) {
+		const data = PlayerDataService.getData(player);
+		if (!data) return;
+		const inventory = copyInventory(data.Pets);
+		const best = new Set<string>();
+		for (const id of bestPetIds(inventory)) best.add(id);
+
+		let changed = false;
+		for (const pet of inventory) {
+			const shouldEquip = best.has(pet.Id);
+			if (pet.Equipped !== shouldEquip) {
+				pet.Equipped = shouldEquip;
+				changed = true;
+			}
+		}
+		// The inventory order is left untouched, so the player's grid does not reshuffle.
+		if (changed) PlayerDataService.set(player, ["Pets"], inventory);
+	},
+
+	unequipAll(player) {
+		const data = PlayerDataService.getData(player);
+		if (!data) return;
+		const inventory = copyInventory(data.Pets);
+		let changed = false;
+		for (const pet of inventory) {
+			if (pet.Equipped) {
+				pet.Equipped = false;
+				changed = true;
+			}
+		}
+		if (changed) PlayerDataService.set(player, ["Pets"], inventory);
+	},
+};

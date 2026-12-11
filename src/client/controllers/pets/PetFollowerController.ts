@@ -1,0 +1,330 @@
+import { Players, RunService, Workspace } from "@rbxts/services";
+import { Network } from "shared/network/Network";
+import { PlayerDataController } from "client/controllers/PlayerDataController";
+import { PetRecord } from "shared/data/PlayerData";
+import { MAX_EQUIPPED_PETS, PET_FOLLOW, PetMovementType, getPet } from "shared/config/Pets";
+import {
+	FOLLOWER_HIGHLIGHT_LIMIT, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, getPrimary, preparePet, setPivot,
+} from "./PetVisuals";
+
+const PET_ROOT_NAME = "LocalPets";
+const POOL_LIMIT_PER_KEY = 6;
+
+interface Follower {
+	RecordId: string;
+	Key: string;
+	Movement: PetMovementType;
+	Height: number;
+	Width: number;
+	Depth: number;
+	WalkBlend: number;
+	Model: Model;
+	Parts: BasePart[];
+	/** True until the pet has been placed ordered to its owner for the first time. */
+	Fresh: boolean;
+	Hidden: boolean;
+	GroundY: number;
+	NextGroundCheck: number;
+}
+interface OwnerState {
+	Player: Player;
+	Folder: Folder;
+	Followers: Follower[];
+	Accumulator: number;
+}
+
+const followerPool = new Map<string, Model[]>();
+const owners = new Map<number, OwnerState>();
+const snapshots = new Map<number, PetRecord[]>();
+let animationTime = 0;
+const rayParams = new RaycastParams();
+rayParams.FilterType = Enum.RaycastFilterType.Exclude;
+let petRoot: Folder | undefined;
+
+// ---------------------------------------------------------------------------
+// Scene objects
+// ---------------------------------------------------------------------------
+function ensureRoot(): Folder {
+	if (petRoot && petRoot.Parent) return petRoot;
+	const existing = Workspace.FindFirstChild(PET_ROOT_NAME);
+	if (existing && existing.IsA("Folder")) petRoot = existing;
+	else {
+		petRoot = new Instance("Folder");
+		petRoot.Name = PET_ROOT_NAME;
+		petRoot.Parent = Workspace;
+	}
+	return petRoot;
+}
+
+/** Ground checks must ignore every pet and every character, otherwise pets would stand on players. */
+function rebuildRayFilter() {
+	const ignored: Instance[] = [ensureRoot()];
+	for (const player of Players.GetPlayers()) if (player.Character) ignored.push(player.Character);
+	rayParams.FilterDescendantsInstances = ignored;
+}
+
+function ensureOwner(player: Player): OwnerState {
+	let state = owners.get(player.UserId);
+	if (state && state.Folder.Parent) return state;
+	const folder = new Instance("Folder");
+	folder.Name = tostring(player.UserId);
+	folder.Parent = ensureRoot();
+	if (state) {
+		state.Folder = folder;
+		return state;
+	}
+	state = { Player: player, Folder: folder, Followers: [], Accumulator: 0 };
+	owners.set(player.UserId, state);
+	return state;
+}
+
+function setHidden(follower: Follower, hidden: boolean) {
+	if (follower.Hidden === hidden) return;
+	follower.Hidden = hidden;
+	const value = hidden ? 1 : 0;
+	for (const part of follower.Parts) part.LocalTransparencyModifier = value;
+}
+
+// ---------------------------------------------------------------------------
+// Pooling and syncing
+// ---------------------------------------------------------------------------
+function acquireFollower(record: PetRecord, folder: Folder): Follower {
+	const key = followerKey(record);
+	const model = followerPool.get(key)?.pop() ?? createPetModel(record.PetId, record.Variant);
+	const parts = preparePet(model);
+	model.Name = record.PetId + "_" + record.Id;
+	applyLook(model, record, FOLLOWER_HIGHLIGHT_LIMIT);
+	model.Parent = folder;
+	const follower: Follower = {
+		RecordId: record.Id,
+		Key: key,
+		Movement: getPet(record.PetId)?.Movement ?? "Walk",
+		Height: getExtents(model).Y,
+		Width: getExtents(model).X,
+		Depth: getExtents(model).Z,
+		WalkBlend: 0,
+		Model: model,
+		Parts: parts,
+		Fresh: true,
+		Hidden: false,
+		GroundY: 0,
+		NextGroundCheck: 0,
+	};
+	setHidden(follower, true); // shown by the first update, once it stands ordered to the owner
+	return follower;
+}
+
+function releaseFollower(follower: Follower) {
+	clearLook(follower.Model);
+	setHidden(follower, false);
+	follower.Model.Parent = undefined;
+	const pool = followerPool.get(follower.Key) ?? [];
+	if (pool.size() < POOL_LIMIT_PER_KEY) {
+		pool.push(follower.Model);
+		followerPool.set(follower.Key, pool);
+	} else follower.Model.Destroy();
+}
+
+function syncOwner(player: Player, records: PetRecord[]) {
+	const state = ensureOwner(player);
+	const wanted: PetRecord[] = [];
+	for (const record of records) if (record.Equipped && wanted.size() < MAX_EQUIPPED_PETS) wanted.push(record);
+
+	const ordered: Follower[] = [];
+	const reused = new Set<string>();
+	for (const record of wanted) {
+		const key = followerKey(record);
+		const existing = state.Followers.find(follower => follower.RecordId === record.Id && follower.Key === key);
+		if (existing) {
+			reused.add(existing.RecordId);
+			ordered.push(existing);
+		} else ordered.push(acquireFollower(record, state.Folder));
+	}
+	for (const follower of state.Followers) if (!reused.has(follower.RecordId)) releaseFollower(follower);
+	state.Followers = ordered;
+}
+
+function removeOwner(userId: number) {
+	const state = owners.get(userId);
+	if (state) {
+		for (const follower of state.Followers) follower.Model.Destroy();
+		state.Folder.Destroy();
+		owners.delete(userId);
+	}
+	snapshots.delete(userId);
+}
+
+// ---------------------------------------------------------------------------
+// Per-frame movement
+// ---------------------------------------------------------------------------
+function updateFollowers(deltaTime: number) {
+	animationTime += deltaTime;
+	const camera = Workspace.CurrentCamera;
+	if (!camera) return;
+	const now = os.clock();
+
+	for (const [, state] of owners) {
+		const count = state.Followers.size();
+		if (count === 0) continue;
+		const root = state.Player.Character?.FindFirstChild("HumanoidRootPart");
+		if (!root || !root.IsA("BasePart")) continue;
+
+		const distance = root.Position.sub(camera.CFrame.Position).Magnitude;
+		const far = distance > PET_FOLLOW.CullDistance;
+		for (const follower of state.Followers) setHidden(follower, far || follower.Fresh);
+		if (far) continue;
+
+		// Distant owners are simulated at ~5 Hz with a larger step; nearby ones every frame.
+		state.Accumulator += deltaTime;
+		const near = distance <= PET_FOLLOW.NearDistance;
+		if (!near && state.Accumulator < 0.2) continue;
+		const step = state.Accumulator;
+		state.Accumulator = 0;
+		const alpha = 1 - math.exp(-(near ? 12 : 5) * step);
+
+		const velocity = root.AssemblyLinearVelocity;
+		const horizontalSpeed = new Vector3(velocity.X, 0, velocity.Z).Magnitude;
+		const moving = horizontalSpeed > 0.75;
+		const look = root.CFrame.LookVector;
+		const flatLook = new Vector3(look.X, 0, look.Z);
+		const forward = flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
+
+		// PS99-style formation: flying pets occupy the front rows, walking pets the rows behind them.
+		// Every row is centered independently and bends toward the owner at its outer edges.
+		const flyingPets = state.Followers.filter(follower => follower.Movement === "Flying");
+		const walkingPets = state.Followers.filter(follower => follower.Movement !== "Flying");
+		// Keep smaller pets toward the front of each movement group; larger models get rear rows.
+		const bySize = (a: Follower, b: Follower) => a.Width * a.Depth < b.Width * b.Depth;
+		flyingPets.sort(bySize);
+		walkingPets.sort(bySize);
+		const right = forward.Cross(new Vector3(0, 1, 0)).Unit;
+		const rowWidth = math.max(1, PET_FOLLOW.PerRow);
+		const rowGap = 0.65;
+		const curvature = 0.025;
+		let nextRowDepth = 0;
+
+		const updateFormation = (followers: Follower[]) => {
+			for (let rowStart = 0; rowStart < followers.size(); rowStart += rowWidth) {
+				const rowEnd = math.min(rowStart + rowWidth, followers.size());
+				let totalWidth = 0;
+				let maxDepth = 0;
+				for (let i = rowStart; i < rowEnd; i++) {
+					const follower = followers[i];
+					totalWidth += math.max(follower.Width, 1);
+					maxDepth = math.max(maxDepth, follower.Depth);
+				}
+				totalWidth += rowGap * math.max(0, rowEnd - rowStart - 1);
+				let cursorX = -totalWidth * 0.5;
+
+				for (let i = rowStart; i < rowEnd; i++) {
+					const follower = followers[i];
+					const flying = follower.Movement === "Flying";
+					const width = math.max(follower.Width, 1);
+					const sideways = cursorX + width * 0.5;
+					cursorX += width + rowGap;
+
+					// The quadratic offset makes the row curve forward at both ends.
+					const curveOffset = math.min(sideways * sideways * curvature, PET_FOLLOW.RowSpacing * 0.75);
+					const depth = PET_FOLLOW.BehindOffset + nextRowDepth - curveOffset;
+					const flat = root.Position.add(right.mul(sideways)).sub(forward.mul(depth));
+
+					if (follower.Fresh || now >= follower.NextGroundCheck) {
+						const hit = Workspace.Raycast(new Vector3(flat.X, root.Position.Y + 3, flat.Z), new Vector3(0, -30, 0), rayParams);
+						follower.GroundY = hit?.Position.Y ?? root.Position.Y - 3;
+						follower.NextGroundCheck = now + 0.12 + math.random() * 0.06;
+					}
+					const primary = getPrimary(follower.Model);
+					const rootHalfHeight = primary ? primary.Size.Y * 0.5 : 0;
+					const walkTarget = moving ? 1 : 0;
+					const blendAlpha = 1 - math.exp(-8 * step);
+					follower.WalkBlend += (walkTarget - follower.WalkBlend) * blendAlpha;
+
+					const verticalOffset = flying
+						? rootHalfHeight + follower.Height * 0.25 + PET_FOLLOW.HoverHeight * 0.5 + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
+						: rootHalfHeight;
+					const position = new Vector3(flat.X, follower.GroundY + verticalOffset, flat.Z);
+					const gait = animationTime * 8 + (i % 2) * math.pi;
+					const roll = flying ? 0 : math.sin(gait) * 0.16 * follower.WalkBlend;
+					const target = CFrame.lookAt(position, position.add(forward)).mul(CFrame.Angles(0, 0, roll));
+
+					const current = getPivot(follower.Model);
+					if (follower.Fresh || current.Position.sub(position).Magnitude > 60) {
+						setPivot(follower.Model, target);
+						follower.Fresh = false;
+						setHidden(follower, false);
+					} else setPivot(follower.Model, current.Lerp(target, alpha));
+				}
+				nextRowDepth += maxDepth + PET_FOLLOW.RowSpacing;
+			}
+		};
+
+		// Flying group is placed first (closest to the character); walking group starts behind it.
+		updateFormation(flyingPets);
+		updateFormation(walkingPets);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Lifecycle
+// ---------------------------------------------------------------------------
+function watchPlayer(player: Player) {
+	player.CharacterAdded.Connect(() => {
+		// A respawn teleports the owner: pets must re-snap instead of flying across the map.
+		const state = owners.get(player.UserId);
+		if (state) for (const follower of state.Followers) follower.Fresh = true;
+		task.defer(rebuildRayFilter);
+	});
+	player.CharacterRemoving.Connect(() => task.defer(rebuildRayFilter));
+	const records = snapshots.get(player.UserId);
+	if (records) syncOwner(player, records);
+}
+
+/** Registers listeners only. Anything that yields lives in start(). */
+function init() {
+	ensureRoot();
+	Network.onClient("PetVisualsUpdate", (userId, username, pets) => {
+		const player = Players.GetPlayerByUserId(userId);
+		if (!player || player.Name !== username) {
+			if (pets.size() === 0) removeOwner(userId);
+			return;
+		}
+		if (userId === Players.LocalPlayer.UserId) return; // the localData player is driven by their own data
+		snapshots.set(userId, pets);
+		syncOwner(player, pets);
+	});
+
+	Players.PlayerAdded.Connect(watchPlayer);
+	Players.PlayerRemoving.Connect(player => {
+		removeOwner(player.UserId);
+		task.defer(rebuildRayFilter);
+	});
+
+	PlayerDataController.onChanged.connect((data, action) => {
+		if (action.Type !== "Init" && action.Path[0] !== "Pets") return;
+		const pets = [...(data.Pets ?? [])];
+		snapshots.set(Players.LocalPlayer.UserId, pets);
+		syncOwner(Players.LocalPlayer, pets);
+	});
+
+	RunService.PreRender.Connect(updateFollowers);
+}
+
+function start() {
+	for (const player of Players.GetPlayers()) watchPlayer(player);
+	rebuildRayFilter();
+
+	const localData = PlayerDataController.getData();
+	if (localData) {
+		snapshots.set(Players.LocalPlayer.UserId, [...(localData.Pets ?? [])]);
+		syncOwner(Players.LocalPlayer, localData.Pets ?? []);
+	}
+
+	for (const snapshot of Network.invokeServer("RequestPetVisuals") ?? []) {
+		if (snapshot.UserId === Players.LocalPlayer.UserId || snapshots.has(snapshot.UserId)) continue;
+		snapshots.set(snapshot.UserId, snapshot.Pets);
+		const player = Players.GetPlayerByUserId(snapshot.UserId);
+		if (player) syncOwner(player, snapshot.Pets);
+	}
+}
+
+export const PetFollowerController = { init, start };

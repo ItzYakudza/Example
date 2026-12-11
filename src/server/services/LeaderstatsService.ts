@@ -1,0 +1,79 @@
+// server/services/LeaderstatsService.ts
+import { ServiceModule } from "shared/Bootstrap";
+import { PlayerDataService } from "./PlayerDataService";
+import { PlayerService } from "./PlayerService";
+import { DataSet } from "shared/network/Actions";
+import { formatCompact } from "shared/utils/FormatNumber";
+
+const STAT_KEYS = ["Clicks", "Rebirths", "Gems"] as const;
+
+type StatKey = (typeof STAT_KEYS)[number];
+type LeaderstatValues = Record<StatKey, StringValue>;
+
+const stats = new Map<Player, LeaderstatValues>();
+
+function createLeaderstats(player: Player): LeaderstatValues {
+	const folder = new Instance("Folder");
+	folder.Name = "leaderstats";
+	folder.Parent = player;
+
+	const values = {} as LeaderstatValues;
+
+	STAT_KEYS.forEach((key, index) => {
+		const stat = new Instance("StringValue");
+		stat.Name = key;
+		stat.Value = "0";
+		stat.Parent = folder;
+
+		const priority = new Instance("IntValue");
+		priority.Name = "Priority";
+		priority.Value = STAT_KEYS.size() - index;
+		priority.Parent = stat;
+
+		values[key] = stat;
+	});
+
+	stats.set(player, values);
+	return values;
+}
+
+function updateStat(player: Player, key: StatKey) {
+	const data = PlayerDataService.getData(player);
+	const values = stats.get(player);
+	if (!data || !values) return;
+
+	values[key].Value = formatCompact(data[key]);
+}
+
+function syncAllLeaderstats(player: Player) {
+	for (const key of STAT_KEYS) {
+		updateStat(player, key);
+	}
+}
+
+function isStatKey(key: string | number | undefined): key is StatKey {
+	return typeIs(key, "string") && STAT_KEYS.includes(key as StatKey);
+}
+
+export const LeaderstatsService: ServiceModule = {
+	Id: "LeaderstatsService",
+	DependsOn: ["PlayerDataService", "PlayerService"],
+
+	Init() {
+		PlayerService.SessionReady.connect((player: Player) => {
+			if (!stats.has(player)) createLeaderstats(player);
+			syncAllLeaderstats(player);
+		});
+
+		PlayerDataService.onChanged.connect((player: Player, action: DataSet) => {
+			const key = action.Path[0];
+			if (isStatKey(key)) {
+				updateStat(player, key);
+			}
+		});
+	},
+
+	PlayerRemoving(player: Player) {
+		stats.delete(player);
+	},
+};
