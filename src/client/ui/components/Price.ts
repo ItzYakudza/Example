@@ -15,6 +15,7 @@ export interface PriceProps {
 	strokeThickness?: number;
 	layoutOrder?: number;
 	visible?: boolean | (() => boolean);
+	iconVisible?: boolean | (() => boolean);
 	zIndex?: number;
 }
 
@@ -47,6 +48,7 @@ export function Price(props: PriceProps) {
 			Size: UDim2.fromOffset(props.iconSize ?? 20, props.iconSize ?? 20),
 			BackgroundTransparency: 1,
 			Image: props.icon,
+			Visible: props.iconVisible ?? true,
 			ScaleType: Enum.ScaleType.Fit,
 			LayoutOrder: 1,
 			ZIndex: (props.zIndex ?? 1) + 1,

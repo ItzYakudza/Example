@@ -129,9 +129,10 @@ export function DailyPanel() {
 	// Сюрприз: при заходе открываем окно, если награда уже ждёт (один раз за сессию)
 	const liveStreak = PlayerDataStore.get<number>(["DailyStreak"]);
 	const liveLast = PlayerDataStore.get<number>(["LastDaily"]);
+	const dailyUnlocked = PlayerDataStore.get<boolean>(["Unlocks", "Daily"]);
 	let autoOpened = false;
 	effect(() => {
-		if (autoOpened || !PlayerDataStore.isReady()) return;
+		if (autoOpened || !PlayerDataStore.isReady() || dailyUnlocked() !== true) return;
 		const current = dailyState(liveStreak() ?? 0, liveLast() ?? 0, os.time());
 		if (!current.Claimable) return;
 		autoOpened = true;

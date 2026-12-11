@@ -18,6 +18,7 @@ export interface IconButtonProps {
 	badge?: () => boolean;
 	/** Optional numeric badge content, hidden when it resolves to an empty string. */
 	badgeText?: () => string;
+	visible?: boolean | (() => boolean);
 }
 
 /** Кнопка-иконка с подписью в стиле симулятора: пружинит при наведении и нажатии, бейдж «подпрыгивает». */
@@ -123,6 +124,7 @@ export function IconButton(props: IconButtonProps) {
 		Size: UDim2.fromOffset(120, 132),
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
+		Visible: props.visible ?? true,
 		...kids,
 	});
 }

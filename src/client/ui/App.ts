@@ -1,4 +1,4 @@
-import { create, mount } from "@rbxts/vide";
+import { create, effect, mount } from "@rbxts/vide";
 import { Players } from "@rbxts/services";
 import { Clicks } from "client/ui/screens/Clicks";
 import { EffectsLayer } from "client/ui/effects/Effects";
@@ -18,6 +18,7 @@ import { AdminPanel } from "client/ui/screens/AdminPanel";
 import { PetsPanel } from "client/ui/screens/PetsPanel";
 import { ShopPanel } from "client/ui/screens/ShopPanel";
 import { AnnouncementOverlay } from "client/ui/screens/AnnouncementOverlay";
+import { FeatureId } from "shared/data/PlayerData";
 import { UiStore } from "client/ui/stores/UiStore";
 
 export function App() {
@@ -26,30 +27,36 @@ export function App() {
 	connectFeedback();
 
 	const upgradesOpen = UiStore.isOpen("upgrades");
-	const hideDuringUpgradeTree = (name: string, child: Instance, zIndex = 1) =>
+	const unlocks = PlayerDataStore.get<Partial<Record<FeatureId, boolean>>>(["Unlocks"]);
+	const hasFeature = (id: FeatureId) => () => unlocks()?.[id] === true;
+	effect(() => {
+		if (!PlayerDataStore.isReady()) return;
+		if (!hasFeature("Click")() && UiStore.active() !== "upgrades") UiStore.open("upgrades");
+	});
+	const hideDuringUpgradeTree = (name: string, child: Instance, zIndex = 1, feature?: FeatureId) =>
 		create("Frame")({
 			Name: name,
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
-			Visible: () => !upgradesOpen(),
+			Visible: () => !upgradesOpen() && (feature === undefined || hasFeature(feature)()),
 			ZIndex: zIndex,
 			[0]: child,
 		});
 
-	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks());
+	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks(), 1, "Click");
 	const topBar = TopBar();
-	const hud = hideDuringUpgradeTree("HudLayer", Hud());
-	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110);
-	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110);
+	const hud = hideDuringUpgradeTree("HudLayer", Hud(), 1, "Click");
+	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110, "Rebirth");
+	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110, "Stats");
 	const upgradesPanel = UpgradesPanel();
-	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel(), 110);
-	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer());
-	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110);
-	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110);
+	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel(), 110, "Codes");
+	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer(), 1, "Click");
+	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110, "Spin");
+	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110, "Daily");
 	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110);
-	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110);
-	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110);
-	const announcementOverlay = AnnouncementOverlay();
+	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110, "Pets");
+	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110, "Shop");
+	const announcementOverlay = hideDuringUpgradeTree("AnnouncementOverlayLayer", AnnouncementOverlay(), 120, "Click");
 
 	return create("ScreenGui")({
 		Name: "App",

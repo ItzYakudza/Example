@@ -9,6 +9,8 @@ import {
 import {
 	HATCH_AUTO_KEY, HATCH_COUNT_KEYS, HATCH_PANEL_COUNTS, HATCH_PANEL_KEY, HATCH_SKIP_KEY, HATCH_TEXT,
 } from "shared/config/Hatching";
+import { PlayerDataController } from "client/controllers/PlayerDataController";
+import { isFeatureUnlocked } from "shared/config/Progression";
 import { PetInventory } from "./PetInventory";
 import { revealPets } from "./PetReveal";
 
@@ -61,11 +63,14 @@ function largestAffordableCount(eggId: string): number | undefined {
 	return best;
 }
 
+function hasPetAccess(): boolean { return isFeatureUnlocked(PlayerDataController.getData(), "Pets"); }
+
 function stopAutoHatch() {
 	autoHatch(false);
 }
 
 function hatch(count: number) {
+	if (!hasPetAccess()) return;
 	if (busy() || revealing() || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
 	// selectedEgg follows the nearest egg (see updateNearestEgg) and is set explicitly by openEgg.
 	const eggId = selectedEgg();
@@ -114,6 +119,7 @@ function autoStep() {
 }
 
 function startAutoHatch() {
+	if (!hasPetAccess()) return;
 	if (autoHatch()) return;
 	if (!activeEggId()) {
 		setMessage("Stand next to an egg to auto hatch.");
@@ -129,6 +135,7 @@ function toggleAutoHatch() {
 }
 
 function openPanel() {
+	if (!hasPetAccess()) return;
 	if (!activeEggId() || busy() || revealing()) return;
 	panelOpen(true);
 }
@@ -211,6 +218,7 @@ function unregisterEgg(child: Instance) {
 }
 
 function updateNearestEgg() {
+	if (!hasPetAccess()) { activeEggId(undefined); activeEggPart(undefined); panelOpen(false); stopAutoHatch(); return; }
 	const root = Players.LocalPlayer.Character?.FindFirstChild("HumanoidRootPart");
 	let nearestId: string | undefined;
 	let nearestDistance = EGG_INTERACTION_DISTANCE;
@@ -286,7 +294,7 @@ function init() {
 function start() {
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
-	const hasEgg = () => activeEggPart() !== undefined && !busy() && !revealing();
+	const hasEgg = () => hasPetAccess() && activeEggPart() !== undefined && !busy() && !revealing();
 
 	// derive() must be created inside mount's reactive scope, so each screen builds its own.
 	mount(
