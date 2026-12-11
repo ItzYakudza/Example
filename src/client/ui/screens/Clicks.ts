@@ -73,34 +73,83 @@ export function Clicks() {
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		}),
 
-		[3]: create("ImageButton")({
-			Name: "ClickButton",
+		[3]: create("Frame")({
+			Name: "ClickButton3D",
 			Size: UDim2.fromOffset(200, 200),
 			Position: new UDim2(0.5, 0, 0, 0),
 			AnchorPoint: new Vector2(0.5, 0),
 			BackgroundTransparency: 1,
-			Image: Assets.clickButton,
-			ScaleType: Enum.ScaleType.Fit,
-			AutoButtonColor: false,
 			ZIndex: 2,
 
-			InputBegan: (input: InputObject) => {
-				if (
-					input.UserInputType === Enum.UserInputType.MouseButton1 ||
-					input.UserInputType === Enum.UserInputType.Touch
-				) {
-					buttonTarget(0.9);
-					const position = new Vector2(input.Position.X, input.Position.Y);
-					setManualClickPosition(position);
-					Effects.clickRipple(Effects.screenPosition(position));
-				}
-			},
-			Activated: () => {
-				ClicksController.fireClick();
-			},
-			MouseEnter: () => buttonTarget(1.08),
-			MouseLeave: () => buttonTarget(1),
-			MouseButton1Up: () => buttonTarget(1.08),
+			// Нижняя тёмно-синяя грань остаётся видимой под верхней частью.
+			[0]: create("Frame")({
+				Name: "BottomFace",
+				Size: UDim2.fromOffset(200, 200),
+				Position: new UDim2(0, 0, 0, 12),
+				BackgroundColor3: Color3.fromRGB(13, 55, 112),
+				BorderSizePixel: 0,
+				ZIndex: 2,
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
+			}),
+
+			// Верхняя голубая часть — интерактивная поверхность клавиши.
+			[1]: create("ImageButton")({
+				Name: "ClickButton",
+				Size: UDim2.fromOffset(200, 200),
+				Position: new UDim2(0, 0, 0, 0),
+				BackgroundColor3: Color3.fromRGB(45, 195, 255),
+				BorderSizePixel: 0,
+				Image: "",
+				AutoButtonColor: false,
+				ZIndex: 3,
+
+				InputBegan: (input: InputObject) => {
+					if (
+						input.UserInputType === Enum.UserInputType.MouseButton1 ||
+						input.UserInputType === Enum.UserInputType.Touch
+					) {
+						buttonTarget(0.9);
+						const position = new Vector2(input.Position.X, input.Position.Y);
+						setManualClickPosition(position);
+						Effects.clickRipple(Effects.screenPosition(position));
+					}
+				},
+				InputEnded: (input: InputObject) => {
+					if (
+						input.UserInputType === Enum.UserInputType.MouseButton1 ||
+						input.UserInputType === Enum.UserInputType.Touch
+					) buttonTarget(1.08);
+				},
+				Activated: () => {
+					ClicksController.fireClick();
+				},
+				MouseEnter: () => buttonTarget(1.08),
+				MouseLeave: () => buttonTarget(1),
+
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
+				[1]: create("UIStroke")({
+					Color: Color3.fromRGB(5, 8, 18),
+					Thickness: 7,
+					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+				}),
+				[2]: create("UIGradient")({
+					Color: new ColorSequence(
+						Color3.fromRGB(105, 229, 255),
+						Color3.fromRGB(30, 160, 235),
+					),
+					Rotation: 90,
+				}),
+				[3]: create("ImageLabel")({
+					Name: "ClickIcon",
+					Size: UDim2.fromOffset(112, 112),
+					Position: UDim2.fromScale(0.5, 0.5),
+					AnchorPoint: new Vector2(0.5, 0.5),
+					BackgroundTransparency: 1,
+					Image: Assets.clickButton,
+					ScaleType: Enum.ScaleType.Fit,
+					ZIndex: 4,
+				}),
+			}),
 		}),
 	});
 
