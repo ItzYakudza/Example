@@ -139,7 +139,7 @@ export function Clicks() {
 					ZIndex: 4,
 				}),
 			}),
-,
+		}),
 	});
 
 	const buttonReleaseConnection = UserInputService.InputEnded.Connect((input) => {
