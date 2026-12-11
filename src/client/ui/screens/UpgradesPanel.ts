@@ -521,28 +521,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 		Visible: visible,
 		ZIndex: 2,
 		[0]: create("UIScale")({ Scale: appearScale }),
-		[1]: create("ImageLabel")({
-			Name: "MysteryFill",
-			Size: UDim2.fromOffset(168, 194),
-			Position: new UDim2(0.5, 0, 0.5, 0),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			Image: HEX_FILL,
-			ImageColor3: Color3.fromRGB(0, 0, 0),
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 2,
-		}),
-		[2]: create("ImageLabel")({
-			Name: "MysteryFrame",
-			Size: UDim2.fromOffset(168, 194),
-			Position: new UDim2(0.5, 0, 0.5, 0),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			Image: HEX_FRAME,
-			ImageColor3: Color3.fromRGB(95, 95, 95),
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 3,
-		}),
+		[1]: createHexagon("MysteryHexagon",168,194,new ColorSequence(Color3.fromRGB(48,52,68),Color3.fromRGB(12,14,24)),Color3.fromRGB(85,90,110),undefined,0.08),
 		[3]: create("TextLabel")({
 			Name: "MysteryText",
 			Size: UDim2.fromOffset(150, 76),
@@ -564,7 +543,6 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 function buildMap(
 	nodes: readonly UpgradeTreeNode[],
 	active: () => boolean,
-	spinners: UIGradient[],
 	selectNode: (id: string | undefined) => void,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	getSelectedNode: () => string | undefined,
@@ -584,9 +562,7 @@ function buildMap(
 		const parent = node.Parent ? nodes.find((candidate) => candidate.Id === node.Parent) : undefined;
 		const parentPosition = parent ? positions.get(parent.Id) : undefined;
 		const direction = parentPosition ? (positions.get(node.Id) ?? Vector2.zero).sub(parentPosition).Unit : new Vector2(1, 0);
-		const base = positions.get(node.Id) ?? Vector2.zero;
-		const gridOffset = direction.mul(HEX_STEP_X);
-		positions.set("Mystery_" + node.Id, base.add(gridOffset));
+		positions.set("Mystery_" + node.Id, findRadialPosition(positions.get(node.Id) ?? Vector2.zero, direction, positions));
 	}
 	const metrics = measureRadialTree(positions, hasHub);
 	const children: Record<number, Instance> = {
@@ -623,38 +599,14 @@ function buildMap(
 	let nodeIndex = 100;
 	if (hasHub) {
 		const hubPosition = new Vector2(CANVAS_PADDING - metrics.minX - NODE_WIDTH / 2, CANVAS_PADDING - metrics.minY - NODE_HEIGHT / 2);
-		const hubSpin = create("UIGradient")({
-			Name: "Spin",
-			Rotation: 0,
-			Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
-		});
-		spinners.push(hubSpin);
+		const hubButtonAnimation=useButtonAnimation(1.06,0.9);
 		children[nodeIndex++] = create("Frame")({
-			Name: "Hub",
-			Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
-			Position: UDim2.fromOffset(hubPosition.X, hubPosition.Y),
-			BackgroundTransparency: 1,
-			ZIndex: 5,
-			[0]: create("ImageLabel")({
-				Name: "Glow", Size: UDim2.fromOffset(238, 230), Position: UDim2.fromOffset(-27, -10),
-				BackgroundTransparency: 1, Image: HEX_GLOW, ImageColor3: Color3.fromRGB(235, 75, 75), ImageTransparency: 0.38, ZIndex: 5,
-			}),
-			[1]: create("ImageLabel")({
-				Name: "Hex", Size: UDim2.fromOffset(168, 194), Position: UDim2.fromOffset(8, 8),
-				BackgroundTransparency: 1, Image: HEX_FILL, ScaleType: Enum.ScaleType.Fit, ZIndex: 6,
-				[0]: create("UIGradient")({ Rotation: 90, Color: new ColorSequence(Color3.fromRGB(255, 95, 95), Color3.fromRGB(145, 25, 35)) }),
-			}),
-			[2]: create("ImageLabel")({
-				Name: "Ring", Size: UDim2.fromOffset(168, 194), Position: UDim2.fromOffset(8, 8),
-				BackgroundTransparency: 1, Image: HEX_FRAME, ZIndex: 7, [0]: hubSpin,
-			}),
-			[3]: create("TextButton")({
-				Name: "HubAction", Size: UDim2.fromOffset(168, 194), Position: UDim2.fromOffset(8, 8),
-				BackgroundTransparency: 1, Text: isMainMap ? "X" : "Back",
-				TextColor3: Color3.fromRGB(255, 255, 255), TextSize: isMainMap ? 58 : 30,
-				FontFace: UI_FONT, TextStrokeColor3: Color3.fromRGB(0, 0, 0), TextStrokeTransparency: 0,
-				AutoButtonColor: false, ZIndex: 12, Activated: onHubActivated,
-			}),
+			Name:"Hub",Size:UDim2.fromOffset(NODE_WIDTH,NODE_HEIGHT),Position:UDim2.fromOffset(hubPosition.X,hubPosition.Y),BackgroundTransparency:1,ZIndex:5,
+			[0]:create("UIScale")({Scale:hubButtonAnimation.scale}),
+			[1]:createHexagon("HubHexagon",168,194,new ColorSequence(Color3.fromRGB(255,105,105),Color3.fromRGB(145,25,35)),Theme.colors.outline,Color3.fromRGB(235,75,75)),
+			[2]:create("TextButton")({Name:"HubAction",Size:UDim2.fromOffset(168,194),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,
+				Text:isMainMap?"X":"Back",TextColor3:Color3.fromRGB(255,255,255),TextSize:isMainMap?58:30,FontFace:UI_FONT,TextStrokeColor3:Color3.fromRGB(0,0,0),TextStrokeTransparency:0,AutoButtonColor:false,ZIndex:12,
+				Activated:onHubActivated,MouseEnter:()=>hubButtonAnimation.hover(),MouseLeave:()=>hubButtonAnimation.idle(),MouseButton1Down:()=>hubButtonAnimation.press(),MouseButton1Up:()=>hubButtonAnimation.hover()}),
 		});
 	}
 	for (const node of nodes) {
@@ -671,7 +623,6 @@ function buildMap(
 			selectNode,
 			canSelect,
 			selectedCategoryForNode,
-			spinners,
 			getSelectedNode,
 			() => revealMystery.get(node.Id)?.(),
 			zoom,
@@ -726,7 +677,6 @@ export function UpgradesPanel() {
 	const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
 	const selectedNodeId = source<string | undefined>(undefined);
 	const draggedThisPress = source(false);
-	const spinners: UIGradient[] = [];
 	const zoom = source(1);
 	const panX = source(0);
 	const panY = source(0);
@@ -810,7 +760,6 @@ export function UpgradesPanel() {
 
 		disposeMap?.();
 		disposeMap = undefined;
-		spinners.clear();
 		selectedNodeId(undefined);
 
 		if (!isOpen) return;
@@ -819,7 +768,6 @@ export function UpgradesPanel() {
 			const built = buildMap(
 				category ? CATEGORY_UPGRADE_TREES[category] : MAIN_UPGRADE_TREE,
 				open,
-				spinners,
 				(id) => selectedNodeId(id),
 				(id) => selectedCategory(id),
 				() => selectedNodeId(),
@@ -1022,12 +970,7 @@ export function UpgradesPanel() {
 		pinchStartDistance = 0;
 	});
 
-	const spinnerConnection = RunService.RenderStepped.Connect((dt) => {
-		for (const gradient of spinners) {
-			if (gradient.Parent) gradient.Rotation = (gradient.Rotation + dt * 90) % 360;
-		}
-	});
-	cleanup(() => spinnerConnection.Disconnect());
+
 
 	const background = create("Frame")({
 		Name: "ConstellationBackground",
