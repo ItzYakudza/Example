@@ -20,17 +20,17 @@ export function AutoClickerSwitch() {
 
  const container = create("Frame")({
   Name: "AutoClickerSwitch",
-  Size: UDim2.fromOffset(120, 120),
+  Size: UDim2.fromOffset(105, 105),
   Position: () => {
    const clickPosition = clickAreaPosition();
    return new UDim2(
     clickPosition.X.Scale,
-    clickPosition.X.Offset + CLICK_AREA_WIDTH / 2 + 34,
+    clickPosition.X.Offset + CLICK_AREA_WIDTH / 2 + 34 + 52.5,
     clickPosition.Y.Scale,
     clickPosition.Y.Offset - CLICK_AREA_WIDTH / 2 + 24,
    );
   },
-  AnchorPoint: new Vector2(0, 0.5),
+  AnchorPoint: new Vector2(0.5, 0.5),
   BackgroundTransparency: 1,
   BorderSizePixel: 0,
   ZIndex: 12,
@@ -47,6 +47,18 @@ export function AutoClickerSwitch() {
    AutoButtonColor: false,
    ZIndex: 12,
    [0]: create("UIScale")({ Scale: iconScale }),
+   MouseEnter: () => scaleTarget(isEnabled() ? 1.16 : 1.1),
+   MouseLeave: () => scaleTarget(isEnabled() ? 1.1 : 1),
+   InputBegan: (input: InputObject) => {
+    if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
+     scaleTarget(0.92);
+    }
+   },
+   InputEnded: (input: InputObject) => {
+    if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
+     scaleTarget(isEnabled() ? 1.1 : 1);
+    }
+   },
    Activated: () => {
     if (!hasUpgrade()) {
      if (UiStore.active() !== "upgrades") UiStore.toggle("upgrades");
