@@ -51,6 +51,7 @@ export const Effects = {
 			BackgroundTransparency: 1,
 			Text: text,
 			TextSize: textSize,
+			ZIndex: 100,
 			FontFace: Theme.fonts.display,
 			TextColor3: color,
 			TextXAlignment: Enum.TextXAlignment.Center,
@@ -203,6 +204,7 @@ export const Effects = {
 			BackgroundTransparency: 1,
 			Text: text,
 			RichText: true,
+			ZIndex: 53,
 			TextSize: 46,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
@@ -303,6 +305,7 @@ export const Effects = {
 			Position: new UDim2(0.5, 0, 0.5, -150),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
+			ZIndex: 100,
 
 			[0]: scale,
 
@@ -311,6 +314,7 @@ export const Effects = {
 				BackgroundTransparency: 1,
 				Text: title,
 				TextSize: 88,
+				ZIndex: 101,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -331,6 +335,7 @@ export const Effects = {
 				BackgroundTransparency: 1,
 				Text: subtitle,
 				TextSize: 44,
+				ZIndex: 101,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(130, 240, 255),
 
