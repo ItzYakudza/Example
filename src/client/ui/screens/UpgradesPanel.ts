@@ -878,7 +878,7 @@ function buildMap(
 	}
 
 	const rootPosition = Vector2.zero;
-	const visibleInRevealOrder = nodes.filter((node) => nodeStates.get(node.Id)?.visible() ?? false);
+	const visibleInRevealOrder = [...nodes];
 
 	visibleInRevealOrder.sort((a, b) => {
 		const aDelta = (positions.get(a.Id) ?? Vector2.zero).sub(rootPosition);
@@ -1108,8 +1108,10 @@ export function UpgradesPanel() {
 	raiseZIndex(bottomClose, 30);
 
 	let disposeMap: (() => void) | undefined;
+	let mapGeneration = 0;
 
 	effect(() => {
+		const generation = ++mapGeneration;
 		const isOpen = open();
 		const category = selectedCategory();
 		OverlayController.HideAll();
@@ -1166,7 +1168,7 @@ export function UpgradesPanel() {
 		panY(clampPan(centeredPanY, initialZoom, canvasHeight, height));
 
 		task.delay(0.03, () => {
-			if (!open()) return;
+			if (!open() || generation !== mapGeneration) return;
 			zoom(initialZoom);
 			panX(clampPan(centeredPanX, initialZoom, canvasWidth, width));
 			panY(clampPan(centeredPanY, initialZoom, canvasHeight, height));
@@ -1174,6 +1176,7 @@ export function UpgradesPanel() {
 	});
 
 	cleanup(() => {
+		mapGeneration++;
 		disposeMap?.();
 		disposeMap = undefined;
 	});

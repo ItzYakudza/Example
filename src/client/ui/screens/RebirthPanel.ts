@@ -284,6 +284,35 @@ export function RebirthPanel() {
 		}
 	});
 
+	const lockedHintAppearTarget = source(0);
+	const [lockedHintScale] = spring(lockedHintAppearTarget, 0.18, 0.7);
+	const lockedHintOffsetTarget = source(18);
+	const [lockedHintOffset] = spring(lockedHintOffsetTarget, 0.18, 0.7);
+	let lockedHintGeneration = 0;
+	let lockedHintAlive = true;
+	cleanup(() => {
+		lockedHintAlive = false;
+		lockedHintGeneration++;
+	});
+	effect(() => {
+		const isOpen = open();
+		const isVisible = slots() < REBIRTH_OPTIONS.size();
+		if (!isOpen || !isVisible) {
+			lockedHintGeneration++;
+			lockedHintAppearTarget(0);
+			lockedHintOffsetTarget(18);
+			return;
+		}
+		const generation = ++lockedHintGeneration;
+		lockedHintAppearTarget(0);
+		lockedHintOffsetTarget(18);
+		task.delay(0.5, () => {
+			if (!lockedHintAlive || !open() || generation !== lockedHintGeneration || slots() >= REBIRTH_OPTIONS.size()) return;
+			lockedHintAppearTarget(1);
+			lockedHintOffsetTarget(0);
+		});
+	});
+
 	const cards: Record<number, Instance> = {
 		[0]: create("UIGridLayout")({
 			CellSize: UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT),
@@ -310,24 +339,29 @@ export function RebirthPanel() {
 	cards[order] = create("Frame")({
 		Name: "LockedHint",
 		LayoutOrder: REBIRTH_OPTIONS.size() + 2,
-		BackgroundColor3: Color3.fromRGB(30, 32, 58),
-		BorderSizePixel: 0,
+		BackgroundTransparency: 1,
 		Visible: () => slots() < REBIRTH_OPTIONS.size(),
-
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
-		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(90, 96, 150),
-			Thickness: 3,
-			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-		}),
-
-		[2]: create("ImageLabel")({
-			Size: UDim2.fromScale(0.7, 0.7),
-			Position: UDim2.fromScale(0.5, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			Image: Assets.lock,
-			ScaleType: Enum.ScaleType.Fit,
+		[0]: create("UIScale")({ Scale: lockedHintScale }),
+		[1]: create("Frame")({
+			Name: "LockedHintContent",
+			Size: UDim2.fromScale(1, 1),
+			Position: () => UDim2.fromOffset(0, lockedHintOffset()),
+			BackgroundColor3: Color3.fromRGB(30, 32, 58),
+			BorderSizePixel: 0,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+			[1]: create("UIStroke")({
+				Color: Color3.fromRGB(90, 96, 150),
+				Thickness: 3,
+				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+			}),
+			[2]: create("ImageLabel")({
+				Size: UDim2.fromScale(0.7, 0.7),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				Image: Assets.lock,
+				ScaleType: Enum.ScaleType.Fit,
+			}),
 		}),
 	});
 
