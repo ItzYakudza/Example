@@ -172,7 +172,7 @@ export const Effects = {
 			BorderSizePixel: 0,
 			Active: false,
 			Selectable: false,
-			ZIndex: 2,
+			ZIndex: -1,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 46) }),
 		});
 		overlay.Parent = parent;

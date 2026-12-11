@@ -168,7 +168,7 @@ export function Clicks() {
 				const center = buttonPosition.add(new Vector2(buttonSize.X / 2, buttonSize.Y / 2));
 				Effects.clickButtonRipple(
 					clicksFrame,
-					new UDim2(0.5, 0, 0, 930),
+					new UDim2(0.5, 0, 0, 925),
 					buttonSize,
 				);
 			}
