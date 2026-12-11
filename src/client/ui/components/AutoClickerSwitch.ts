@@ -38,7 +38,7 @@ export function AutoClickerSwitch() {
    Position: UDim2.fromScale(0, 0),
    BackgroundTransparency: 1,
    BorderSizePixel: 0,
-   Image: Assets.rebirth,
+   Image: () => isEnabled() ? "rbxassetid://85967661154632" : "rbxassetid://135113362176281",
    ImageColor3: Color3.fromRGB(255, 255, 255),
    ImageTransparency: 0,
    ScaleType: Enum.ScaleType.Fit,
@@ -52,23 +52,7 @@ export function AutoClickerSwitch() {
     UpgradeController.setAuto(!isEnabled());
    },
   })),
-  [1]: create("Frame")({
-   Name: "StateBadge",
-   Size: UDim2.fromOffset(32, 32),
-   Position: new UDim2(1, 1, 0, -1),
-   AnchorPoint: new Vector2(1, 0),
-   BackgroundColor3: Color3.fromRGB(255, 255, 255),
-   BorderSizePixel: 0,
-   ZIndex: 14,
-   [0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-   [1]: create("UIStroke")({ Color: Color3.fromRGB(8, 12, 24), Thickness: 3 }),
-   [2]: create("UIGradient")({
-    Color: () => isEnabled()
-     ? new ColorSequence(Color3.fromRGB(145, 255, 125), Color3.fromRGB(25, 170, 55))
-     : new ColorSequence(Color3.fromRGB(255, 135, 135), Color3.fromRGB(195, 30, 45)),
-    Rotation: 90,
-   }),
-  }),
+
  });
 
  effect(() => {
