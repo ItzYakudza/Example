@@ -35,9 +35,10 @@ export function clickPowerMultiplier(level: number): number {
 	return 1.15 ** level;
 }
 
-/** Автоклики в секунду: 0, 1, 3, 6, 10, 15, … (0 = автокликер не куплен). */
+/** Автоклики в секунду: каждый уровень ускоряет автокликер, максимум — 10/с. */
 export function autoClickRate(level: number): number {
-	return (level * (level + 1)) / 2;
+	const rates = [0, 1, 2, 3, 4, 5, 6, 8, 10];
+	return rates[math.clamp(math.floor(level), 0, AUTO_CLICKER_MAX_LEVEL)];
 }
 
 /** Maximum BASE upgrade level; keep this as the single source of truth. */
