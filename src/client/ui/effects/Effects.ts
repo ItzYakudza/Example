@@ -171,6 +171,41 @@ export const Effects = {
 		}
 	},
 
+
+	/** Белая вспышка по форме большой кнопки клика, без разлетающихся частиц. */
+	clickButtonRipple(position: UDim2) {
+		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
+
+		const size = 200;
+		const expansion = 18;
+		const overlay = create("Frame")({
+			Size: UDim2.fromOffset(size, size),
+			Position: new UDim2(position.X.Scale, position.X.Offset, position.Y.Scale, position.Y.Offset),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency: 0.48,
+			BorderSizePixel: 0,
+			Active: false,
+			Selectable: false,
+			ZIndex: 53,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
+		});
+		overlay.Parent = layer;
+
+		const duration = 0.3;
+		TweenService.Create(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size: UDim2.fromOffset(size + expansion * 2, size + expansion * 2),
+			Position: new UDim2(
+				position.X.Scale,
+				position.X.Offset,
+				position.Y.Scale,
+				position.Y.Offset,
+			),
+			BackgroundTransparency: 1,
+		}).Play();
+		track(overlay, duration + 0.05);
+	},
+
 	/** Минималистичный текстовый popup для клика. */
 	clickPopup(text: string, position: UDim2) {
 		if (layer === undefined || alivePopups >= MAX_ALIVE_POPUPS) return;
