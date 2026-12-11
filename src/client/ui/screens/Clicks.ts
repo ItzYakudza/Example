@@ -11,7 +11,7 @@ import { CLICK_AREA_WIDTH, clickAreaPosition } from "client/ui/utils/ClickAreaPo
 import { clickMultiplier } from "shared/config/Economy";
 import { formatNumber } from "shared/utils/FormatNumber";
 
-/** Нижняя часть: большая кнопка клика, переключатель автоклика и авто-ребирта. */
+/** Нижняя часть интерфейса: кнопка ручного клика и переключатель автокликера. */
 export function Clicks() {
 	// Нажатие и наведение
 	const buttonTarget = source(1);
@@ -61,20 +61,6 @@ export function Clicks() {
 			}),
 		}),
 
-		// Небольшая тень под кнопкой
-		[2]: create("Frame")({
-			Name: "Shadow",
-			Size: UDim2.fromOffset(110, 14),
-			Position: new UDim2(0.5, 0, 1, -2),
-			AnchorPoint: new Vector2(0.5, 1),
-			BackgroundColor3: Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency: 0.75,
-			BorderSizePixel: 0,
-			ZIndex: 1,
-
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		}),
-
 		[3]: create("Frame")({
 			Name: "ClickButton3D",
 			Size: UDim2.fromOffset(200, 200),
@@ -92,6 +78,11 @@ export function Clicks() {
 				BorderSizePixel: 0,
 				ZIndex: 2,
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
+				[1]: create("UIStroke")({
+					Color: Color3.fromRGB(5, 8, 18),
+					Thickness: 5,
+					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+				}),
 			}),
 
 			// Верхняя голубая часть — интерактивная поверхность клавиши.
@@ -136,11 +127,6 @@ export function Clicks() {
 				},
 
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
-				[1]: create("UIStroke")({
-					Color: Color3.fromRGB(5, 8, 18),
-					Thickness: 7,
-					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-				}),
 				[2]: create("UIGradient")({
 					Color: new ColorSequence(
 						Color3.fromRGB(105, 229, 255),
@@ -150,7 +136,7 @@ export function Clicks() {
 				}),
 				[3]: create("ImageLabel")({
 					Name: "ClickIcon",
-					Size: UDim2.fromOffset(112, 112),
+					Size: UDim2.fromOffset(142, 142),
 					Position: UDim2.fromScale(0.5, 0.5),
 					AnchorPoint: new Vector2(0.5, 0.5),
 					BackgroundTransparency: 1,

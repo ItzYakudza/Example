@@ -7,7 +7,7 @@ import { source } from "@rbxts/vide";
 export const clickAreaShift = source(new Vector2(0, 0));
 
 /** Базовая позиция зоны клика. */
-export const CLICK_AREA_BASE = new UDim2(0.5, 0, 1, -78);
+export const CLICK_AREA_BASE = new UDim2(0.5, 0, 1, -48);
 
 /** Базовая ширина зоны клика в дизайн-пикселях — по ней считаем масштаб интерфейса. */
 export const CLICK_AREA_WIDTH = 220;
