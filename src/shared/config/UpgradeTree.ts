@@ -138,7 +138,7 @@ function featureChain(): UpgradeTreeNode[] {
 }
 export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
  ...featureChain(),
- ...upgradeChain("ClickPower", "Unlock_Click"),
+ ...upgradeChain("ClickPower", "Unlock_Rebirth"),
  ...upgradeChain("AutoClicker", "ClickPower_I"),
  ...upgradeChain("GemBoost", "ClickPower_I"),
  ...upgradeChain("RebirthSlots", "Unlock_Rebirth"),
