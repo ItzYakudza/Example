@@ -10,7 +10,7 @@ import { PlayerService } from "server/services/PlayerService";
 function runLoop(player: Player) {
 	while (player.IsDescendantOf(Players)) {
 		const data = PlayerDataService.getData(player);
-		const rate = data?.AutoClick ? autoClickRate(getUpgradeLevel(data, "AutoClicker")) : 0;
+		const rate = data?.AutoClick ? math.min(autoClickRate(getUpgradeLevel(data, "AutoClicker")), 5) : 0;
 
 		if (rate <= 0) {
 			task.wait(0.1);
@@ -23,7 +23,7 @@ function runLoop(player: Player) {
 		// Повторно проверяем состояние после yield: игрок мог выключить автокликер.
 		const currentData = PlayerDataService.getData(player);
 		const currentRate = currentData?.AutoClick
-			? autoClickRate(getUpgradeLevel(currentData, "AutoClicker"))
+			? math.min(autoClickRate(getUpgradeLevel(currentData, "AutoClicker")), 5)
 			: 0;
 		if (currentRate > 0) ClicksService.performClicks(player, 1);
 	}
