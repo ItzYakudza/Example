@@ -2,10 +2,13 @@ import { Players, RunService, UserInputService, Workspace } from "@rbxts/service
 import { derive, mount, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { PetRecord } from "shared/data/PlayerData";
-import { EggBillboard } from "client/ui/screens/EggBillboard";
+import { EggHatchPanel, EggPrompt } from "client/ui/screens/EggBillboard";
 import {
 	EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, HATCH_COUNTS, MAX_PET_INVENTORY, PET_EGGS_FOLDER, getEgg,
 } from "shared/config/Pets";
+import {
+	HATCH_AUTO_KEY, HATCH_COUNT_KEYS, HATCH_PANEL_COUNTS, HATCH_PANEL_KEY, HATCH_SKIP_KEY, HATCH_TEXT,
+} from "shared/config/Hatching";
 import { PetInventory } from "./PetInventory";
 import { revealPets } from "./PetReveal";
 
@@ -27,7 +30,8 @@ const eggParts = new Map<string, BasePart>();
 let requestToken = 0;
 let messageToken = 0;
 let skipRequested = false;
-let revealTapCount = 0;
+/** Pet types the player owned when the current hatch was requested, used for the NEW! badge. */
+let ownedPetIds = new Set<string>();
 
 // ---------------------------------------------------------------------------
 // Messages
@@ -51,7 +55,7 @@ function largestAffordableCount(eggId: string): number | undefined {
 	const slots = MAX_PET_INVENTORY - PetInventory.pets().size();
 	const clicks = PetInventory.clicks();
 	let best: number | undefined;
-	for (const count of HATCH_COUNTS) {
+	for (const count of HATCH_PANEL_COUNTS) {
 		if (count <= slots && egg.Price * count <= clicks && (best === undefined || count > best)) best = count;
 	}
 	return best;
@@ -78,6 +82,9 @@ function hatch(count: number) {
 		stopAutoHatch();
 		return;
 	}
+
+	ownedPetIds = new Set<string>();
+	for (const pet of PetInventory.pets()) ownedPetIds.add(pet.PetId);
 
 	panelOpen(false);
 	busy(true);
@@ -126,6 +133,11 @@ function openPanel() {
 	panelOpen(true);
 }
 
+function togglePanel() {
+	if (panelOpen()) closePanel();
+	else openPanel();
+}
+
 function closePanel() {
 	panelOpen(false);
 }
@@ -148,9 +160,20 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 	const eggPart = eggParts.get(eggId);
 	if (eggPart) {
 		skipRequested = false;
-		revealTapCount = 0;
 		revealing(true);
-		const [ok, err] = pcall(() => revealPets(eggPart, pets, { Fast: autoHatch(), GetTapCount: () => revealTapCount, ShouldSkip: () => skipRequested, StopAuto: stopAutoHatch }));
+		const seen = new Set<string>();
+		for (const id of ownedPetIds) seen.add(id);
+		const [ok, err] = pcall(() =>
+			revealPets(eggPart, pets, {
+				Fast: autoHatch(),
+				ShouldSkip: () => skipRequested,
+				StopAuto: stopAutoHatch,
+				IsNew: record => {
+					if (seen.has(record.PetId)) return false;
+					seen.add(record.PetId);
+					return true;
+				},
+			}));
 		if (!ok) warn(`[PetHatchController] Reveal failed: ${err}`);
 		revealing(false);
 		skipRequested = false;
@@ -231,18 +254,24 @@ function init() {
 	Network.onClient("PetHatchResult", onHatchResult);
 
 	UserInputService.InputBegan.Connect((input, processed) => {
-		// During the reveal, mouse clicks, touches, and keyboard presses crack every egg together.
+		const key = input.KeyCode;
+		// During the reveal, the panel and skip keys end the animation early.
 		if (revealing()) {
-			if (
-				input.UserInputType === Enum.UserInputType.MouseButton1
-				|| input.UserInputType === Enum.UserInputType.Touch
-				|| input.KeyCode === Enum.KeyCode.Space
-				|| input.KeyCode === Enum.KeyCode.Return
-			) revealTapCount = math.min(6, revealTapCount + 1);
+			if (key === HATCH_PANEL_KEY || key === HATCH_SKIP_KEY) skipRequested = true;
 			return;
 		}
-		if (processed || busy()) return;
-		if (input.KeyCode === Enum.KeyCode.E) openPanel();
+		if (processed || busy() || !activeEggId()) return;
+		if (key === HATCH_PANEL_KEY) {
+			togglePanel();
+			return;
+		}
+		if (!panelOpen()) return;
+		if (key === HATCH_AUTO_KEY) {
+			toggleAutoHatch();
+			return;
+		}
+		const index = HATCH_COUNT_KEYS.indexOf(key);
+		if (index >= 0 && index < HATCH_PANEL_COUNTS.size()) hatch(HATCH_PANEL_COUNTS[index]);
 	});
 
 	let elapsed = 0;
@@ -257,7 +286,25 @@ function init() {
 function start() {
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
-	// derive() must be created inside mount's reactive scope.
+	const hasEgg = () => activeEggPart() !== undefined && !busy() && !revealing();
+
+	// derive() must be created inside mount's reactive scope, so each screen builds its own.
+	mount(
+		() => {
+			const activeEgg = derive(() => {
+				const id = activeEggId();
+				return id ? getEgg(id) : undefined;
+			});
+			return EggPrompt({
+				egg: activeEgg,
+				adornee: activeEggPart,
+				visible: () => hasEgg() && !panelOpen(),
+				onOpen: openPanel,
+			});
+		},
+		playerGui,
+	);
+
 	mount(
 		() => {
 			const activeEgg = derive(() => {
@@ -265,20 +312,24 @@ function start() {
 				return id ? getEgg(id) : undefined;
 			});
 			const freeSlots = derive(() => MAX_PET_INVENTORY - PetInventory.pets().size());
-
-			return EggBillboard({
+			return EggHatchPanel({
 				egg: activeEgg,
 				adornee: activeEggPart,
-				visible: () => activeEggPart() !== undefined && !busy() && !revealing(),
-				panelOpen,
-
+				visible: () => hasEgg() && panelOpen(),
 				clicks: PetInventory.clicks,
 				freeSlots,
 				autoHatch,
 				onHatch: hatch,
 				onToggleAuto: toggleAutoHatch,
-				onOpenPanel: openPanel,
-				onClosePanel: closePanel,
+				onClose: closePanel,
+				status: () => {
+					if (busy()) return HATCH_TEXT.Opening;
+					if (resultMessage() !== "") return resultMessage();
+					if (freeSlots() <= 0) return HATCH_TEXT.Full;
+					const egg = activeEgg();
+					if (egg && PetInventory.clicks() < egg.Price) return HATCH_TEXT.NotEnough;
+					return autoHatch() ? HATCH_TEXT.AutoArmed : HATCH_TEXT.Choose;
+				},
 			});
 		},
 		playerGui,
