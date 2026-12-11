@@ -4,8 +4,8 @@
  */
 export const Assets = {
 	clickButton: "rbxassetid://140686348457525",
-	baseCurrency: "rbxassetid://99095763364140",
-	gem: "rbxassetid://77796281893632",
+	baseCurrency: "rbxassetid://78797984578368",
+	gem: "rbxassetid://86846001889494",
 	rebirth: "rbxassetid://121532460944622",
 	stats: "rbxassetid://118110588005334",
 	upgrades: "rbxassetid://129080245178126",
