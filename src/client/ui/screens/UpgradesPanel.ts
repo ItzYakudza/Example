@@ -40,8 +40,8 @@ const NODE_HEIGHT = HEX_HEIGHT + 24;
 const CANVAS_PADDING = 72;
 const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
-const MIN_ZOOM = 0.42;
-const MAX_ZOOM = 1.15;
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 0.95;
 const PAN_MARGIN_RATIO = 0.45;
 const UI_FONT = Font.fromEnum(Enum.Font.GothamBlack);
 
@@ -345,19 +345,34 @@ function UpgradeNodeCard(
 	const isHovered = source(false);
 
 	let alive = true;
-	let hasAppeared = false;
+	let wasVisible = false;
 	let revealStarted = false;
 	let revealCompleted = false;
+	let generation = 0;
 
 	cleanup(() => {
 		alive = false;
+		generation++;
 	});
 
 	effect(() => {
-		if (!state.visible() || hasAppeared) return;
-		hasAppeared = true;
+		const isVisible = state.visible();
+		if (!isVisible) {
+			wasVisible = false;
+			generation++;
+			revealStarted = false;
+			revealCompleted = false;
+			appearTarget(0);
+			revealTarget(18);
+			return;
+		}
+		if (wasVisible) return;
+		wasVisible = true;
+		const token = ++generation;
+		appearTarget(0);
+		revealTarget(18);
 		task.delay(appearDelay, () => {
-			if (!alive || !state.visible()) return;
+			if (!alive || token !== generation || !state.visible()) return;
 			revealStarted = true;
 			appearTarget(1);
 			revealTarget(0);
@@ -367,7 +382,7 @@ function UpgradeNodeCard(
 	effect(() => {
 		const scale = appearScale();
 		const offsetY = revealY();
-		if (!revealStarted || revealCompleted || scale < 0.995 || offsetY > 0.5) return;
+		if (!revealStarted || revealCompleted || scale < 0.98 || offsetY > 0.5) return;
 		revealCompleted = true;
 		onAppearComplete();
 	});
@@ -548,7 +563,7 @@ function UpgradeNodeCard(
 		position: new UDim2(0.5, HEX_WIDTH * 0.28, 0.5, -HEX_HEIGHT * 0.28),
 		anchorPoint: new Vector2(0.5, 0.5),
 		value: () => {
-			if (appearScale() < 0.995) return false;
+			if (appearScale() < 0.98) return false;
 			return node.Type === "Category" ? state.availableCount() : state.canBuy();
 		},
 		textSize: 22,
@@ -556,7 +571,7 @@ function UpgradeNodeCard(
 		zIndex: 15,
 	});
 
-	const textBoost = () => math.clamp(1 / math.sqrt(zoom()), 1, 1.35);
+	const textBoost = () => math.clamp(1 / math.sqrt(zoom()), 1, 1.28);
 
 	const nodeFrame = create("Frame")({
 		Name: node.Id,
@@ -588,19 +603,20 @@ function UpgradeNodeCard(
 		}),
 		3: create("TextLabel")({
 			Name: "UpgradeName",
-			Size: () => UDim2.fromOffset(130 * textBoost(), 30 * textBoost()),
+			Size: UDim2.fromOffset(130, 30),
 			Position: new UDim2(0.5, 0, 0.5, 18),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Text: nodeTitle(node),
 			TextColor3: () => (state.parentPurchased() ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(165, 170, 185)),
-			TextSize: () => math.round(12 * textBoost()),
+			TextSize: 12,
 			FontFace: UI_FONT,
 			TextWrapped: true,
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
 			ZIndex: 11,
-			0: create("UIStroke")({ Color: () => colors.bottom.Lerp(Color3.fromRGB(0, 0, 0), 0.48), Thickness: 1.5 }),
+			0: create("UIScale")({ Scale: textBoost }),
+			1: create("UIStroke")({ Color: () => colors.bottom.Lerp(Color3.fromRGB(0, 0, 0), 0.48), Thickness: 1.5 }),
 		}),
 		4:
 			node.Type === "Category"
@@ -1016,6 +1032,9 @@ export function UpgradesPanel() {
 	const [smoothZoom] = spring(zoom, 0.18, 0.7);
 	const [smoothPanX] = spring(panX, 0.18, 0.7);
 	const [smoothPanY] = spring(panY, 0.18, 0.7);
+	const renderedZoom = () => math.round(smoothZoom() * 1000) / 1000;
+	const renderedPanX = () => math.round(smoothPanX());
+	const renderedPanY = () => math.round(smoothPanY());
 
 	let canvasWidth = 0;
 	let canvasHeight = 0;
@@ -1119,9 +1138,9 @@ export function UpgradesPanel() {
 						UiStore.close();
 					}
 				},
-				smoothZoom,
-				smoothPanX,
-				smoothPanY,
+				renderedZoom,
+				renderedPanX,
+				renderedPanY,
 			);
 			cleanup(() => built.canvas.Destroy());
 			return built;
@@ -1138,13 +1157,13 @@ export function UpgradesPanel() {
 		canvasWidth = map.width;
 		canvasHeight = map.height;
 
-		const initialZoom = 1;
+		const initialZoom = 0.78;
 		const centeredPanX = -(map.rootX - map.width / 2) * initialZoom;
 		const centeredPanY = -(map.rootY - map.height / 2) * initialZoom;
 
-		zoom(initialZoom * 0.55);
-		panX(centeredPanX);
-		panY(centeredPanY);
+		zoom(initialZoom);
+		panX(clampPan(centeredPanX, initialZoom, canvasWidth, width));
+		panY(clampPan(centeredPanY, initialZoom, canvasHeight, height));
 
 		task.delay(0.03, () => {
 			if (!open()) return;
@@ -1202,7 +1221,7 @@ export function UpgradesPanel() {
 				activeTouch = undefined;
 				draggedThisPress(true);
 				pinchStartDistance = 0;
-				pinchStartZoom = zoom();
+				pinchStartZoom = renderedZoom();
 				return;
 			}
 		}
@@ -1222,15 +1241,17 @@ export function UpgradesPanel() {
 			const mouse = UserInputService.GetMouseLocation();
 			if (!isInsideViewport(mouse)) return;
 
-			const oldZoom = zoom();
+			const oldZoom = renderedZoom();
+			const currentPanX = renderedPanX();
+			const currentPanY = renderedPanY();
 			const newZoom = math.clamp(oldZoom * (1 + input.Position.Z * 0.12), MIN_ZOOM, MAX_ZOOM);
 			if (newZoom === oldZoom) return;
 
 			const viewportPosition = viewport.AbsolutePosition;
 			const localMouse = mouse.sub(viewportPosition);
 			const viewportCenter = viewport.AbsoluteSize.div(2);
-			const canvasX = (localMouse.X - viewportCenter.X - panX()) / oldZoom;
-			const canvasY = (localMouse.Y - viewportCenter.Y - panY()) / oldZoom;
+			const canvasX = (localMouse.X - viewportCenter.X - currentPanX) / oldZoom;
+			const canvasY = (localMouse.Y - viewportCenter.Y - currentPanY) / oldZoom;
 
 			zoom(newZoom);
 			panX(
@@ -1266,9 +1287,11 @@ export function UpgradesPanel() {
 
 				if (pinchStartDistance <= 0) {
 					pinchStartDistance = math.max(distance, 1);
-					pinchStartZoom = zoom();
+					pinchStartZoom = renderedZoom();
 				} else {
-					const oldZoom = zoom();
+					const oldZoom = renderedZoom();
+					const currentPanX = renderedPanX();
+					const currentPanY = renderedPanY();
 					const newZoom = math.clamp(
 						(pinchStartZoom * distance) / pinchStartDistance,
 						MIN_ZOOM,
@@ -1277,8 +1300,8 @@ export function UpgradesPanel() {
 					if (newZoom !== oldZoom) {
 						const localMidpoint = midpoint.sub(viewport.AbsolutePosition);
 						const viewportCenter = viewport.AbsoluteSize.div(2);
-						const canvasX = (localMidpoint.X - viewportCenter.X - panX()) / oldZoom;
-						const canvasY = (localMidpoint.Y - viewportCenter.Y - panY()) / oldZoom;
+						const canvasX = (localMidpoint.X - viewportCenter.X - currentPanX) / oldZoom;
+						const canvasY = (localMidpoint.Y - viewportCenter.Y - currentPanY) / oldZoom;
 
 						panX(
 							clampPan(
@@ -1327,8 +1350,8 @@ export function UpgradesPanel() {
 		const delta = pointer.sub(lastPointer);
 		lastPointer = pointer;
 
-		panX(clampPan(panX() + delta.X, zoom(), canvasWidth, viewport.AbsoluteSize.X));
-		panY(clampPan(panY() + delta.Y, zoom(), canvasHeight, viewport.AbsoluteSize.Y));
+		panX(clampPan(panX() + delta.X, renderedZoom(), canvasWidth, viewport.AbsoluteSize.X));
+		panY(clampPan(panY() + delta.Y, renderedZoom(), canvasHeight, viewport.AbsoluteSize.Y));
 	});
 
 	const inputEnded = UserInputService.InputEnded.Connect((input) => {

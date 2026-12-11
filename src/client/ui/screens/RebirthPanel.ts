@@ -1,4 +1,4 @@
-import { create, source, spring, effect } from "@rbxts/vide";
+import { cleanup, create, source, spring, effect } from "@rbxts/vide";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { RebirthController } from "client/controllers/RebirthController";
 import { PurchaseController } from "client/controllers/PurchaseController";
@@ -55,10 +55,10 @@ function RebirthCard(
 
 	// появление при открытии окна
 	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.13, 0.56);
+	const [appearScale] = spring(appearTarget, 0.18, 0.7);
 
 	const offsetTarget = source(18);
-	const [offsetY] = spring(offsetTarget, 0.13, 0.56);
+	const [offsetY] = spring(offsetTarget, 0.18, 0.7);
 
 	// hover / press
 	const hoverTarget = source(1);
@@ -70,6 +70,12 @@ function RebirthCard(
 	let wasSlotAvailable = false;
 	let previousDescending = descending();
 	let appearGeneration = 0;
+	let alive = true;
+
+	cleanup(() => {
+		alive = false;
+		appearGeneration++;
+	});
 
 	effect(() => {
 		const isOpen = open();
@@ -83,21 +89,24 @@ function RebirthCard(
 		wasSlotAvailable = slotAvailable;
 		previousDescending = isDescending;
 
+		if (!isOpen || !slotAvailable) {
+			appearGeneration++;
+			appearTarget(0);
+			offsetTarget(18);
+			hoverTarget(1);
+			return;
+		}
+
 		if (shouldAnimate) {
 			const generation = ++appearGeneration;
 			const delayIndex = animationIndex();
 			appearTarget(0);
 			offsetTarget(18);
 			task.delay(delayIndex * (0.5 / math.max(slots() - 1, 1)), () => {
-				if (!open() || generation !== appearGeneration || optionIndex >= slots()) return;
+				if (!alive || !open() || generation !== appearGeneration || optionIndex >= slots()) return;
 				appearTarget(1);
 				offsetTarget(0);
 			});
-		} else if (!isOpen) {
-			appearGeneration++;
-			appearTarget(0);
-			offsetTarget(18);
-			hoverTarget(1);
 		}
 	});
 
@@ -109,7 +118,12 @@ function RebirthCard(
 
 		[0]: create("UIScale")({ Scale: () => appearScale() * hoverScale() }),
 
-		[1]: create("TextButton")({
+		[1]: create("Frame")({
+			Name: "CardReveal",
+			Size: UDim2.fromScale(1, 1),
+			Position: () => UDim2.fromOffset(0, offsetY()),
+			BackgroundTransparency: 1,
+			[0]: create("TextButton")({
 			Name: "Card",
 			Size: UDim2.fromScale(1, 1),
 			BackgroundColor3: () =>
@@ -208,8 +222,8 @@ function RebirthCard(
 				textSize: 22,
 				active: open,
 			}),
-		}),
-		[2]: create("ImageButton")({
+			}),
+			[1]: create("ImageButton")({
 			Name: "AutoRebirthSelected",
 			Size: UDim2.fromOffset(30, 30),
 			Position: new UDim2(1, -5, 0, 5),
@@ -232,6 +246,7 @@ function RebirthCard(
 					? Theme.gradients.green
 					: Theme.gradients.red,
 				Rotation: 90,
+			}),
 			}),
 		}),
 	});
