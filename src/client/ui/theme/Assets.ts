@@ -18,6 +18,8 @@ export const Assets = {
 	crit: "rbxassetid://78921645438905",
 	autoRebirth: "rbxassetid://87705587912441",
 	autoClick: "rbxassetid://93927682673344",
+	autoClickDisabled: "rbxassetid://135113362176281",
+	autoClickEnabled: "rbxassetid://85967661154632",
 	rebirthAscending: "rbxassetid://94016345329400",
 	rebirthDescending: "rbxassetid://94016345329400",
 } as const;

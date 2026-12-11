@@ -1,4 +1,4 @@
-import { cleanup, create, effect } from "@rbxts/vide";
+import { cleanup, create, effect, source, spring } from "@rbxts/vide";
 import { RunService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -11,6 +11,8 @@ export function AutoClickerSwitch() {
  const level = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
  const enabled = PlayerDataStore.get<boolean>(["AutoClick"]);
  const hasUpgrade = () => (level() ?? 0) > 0;
+ const scaleTarget = source(1);
+ const [iconScale] = spring(scaleTarget, 0.12, 0.72);
  const isEnabled = () => enabled() === true;
  let icon: ImageButton;
  let spinConnection: RBXScriptConnection | undefined;
@@ -18,7 +20,7 @@ export function AutoClickerSwitch() {
 
  const container = create("Frame")({
   Name: "AutoClickerSwitch",
-  Size: UDim2.fromOffset(94, 94),
+  Size: UDim2.fromOffset(120, 120),
   Position: () => {
    const clickPosition = clickAreaPosition();
    return new UDim2(
@@ -38,12 +40,13 @@ export function AutoClickerSwitch() {
    Position: UDim2.fromScale(0, 0),
    BackgroundTransparency: 1,
    BorderSizePixel: 0,
-   Image: () => isEnabled() ? "rbxassetid://85967661154632" : "rbxassetid://135113362176281",
+   Image: () => isEnabled() ? Assets.autoClickEnabled : Assets.autoClickDisabled,
    ImageColor3: Color3.fromRGB(255, 255, 255),
    ImageTransparency: 0,
    ScaleType: Enum.ScaleType.Fit,
    AutoButtonColor: false,
    ZIndex: 12,
+   [0]: create("UIScale")({ Scale: iconScale }),
    Activated: () => {
     if (!hasUpgrade()) {
      if (UiStore.active() !== "upgrades") UiStore.toggle("upgrades");
@@ -57,6 +60,7 @@ export function AutoClickerSwitch() {
 
  effect(() => {
   const active = isEnabled();
+  scaleTarget(active ? 1.1 : 1);
   spinConnection?.Disconnect();
   spinConnection = undefined;
 
