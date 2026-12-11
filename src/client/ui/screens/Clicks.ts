@@ -127,6 +127,11 @@ export function Clicks() {
 				},
 
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
+				[1]: create("UIStroke")({
+					Color: Color3.fromRGB(5, 8, 18),
+					Thickness: 4,
+					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+				}),
 				[2]: create("UIGradient")({
 					Color: new ColorSequence(
 						Color3.fromRGB(105, 229, 255),

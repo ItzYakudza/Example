@@ -14,11 +14,12 @@ export function AutoClickerSwitch() {
  const isEnabled = () => enabled() === true;
  const badgeTarget = source(1);
  const [badgeScale] = spring(badgeTarget, 0.12, 0.65);
- let button: ImageButton;
+ let icon: ImageButton;
  let spinConnection: RBXScriptConnection | undefined;
  let stopTween: Tween | undefined;
+ let stopTweenConnection: RBXScriptConnection | undefined;
 
- button = create("ImageButton")({
+ const container = create("Frame")({
   Name: "AutoClickerSwitch",
   Size: UDim2.fromOffset(94, 94),
   Position: () => {
@@ -33,24 +34,32 @@ export function AutoClickerSwitch() {
   AnchorPoint: new Vector2(0, 0.5),
   BackgroundTransparency: 1,
   BorderSizePixel: 0,
-  Image: Assets.rebirth,
-  ImageColor3: Color3.fromRGB(255, 255, 255),
-  ImageTransparency: 0,
-  ScaleType: Enum.ScaleType.Fit,
-  AutoButtonColor: false,
   ZIndex: 12,
-  Activated: () => {
-   if (!hasUpgrade()) {
-    if (UiStore.active() !== "upgrades") UiStore.toggle("upgrades");
-    return;
-   }
-   UpgradeController.setAuto(!isEnabled());
-  },
-  [0]: create("Frame")({
+  [0]: (icon = create("ImageButton")({
+   Name: "RebirthIcon",
+   Size: UDim2.fromScale(1, 1),
+   Position: UDim2.fromScale(0, 0),
+   BackgroundTransparency: 1,
+   BorderSizePixel: 0,
+   Image: Assets.rebirth,
+   ImageColor3: Color3.fromRGB(255, 255, 255),
+   ImageTransparency: 0,
+   ScaleType: Enum.ScaleType.Fit,
+   AutoButtonColor: false,
+   ZIndex: 12,
+   Activated: () => {
+    if (!hasUpgrade()) {
+     if (UiStore.active() !== "upgrades") UiStore.toggle("upgrades");
+     return;
+    }
+    UpgradeController.setAuto(!isEnabled());
+   },
+  })),
+  [1]: create("Frame")({
    Name: "StateBadge",
    Size: UDim2.fromOffset(32, 32),
-   Position: new UDim2(1, 1, 1, 1),
-   AnchorPoint: new Vector2(1, 1),
+   Position: new UDim2(1, 1, 0, -1),
+   AnchorPoint: new Vector2(1, 0),
    BackgroundColor3: Color3.fromRGB(255, 255, 255),
    BorderSizePixel: 0,
    ZIndex: 14,
@@ -68,6 +77,8 @@ export function AutoClickerSwitch() {
 
  effect(() => {
   badgeTarget(isEnabled() ? 1.12 : 0.9);
+  stopTweenConnection?.Disconnect();
+  stopTweenConnection = undefined;
   stopTween?.Cancel();
   stopTween = undefined;
   spinConnection?.Disconnect();
@@ -75,21 +86,27 @@ export function AutoClickerSwitch() {
 
   if (isEnabled()) {
    spinConnection = RunService.RenderStepped.Connect((dt) => {
-    button.Rotation = (button.Rotation + dt * 180) % 360;
+    icon.Rotation = (icon.Rotation + dt * 180) % 360;
    });
   } else {
+   // Всегда доводим вращение вперёд по часовой до полного оборота.
+   const clockwiseTarget = 360;
    stopTween = TweenService.Create(
-    button,
+    icon,
     new TweenInfo(0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-    { Rotation: 0 },
+    { Rotation: clockwiseTarget },
    );
+   stopTweenConnection = stopTween.Completed.Connect((playbackState) => {
+    if (playbackState === Enum.PlaybackState.Completed) icon.Rotation = 0;
+   });
    stopTween.Play();
   }
  });
 
  cleanup(() => {
   spinConnection?.Disconnect();
+  stopTweenConnection?.Disconnect();
   stopTween?.Cancel();
  });
- return button;
+ return container;
 }
