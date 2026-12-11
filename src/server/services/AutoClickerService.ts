@@ -6,34 +6,26 @@ import { ClicksService } from "server/services/ClicksService";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerService } from "server/services/PlayerService";
 
-const TICK = 0.25;
-
-/** Автокликер: пока включён и куплен апгрейд, раз в TICK добавляет накопленные клики. */
+/** Серверный автокликер: каждый клик проходит через общий click pipeline отдельно. */
 function runLoop(player: Player) {
-	let accumulated = 0;
-
 	while (player.IsDescendantOf(Players)) {
-		task.wait(TICK);
-
 		const data = PlayerDataService.getData(player);
-		if (!data) {
-			accumulated = 0;
-			continue;
-		}
+		const rate = data?.AutoClick ? autoClickRate(getUpgradeLevel(data, "AutoClicker")) : 0;
 
-		const upgradeRate = autoClickRate(getUpgradeLevel(data, "AutoClicker"));
-		const rate = data.AutoClick && upgradeRate > 0 ? upgradeRate : 0;
 		if (rate <= 0) {
-			accumulated = 0;
+			task.wait(0.1);
 			continue;
 		}
-		accumulated += rate * TICK;
 
-		const whole = math.floor(accumulated);
-		if (whole >= 1) {
-			accumulated -= whole;
-			ClicksService.performClicks(player, whole);
-		}
+		// Ждём интервал одного клика, а не копим клики для пакетного начисления.
+		task.wait(1 / rate);
+
+		// Повторно проверяем состояние после yield: игрок мог выключить автокликер.
+		const currentData = PlayerDataService.getData(player);
+		const currentRate = currentData?.AutoClick
+			? autoClickRate(getUpgradeLevel(currentData, "AutoClicker"))
+			: 0;
+		if (currentRate > 0) ClicksService.performClicks(player, 1);
 	}
 }
 
