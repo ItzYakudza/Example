@@ -53,6 +53,7 @@ export function Badge(props: BadgeProps) {
 		AnchorPoint: props.anchorPoint ?? new Vector2(1, 0.5),
 		BackgroundTransparency: 1,
 		Visible: props.visible,
+		Active: false,
 		ZIndex: zIndex,
 		[0]: pulse,
 		[1]: create("Frame")({
