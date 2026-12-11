@@ -28,7 +28,7 @@ export function EffectsLayer() {
 		Name: "Effects",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
-		ZIndex: 50,
+		ZIndex: 1,
 	});
 
 	layer = frame;
@@ -177,7 +177,7 @@ export const Effects = {
 		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
 
 		const overlay = create("Frame")({
-			Size: UDim2.fromOffset(buttonSize.X + 40, buttonSize.Y + 40),
+			Size: UDim2.fromOffset(buttonSize.X + 80, buttonSize.Y + 80),
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
@@ -185,14 +185,14 @@ export const Effects = {
 			BorderSizePixel: 0,
 			Active: false,
 			Selectable: false,
-			ZIndex: 49,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 42) }),
+			ZIndex: 1,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 46) }),
 		});
 		overlay.Parent = layer;
 
 		const duration = 0.48;
 		TweenService.Create(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size: UDim2.fromOffset(buttonSize.X + 80, buttonSize.Y + 80),
+			Size: UDim2.fromOffset(buttonSize.X + 160, buttonSize.Y + 160),
 			BackgroundTransparency: 1,
 		}).Play();
 		track(overlay, duration + 0.05);
