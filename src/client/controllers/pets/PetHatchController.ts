@@ -10,7 +10,6 @@ import {
 	HATCH_AUTO_KEY, HATCH_COUNT_KEYS, HATCH_PANEL_COUNTS, HATCH_PANEL_KEY, HATCH_SKIP_KEY, HATCH_TEXT,
 } from "shared/config/Hatching";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { isFeatureUnlocked } from "shared/config/Progression";
 import { PetInventory } from "./PetInventory";
 import { revealPets } from "./PetReveal";
 
