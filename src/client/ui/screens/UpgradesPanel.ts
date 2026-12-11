@@ -183,14 +183,14 @@ function raiseZIndex(instance: Instance, value: number) {
 	}
 }
 
-function createHexagonLayer(name:string,width:number,height:number,inset:number,color:Color3,gradient?:ColorSequence,transparency=0,visible?:()=>boolean,zIndex=3){
+function createHexagonLayer(name:string,width:number,height:number,inset:number,color:Color3,gradient?:ColorSequence|(()=>ColorSequence),transparency=0,visible?:()=>boolean,zIndex=3){
  const rows=17,innerHeight=height-inset*2,rowHeight=innerHeight/rows,slices:Record<number,Instance>={};
  for(let i=0;i<rows;i++){const edge=math.abs((i/(rows-1))*2-1),factor=0.56+(1-edge)*0.44,sliceWidth=(width-inset*2)*factor;
   slices[i]=create("Frame")({Name:"Slice"+i,Size:UDim2.fromOffset(sliceWidth,rowHeight+1),Position:new UDim2(0.5,0,0,inset+i*rowHeight),AnchorPoint:new Vector2(0.5,0),BackgroundColor3:color,BackgroundTransparency:transparency,BorderSizePixel:0,Visible:visible??true,ZIndex:zIndex,[0]:create("UIGradient")({Rotation:90,Color:gradient??new ColorSequence(color,color)})});
  }
  return create("Frame")({Name:name,Size:UDim2.fromOffset(width,height),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,Visible:visible??true,ZIndex:zIndex,...slices});
 }
-function createHexagon(name:string,width:number,height:number,gradient:ColorSequence,outline:Color3,glow?:Color3,fillTransparency=0,zIndex=3){
+function createHexagon(name:string,width:number,height:number,gradient:ColorSequence|(()=>ColorSequence),outline:Color3,glow?:Color3,fillTransparency=0,zIndex=3){
  const children:Record<number,Instance>={};let i=0;
  if(glow)children[i++]=createHexagonLayer("Glow",width+24,height+24,0,glow,new ColorSequence(glow,glow),0.78,undefined,zIndex-1);
  children[i++]=createHexagonLayer("Outline",width,height,0,outline,undefined,0,undefined,zIndex);
