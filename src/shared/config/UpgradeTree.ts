@@ -77,10 +77,12 @@ function upgradeNodeId(id: UpgradeId, level: number): string {
 /** Keeps short upgrades intact and compresses longer ones into at most three compact tiers. */
 export function upgradeTierTargets(maxLevel: number): number[] {
 	const tierCount = math.min(maxLevel, 3);
+	if (tierCount <= 0) return [];
+
 	const remainingLevels = maxLevel - 1;
 	const baseSize = tierCount > 1 ? math.floor(remainingLevels / (tierCount - 1)) : 0;
 	const remainder = tierCount > 1 ? remainingLevels % (tierCount - 1) : 0;
-	const targets: number[] = [];
+	const targets: number[] = [1];
 	for (let tier = 2; tier <= tierCount; tier++) {
 		const completed = tier - 1;
 		targets.push(1 + completed * baseSize + math.min(completed, remainder));
