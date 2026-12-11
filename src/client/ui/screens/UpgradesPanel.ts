@@ -430,6 +430,12 @@ function UpgradeNodeCard(
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
 		},
+		EggOpenAmount: {
+			icon: Assets.eggOpener,
+			top: Color3.fromRGB(35, 190, 255),
+			bottom: Color3.fromRGB(0, 112, 235),
+			glow: Color3.fromRGB(120, 225, 255),
+		},
 	};
 
 	const categoryPalette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {

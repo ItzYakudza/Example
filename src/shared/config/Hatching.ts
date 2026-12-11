@@ -1,43 +1,16 @@
 import { PetRarity, PetVariant, rarityRank } from "shared/config/Pets";
 
 /**
- * Tuning for the egg hatching experience (prompt, panel and reveal animation).
- * Everything the UI and animation read lives here so it can be adjusted without touching code.
+ * Tuning for the egg hatching animation.
+ * Everything the animation reads lives here so it can be adjusted without touching code.
  */
 
-// ---------------------------------------------------------------------------
-// Input
-// ---------------------------------------------------------------------------
-/** Counts offered by the hatch panel, left to right. Every entry must also exist in HATCH_COUNTS (server validation). */
-export const HATCH_PANEL_COUNTS = [1, 3, 8] as const;
 /** Opens and closes the hatch panel while standing next to an egg. */
 export const HATCH_PANEL_KEY = Enum.KeyCode.E;
-/** Shortcuts while the panel is open. Entry i hatches HATCH_PANEL_COUNTS[i]; keep both lists the same length. */
-export const HATCH_COUNT_KEYS: readonly Enum.KeyCode[] = [Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three];
-/** Arms or disarms auto hatch while the panel is open. */
-export const HATCH_AUTO_KEY = Enum.KeyCode.T;
-/** Skips the reveal animation (clicking anywhere or pressing HATCH_PANEL_KEY also skips). */
-export const HATCH_SKIP_KEY = Enum.KeyCode.Space;
 
-// ---------------------------------------------------------------------------
-// Text
-// ---------------------------------------------------------------------------
 export const HATCH_TEXT = {
-	Prompt: "OPEN",
-	Auto: "AUTO",
-	On: "ON",
-	Off: "OFF",
-	Close: "X",
 	New: "NEW!",
-	SkipHint: "CLICK ANYWHERE TO SKIP",
 	StopAuto: "STOP AUTO",
-	NeedSlots: "NEED FREE SLOTS",
-	Clicks: "CLICKS",
-	Opening: "OPENING...",
-	Full: "PET INVENTORY FULL",
-	NotEnough: "NOT ENOUGH CLICKS",
-	Choose: "CHOOSE HOW MANY EGGS TO OPEN",
-	AutoArmed: "AUTO ARMED: HATCH ONCE TO START",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -58,9 +31,9 @@ export interface HatchTiming {
 	Stagger: number;
 }
 export const HATCH_TIMING: { readonly Normal: HatchTiming; readonly Fast: HatchTiming } = {
-	Normal: { Entrance: 0.4, Shake: 1.6, Pop: 0.5, Hold: 1.8, Exit: 0.45, Stagger: 0.05 },
+	Normal: { Entrance: 0.4, Shake: 1.8, Pop: 0.5, Hold: 1.8, Exit: 0.45, Stagger: 0.05 },
 	/** Used while auto-hatching. */
-	Fast: { Entrance: 0.22, Shake: 0.7, Pop: 0.32, Hold: 0.7, Exit: 0.28, Stagger: 0.03 },
+	Fast: { Entrance: 0.22, Shake: 0.8, Pop: 0.32, Hold: 0.7, Exit: 0.28, Stagger: 0.03 },
 };
 
 // ---------------------------------------------------------------------------
@@ -81,6 +54,10 @@ export const HATCH_LAYOUT = {
 	MaxStaggerSeconds: 0.3,
 	/** Name labels are hidden for bigger batches to keep the screen readable. */
 	MaxLabeledPets: 12,
+	/** Batches up to this size get fully decorated eggs; bigger ones get a simple shell. */
+	MaxDetailedEggs: 8,
+	/** Batches up to this size get glowing cracks; bigger ones just shake and burst. */
+	MaxCrackedEggs: 24,
 } as const;
 
 /** Longest side of one egg for a batch of `total` eggs. */
@@ -95,6 +72,28 @@ export function hatchColumns(total: number, aspect: number): number {
 }
 
 // ---------------------------------------------------------------------------
+// Lighting rig (positions are relative to the camera, studs)
+// ---------------------------------------------------------------------------
+export interface HatchLightDef {
+	Offset: Vector3;
+	Color: Color3;
+	Brightness: number;
+	Range: number;
+	/** Push the light behind the egg grid (Offset.Z is added to the grid depth) to rim-light the objects. */
+	BehindGrid: boolean;
+}
+export const HATCH_LIGHTS: readonly HatchLightDef[] = [
+	// Warm key light from the upper left.
+	{ Offset: new Vector3(-9, 8, -2), Color: Color3.fromRGB(255, 238, 210), Brightness: 3.4, Range: 46, BehindGrid: false },
+	// Cool fill from the right so shadows never go black.
+	{ Offset: new Vector3(10, 1, -2), Color: Color3.fromRGB(150, 190, 255), Brightness: 1.8, Range: 46, BehindGrid: false },
+	// Rim light from behind: outlines the shells and pets against the dimmed scene.
+	{ Offset: new Vector3(0, 6, -6), Color: Color3.fromRGB(255, 255, 255), Brightness: 2.6, Range: 40, BehindGrid: true },
+];
+/** Each pet carries a small light in its rarity color; rarer pets glow brighter. */
+export const HATCH_PET_LIGHT = { Range: 12, BaseBrightness: 1.2, PerSparkle: 0.04 } as const;
+
+// ---------------------------------------------------------------------------
 // Effects
 // ---------------------------------------------------------------------------
 export const HATCH_VFX = {
@@ -104,15 +103,25 @@ export const HATCH_VFX = {
 	ShakeMaxFrequency: 34,
 	/** Camera field of view pulled in while the eggs shake (degrees). */
 	ShakePull: 3,
-	CrackStages: 3,
-	SquashPulse: 0.12,
-	SquashWindow: 0.04,
+	/** Extra egg scale at each crack. */
+	PulseScale: 0.07,
+	PulseWindow: 0.04,
+	/** Egg inner light at the end of the shake. */
+	EggGlow: 2.5,
+	EggGlowRange: 14,
 	FlashSeconds: 0.4,
 	FlashOpacity: 0.9,
 	FovRecoverSeconds: 0.55,
 	DimOpacity: 0.5,
 	BurstParticleBudget: 220,
 	BurstParticlesPerEgg: 26,
+	/** Shell fragments flying out of every egg. */
+	ShardBudget: 120,
+	ShardsPerEgg: 8,
+	ShardLifetime: 1.1,
+	ShardSpeedMin: 7,
+	ShardSpeedMax: 15,
+	ShardGravity: 22,
 	HoverAmplitude: 0.12,
 	SwayAmplitude: 0.25,
 	ExitDrop: 4,

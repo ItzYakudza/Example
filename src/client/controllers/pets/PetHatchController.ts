@@ -2,13 +2,12 @@ import { Players, RunService, UserInputService, Workspace } from "@rbxts/service
 import { derive, mount, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { PetRecord } from "shared/data/PlayerData";
-import { EggHatchPanel, EggPrompt } from "client/ui/screens/EggBillboard";
+import { EggBillboard } from "client/ui/screens/EggBillboard";
 import {
-	EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, HATCH_COUNTS, MAX_PET_INVENTORY, PET_EGGS_FOLDER, getEgg,
+	EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, MAX_PET_INVENTORY, PET_EGGS_FOLDER, getEgg,
 } from "shared/config/Pets";
-import {
-	HATCH_AUTO_KEY, HATCH_COUNT_KEYS, HATCH_PANEL_COUNTS, HATCH_PANEL_KEY, HATCH_SKIP_KEY, HATCH_TEXT,
-} from "shared/config/Hatching";
+import { HATCH_BUTTON_COUNT, HatchOption, eggOpenAmount, hatchOptions, isHatchChoice } from "shared/config/EggOpening";
+import { HATCH_PANEL_KEY } from "shared/config/Hatching";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetInventory } from "./PetInventory";
 import { revealPets } from "./PetReveal";
@@ -30,7 +29,6 @@ const autoHatch = source(false);
 const eggParts = new Map<string, BasePart>();
 let requestToken = 0;
 let messageToken = 0;
-let skipRequested = false;
 /** Pet types the player owned when the current hatch was requested, used for the NEW! badge. */
 let ownedPetIds = new Set<string>();
 
@@ -50,39 +48,37 @@ function setMessage(message: string) {
 // ---------------------------------------------------------------------------
 // Hatching
 // ---------------------------------------------------------------------------
-function largestAffordableCount(eggId: string): number | undefined {
-	const egg = getEgg(eggId);
-	if (!egg) return undefined;
-	const slots = MAX_PET_INVENTORY - PetInventory.pets().size();
-	const clicks = PetInventory.clicks();
-	let best: number | undefined;
-	for (const count of HATCH_PANEL_COUNTS) {
-		if (count <= slots && egg.Price * count <= clicks && (best === undefined || count > best)) best = count;
-	}
-	return best;
+function freeSlots(): number {
+	return MAX_PET_INVENTORY - PetInventory.pets().size();
 }
 
-function hasPetAccess(): boolean { return PlayerDataController.getData() !== undefined; }
+/**
+ * Egg count, price and availability for every hatch button of the given egg. This only drives the labels: the server
+ * receives just the button number and recomputes the count from the player's real data.
+ */
+function currentOptions(eggId: string | undefined): HatchOption[] {
+	const egg = eggId ? getEgg(eggId) : undefined;
+	return hatchOptions(eggOpenAmount(PetInventory.eggLevel()), freeSlots(), PetInventory.clicks(), egg?.Price ?? 0);
+}
+
+function hasPetAccess(): boolean {
+	return PlayerDataController.getData() !== undefined;
+}
 
 function stopAutoHatch() {
 	autoHatch(false);
 }
 
-function hatch(count: number) {
+function hatch(choice: number) {
 	if (!hasPetAccess()) return;
-	if (busy() || revealing() || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) return;
+	if (busy() || revealing() || !isHatchChoice(choice)) return;
 	// selectedEgg follows the nearest egg (see updateNearestEgg) and is set explicitly by openEgg.
 	const eggId = selectedEgg();
-	const egg = getEgg(eggId);
-	if (!egg) return;
+	if (!getEgg(eggId)) return;
 
-	if (PetInventory.pets().size() + count > MAX_PET_INVENTORY) {
-		setMessage("Pet inventory is full.");
-		stopAutoHatch();
-		return;
-	}
-	if (PetInventory.clicks() < egg.Price * count) {
-		setMessage("Not enough clicks.");
+	const option = currentOptions(eggId)[choice - 1];
+	if (!option.Enabled) {
+		setMessage(option.Count > freeSlots() ? "Pet inventory is full." : "Not enough clicks.");
 		stopAutoHatch();
 		return;
 	}
@@ -95,7 +91,7 @@ function hatch(count: number) {
 	setMessage("");
 	resultPets([]);
 	const token = ++requestToken;
-	Network.fireServer("HatchPets", eggId, count);
+	Network.fireServer("HatchPets", eggId, choice);
 	// The server drops calls over its rate limit without replying, so never wait forever.
 	task.delay(REQUEST_TIMEOUT, () => {
 		if (!busy() || token !== requestToken) return;
@@ -105,16 +101,17 @@ function hatch(count: number) {
 	});
 }
 
+/** Auto hatch always uses the last button: the most eggs the player can open right now. */
 function autoStep() {
 	if (!autoHatch() || busy() || revealing()) return;
 	const eggId = activeEggId();
-	const count = eggId ? largestAffordableCount(eggId) : undefined;
-	if (count === undefined) {
+	const option = eggId ? currentOptions(eggId)[HATCH_BUTTON_COUNT - 1] : undefined;
+	if (!option || !option.Enabled) {
 		stopAutoHatch();
 		setMessage(eggId ? "Auto hatch stopped: need clicks and free slots." : "Auto hatch stopped: you left the egg.");
 		return;
 	}
-	hatch(count);
+	hatch(HATCH_BUTTON_COUNT);
 }
 
 function startAutoHatch() {
@@ -139,19 +136,14 @@ function openPanel() {
 	panelOpen(true);
 }
 
-function togglePanel() {
-	if (panelOpen()) closePanel();
-	else openPanel();
-}
-
 function closePanel() {
 	panelOpen(false);
 }
 
-function openEgg(id: string, count: number) {
+function openEgg(id: string, choice: number) {
 	if (!getEgg(id)) return;
 	selectedEgg(id);
-	hatch(count);
+	hatch(choice);
 }
 
 function onHatchResult(success: boolean, message: string, pets: PetRecord[], eggId: string) {
@@ -163,26 +155,24 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 		return;
 	}
 
-	const eggPart = eggParts.get(eggId);
-	if (eggPart) {
-		skipRequested = false;
+	const egg = getEgg(eggId);
+	if (egg) {
 		revealing(true);
 		const seen = new Set<string>();
 		for (const id of ownedPetIds) seen.add(id);
 		const [ok, err] = pcall(() =>
-			revealPets(eggPart, pets, {
+			revealPets(egg, pets, {
 				Fast: autoHatch(),
-				ShouldSkip: () => skipRequested,
 				StopAuto: stopAutoHatch,
-				IsNew: record => {
+				IsNew: (record) => {
 					if (seen.has(record.PetId)) return false;
 					seen.add(record.PetId);
 					return true;
 				},
-			}));
+			}),
+		);
 		if (!ok) warn(`[PetHatchController] Reveal failed: ${err}`);
 		revealing(false);
-		skipRequested = false;
 	}
 	if (autoHatch()) task.delay(0.1, autoStep);
 }
@@ -217,7 +207,13 @@ function unregisterEgg(child: Instance) {
 }
 
 function updateNearestEgg() {
-	if (!hasPetAccess()) { activeEggId(undefined); activeEggPart(undefined); panelOpen(false); stopAutoHatch(); return; }
+	if (!hasPetAccess()) {
+		activeEggId(undefined);
+		activeEggPart(undefined);
+		panelOpen(false);
+		stopAutoHatch();
+		return;
+	}
 	const root = Players.LocalPlayer.Character?.FindFirstChild("HumanoidRootPart");
 	let nearestId: string | undefined;
 	let nearestDistance = EGG_INTERACTION_DISTANCE;
@@ -261,28 +257,12 @@ function init() {
 	Network.onClient("PetHatchResult", onHatchResult);
 
 	UserInputService.InputBegan.Connect((input, processed) => {
-		const key = input.KeyCode;
-		// During the reveal, the panel and skip keys end the animation early.
-		if (revealing()) {
-			if (key === HATCH_PANEL_KEY || key === HATCH_SKIP_KEY) skipRequested = true;
-			return;
-		}
-		if (processed || busy() || !activeEggId()) return;
-		if (key === HATCH_PANEL_KEY) {
-			togglePanel();
-			return;
-		}
-		if (!panelOpen()) return;
-		if (key === HATCH_AUTO_KEY) {
-			toggleAutoHatch();
-			return;
-		}
-		const index = HATCH_COUNT_KEYS.indexOf(key);
-		if (index >= 0 && index < HATCH_PANEL_COUNTS.size()) hatch(HATCH_PANEL_COUNTS[index]);
+		if (revealing() || processed || busy()) return;
+		if (input.KeyCode === HATCH_PANEL_KEY) openPanel();
 	});
 
 	let elapsed = 0;
-	RunService.Heartbeat.Connect(deltaTime => {
+	RunService.Heartbeat.Connect((deltaTime) => {
 		elapsed += deltaTime;
 		if (elapsed < PROXIMITY_INTERVAL) return;
 		elapsed = 0;
@@ -293,50 +273,26 @@ function init() {
 function start() {
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
-	const hasEgg = () => hasPetAccess() && activeEggPart() !== undefined && !busy() && !revealing();
-
-	// derive() must be created inside mount's reactive scope, so each screen builds its own.
+	// derive() must be created inside mount's reactive scope.
 	mount(
 		() => {
 			const activeEgg = derive(() => {
 				const id = activeEggId();
 				return id ? getEgg(id) : undefined;
 			});
-			return EggPrompt({
-				egg: activeEgg,
-				adornee: activeEggPart,
-				visible: () => hasEgg() && !panelOpen(),
-				onOpen: openPanel,
-			});
-		},
-		playerGui,
-	);
+			const options = derive(() => currentOptions(activeEggId()));
 
-	mount(
-		() => {
-			const activeEgg = derive(() => {
-				const id = activeEggId();
-				return id ? getEgg(id) : undefined;
-			});
-			const freeSlots = derive(() => MAX_PET_INVENTORY - PetInventory.pets().size());
-			return EggHatchPanel({
+			return EggBillboard({
 				egg: activeEgg,
 				adornee: activeEggPart,
-				visible: () => hasEgg() && panelOpen(),
-				clicks: PetInventory.clicks,
-				freeSlots,
+				visible: () => hasPetAccess() && activeEggPart() !== undefined && !busy() && !revealing(),
+				panelOpen,
+				options,
 				autoHatch,
 				onHatch: hatch,
 				onToggleAuto: toggleAutoHatch,
-				onClose: closePanel,
-				status: () => {
-					if (busy()) return HATCH_TEXT.Opening;
-					if (resultMessage() !== "") return resultMessage();
-					if (freeSlots() <= 0) return HATCH_TEXT.Full;
-					const egg = activeEgg();
-					if (egg && PetInventory.clicks() < egg.Price) return HATCH_TEXT.NotEnough;
-					return autoHatch() ? HATCH_TEXT.AutoArmed : HATCH_TEXT.Choose;
-				},
+				onOpenPanel: openPanel,
+				onClosePanel: closePanel,
 			});
 		},
 		playerGui,

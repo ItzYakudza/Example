@@ -15,6 +15,7 @@ export const MYSTERY_SLOTS: Record<"Main" | UpgradeCategoryId, readonly MysteryS
 		{ q: -1, r: -3, unlockAfter: "ClickPower_III" },
 		{ q: 3, r: 0, unlockAfter: "GemBoost_II" },
 		{ q: -3, r: 3, unlockAfter: "RebirthSlots_II" },
+		{ q: 0, r: 4, unlockAfter: "EggOpenAmount_III" },
 	],
 	Precision: [
 		{ q: 0, r: 1 },
@@ -79,7 +80,7 @@ export function upgradeTierTargets(maxLevel: number): number[] {
 	const remainingLevels = maxLevel - 1;
 	const baseSize = tierCount > 1 ? math.floor(remainingLevels / (tierCount - 1)) : 0;
 	const remainder = tierCount > 1 ? remainingLevels % (tierCount - 1) : 0;
-	const targets: number[] = [1];
+	const targets: number[] = [];
 	for (let tier = 2; tier <= tierCount; tier++) {
 		const completed = tier - 1;
 		targets.push(1 + completed * baseSize + math.min(completed, remainder));
@@ -118,6 +119,9 @@ const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
 	RebirthSlots_II: { q: -2, r: 2 },
 	RebirthSlots_III: { q: -3, r: 2 },
 	Fortune: { q: -1, r: 2 },
+	EggOpenAmount_I: { q: 0, r: 1 },
+	EggOpenAmount_II: { q: 0, r: 2 },
+	EggOpenAmount_III: { q: 0, r: 3 },
 
 	// Precision: two compact three-tier branches.
 	CritChance_I: { q: -1, r: 0 },
@@ -174,6 +178,7 @@ export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
 	...upgradeChain("AutoClicker", "ClickPower_I"),
 	...upgradeChain("GemBoost", "ClickPower_I"),
 	...upgradeChain("RebirthSlots"),
+	...upgradeChain("EggOpenAmount"),
 	categoryNode("Precision"),
 	categoryNode("Fortune"),
 ];
@@ -288,65 +293,60 @@ export function countAffordableUpgradeNodes(
 		if (!node.UpgradeId || !node.Level) return false;
 		return (
 			((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0) >=
-			(node.TargetLevel ?? node.Level)
-		);
-	};
-
-	const canPurchase = (node: UpgradeTreeNode): boolean => {
-		if (node.Type === "Category") return false;
-		if (!node.UpgradeId || !node.Level) return false;
-		const def = getUpgrade(node.UpgradeId);
-		if (!def) return false;
-		const targets = upgradeTierTargets(def.MaxLevel);
-		const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
-		const currentLevel = (upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0;
-		const targetLevel = node.TargetLevel;
-		if (
-			previousTarget === undefined ||
-			targetLevel === undefined ||
-			targetLevel !== targets[node.Level - 1] ||
-			currentLevel < previousTarget ||
-			currentLevel >= targetLevel
-		) {
-			return false;
-		}
-		if (gems < upgradeTierCost(def, node.Level, currentLevel)) return false;
-		if (node.Parent) {
-			const parent = getUpgradeNode(node.Parent);
-			if (!parent || !isPurchased(parent)) return false;
-		}
-		return true;
-	};
-
-	let count = 0;
-	if (categoryFilter === undefined) {
-		for (const node of MAIN_UPGRADE_TREE) if (canPurchase(node)) count++;
-	} else {
-		const categoryDef = getUpgradeCategory(categoryFilter);
-		const categoryParent = categoryDef ? getUpgradeNode(categoryDef.Parent) : undefined;
-		if (!categoryParent || !isPurchased(categoryParent)) return 0;
-		for (const node of CATEGORY_UPGRADE_TREES[categoryFilter]) if (canPurchase(node)) count++;
-		return count;
-	}
-
-	for (const category of UPGRADE_CATEGORIES) {
-		const categoryParent = getUpgradeNode(category.Parent);
-		if (!categoryParent || !isPurchased(categoryParent)) continue;
-		for (const node of CATEGORY_UPGRADE_TREES[category.Id]) if (canPurchase(node)) count++;
-	}
-	return count;
+(node.TargetLevel ?? node.Level)
+);
+};
+const canPurchase = (node: UpgradeTreeNode): boolean => {
+if (node.Type === "Category") return false;
+if (!node.UpgradeId || !node.Level) return false;
+const def = getUpgrade(node.UpgradeId);
+if (!def) return false;
+const targets = upgradeTierTargets(def.MaxLevel);
+const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
+const currentLevel = (upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0;
+const targetLevel = node.TargetLevel;
+if (
+previousTarget === undefined ||
+targetLevel === undefined ||
+targetLevel !== targets[node.Level - 1] ||
+currentLevel < previousTarget ||
+currentLevel >= targetLevel
+) {
+return false;
 }
-
+if (gems < upgradeTierCost(def, node.Level, currentLevel)) return false;
+if (node.Parent) {
+const parent = getUpgradeNode(node.Parent);
+if (!parent || !isPurchased(parent)) return false;
+}
+return true;
+};
+let count = 0;
+if (categoryFilter === undefined) {
+for (const node of MAIN_UPGRADE_TREE) if (canPurchase(node)) count++;
+} else {
+const categoryDef = getUpgradeCategory(categoryFilter);
+const categoryParent = categoryDef ? getUpgradeNode(categoryDef.Parent) : undefined;
+if (!categoryParent || !isPurchased(categoryParent)) return 0;
+for (const node of CATEGORY_UPGRADE_TREES[categoryFilter]) if (canPurchase(node)) count++;
+return count;
+}
+for (const category of UPGRADE_CATEGORIES) {
+const categoryParent = getUpgradeNode(category.Parent);
+if (!categoryParent || !isPurchased(categoryParent)) continue;
+for (const node of CATEGORY_UPGRADE_TREES[category.Id]) if (canPurchase(node)) count++;
+}
+return count;
+}
 /** Compatibility helper for callers that only need a yes/no HUD indicator. */
 export function hasAffordableUpgrade(
-	upgrades: PlayerData["Upgrades"],
-	gems: number,
-	rebirths: number,
+upgrades: PlayerData["Upgrades"],
+gems: number,
+rebirths: number,
 ): boolean {
-	void rebirths;
-	return countAffordableUpgradeNodes(upgrades, gems) > 0;
+void rebirths;
+return countAffordableUpgradeNodes(upgrades, gems) > 0;
 }
-
 export function validateUpgradeTree(): string[] {
 	const errors: string[] = [];
 	const nodes: UpgradeTreeNode[] = [];
@@ -380,108 +380,101 @@ export function validateUpgradeTree(): string[] {
 			else occupied.set(key, label);
 		};
 
-		reserve(0, 0, "Hub");
-		for (const node of entries) {
-			if (!node.Coord) {
-				errors.push("Missing coordinates: " + map + "/" + node.Id);
-				continue;
-			}
-			reserve(node.Coord.q, node.Coord.r, node.Id);
-		}
-		for (let index = 0; index < MYSTERY_SLOTS[map].size(); index++) {
-			const slot = MYSTERY_SLOTS[map][index];
-			reserve(slot.q, slot.r, "Mystery_" + index);
-			if (slot.unlockAfter) {
-				const trigger = entries.find((node) => node.Id === slot.unlockAfter);
-				if (!trigger) errors.push("Unknown mystery unlock node on " + map + ": " + slot.unlockAfter);
-			}
-		}
-	};
-
-	validateMapCoordinates("Main", MAIN_UPGRADE_TREE);
-	for (const category of UPGRADE_CATEGORIES) {
-		validateMapCoordinates(category.Id, CATEGORY_UPGRADE_TREES[category.Id]);
-	}
-
-	for (const node of nodes) {
-		if (node.Type === "Upgrade") {
-			const def = node.UpgradeId ? UPGRADES.find((upgrade) => upgrade.Id === node.UpgradeId) : undefined;
-			if (!def) errors.push("Unknown upgrade: " + node.Id);
-			if (
-				!node.Level ||
-				node.Level < 1 ||
-				node.Level % 1 !== 0 ||
-				(def && node.Level > upgradeTierCount(def.MaxLevel))
-			) {
-				errors.push("Invalid level: " + node.Id);
-			}
-			if (def && node.Level && node.TargetLevel !== upgradeTierTargets(def.MaxLevel)[node.Level - 1]) {
-				errors.push("Invalid target level: " + node.Id);
-			}
-			if (def && node.Level) {
-				const name = def.Name + " " + toRomanNumeral(node.Level);
-				if (names.has(name)) errors.push("Duplicate display name: " + name);
-				names.add(name);
-				let set = coverage.get(def.Id);
-				if (!set) {
-					set = new Set<number>();
-					coverage.set(def.Id, set);
-				}
-				if (set.has(node.Level)) errors.push("Duplicate upgrade level: " + node.Id);
-				set.add(node.Level);
-			}
-		} else if (!getUpgradeCategory(node.Id)) {
-			errors.push("Unknown category: " + node.Id);
-		}
-
-		if (node.Parent) {
-			const parent = byId.get(node.Parent);
-			if (!parent) {
-				errors.push("Missing parent " + node.Parent + " for " + node.Id);
-			} else {
-				const parentMap = mapById.get(parent.Id);
-				const nodeMap = mapById.get(node.Id);
-				const isCategoryEntryFromMain = nodeMap !== "Main" && parentMap === "Main";
-				if (parentMap !== nodeMap && !isCategoryEntryFromMain) {
-					errors.push("Cross-map edge: " + parent.Id + " -> " + node.Id);
-				}
-			}
-		}
-	}
-
-	for (const def of UPGRADES) {
-		const set = coverage.get(def.Id);
-		const expectedTiers = upgradeTierCount(def.MaxLevel);
-		if (!set || set.size() !== expectedTiers) {
-			errors.push("Incomplete tier coverage: " + def.Id);
-		} else {
-			for (let tier = 1; tier <= expectedTiers; tier++) {
-				if (!set.has(tier)) errors.push("Missing tier " + def.Id + " " + tier);
-				const nodeId = upgradeNodeId(def.Id, tier);
-				const node = byId.get(nodeId);
-				if (!node?.Coord) errors.push("Missing tier coordinates: " + nodeId);
-			}
-		}
-	}
-
-	const visiting = new Set<string>();
-	const visited = new Set<string>();
-	const visit = (id: string) => {
-		if (visiting.has(id)) {
-			errors.push("Cycle detected at " + id);
-			return;
-		}
-		if (visited.has(id)) return;
-		visiting.add(id);
-		const parent = byId.get(id)?.Parent;
-		if (parent && byId.has(parent)) visit(parent);
-		visiting.delete(id);
-		visited.add(id);
-	};
-
-	for (const node of nodes) visit(node.Id);
-	return errors;
+reserve(0, 0, "Hub");
+for (const node of entries) {
+if (!node.Coord) {
+errors.push("Missing coordinates: " + map + "/" + node.Id);
+continue;
 }
-
+reserve(node.Coord.q, node.Coord.r, node.Id);
+}
+for (let index = 0; index < MYSTERY_SLOTS[map].size(); index++) {
+const slot = MYSTERY_SLOTS[map][index];
+reserve(slot.q, slot.r, "Mystery_" + index);
+if (slot.unlockAfter) {
+const trigger = entries.find((node) => node.Id === slot.unlockAfter);
+if (!trigger) errors.push("Unknown mystery unlock node on " + map + ": " + slot.unlockAfter);
+}
+}
+};
+validateMapCoordinates("Main", MAIN_UPGRADE_TREE);
+for (const category of UPGRADE_CATEGORIES) {
+validateMapCoordinates(category.Id, CATEGORY_UPGRADE_TREES[category.Id]);
+}
+for (const node of nodes) {
+if (node.Type === "Upgrade") {
+const def = node.UpgradeId ? UPGRADES.find((upgrade) => upgrade.Id === node.UpgradeId) : undefined;
+if (!def) errors.push("Unknown upgrade: " + node.Id);
+if (
+!node.Level ||
+node.Level < 1 ||
+node.Level % 1 !== 0 ||
+(def && node.Level > upgradeTierCount(def.MaxLevel))
+) {
+errors.push("Invalid level: " + node.Id);
+}
+if (def && node.Level && node.TargetLevel !== upgradeTierTargets(def.MaxLevel)[node.Level - 1]) {
+errors.push("Invalid target level: " + node.Id);
+}
+if (def && node.Level) {
+const name = def.Name + " " + toRomanNumeral(node.Level);
+if (names.has(name)) errors.push("Duplicate display name: " + name);
+names.add(name);
+let set = coverage.get(def.Id);
+if (!set) {
+set = new Set<number>();
+coverage.set(def.Id, set);
+}
+if (set.has(node.Level)) errors.push("Duplicate upgrade level: " + node.Id);
+set.add(node.Level);
+}
+} else if (!getUpgradeCategory(node.Id)) {
+errors.push("Unknown category: " + node.Id);
+}
+if (node.Parent) {
+const parent = byId.get(node.Parent);
+if (!parent) {
+errors.push("Missing parent " + node.Parent + " for " + node.Id);
+} else {
+const parentMap = mapById.get(parent.Id);
+const nodeMap = mapById.get(node.Id);
+const isCategoryEntryFromMain = nodeMap !== "Main" && parentMap === "Main";
+if (parentMap !== nodeMap && !isCategoryEntryFromMain) {
+errors.push("Cross-map edge: " + parent.Id + " -> " + node.Id);
+}
+}
+}
+}
+for (const def of UPGRADES) {
+const set = coverage.get(def.Id);
+const expectedTiers = upgradeTierCount(def.MaxLevel);
+if (!set || set.size() !== expectedTiers) {
+errors.push("Incomplete tier coverage: " + def.Id);
+} else {
+for (let tier = 1; tier <= expectedTiers; tier++) {
+if (!set.has(tier)) errors.push("Missing tier " + def.Id + " " + tier);
+const nodeId = upgradeNodeId(def.Id, tier);
+const node = byId.get(nodeId);
+if (!node?.Coord) errors.push("Missing tier coordinates: " + nodeId);
+}
+}
+}
+const visiting = new Set<string>();
+const visited = new Set<string>();
+const visit = (id: string) => {
+if (visiting.has(id)) {
+errors.push("Cycle detected at " + id);
+return;
+}
+if (visited.has(id)) return;
+visiting.add(id);
+const parent = byId.get(id)?.Parent;
+if (parent && byId.has(parent)) visit(parent);
+visiting.delete(id);
+visited.add(id);
+};
+for (const node of nodes) visit(node.Id);
+return errors;
+}
 const upgradeTreeErrors = validateUpgradeTree();
 assert(upgradeTreeErrors.size() === 0, "[UpgradeTree] Invalid graph: " + upgradeTreeErrors.join("; "));

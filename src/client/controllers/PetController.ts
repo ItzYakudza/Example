@@ -14,8 +14,9 @@ export const PetController: ServiceModule & {
 	resultMessage: typeof PetHatchController.resultMessage;
 	resultVersion: typeof PetHatchController.resultVersion;
 	autoHatch: typeof PetHatchController.autoHatch;
-	openEgg(id: string, count: number): void;
-	hatch(count: number): void;
+	/** `choice` is the hatch button number (1..3); the server decides how many eggs it opens. */
+	openEgg(id: string, choice: number): void;
+	hatch(choice: number): void;
 	setEquipped(id: string, equipped: boolean): void;
 	setPetLocked(id: string, locked: boolean): void;
 	deletePets(ids: string[]): void;
@@ -46,8 +47,8 @@ export const PetController: ServiceModule & {
 		task.spawn(() => PetFollowerController.start());
 		PetHatchController.start();
 	},
-	openEgg(id: string, count: number) { PetHatchController.openEgg(id, count); },
-	hatch(count: number) { PetHatchController.hatch(count); },
+	openEgg(id: string, choice: number) { PetHatchController.openEgg(id, choice); },
+	hatch(choice: number) { PetHatchController.hatch(choice); },
 	setEquipped(id: string, equipped: boolean) { Network.fireServer("SetPetEquipped", id, equipped); },
 	setPetLocked(id: string, locked: boolean) { Network.fireServer("SetPetLocked", id, locked); },
 	deletePets(ids: string[]) { if (ids.size() > 0) Network.fireServer("DeletePets", ids); },

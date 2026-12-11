@@ -3,13 +3,16 @@ import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
 import {
-	EGGS, EggDefinition, EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, EGG_WORLD_LAYOUT, HATCH_COUNTS,
+	EGGS, EggDefinition, EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, EGG_WORLD_LAYOUT,
 	MAX_EQUIPPED_PETS, MAX_PET_INVENTORY, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet,
 	rollPet, rollShiny, rollVariant,
 } from "shared/config/Pets";
 import { PlayerData, PetRecord } from "shared/data/PlayerData";
 import { PetVisualSnapshot } from "shared/network/Events";
 import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
+import { canHatch, eggOpenAmount, hatchCount, isHatchChoice } from "shared/config/EggOpening";
+import { getUpgradeLevel } from "shared/config/Upgrades";
+import { addEggDecor } from "shared/utils/EggBuilder";
 
 // ---------------------------------------------------------------------------
 // World eggs
@@ -60,9 +63,9 @@ function createEggs() {
 		);
 		part.Anchored = true;
 		part.CanCollide = true;
-		part.Material = Enum.Material.SmoothPlastic;
-		part.Color = definition.Color;
 		part.SetAttribute(EGG_ID_ATTRIBUTE, definition.Id);
+		// Position is set above, so the decoration is placed relative to the final egg location.
+		addEggDecor(part, definition, part, "Full");
 		part.Parent = folder;
 	}
 }
@@ -159,7 +162,8 @@ function sendHatchResult(player: Player, success: boolean, message: string, eggI
 }
 
 export const PetService: ServiceModule & {
-	hatch(player: Player, eggId: string, count: number): void;
+	/** `choice` is the hatch button (1..HATCH_BUTTON_COUNT); the server decides how many eggs that means. */
+	hatch(player: Player, eggId: string, choice: number): void;
 	buyGemEgg(player: Player, offerId: string): void;
 	setEquipped(player: Player, instanceId: string, equipped: boolean): void;
 	setLocked(player: Player, instanceId: string, locked: boolean): void;
@@ -173,7 +177,7 @@ export const PetService: ServiceModule & {
 
 	Init() {
 		createEggs();
-		Network.onServer("HatchPets", (player, eggId, count) => this.hatch(player, eggId, count));
+		Network.onServer("HatchPets", (player, eggId, choice) => this.hatch(player, eggId, choice));
 		Network.onServer("BuyGemEgg", (player, offerId) => this.buyGemEgg(player, offerId));
 		Network.onServer("SetPetEquipped", (player, id, equipped) => this.setEquipped(player, id, equipped));
 		Network.onServer("SetPetLocked", (player, id, locked) => this.setLocked(player, id, locked));
@@ -202,10 +206,10 @@ export const PetService: ServiceModule & {
 		Network.fireAllClients("PetVisualsUpdate", player.UserId, player.Name, []);
 	},
 
-	hatch(player, eggId, count) {
+	hatch(player, eggId, choice) {
 		const data = PlayerDataService.getData(player);
 		const egg = getEgg(eggId);
-		if (!data || !egg || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) {
+		if (!data || !egg || !isHatchChoice(choice)) {
 			sendHatchResult(player, false, "This egg is unavailable.", eggId);
 			return;
 		}
@@ -213,12 +217,17 @@ export const PetService: ServiceModule & {
 			sendHatchResult(player, false, "Move closer to the egg.", eggId);
 			return;
 		}
-		if ((data.Pets?.size() ?? 0) + count > MAX_PET_INVENTORY) {
+
+		// The client only names a button. How many eggs it means is decided here from the player's own data.
+		const maxOpen = eggOpenAmount(getUpgradeLevel(data, "EggOpenAmount"));
+		const freeSlots = MAX_PET_INVENTORY - (data.Pets?.size() ?? 0);
+		const count = hatchCount(choice, maxOpen, freeSlots, data.Clicks, egg.Price);
+		if (count > freeSlots || freeSlots <= 0) {
 			sendHatchResult(player, false, "Pet inventory is full.", eggId);
 			return;
 		}
 		const cost = egg.Price * count;
-		if (data.Clicks < cost) {
+		if (!canHatch(count, maxOpen, freeSlots, data.Clicks, egg.Price)) {
 			sendHatchResult(player, false, "Not enough clicks. Need " + cost + ".", eggId);
 			return;
 		}

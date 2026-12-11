@@ -8,6 +8,7 @@ import {
 	gemFindChance,
 } from "shared/config/ClickBonuses";
 import { BASE_REBIRTH_SLOTS, REBIRTH_OPTIONS } from "shared/config/RebirthOptions";
+import { EGG_OPEN_AMOUNTS, eggOpenAmount } from "shared/config/EggOpening";
 
 export type UpgradeId =
 	| "ClickPower"
@@ -16,7 +17,8 @@ export type UpgradeId =
 	| "RebirthSlots"
 	| "CritChance"
 	| "CritPower"
-	| "GemFinder";
+	| "GemFinder"
+	| "EggOpenAmount";
 
 export interface UpgradeDef {
 	Id: UpgradeId;
@@ -37,7 +39,7 @@ export function clickPowerMultiplier(level: number): number {
 
 /** Автоклики в секунду: каждый уровень ускоряет автокликер, максимум — 10/с. */
 export function autoClickRate(level: number): number {
-	const rates = [0, 1, 2, 3, 4, 5, 6, 8, 10];
+	const rates = [0, 0.5, 1, 1.5, 2, 3, 4, 6, 10];
 	return rates[math.clamp(math.floor(level), 0, AUTO_CLICKER_MAX_LEVEL)];
 }
 
@@ -119,6 +121,14 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		CostGrowth: 1.5,
 		Describe: (level) => `${pct(gemFindChance(level))} chance to find gems per click`,
 	},
+	{
+		Id: "EggOpenAmount",
+		Name: "Egg Amount",
+		MaxLevel: EGG_OPEN_AMOUNTS.size() - 1,
+		BaseCost: 10,
+		CostGrowth: 1.6,
+		Describe: (level) => `Open up to ${eggOpenAmount(level)} eggs at once`,
+	},
 ];
 
 export function getUpgrade(id: string): UpgradeDef | undefined {
@@ -136,7 +146,6 @@ export function isUpgradeId(id: string): boolean {
 export function upgradeCost(def: UpgradeDef, level: number): number {
 	return math.floor(def.BaseCost * def.CostGrowth ** level);
 }
-
 
 /** Текущий уровень апгрейда в данных игрока (0, если не куплен). */
 export function getUpgradeLevel(data: PlayerData, id: UpgradeId): number {
