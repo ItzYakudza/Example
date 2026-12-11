@@ -107,6 +107,7 @@ export function Clicks() {
 							Effects.clickButtonRipple(
 								Effects.screenPosition(buttonPosition.add(new Vector2(buttonSize.X / 2, buttonSize.Y / 2))),
 								buttonSize,
+								clickButton.ZIndex,
 							);
 						}
 					}
