@@ -46,25 +46,35 @@ interface CanvasMetrics {
 	minY: number;
 }
 
-const HEX_STEP_X = 175;
-const HEX_STEP_Y = 150;
-const BRANCH_PATTERN = [
+// Flat-top regular hex grid. R is the circumscribed radius.
+const HEX_RADIUS = 84;
+const HEX_GAP = 18;
+const HEX_HEIGHT = math.sqrt(3) * HEX_RADIUS;
+const HEX_EFFECTIVE_HEIGHT = HEX_HEIGHT + HEX_GAP;
+const HEX_STEP_X = HEX_EFFECTIVE_HEIGHT * math.sqrt(3) / 2;
+const HEX_STEP_Y = HEX_EFFECTIVE_HEIGHT;
+
+const AXIAL_DIRECTIONS = [
 	new Vector2(0, -1),
-	new Vector2(-1, 0.7),
-	new Vector2(1, 0.7),
-	new Vector2(1, -0.7),
-	new Vector2(-1, -0.7),
+	new Vector2(1, -1),
+	new Vector2(1, 0),
 	new Vector2(0, 1),
+	new Vector2(-1, 1),
+	new Vector2(-1, 0),
 ];
 
+function axialToScreen(cell: Vector2): Vector2 {
+	return new Vector2(HEX_STEP_X * cell.X, HEX_STEP_Y * (cell.Y + cell.X / 2));
+}
+
 function branchDirections(count: number): Vector2[] {
-	if (count === 1) return [BRANCH_PATTERN[0]];
-	if (count === 2) return [BRANCH_PATTERN[0], BRANCH_PATTERN[5]];
-	const directions: Vector2[] = [];
-	for (let index = 0; index < count; index++) {
-		directions.push(BRANCH_PATTERN[index % BRANCH_PATTERN.size()]);
-	}
-	return directions;
+	if (count <= 0) return [];
+	if (count === 1) return [AXIAL_DIRECTIONS[0]];
+	if (count === 2) return [AXIAL_DIRECTIONS[0], AXIAL_DIRECTIONS[3]];
+	const slots = count <= 3 ? [0, 2, 4] : count === 4 ? [0, 1, 3, 4] : count === 5 ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5];
+	const result: Vector2[] = [];
+	for (let index = 0; index < count; index++) result.push(AXIAL_DIRECTIONS[slots[index] ?? index % 6]);
+	return result;
 }
 
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
@@ -79,32 +89,40 @@ function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string
 		} else roots.push(node);
 	}
 
+	const occupied = new Set<string>();
 	const visited = new Set<string>();
-	const assign = (node: UpgradeTreeNode, position: Vector2, incoming: Vector2) => {
+	const cellKey = (cell: Vector2) => tostring(cell.X) + "," + tostring(cell.Y);
+	const assign = (node: UpgradeTreeNode, cell: Vector2, incoming: Vector2) => {
 		if (visited.has(node.Id)) return;
 		visited.add(node.Id);
-		positions.set(node.Id, position);
+		occupied.add(cellKey(cell));
+		positions.set(node.Id, axialToScreen(cell));
 		const descendants = children.get(node.Id) ?? [];
-		const directions = branchDirections(descendants.size());
+		const directions = descendants.size() === 1 ? [incoming] : branchDirections(descendants.size());
+		const branchSpacing = descendants.size() > 1 ? 2 : 1;
 		for (let index = 0; index < descendants.size(); index++) {
-			const direction = descendants.size() === 1 ? incoming : directions[index];
-			const ring = math.floor(index / BRANCH_PATTERN.size()) + 1;
-			assign(
-				descendants[index],
-				position.add(new Vector2(direction.X * HEX_STEP_X * ring, direction.Y * HEX_STEP_Y * ring)),
-				direction,
-			);
+			const direction = directions[index % directions.size()];
+			let distance = branchSpacing;
+			let nextCell = cell.add(direction.mul(distance));
+			while (occupied.has(cellKey(nextCell))) {
+				distance++;
+				nextCell = cell.add(direction.mul(distance));
+			}
+			assign(descendants[index], nextCell, direction);
 		}
 	};
 
 	const rootDirections = branchDirections(roots.size());
 	for (let index = 0; index < roots.size(); index++) {
 		const direction = rootDirections[index];
-		const ring = math.floor(index / BRANCH_PATTERN.size()) + 1;
-		assign(roots[index], new Vector2(direction.X * HEX_STEP_X * ring, direction.Y * HEX_STEP_Y * ring), direction);
+		const rootDistance = roots.size() > 1 ? 2 : 1;
+		let cell = direction.mul(rootDistance);
+		while (occupied.has(cellKey(cell))) cell = cell.add(direction);
+		assign(roots[index], cell, direction);
 	}
 	return positions;
 }
+
 function measureRadialTree(positions: Map<string, Vector2>, includeHub: boolean): CanvasMetrics {
 	let minX = includeHub ? -NODE_WIDTH / 2 : 0;
 	let minY = includeHub ? -NODE_HEIGHT / 2 : 0;
@@ -466,7 +484,7 @@ const selectButton = create("TextButton")({
   Visible: state.visible,
   ZIndex: 2,
   [0]: create("UIScale")({ Scale: () => appearScale() * buttonAnimation.scale() }),
-  [1]: createHexagon("Hexagon",168,194,()=>new ColorSequence(hexTop(),hexBottom()),node.Type === "Category" ? Color3.fromRGB(255, 225, 125) : Color3.fromRGB(145, 235, 255)),
+  [1]: createHexagon("Hexagon",168,145.5,()=>new ColorSequence(hexTop(),hexBottom()),node.Type === "Category" ? Color3.fromRGB(255, 225, 125) : Color3.fromRGB(145, 235, 255)),
   [4]: create("ImageLabel")({
    Name: "UpgradeIcon",
    Size: UDim2.fromOffset(76, 76),
@@ -642,7 +660,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 		Visible: visible,
 		ZIndex: 2,
 		[0]: create("UIScale")({ Scale: appearScale }),
-		[1]: createHexagon("MysteryHexagon",168,194,new ColorSequence(Color3.fromRGB(48,52,68),Color3.fromRGB(12,14,24)),Color3.fromRGB(85,90,110),undefined,0.08,2),
+		[1]: createHexagon("MysteryHexagon",168,145.5,new ColorSequence(Color3.fromRGB(48,52,68),Color3.fromRGB(12,14,24)),Color3.fromRGB(85,90,110),undefined,0.08,2),
 		[3]: create("TextLabel")({
 			Name: "MysteryText",
 			Size: UDim2.fromOffset(150, 76),
@@ -686,7 +704,7 @@ function buildMap(
 		const base = positions.get(node.Id) ?? Vector2.zero;
 positions.set(
 			"Mystery_" + node.Id,
-			base.add(new Vector2(direction.X * HEX_STEP_X, direction.Y * HEX_STEP_Y)),
+			base.add(direction.Unit.mul(HEX_EFFECTIVE_HEIGHT)),
 		);
 	}
 	const metrics = measureRadialTree(positions, hasHub);
@@ -728,7 +746,7 @@ positions.set(
 		children[nodeIndex++] = create("Frame")({
 			Name:"Hub",Size:UDim2.fromOffset(NODE_WIDTH,NODE_HEIGHT),Position:UDim2.fromOffset(hubPosition.X,hubPosition.Y),BackgroundTransparency:1,ZIndex:5,
 			[0]:create("UIScale")({Scale:hubButtonAnimation.scale}),
-			[1]:createHexagon("HubHexagon",168,194,new ColorSequence(Color3.fromRGB(255,75,95),Color3.fromRGB(220,0,35)),Color3.fromRGB(255,255,255),undefined,0,6),
+			[1]:createHexagon("HubHexagon",168,145.5,new ColorSequence(Color3.fromRGB(255,75,95),Color3.fromRGB(220,0,35)),Color3.fromRGB(255,255,255),undefined,0,6),
 			[2]:create("TextButton")({Name:"HubAction",Size:UDim2.fromOffset(168,194),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,
 				Text:isMainMap?"X":"Back",TextColor3:Color3.fromRGB(255,255,255),TextSize:isMainMap?58:30,FontFace:UI_FONT,TextStrokeColor3:Color3.fromRGB(0,0,0),TextStrokeTransparency:0,AutoButtonColor:false,ZIndex:12,
 				Activated:onHubActivated,MouseEnter:()=>hubButtonAnimation.hover(),MouseLeave:()=>hubButtonAnimation.idle(),MouseButton1Down:()=>hubButtonAnimation.press(),MouseButton1Up:()=>hubButtonAnimation.hover()}),
