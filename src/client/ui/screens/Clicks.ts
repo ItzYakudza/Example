@@ -100,7 +100,7 @@ export function Clicks() {
 						pressDepthTarget(12);
 						const position = new Vector2(input.Position.X, input.Position.Y);
 						setManualClickPosition(position);
-						Effects.clickButtonRipple(Effects.screenPosition(position));
+						Effects.clickButtonRipple(Effects.screenPosition(clickAreaFrame.AbsolutePosition.add(new Vector2(100, 100))));
 					}
 				},
 				Activated: () => {
