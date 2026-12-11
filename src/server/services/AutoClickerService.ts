@@ -6,6 +6,7 @@ import { ClicksService } from "server/services/ClicksService";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerService } from "server/services/PlayerService";
 import { ownsPass } from "shared/config/Monetization";
+import { isFeatureUnlocked } from "shared/config/Progression";
 
 const TICK = 0.25;
 
@@ -17,7 +18,10 @@ function runLoop(player: Player) {
 		task.wait(TICK);
 
 		const data = PlayerDataService.getData(player);
-		if (!data) continue;
+		if (!data || !isFeatureUnlocked(data, "Click")) {
+			accumulated = 0;
+			continue;
+		}
 
 		const upgradeRate = autoClickRate(getUpgradeLevel(data, "AutoClicker"));
 		const freePart = data.AutoClick.Free && upgradeRate > 0 ? upgradeRate : 0;
