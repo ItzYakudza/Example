@@ -4,7 +4,7 @@ import { Theme } from "client/ui/theme/Theme";
 export interface PriceProps {
 	name?: string;
 	icon: string;
-	value: string | (() => string);
+	value: string | number | (() => string | number);
 	height?: number;
 	position?: UDim2;
 	iconSize?: number;
@@ -19,8 +19,11 @@ export interface PriceProps {
 	zIndex?: number;
 }
 
-/** Compact currency label. Width follows its text; icon and value stay vertically centered. */
+/** Compact currency label. Numeric zero is rendered as FREE without a currency icon. */
 export function Price(props: PriceProps) {
+	const getValue = () => typeIs(props.value, "function") ? props.value() : props.value;
+	const isFree = () => typeIs(getValue(), "number") && getValue() === 0;
+	const displayValue = () => isFree() ? "FREE" : tostring(getValue());
 	return create("Frame")({
 		Name: props.name ?? "Price",
 		Size: UDim2.fromOffset(0, props.height ?? 24),
@@ -48,7 +51,7 @@ export function Price(props: PriceProps) {
 			Size: UDim2.fromOffset(props.iconSize ?? 20, props.iconSize ?? 20),
 			BackgroundTransparency: 1,
 			Image: props.icon,
-			Visible: props.iconVisible ?? true,
+			Visible: props.iconVisible ?? (() => !isFree()),
 			ScaleType: Enum.ScaleType.Fit,
 			LayoutOrder: 1,
 			ZIndex: (props.zIndex ?? 1) + 1,
@@ -58,7 +61,7 @@ export function Price(props: PriceProps) {
 			Size: UDim2.fromOffset(0, props.height ?? 24),
 			AutomaticSize: Enum.AutomaticSize.X,
 			BackgroundTransparency: 1,
-			Text: props.value,
+			Text: displayValue,
 			TextSize: props.textSize ?? 14,
 			FontFace: props.fontFace ?? Theme.fonts.bold,
 			TextColor3: () => typeIs(props.color, "function") ? props.color() : props.color ?? Color3.fromRGB(235, 238, 245),
