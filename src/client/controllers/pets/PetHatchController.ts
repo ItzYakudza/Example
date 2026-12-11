@@ -190,7 +190,11 @@ function eggIdOf(part: Instance): string | undefined {
 function registerEgg(child: Instance) {
 	if (!child.IsA("BasePart")) return;
 	const id = eggIdOf(child);
-	if (id) eggParts.set(id, child);
+	if (!id) return;
+
+	// Prefer the currently registered instance unless it has already left the world.
+	const existing = eggParts.get(id);
+	if (!existing || !existing.IsDescendantOf(Workspace)) eggParts.set(id, child);
 }
 
 function unregisterEgg(child: Instance) {
@@ -204,6 +208,12 @@ function unregisterEgg(child: Instance) {
 			stopAutoHatch();
 		}
 	}
+}
+
+/** Rebuild the cache from descendants as well as listening for streamed-in eggs. */
+function scanEggs(folder: Folder) {
+	for (const child of folder.GetDescendants()) registerEgg(child);
+	for (const child of folder.GetChildren()) registerEgg(child);
 }
 
 function updateNearestEgg() {
@@ -285,7 +295,8 @@ function start() {
 			return EggBillboard({
 				egg: activeEgg,
 				adornee: activeEggPart,
-				visible: () => hasPetAccess() && activeEggPart() !== undefined && !busy() && !revealing(),
+				// Keep the proximity prompt independent from profile replication; actions still validate access.
+				visible: () => activeEggPart() !== undefined && !busy() && !revealing(),
 				panelOpen,
 				options,
 				autoHatch,
@@ -305,9 +316,9 @@ function start() {
 		warn(`[PetHatchController] ${PET_EGGS_FOLDER} exists but is not a Folder.`);
 		return;
 	}
-	folder.ChildAdded.Connect(registerEgg);
-	folder.ChildRemoved.Connect(unregisterEgg);
-	for (const child of folder.GetChildren()) registerEgg(child);
+	folder.DescendantAdded.Connect(registerEgg);
+	folder.DescendantRemoving.Connect(unregisterEgg);
+	scanEggs(folder);
 }
 
 export const PetHatchController = {
