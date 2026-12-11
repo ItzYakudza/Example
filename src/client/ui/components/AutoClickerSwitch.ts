@@ -37,7 +37,8 @@ export function AutoClickerSwitch() {
   [0]: (icon = create("ImageButton")({
    Name: "Icon",
    Size: UDim2.fromScale(1, 1),
-   Position: UDim2.fromScale(0, 0),
+   Position: UDim2.fromScale(0.5, 0.5),
+   AnchorPoint: new Vector2(0.5, 0.5),
    BackgroundTransparency: 1,
    BorderSizePixel: 0,
    Image: () => isEnabled() ? Assets.autoClickEnabled : Assets.autoClickDisabled,
