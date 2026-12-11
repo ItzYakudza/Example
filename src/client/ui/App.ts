@@ -1,4 +1,4 @@
-import { create, effect, mount } from "@rbxts/vide";
+import { create, mount } from "@rbxts/vide";
 import { Players } from "@rbxts/services";
 import { Clicks } from "client/ui/screens/Clicks";
 import { EffectsLayer } from "client/ui/effects/Effects";
@@ -29,10 +29,6 @@ export function App() {
 	const upgradesOpen = UiStore.isOpen("upgrades");
 	const unlocks = PlayerDataStore.get<Partial<Record<FeatureId, boolean>>>(["Unlocks"]);
 	const hasFeature = (id: FeatureId) => () => unlocks()?.[id] === true;
-	effect(() => {
-		if (!PlayerDataStore.isReady()) return;
-		if (!hasFeature("Click")() && UiStore.active() !== "upgrades") UiStore.open("upgrades");
-	});
 	const hideDuringUpgradeTree = (name: string, child: Instance, zIndex = 1, feature?: FeatureId) =>
 		create("Frame")({
 			Name: name,
@@ -45,7 +41,7 @@ export function App() {
 
 	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks(), 1, "Click");
 	const topBar = TopBar();
-	const hud = hideDuringUpgradeTree("HudLayer", Hud(), 1, "Click");
+	const hud = hideDuringUpgradeTree("HudLayer", Hud());
 	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110, "Rebirth");
 	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110, "Stats");
 	const upgradesPanel = UpgradesPanel();
@@ -53,7 +49,7 @@ export function App() {
 	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer(), 1, "Click");
 	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110, "Spin");
 	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110, "Daily");
-	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110);
+	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110, "Click");
 	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110, "Pets");
 	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110, "Shop");
 	const announcementOverlay = hideDuringUpgradeTree("AnnouncementOverlayLayer", AnnouncementOverlay(), 120, "Click");

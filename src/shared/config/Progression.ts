@@ -12,4 +12,4 @@ export const FEATURE_UNLOCKS: readonly FeatureUnlockDef[] = [
  { Id: "Shop", Name: "Shop", Description: "Unlock game passes and gem offers.", Cost: 14, Parent: "Stats" },
 ];
 export function getFeatureUnlock(id: string): FeatureUnlockDef | undefined { for (const def of FEATURE_UNLOCKS) if (def.Id === id) return def; return undefined; }
-export function isFeatureUnlocked(data: PlayerData | undefined, id: FeatureId): boolean { return data?.Unlocks?.[id] === true; }
+export function isFeatureUnlocked(data: Pick<PlayerData, "Unlocks"> | undefined, id: FeatureId): boolean { return data?.Unlocks?.[id] === true; }

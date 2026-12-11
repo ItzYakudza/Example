@@ -239,7 +239,7 @@ export function countAffordableUpgradeNodes(
  upgrades: PlayerData["Upgrades"], gems: number, categoryFilter?: UpgradeCategoryId,
  unlocks: Partial<Record<FeatureId, boolean>> = {},
 ): number {
- const dataLike = { Upgrades: upgrades, Unlocks: unlocks } as PlayerData;
+ const dataLike = { Unlocks: unlocks };
  const isPurchased = (node: UpgradeTreeNode): boolean => {
   if (node.Type === "Category") return ((upgrades as Record<string, number | undefined>)[categoryUpgradeKey(node.Id as UpgradeCategoryId)] ?? 0) > 0;
   if (node.Type === "Feature") return node.FeatureId !== undefined && isFeatureUnlocked(dataLike, node.FeatureId);

@@ -153,6 +153,7 @@ export function Hud() {
 			...(isAdmin ? [
 				IconButton({
 					name: "AdminPanelButton",
+					visible: featureVisible("Click"),
 					image: Assets.lock,
 					label: "Admin Panel",
 					layoutOrder: 4,
