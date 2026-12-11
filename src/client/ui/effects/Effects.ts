@@ -28,7 +28,7 @@ export function EffectsLayer() {
 		Name: "Effects",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
-		ZIndex: 1,
+		ZIndex: 50,
 	});
 
 	layer = frame;
