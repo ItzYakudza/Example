@@ -118,42 +118,45 @@ export const Effects = {
 		});
 		ring.Parent = layer;
 
-		// Лучи начинаются у внешнего края круга и торчат наружу по радиусу.
+		// Каждый луч начинается точно в центре и вытягивается наружу по радиусу.
 		const rayCount = rng.NextInteger(8, 12);
 		for (let i = 0; i < rayCount; i++) {
 			const angle = rng.NextNumber(0, math.pi * 2);
-			const length = rng.NextInteger(38, 68);
-			const innerRadius = rng.NextInteger(66, 82);
+			const length = rng.NextInteger(42, 76);
+			const width = rng.NextInteger(3, 6);
+			const rotation = math.deg(angle) - 90;
 			const ray = create("Frame")({
-				Size: UDim2.fromOffset(rng.NextInteger(3, 6), length),
-				Position: new UDim2(
-					position.X.Scale,
-					position.X.Offset + math.cos(angle) * innerRadius,
-					position.Y.Scale,
-					position.Y.Offset + math.sin(angle) * innerRadius,
-				),
-				// Нижний торец касается круга, длинная ось направлена радиально наружу.
+				Size: UDim2.fromOffset(width, 0),
+				Position: position,
+				// Нижний торец всегда находится в точке клика; луч растёт от центра наружу.
 				AnchorPoint: new Vector2(0.5, 1),
-				Rotation: math.deg(angle) - 90,
+				Rotation: rotation + rng.NextInteger(-18, 18),
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
-				BackgroundTransparency: rng.NextNumber(0.28, 0.52),
+				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				ZIndex: 51,
 			});
 			ray.Parent = layer;
 
-			const rayDuration = rng.NextNumber(0.24, 0.38);
-			const rayTween = new TweenInfo(rayDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
-			TweenService.Create(ray, rayTween, {
-				Position: new UDim2(
-					position.X.Scale,
-					position.X.Offset + math.cos(angle) * (innerRadius + 10),
-					position.Y.Scale,
-					position.Y.Offset + math.sin(angle) * (innerRadius + 10),
-				),
-				BackgroundTransparency: 1,
-			}).Play();
-			track(ray, rayDuration + 0.05);
+			const delay = rng.NextNumber(0, 0.07);
+			const growDuration = rng.NextNumber(0.16, 0.24);
+			const fadeDuration = rng.NextNumber(0.16, 0.24);
+			task.delay(delay, () => {
+				if (ray.Parent === undefined) return;
+				TweenService.Create(ray, new TweenInfo(growDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Size: UDim2.fromOffset(width, length),
+					Rotation: rotation,
+					BackgroundTransparency: rng.NextNumber(0.3, 0.48),
+				}).Play();
+				task.delay(growDuration * 0.55, () => {
+					if (ray.Parent === undefined) return;
+					TweenService.Create(ray, new TweenInfo(fadeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+						Size: UDim2.fromOffset(width * 0.45, length * 0.82),
+						BackgroundTransparency: 1,
+					}).Play();
+				});
+			});
+			track(ray, delay + growDuration * 0.55 + fadeDuration + 0.05);
 		}
 
 		const duration = 0.46;
