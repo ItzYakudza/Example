@@ -16,6 +16,8 @@ export function Clicks() {
 	// Нажатие и наведение
 	const buttonTarget = source(1);
 	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
+	const pressDepthTarget = source(0);
+	const [pressDepth] = spring(pressDepthTarget, 0.1, 0.65);
 
 	// Базовая сила клика и питомцы нужны для подписи над кнопкой.
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
@@ -96,7 +98,7 @@ export function Clicks() {
 			[1]: create("ImageButton")({
 				Name: "ClickButton",
 				Size: UDim2.fromOffset(200, 200),
-				Position: new UDim2(0, 0, 0, 0),
+				Position: () => new UDim2(0, 0, 0, pressDepth()),
 				BackgroundColor3: Color3.fromRGB(45, 195, 255),
 				BorderSizePixel: 0,
 				Image: "",
@@ -109,6 +111,7 @@ export function Clicks() {
 						input.UserInputType === Enum.UserInputType.Touch
 					) {
 						buttonTarget(0.9);
+						pressDepthTarget(10);
 						const position = new Vector2(input.Position.X, input.Position.Y);
 						setManualClickPosition(position);
 						Effects.clickRipple(Effects.screenPosition(position));
@@ -118,13 +121,19 @@ export function Clicks() {
 					if (
 						input.UserInputType === Enum.UserInputType.MouseButton1 ||
 						input.UserInputType === Enum.UserInputType.Touch
-					) buttonTarget(1.08);
+					) {
+						buttonTarget(1.08);
+						pressDepthTarget(0);
+					}
 				},
 				Activated: () => {
 					ClicksController.fireClick();
 				},
 				MouseEnter: () => buttonTarget(1.08),
-				MouseLeave: () => buttonTarget(1),
+				MouseLeave: () => {
+					buttonTarget(1);
+					pressDepthTarget(0);
+				},
 
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
 				[1]: create("UIStroke")({
