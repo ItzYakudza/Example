@@ -183,19 +183,19 @@ function raiseZIndex(instance: Instance, value: number) {
 	}
 }
 
-function createHexagonLayer(name:string,width:number,height:number,inset:number,color:Color3,gradient?:ColorSequence,transparency=0,visible?:()=>boolean){
+function createHexagonLayer(name:string,width:number,height:number,inset:number,color:Color3,gradient?:ColorSequence,transparency=0,visible?:()=>boolean,zIndex=3){
  const rows=17,innerHeight=height-inset*2,rowHeight=innerHeight/rows,slices:Record<number,Instance>={};
  for(let i=0;i<rows;i++){const edge=math.abs((i/(rows-1))*2-1),factor=0.56+(1-edge)*0.44,sliceWidth=(width-inset*2)*factor;
-  slices[i]=create("Frame")({Name:"Slice"+i,Size:UDim2.fromOffset(sliceWidth,rowHeight+1),Position:new UDim2(0.5,0,0,inset+i*rowHeight),AnchorPoint:new Vector2(0.5,0),BackgroundColor3:color,BackgroundTransparency:transparency,BorderSizePixel:0,Visible:visible??true,[0]:create("UIGradient")({Rotation:90,Color:gradient??new ColorSequence(color,color)})});
+  slices[i]=create("Frame")({Name:"Slice"+i,Size:UDim2.fromOffset(sliceWidth,rowHeight+1),Position:new UDim2(0.5,0,0,inset+i*rowHeight),AnchorPoint:new Vector2(0.5,0),BackgroundColor3:color,BackgroundTransparency:transparency,BorderSizePixel:0,Visible:visible??true,ZIndex:zIndex,[0]:create("UIGradient")({Rotation:90,Color:gradient??new ColorSequence(color,color)})});
  }
- return create("Frame")({Name:name,Size:UDim2.fromOffset(width,height),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,Visible:visible??true,...slices});
+ return create("Frame")({Name:name,Size:UDim2.fromOffset(width,height),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,Visible:visible??true,ZIndex:zIndex,...slices});
 }
-function createHexagon(name:string,width:number,height:number,gradient:ColorSequence,outline:Color3,glow?:Color3,fillTransparency=0){
+function createHexagon(name:string,width:number,height:number,gradient:ColorSequence,outline:Color3,glow?:Color3,fillTransparency=0,zIndex=3){
  const children:Record<number,Instance>={};let i=0;
- if(glow)children[i++]=createHexagonLayer("Glow",width+24,height+24,0,glow,new ColorSequence(glow,glow),0.78);
- children[i++]=createHexagonLayer("Outline",width,height,0,outline);
- children[i]=createHexagonLayer("Fill",width,height,5,Color3.fromRGB(255,255,255),gradient,fillTransparency);
- return create("Frame")({Name:name,Size:UDim2.fromOffset(width+(glow?24:0),height+(glow?24:0)),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,...children});
+ if(glow)children[i++]=createHexagonLayer("Glow",width+24,height+24,0,glow,new ColorSequence(glow,glow),0.78,undefined,zIndex-1);
+ children[i++]=createHexagonLayer("Outline",width,height,0,outline,undefined,0,undefined,zIndex);
+ children[i]=createHexagonLayer("Fill",width,height,5,Color3.fromRGB(255,255,255),gradient,fillTransparency,undefined,zIndex+1);
+ return create("Frame")({Name:name,Size:UDim2.fromOffset(width+(glow?24:0),height+(glow?24:0)),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,ZIndex:zIndex,...children});
 }
 function UpgradeNodeCard(
  node: UpgradeTreeNode,
@@ -425,6 +425,7 @@ const selectButton = create("TextButton")({
    new ColorSequence(Color3.fromRGB(8, 10, 18), Color3.fromRGB(8, 10, 18)),
    0.42,
    () => !state.parentPurchased(),
+   4,
   ),
   [9]: create("ImageLabel")({
    Name: "LockIcon",
@@ -535,7 +536,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 		Visible: visible,
 		ZIndex: 2,
 		[0]: create("UIScale")({ Scale: appearScale }),
-		[1]: createHexagon("MysteryHexagon",168,194,new ColorSequence(Color3.fromRGB(48,52,68),Color3.fromRGB(12,14,24)),Color3.fromRGB(85,90,110),undefined,0.08),
+		[1]: createHexagon("MysteryHexagon",168,194,new ColorSequence(Color3.fromRGB(48,52,68),Color3.fromRGB(12,14,24)),Color3.fromRGB(85,90,110),undefined,0.08,2),
 		[3]: create("TextLabel")({
 			Name: "MysteryText",
 			Size: UDim2.fromOffset(150, 76),
@@ -617,7 +618,7 @@ function buildMap(
 		children[nodeIndex++] = create("Frame")({
 			Name:"Hub",Size:UDim2.fromOffset(NODE_WIDTH,NODE_HEIGHT),Position:UDim2.fromOffset(hubPosition.X,hubPosition.Y),BackgroundTransparency:1,ZIndex:5,
 			[0]:create("UIScale")({Scale:hubButtonAnimation.scale}),
-			[1]:createHexagon("HubHexagon",168,194,new ColorSequence(Color3.fromRGB(255,105,105),Color3.fromRGB(145,25,35)),Theme.colors.outline,Color3.fromRGB(235,75,75)),
+			[1]:createHexagon("HubHexagon",168,194,new ColorSequence(Color3.fromRGB(255,105,105),Color3.fromRGB(145,25,35)),Theme.colors.outline,Color3.fromRGB(235,75,75),0,6),
 			[2]:create("TextButton")({Name:"HubAction",Size:UDim2.fromOffset(168,194),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,
 				Text:isMainMap?"X":"Back",TextColor3:Color3.fromRGB(255,255,255),TextSize:isMainMap?58:30,FontFace:UI_FONT,TextStrokeColor3:Color3.fromRGB(0,0,0),TextStrokeTransparency:0,AutoButtonColor:false,ZIndex:12,
 				Activated:onHubActivated,MouseEnter:()=>hubButtonAnimation.hover(),MouseLeave:()=>hubButtonAnimation.idle(),MouseButton1Down:()=>hubButtonAnimation.press(),MouseButton1Up:()=>hubButtonAnimation.hover()}),
