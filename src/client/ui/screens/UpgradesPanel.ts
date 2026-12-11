@@ -721,9 +721,6 @@ function buildMap(
 		});
 	}
 	for (const node of nodes) {
-		});
-	}
-	for (const node of nodes) {
 		const center = positions.get(node.Id) ?? Vector2.zero;
 		const state = nodeStates.get(node.Id)!;
 		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_WIDTH / 2;
