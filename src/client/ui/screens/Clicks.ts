@@ -4,7 +4,6 @@ import { ClicksController } from "client/controllers/ClicksController";
 import { Effects } from "client/ui/effects/Effects";
 import { setManualClickPosition } from "client/ui/effects/FeedbackEffects";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
-import { AutoRebirthToggle } from "client/ui/components/AutoRebirthToggle";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
@@ -103,7 +102,6 @@ export function Clicks() {
 			MouseLeave: () => buttonTarget(1),
 			MouseButton1Up: () => buttonTarget(1.08),
 		}),
-		[4]: AutoRebirthToggle(),
 	});
 
 		// Клик по свободной области обрабатывается глобально, не перекрывая стандартный ввод камеры.
