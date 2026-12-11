@@ -63,29 +63,27 @@ export function Clicks() {
 		}),
 
 		[3]: create("Frame")({
-			Name: "ClickButton3D",
-			Size: UDim2.fromOffset(200, 200),
-			Position: new UDim2(0.5, 0, 0, 0),
-			AnchorPoint: new Vector2(0.5, 0),
-			BackgroundTransparency: 1,
+			Name: "ClickButtonBase",
+			Size: () => UDim2.fromOffset(200, 214 - pressDepth()),
+			Position: new UDim2(0.5, 0, 0, 214),
+			AnchorPoint: new Vector2(0.5, 1),
+			BackgroundColor3: Color3.fromRGB(13, 55, 112),
+			BorderSizePixel: 0,
 			ZIndex: 2,
 
-			// Нижняя тёмно-синяя грань остаётся видимой под верхней частью.
-			[0]: create("Frame")({
-				Name: "BottomFace",
-				Size: UDim2.fromOffset(200, 200),
-				Position: new UDim2(0, 0, 0, 12),
-				BackgroundColor3: Color3.fromRGB(13, 55, 112),
-				BorderSizePixel: 0,
-				ZIndex: 2,
-				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
+			[1]: create("UIStroke")({
+				Color: Color3.fromRGB(5, 8, 18),
+				Thickness: 5,
+				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 
-			// Верхняя голубая часть — интерактивная поверхность клавиши.
-			[1]: create("ImageButton")({
+			// Верхняя интерактивная поверхность опускается вместе с основанием.
+			[2]: create("ImageButton")({
 				Name: "ClickButton",
 				Size: UDim2.fromOffset(200, 200),
-				Position: () => new UDim2(0, 0, 0, pressDepth()),
+				Position: UDim2.fromScale(0.5, 0),
+				AnchorPoint: new Vector2(0.5, 0),
 				BackgroundColor3: Color3.fromRGB(45, 195, 255),
 				BorderSizePixel: 0,
 				Image: "",
@@ -99,7 +97,7 @@ export function Clicks() {
 					) {
 						isPressingButton = true;
 						buttonTarget(0.9);
-						pressDepthTarget(10);
+						pressDepthTarget(12);
 						const position = new Vector2(input.Position.X, input.Position.Y);
 						setManualClickPosition(position);
 						Effects.clickRipple(Effects.screenPosition(position));
@@ -116,7 +114,13 @@ export function Clicks() {
 					pressDepthTarget(0);
 				},
 
-				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
+				[1]: create("UIStroke")({
+					Color: Color3.fromRGB(255, 255, 255),
+					Transparency: 0.75,
+					Thickness: 3,
+					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+				}),
 				[2]: create("UIGradient")({
 					Color: new ColorSequence(
 						Color3.fromRGB(105, 229, 255),
@@ -135,23 +139,7 @@ export function Clicks() {
 					ZIndex: 4,
 				}),
 			}),
-			// Единственная внешняя обводка поверх верхней поверхности.
-			[2]: create("Frame")({
-				Name: "ClickButtonOutline",
-				Size: UDim2.fromOffset(200, 200),
-				Position: UDim2.fromOffset(0, 0),
-				BackgroundTransparency: 1,
-				BorderSizePixel: 0,
-				ZIndex: 5,
-				Active: false,
-				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
-				[1]: create("UIStroke")({
-					Color: Color3.fromRGB(5, 8, 18),
-					Thickness: 5,
-					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-				}),
-			}),
-		}),
+,
 	});
 
 	const buttonReleaseConnection = UserInputService.InputEnded.Connect((input) => {
