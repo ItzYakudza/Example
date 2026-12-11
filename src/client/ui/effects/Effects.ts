@@ -106,13 +106,13 @@ export const Effects = {
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BackgroundTransparency: 0.48,
+			BackgroundTransparency: 0.65,
 			BorderSizePixel: 0,
 			ZIndex: 50,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({
 				Color: Color3.fromRGB(255, 255, 255),
-				Thickness: 6,
+				Thickness: 8,
 				Transparency: 0,
 			}),
 		});
@@ -122,11 +122,11 @@ export const Effects = {
 		const duration = 0.3;
 		const tween = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		TweenService.Create(ring, tween, {
-			Size: UDim2.fromOffset(160, 160),
+			Size: UDim2.fromOffset(220, 220),
 			BackgroundTransparency: 1,
 		}).Play();
 		const stroke = ring.FindFirstChildOfClass("UIStroke");
-		if (stroke) TweenService.Create(stroke, tween, { Transparency: 1, Thickness: 2 }).Play();
+		if (stroke) TweenService.Create(stroke, tween, { Transparency: 1, Thickness: 3 }).Play();
 		track(ring, duration + 0.05);
 	},
 
