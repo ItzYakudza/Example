@@ -1,34 +1,24 @@
-import { cleanup, create, source, spring } from "@rbxts/vide";
+import { cleanup, create, source } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { Assets } from "client/ui/theme/Assets";
+import { Theme } from "client/ui/theme/Theme";
 import { createCounter } from "client/ui/utils/animateNumber";
 import { formatCompact } from "shared/utils/FormatNumber";
-import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
-import { UiStore } from "client/ui/stores/UiStore";
 
-type StatKey = "Clicks" | "Gems";
+type StatKey = "Rebirths" | "Clicks" | "Gems";
 
-/** Число с плавным догоняющим счётчиком и «пульсом» при приросте. */
+/** Плавно догоняющий счётчик, синхронизированный с PlayerData. */
 function useAnimatedStat(key: StatKey) {
 	const display = source(0);
-	const counter = createCounter(0, (v) => display(v));
-
-	const pulseTarget = source(1);
-	const [pulse] = spring(pulseTarget, 0.14, 0.5);
+	const counter = createCounter(0, (value) => display(value));
 
 	const disconnect = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") {
 			counter.set(data[key], true);
 			return;
 		}
-
-		if (action.Path[0] !== key || !typeIs(action.Value, "number")) return;
-		counter.set(action.Value);
-
-		if (action.Delta !== undefined && action.Delta > 0) {
-			pulseTarget(1.12);
-			task.delay(0.06, () => pulseTarget(1));
+		if (action.Path[0] === key && typeIs(action.Value, "number")) {
+			counter.set(action.Value);
 		}
 	});
 
@@ -41,94 +31,133 @@ function useAnimatedStat(key: StatKey) {
 		counter.set(PlayerDataController.get<number>([key]) ?? 0, true);
 	}
 
-	return { text: () => formatCompact(display()), pulse };
+	return () => formatCompact(display());
 }
 
-/** Верхняя панель: клики и гемы в одном месте и в одном стиле (подпись, крупное число с градиентом). */
-export function TopBar() {
+function outlinedText(name: string, size: UDim2, position: UDim2, text: () => string, color: Color3, textSize: number) {
+	return create("TextLabel")({
+		Name: name,
+		Size: size,
+		Position: position,
+		BackgroundTransparency: 1,
+		Text: text,
+		TextSize: textSize,
+		FontFace: Theme.fonts.display,
+		TextColor3: color,
+		TextXAlignment: Enum.TextXAlignment.Left,
+		TextYAlignment: Enum.TextYAlignment.Center,
+		Rotation: -1,
+		ZIndex: 10,
+		[0]: create("UIStroke")({
+			Color: Color3.fromRGB(8, 12, 24),
+			Thickness: 3,
+			LineJoinMode: Enum.LineJoinMode.Bevel,
+		}),
+	});
+}
 
-	// CPS — средний прирост кликов за последние 5 секунд, обновляется плавно.
+function currencyRow(name: string, icon: string, height: number, layoutOrder: number, children: Instance[]) {
+	const kids: Record<number, Instance> = {
+		[0]: create("ImageLabel")({
+			Name: "Icon",
+			Size: UDim2.fromOffset(40, 40),
+			Position: UDim2.fromOffset(0, height / 2),
+			AnchorPoint: new Vector2(0, 0.5),
+			BackgroundTransparency: 1,
+			Image: icon,
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 10,
+		}),
+	};
+	let index = 1;
+	for (const child of children) {
+		kids[index] = child;
+		index++;
+	}
+
+	return create("Frame")({
+		Name: name,
+		Size: UDim2.fromOffset(300, height),
+		BackgroundTransparency: 1,
+		LayoutOrder: layoutOrder,
+		ZIndex: 10,
+		...kids,
+	});
+}
+
+/** Компактные счётчики валют в левом нижнем углу. */
+export function TopBar() {
+	const rebirths = useAnimatedStat("Rebirths");
+	const clicks = useAnimatedStat("Clicks");
+	const gems = useAnimatedStat("Gems");
+
+	// Средний прирост кликов за последние 5 секунд.
 	const cps = source(0);
-	const cpsSamples: { At: number; Gain: number }[] = [];
-	const cpsWindow = 5;
-	let lastClicks: number | undefined = PlayerDataController.get<number>(["Clicks"]);
+	const samples: { At: number; Gain: number }[] = [];
+	let lastClicks = PlayerDataController.get<number>(["Clicks"]);
 	const disconnectCps = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") {
 			lastClicks = data.Clicks;
-			while (cpsSamples.size() > 0) cpsSamples.remove(0);
+			while (samples.size() > 0) samples.remove(0);
 			cps(0);
 			return;
 		}
 		if (action.Path[0] !== "Clicks" || !typeIs(action.Value, "number")) return;
-		const nextClicks = action.Value;
-		const gain = lastClicks !== undefined ? nextClicks - lastClicks : 0;
-		lastClicks = nextClicks;
-		if (gain > 0) cpsSamples.push({ At: os.clock(), Gain: gain });
+		const next = action.Value;
+		const gain = lastClicks !== undefined ? next - lastClicks : 0;
+		lastClicks = next;
+		if (gain > 0) samples.push({ At: os.clock(), Gain: gain });
 	});
-	let cpsAlive = true;
+	let alive = true;
 	cleanup(() => {
-		cpsAlive = false;
+		alive = false;
 		disconnectCps();
 	});
 	task.spawn(() => {
-		while (cpsAlive) {
+		while (alive) {
 			task.wait(0.1);
 			const now = os.clock();
 			let gained = 0;
-			while (cpsSamples.size() > 0 && now - cpsSamples[0].At > cpsWindow) cpsSamples.remove(0);
-			for (const sample of cpsSamples) gained += sample.Gain;
-			cps(gained / cpsWindow);
+			while (samples.size() > 0 && now - samples[0].At > 5) samples.remove(0);
+			for (const sample of samples) gained += sample.Gain;
+			cps(gained / 5);
 		}
 	});
 
-	const clicks = useAnimatedStat("Clicks");
-	const gems = useAnimatedStat("Gems");
+	const rebirthRow = currencyRow("RebirthsRow", Assets.rebirth, 54, 1, [
+		outlinedText("Value", UDim2.fromOffset(240, 30), UDim2.fromOffset(50, -2), rebirths, Color3.fromRGB(255, 255, 255), 26),
+		outlinedText("Caption", UDim2.fromOffset(240, 19), UDim2.fromOffset(51, 27), () => "Rebirths", Color3.fromRGB(245, 245, 255), 14),
+	]);
+	const clicksRow = currencyRow("ClicksRow", Assets.baseCurrency, 44, 2, [
+		outlinedText("Value", UDim2.fromOffset(145, 44), UDim2.fromOffset(50, 0), clicks, Color3.fromRGB(255, 218, 55), 28),
+		outlinedText("PerSecond", UDim2.fromOffset(100, 44), UDim2.fromOffset(196, 0), () => "+" + formatCompact(cps()) + "/s", Color3.fromRGB(190, 255, 205), 16),
+	]);
+	const gemsRow = currencyRow("GemsRow", Assets.gem, 44, 3, [
+		outlinedText("Value", UDim2.fromOffset(240, 44), UDim2.fromOffset(50, 0), gems, Color3.fromRGB(75, 215, 255), 28),
+	]);
+
 	return create("Frame")({
-		Name: "TopBar",
-		Visible: () => !UiStore.isOpen("upgrades")(),
-		Size: () => UiStore.isOpen("upgrades")() ? UDim2.fromOffset(340, 150) : UDim2.fromOffset(760, 150),
-		Position: new UDim2(0.5, 0, 0, 16),
-		AnchorPoint: new Vector2(0.5, 0),
+		Name: "CurrencyHud",
+		Size: UDim2.fromOffset(300, 158),
+		Position: new UDim2(0, 18, 1, -18),
+		AnchorPoint: new Vector2(0, 1),
 		BackgroundTransparency: 1,
-
+		ZIndex: 10,
 		[0]: create("UIListLayout")({
-			FillDirection: Enum.FillDirection.Horizontal,
-			Padding: new UDim(0, 20),
+			FillDirection: Enum.FillDirection.Vertical,
+			HorizontalAlignment: Enum.HorizontalAlignment.Left,
+			VerticalAlignment: Enum.VerticalAlignment.Top,
+			Padding: new UDim(0, 8),
 			SortOrder: Enum.SortOrder.LayoutOrder,
-			VerticalAlignment: Enum.VerticalAlignment.Center,
 		}),
-
-		[1]: CounterDisplay({
-			name: "Clicks",
-			caption: "CLICKS",
-			icon: Assets.baseCurrency,
-			value: clicks.text,
-			scale: clicks.pulse,
-			width: 400,
-			gradient: new ColorSequence(Color3.fromRGB(255, 245, 130), Color3.fromRGB(255, 160, 30)),
-			strokeColor: Color3.fromRGB(70, 35, 0),
-			layoutOrder: 1,
-			visible: () => !UiStore.isOpen("upgrades")(),
-			footerText: () => `+${formatCompact(cps())}/s`,
-			footerPosition: UDim2.fromOffset(88, 112),
-		}),
-
-		[2]: CounterDisplay({
-			name: "Gems",
-			caption: "GEMS",
-			icon: Assets.gem,
-			value: gems.text,
-			scale: gems.pulse,
-			width: 340,
-			gradient: new ColorSequence(Color3.fromRGB(190, 250, 255), Color3.fromRGB(40, 170, 240)),
-			strokeColor: Color3.fromRGB(0, 40, 75),
-			layoutOrder: 2,
-		}),
+		[1]: rebirthRow,
+		[2]: clicksRow,
+		[3]: gemsRow,
 	});
 }
 
-/** Центры счётчиков в координатах экрана: нужны эффектам, чтобы вылетать из нужного места. */
+/** Экранные позиции счётчиков для всплывающих эффектов валюты. */
 export const TOP_BAR_ANCHORS = {
-	clicks: new UDim2(0.5, -180, 0, 76),
-	gems: new UDim2(0.5, 210, 0, 76),
+	clicks: new UDim2(0, 170, 1, -126),
+	gems: new UDim2(0, 170, 1, -70),
 } as const;
