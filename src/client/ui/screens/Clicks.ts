@@ -18,6 +18,7 @@ export function Clicks() {
 	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
 	const pressDepthTarget = source(0);
 	const [pressDepth] = spring(pressDepthTarget, 0.1, 0.65);
+	let isPressingButton = false;
 
 	// Базовая сила клика и питомцы нужны для подписи над кнопкой.
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
@@ -78,11 +79,6 @@ export function Clicks() {
 				BorderSizePixel: 0,
 				ZIndex: 2,
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
-				[1]: create("UIStroke")({
-					Color: Color3.fromRGB(5, 8, 18),
-					Thickness: 5,
-					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-				}),
 			}),
 
 			// Верхняя голубая часть — интерактивная поверхность клавиши.
@@ -101,6 +97,7 @@ export function Clicks() {
 						input.UserInputType === Enum.UserInputType.MouseButton1 ||
 						input.UserInputType === Enum.UserInputType.Touch
 					) {
+						isPressingButton = true;
 						buttonTarget(0.9);
 						pressDepthTarget(10);
 						const position = new Vector2(input.Position.X, input.Position.Y);
@@ -108,30 +105,18 @@ export function Clicks() {
 						Effects.clickRipple(Effects.screenPosition(position));
 					}
 				},
-				InputEnded: (input: InputObject) => {
-					if (
-						input.UserInputType === Enum.UserInputType.MouseButton1 ||
-						input.UserInputType === Enum.UserInputType.Touch
-					) {
-						buttonTarget(1.08);
-						pressDepthTarget(0);
-					}
-				},
 				Activated: () => {
 					ClicksController.fireClick();
 				},
-				MouseEnter: () => buttonTarget(1.08),
+				MouseEnter: () => {
+					if (!isPressingButton) buttonTarget(1.08);
+				},
 				MouseLeave: () => {
 					buttonTarget(1);
 					pressDepthTarget(0);
 				},
 
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
-				[1]: create("UIStroke")({
-					Color: Color3.fromRGB(5, 8, 18),
-					Thickness: 4,
-					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-				}),
 				[2]: create("UIGradient")({
 					Color: new ColorSequence(
 						Color3.fromRGB(105, 229, 255),
@@ -150,10 +135,38 @@ export function Clicks() {
 					ZIndex: 4,
 				}),
 			}),
+			// Единственная внешняя обводка поверх верхней поверхности.
+			[2]: create("Frame")({
+				Name: "ClickButtonOutline",
+				Size: UDim2.fromOffset(200, 200),
+				Position: UDim2.fromOffset(0, 0),
+				BackgroundTransparency: 1,
+				BorderSizePixel: 0,
+				ZIndex: 5,
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
+				[1]: create("UIStroke")({
+					Color: Color3.fromRGB(5, 8, 18),
+					Thickness: 5,
+					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+				}),
+			}),
 		}),
 	});
 
-		// Клик по свободной области обрабатывается глобально, не перекрывая стандартный ввод камеры.
+		const buttonReleaseConnection = UserInputService.InputEnded.Connect((input) => {
+		if (!isPressingButton) return;
+		if (
+			input.UserInputType === Enum.UserInputType.MouseButton1 ||
+			input.UserInputType === Enum.UserInputType.Touch
+		) {
+			isPressingButton = false;
+			buttonTarget(1);
+			pressDepthTarget(0);
+		}
+	});
+	cleanup(buttonReleaseConnection);
+
+	// Клик по свободной области обрабатывается глобально, не перекрывая стандартный ввод камеры.
 	// Если Roblox уже передал ввод GUI-кнопке/окну, не засчитываем второй клик.
 	const freeAreaClickConnection = UserInputService.InputBegan.Connect((input, gameProcessedEvent) => {
 		if (gameProcessedEvent) return;

@@ -1,4 +1,4 @@
-import { cleanup, create, effect, source, spring } from "@rbxts/vide";
+import { cleanup, create, effect } from "@rbxts/vide";
 import { RunService, TweenService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -12,12 +12,8 @@ export function AutoClickerSwitch() {
  const enabled = PlayerDataStore.get<boolean>(["AutoClick"]);
  const hasUpgrade = () => (level() ?? 0) > 0;
  const isEnabled = () => enabled() === true;
- const badgeTarget = source(1);
- const [badgeScale] = spring(badgeTarget, 0.12, 0.65);
  let icon: ImageButton;
  let spinConnection: RBXScriptConnection | undefined;
- let stopTween: Tween | undefined;
- let stopTweenConnection: RBXScriptConnection | undefined;
 
  const container = create("Frame")({
   Name: "AutoClickerSwitch",
@@ -71,16 +67,10 @@ export function AutoClickerSwitch() {
      : new ColorSequence(Color3.fromRGB(255, 135, 135), Color3.fromRGB(195, 30, 45)),
     Rotation: 90,
    }),
-   [3]: create("UIScale")({ Scale: badgeScale }),
   }),
  });
 
  effect(() => {
-  badgeTarget(isEnabled() ? 1.12 : 0.9);
-  stopTweenConnection?.Disconnect();
-  stopTweenConnection = undefined;
-  stopTween?.Cancel();
-  stopTween = undefined;
   spinConnection?.Disconnect();
   spinConnection = undefined;
 
@@ -89,24 +79,22 @@ export function AutoClickerSwitch() {
     icon.Rotation = (icon.Rotation + dt * 180) % 360;
    });
   } else {
-   // Всегда доводим вращение вперёд по часовой до полного оборота.
-   const clockwiseTarget = 360;
-   stopTween = TweenService.Create(
-    icon,
-    new TweenInfo(0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-    { Rotation: clockwiseTarget },
-   );
-   stopTweenConnection = stopTween.Completed.Connect((playbackState) => {
-    if (playbackState === Enum.PlaybackState.Completed) icon.Rotation = 0;
+   // Возвращаемся чуть быстрее обычного вращения, сохраняя направление по часовой.
+   spinConnection = RunService.RenderStepped.Connect((dt) => {
+    const nextRotation = icon.Rotation + dt * 220;
+    if (nextRotation >= 360) {
+     icon.Rotation = 0;
+     spinConnection?.Disconnect();
+     spinConnection = undefined;
+    } else {
+     icon.Rotation = nextRotation;
+    }
    });
-   stopTween.Play();
   }
  });
 
  cleanup(() => {
   spinConnection?.Disconnect();
-  stopTweenConnection?.Disconnect();
-  stopTween?.Cancel();
  });
  return container;
 }
