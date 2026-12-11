@@ -232,7 +232,9 @@ function createHexagonLayer(
 	visible?: () => boolean,
 	zIndex = 3,
 ) {
-	const rows = 33;
+	// Dense horizontal slices approximate a true pointy-top regular hexagon.
+	// The width is zero at the tips and reaches its maximum across the middle.
+	const rows = 96;
 	const innerHeight = height - inset * 2;
 	const rowHeight = innerHeight / rows;
 	const slices: Record<number, Instance> = {};
@@ -240,17 +242,28 @@ function createHexagonLayer(
 	const keypoints = sequence.Keypoints;
 
 	for (let index = 0; index < rows; index++) {
-		const alpha = index / (rows - 1);
-		const edgeDistance = math.abs(alpha * 2 - 1);
-		const widthFactor = 0.56 + (1 - edgeDistance) * 0.44;
+		const progress = (index + 0.5) / rows;
+		const distanceFromCenter = math.abs(progress - 0.5);
+		const widthFactor = math.clamp((0.5 - distanceFromCenter) * 4, 0, 1);
 		const sliceWidth = (width - inset * 2) * widthFactor;
-		const color3 = keypoints[0].Value.Lerp(keypoints[keypoints.size() - 1].Value, alpha);
+		let sliceColor = keypoints[0].Value;
+		for (let point = 1; point < keypoints.size(); point++) {
+			const previous = keypoints[point - 1];
+			const next = keypoints[point];
+			if (progress <= next.Time) {
+				const alpha = (progress - previous.Time) / math.max(next.Time - previous.Time, 0.0001);
+				sliceColor = previous.Value.Lerp(next.Value, math.clamp(alpha, 0, 1));
+				break;
+			}
+			sliceColor = next.Value;
+		}
+
 		slices[index] = create("Frame")({
 			Name: "Slice" + index,
-			Size: UDim2.fromOffset(sliceWidth, rowHeight + 1),
+			Size: UDim2.fromOffset(sliceWidth, rowHeight + 0.5),
 			Position: new UDim2(0.5, 0, 0, inset + index * rowHeight),
 			AnchorPoint: new Vector2(0.5, 0),
-			BackgroundColor3: color3,
+			BackgroundColor3: sliceColor,
 			BackgroundTransparency: transparency,
 			BorderSizePixel: 0,
 			Visible: visible ?? true,
@@ -276,7 +289,7 @@ function createHexagon(
 	height: number,
 	gradient: ColorSequence | (() => ColorSequence),
 	outline: Color3,
-	glow?: Color3,
+	_glow?: Color3,
 	fillTransparency = 0,
 	zIndex = 3,
 ) {
@@ -305,6 +318,7 @@ function createHexagon(
 		...children,
 	});
 }
+
 function UpgradeNodeCard(
  node: UpgradeTreeNode,
  state: ReturnType<typeof getNodeState>,
