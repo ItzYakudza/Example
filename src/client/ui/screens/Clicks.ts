@@ -143,6 +143,7 @@ export function Clicks() {
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				ZIndex: 5,
+				Active: false,
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 28) }),
 				[1]: create("UIStroke")({
 					Color: Color3.fromRGB(5, 8, 18),
@@ -153,7 +154,7 @@ export function Clicks() {
 		}),
 	});
 
-		const buttonReleaseConnection = UserInputService.InputEnded.Connect((input) => {
+	const buttonReleaseConnection = UserInputService.InputEnded.Connect((input) => {
 		if (!isPressingButton) return;
 		if (
 			input.UserInputType === Enum.UserInputType.MouseButton1 ||

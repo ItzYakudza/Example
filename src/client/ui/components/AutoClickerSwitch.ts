@@ -1,5 +1,5 @@
 import { cleanup, create, effect } from "@rbxts/vide";
-import { RunService, TweenService } from "@rbxts/services";
+import { RunService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -14,6 +14,7 @@ export function AutoClickerSwitch() {
  const isEnabled = () => enabled() === true;
  let icon: ImageButton;
  let spinConnection: RBXScriptConnection | undefined;
+ let wasEnabled = false;
 
  const container = create("Frame")({
   Name: "AutoClickerSwitch",
@@ -71,14 +72,15 @@ export function AutoClickerSwitch() {
  });
 
  effect(() => {
+  const active = isEnabled();
   spinConnection?.Disconnect();
   spinConnection = undefined;
 
-  if (isEnabled()) {
+  if (active) {
    spinConnection = RunService.RenderStepped.Connect((dt) => {
     icon.Rotation = (icon.Rotation + dt * 180) % 360;
    });
-  } else {
+  } else if (wasEnabled) {
    // Возвращаемся чуть быстрее обычного вращения, сохраняя направление по часовой.
    spinConnection = RunService.RenderStepped.Connect((dt) => {
     const nextRotation = icon.Rotation + dt * 220;
@@ -91,6 +93,8 @@ export function AutoClickerSwitch() {
     }
    });
   }
+
+  wasEnabled = active;
  });
 
  cleanup(() => {
