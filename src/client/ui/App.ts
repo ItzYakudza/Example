@@ -18,8 +18,8 @@ import { AdminPanel } from "client/ui/screens/AdminPanel";
 import { PetsPanel } from "client/ui/screens/PetsPanel";
 import { ShopPanel } from "client/ui/screens/ShopPanel";
 import { AnnouncementOverlay } from "client/ui/screens/AnnouncementOverlay";
-import { FeatureId } from "shared/data/PlayerData";
 import { UiStore } from "client/ui/stores/UiStore";
+import { TutorialOverlay } from "client/ui/screens/TutorialOverlay";
 
 export function App() {
 	PlayerDataStore.init();
@@ -27,32 +27,30 @@ export function App() {
 	connectFeedback();
 
 	const upgradesOpen = UiStore.isOpen("upgrades");
-	const unlocks = PlayerDataStore.get<Partial<Record<FeatureId, boolean>>>(["Unlocks"]);
-	const hasFeature = (id: FeatureId) => () => unlocks()?.[id] === true;
-	const hideDuringUpgradeTree = (name: string, child: Instance, zIndex = 1, feature?: FeatureId) =>
+	const hideDuringUpgradeTree = (name: string, child: Instance, zIndex = 1) =>
 		create("Frame")({
 			Name: name,
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
-			Visible: () => !upgradesOpen() && (feature === undefined || hasFeature(feature)()),
+			Visible: () => !upgradesOpen(),
 			ZIndex: zIndex,
 			[0]: child,
 		});
 
-	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks(), 1, "Click");
+	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks(), 1);
 	const topBar = TopBar();
 	const hud = hideDuringUpgradeTree("HudLayer", Hud());
-	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110, "Rebirth");
-	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110, "Stats");
+	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110);
+	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110);
 	const upgradesPanel = UpgradesPanel();
-	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel(), 110, "Codes");
-	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer(), 1, "Click");
-	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110, "Spin");
-	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110, "Daily");
-	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110, "Click");
-	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110, "Pets");
-	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110, "Shop");
-	const announcementOverlay = hideDuringUpgradeTree("AnnouncementOverlayLayer", AnnouncementOverlay(), 120, "Click");
+	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel(), 110);
+	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer(), 1);
+	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110);
+	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110);
+	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110);
+	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110);
+	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110);
+	const announcementOverlay = hideDuringUpgradeTree("AnnouncementOverlayLayer", AnnouncementOverlay(), 120);
 
 	return create("ScreenGui")({
 		Name: "App",
@@ -74,6 +72,7 @@ export function App() {
 		[15]: petsPanel,
 		[16]: shopPanel,
 		[17]: announcementOverlay,
+		[18]: TutorialOverlay(),
 	});
 }
 

@@ -27,7 +27,6 @@ import {
 } from "shared/config/UpgradeTree";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 import { UpgradeProgress } from "shared/data/PlayerData";
-import { getFeatureUnlock } from "shared/config/Progression";
 import { Badge } from "client/ui/components/Badge";
 import { ProgressBar } from "client/ui/components/ProgressBar";
 
@@ -83,14 +82,12 @@ function measureRadialTree(positions: Map<string, Vector2>, includeHub: boolean)
 
 function nodeDataKey(node: UpgradeTreeNode): string {
 	if (node.Type === "Category") return categoryUpgradeKey(node.Id as UpgradeCategoryId);
-	if (node.Type === "Feature") return "Unlock_" + node.FeatureId;
-	return node.UpgradeId!;
+		return node.UpgradeId!;
 }
 
 function nodeTitle(node: UpgradeTreeNode): string {
 	if (node.Type === "Category") return getUpgradeCategory(node.Id)?.Name ?? node.Id;
-	if (node.Type === "Feature") return getFeatureUnlock(node.FeatureId ?? "")?.Name ?? node.Id;
-	const def = node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
+		const def = node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
 	if (!def) return node.Id;
 	const nodeLevel = node.Level ?? 1;
 	return string.upper(`${def.Name} ${toRomanNumeral(nodeLevel)}`);
@@ -99,37 +96,25 @@ function nodeTitle(node: UpgradeTreeNode): string {
 function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const def: UpgradeDef | undefined = node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
 	const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
-	const featureDef = node.Type === "Feature" ? getFeatureUnlock(node.FeatureId ?? "") : undefined;
-	const nodeLevel = node.Level ?? 1;
+		const nodeLevel = node.Level ?? 1;
 	const tierTargets = def ? upgradeTierTargets(def.MaxLevel) : [];
 	const targetLevel = def ? tierTargets[nodeLevel - 1] ?? node.TargetLevel ?? nodeLevel : 1;
 	const previousTargetLevel = nodeLevel === 1 ? 0 : tierTargets[nodeLevel - 2] ?? targetLevel - 1;
 	const tierCount = def ? upgradeTierCount(def.MaxLevel) : 1;
 	const dataKey = nodeDataKey(node);
-	const ownLevel = node.Type !== "Feature"
-		? PlayerDataStore.pickFrom<number>(["Upgrades", dataKey], (data) => (data.Upgrades as Record<string, number | undefined>)[dataKey] ?? 0)
-		: undefined;
-	const ownFeatureUnlocked = node.Type === "Feature" && node.FeatureId
-		? PlayerDataStore.pickFrom<boolean>(["Unlocks", node.FeatureId], (data) => data.Unlocks?.[node.FeatureId!] === true)
-		: undefined;
+	const ownLevel = PlayerDataStore.pickFrom<number>(["Upgrades", dataKey], (data) => (data.Upgrades as Record<string, number | undefined>)[dataKey] ?? 0);
 	const parentNode = node.Parent ? getUpgradeNode(node.Parent) : undefined;
-	const parentKey = parentNode && parentNode.Type !== "Feature" ? nodeDataKey(parentNode) : undefined;
-	const parentLevel = parentKey
-		? PlayerDataStore.pickFrom<number>(["Upgrades", parentKey], (data) => (data.Upgrades as Record<string, number | undefined>)[parentKey] ?? 0)
-		: undefined;
-	const parentFeatureUnlocked = parentNode?.Type === "Feature" && parentNode.FeatureId
-		? PlayerDataStore.pickFrom<boolean>(["Unlocks", parentNode.FeatureId], (data) => data.Unlocks?.[parentNode.FeatureId!] === true)
-		: undefined;
+	const parentKey = parentNode ? nodeDataKey(parentNode) : undefined;
+	const parentLevel = parentKey ? PlayerDataStore.pickFrom<number>(["Upgrades", parentKey], (data) => (data.Upgrades as Record<string, number | undefined>)[parentKey] ?? 0) : undefined;
 	const gems = PlayerDataStore.get<number>(["Gems"]);
 	const upgrades = PlayerDataStore.get<UpgradeProgress>(["Upgrades"]);
-	const level = () => node.Type === "Feature" ? (ownFeatureUnlocked?.() === true ? 1 : 0) : ownLevel?.() ?? 0;
+	const level = () => ownLevel() ?? 0;
 	const availableCount = () => categoryDef ? countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0, node.Id as UpgradeCategoryId) : 0;
 	const parentPurchased = () => {
 		if (!parentNode) return true;
-		if (parentNode.Type === "Feature") return parentFeatureUnlocked?.() === true;
 		return (parentLevel?.() ?? 0) >= (parentNode.Type === "Category" ? 1 : (parentNode.TargetLevel ?? parentNode.Level ?? 1));
 	};
-	const purchased = () => categoryDef || featureDef ? level() > 0 : targetLevel <= level();
+	const purchased = () => categoryDef ? level() > 0 : targetLevel <= level();
 	const tierProgress = () => {
 		if (!def) return level();
 		let progress = 0;
@@ -137,23 +122,23 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		return progress;
 	};
 	const visible = () => active() && (purchased() || parentPurchased());
-	const cost = () => def ? upgradeTierCost(def, nodeLevel, previousTargetLevel) : featureDef?.Cost ?? categoryDef?.BaseCost ?? 0;
+	const cost = () => def ? upgradeTierCost(def, nodeLevel, previousTargetLevel) : categoryDef?.BaseCost ?? 0;
 	const canBuy = () => {
 		if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
-		if (categoryDef || featureDef) return !purchased();
+		if (categoryDef) return !purchased();
 		return def !== undefined && !purchased() && level() >= previousTargetLevel && level() < targetLevel;
 	};
 	const actionText = () => {
-		if (categoryDef || featureDef) return purchased() ? "OPEN MAP" : "UNLOCK";
+		if (categoryDef) return purchased() ? "OPEN MAP" : "UNLOCK";
 		if (purchased()) return "";
 		if (!parentPurchased()) return "LOCKED";
 		return "PURCHASE";
 	};
 	const status = () => {
-		if (purchased()) return categoryDef || featureDef ? "UNLOCKED" : "";
+		if (purchased()) return categoryDef ? "UNLOCKED" : "";
 		if (!parentPurchased()) return "PREREQUISITE REQUIRED";
 		if ((gems() ?? 0) < cost()) return "";
-		return categoryDef || featureDef ? "READY TO UNLOCK" : "READY TO PURCHASE";
+		return categoryDef ? "READY TO UNLOCK" : "READY TO PURCHASE";
 	};
 	const nodeStatus = () => {
 		if (purchased()) return "";
@@ -168,11 +153,10 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	};
 	const subtitle = () => {
 		if (categoryDef) return categoryDef.Description;
-		if (featureDef) return featureDef.Description;
 		if (!def) return "";
 		return purchased() ? def.Describe(targetLevel) : def.Describe(level()) + "  →  " + def.Describe(targetLevel);
 	};
-	return { def, categoryDef, featureDef, nodeLevel, targetLevel, previousTargetLevel, tierCount, tierProgress, level, parentPurchased, purchased, visible, cost, canBuy, actionText, status, nodeStatus, statusColor, subtitle, gems, availableCount };
+	return { def, categoryDef, nodeLevel, targetLevel, previousTargetLevel, tierCount, tierProgress, level, parentPurchased, purchased, visible, cost, canBuy, actionText, status, nodeStatus, statusColor, subtitle, gems, availableCount };
 }
 
 function raiseZIndex(instance: Instance, value: number) {
@@ -235,22 +219,12 @@ function UpgradeNodeCard(
   ComboSpeed: { icon: Assets.clickButton, top: Color3.fromRGB(145, 122, 164), bottom: Color3.fromRGB(76, 58, 98), glow: Color3.fromRGB(155, 132, 174) },
   GemFinder: { icon: Assets.gem, top: Color3.fromRGB(112, 160, 122), bottom: Color3.fromRGB(48, 88, 61), glow: Color3.fromRGB(120, 170, 130) },
  };
- const featurePalette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
-  Click: { icon: Assets.clickButton, top: Color3.fromRGB(190, 166, 94), bottom: Color3.fromRGB(105, 83, 43), glow: Color3.fromRGB(190, 166, 110) },
-  Rebirth: { icon: Assets.rebirth, top: Color3.fromRGB(145, 122, 164), bottom: Color3.fromRGB(76, 58, 98), glow: Color3.fromRGB(155, 132, 174) },
-  Pets: { icon: Assets.hearth, top: Color3.fromRGB(150, 100, 220), bottom: Color3.fromRGB(76, 48, 120), glow: Color3.fromRGB(170, 120, 240) },
-  Spin: { icon: Assets.dice, top: Color3.fromRGB(235, 90, 170), bottom: Color3.fromRGB(125, 45, 100), glow: Color3.fromRGB(245, 120, 190) },
-  Daily: { icon: Assets.calendar, top: Color3.fromRGB(105, 155, 175), bottom: Color3.fromRGB(48, 76, 96), glow: Color3.fromRGB(115, 165, 185) },
-  Codes: { icon: Assets.codes, top: Color3.fromRGB(112, 160, 122), bottom: Color3.fromRGB(48, 88, 61), glow: Color3.fromRGB(120, 170, 130) },
-  Stats: { icon: Assets.stats, top: Color3.fromRGB(105, 155, 175), bottom: Color3.fromRGB(48, 76, 96), glow: Color3.fromRGB(115, 165, 185) },
-  Shop: { icon: Assets.gem, top: Color3.fromRGB(112, 160, 122), bottom: Color3.fromRGB(48, 88, 61), glow: Color3.fromRGB(120, 170, 130) },
- };
  const categoryPalette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
   Precision: { icon: Assets.crit, top: Color3.fromRGB(170, 112, 112), bottom: Color3.fromRGB(96, 54, 60), glow: Color3.fromRGB(180, 122, 122) },
   Combo: { icon: Assets.hearth, top: Color3.fromRGB(145, 122, 164), bottom: Color3.fromRGB(76, 58, 98), glow: Color3.fromRGB(155, 132, 174) },
   Fortune: { icon: Assets.gem, top: Color3.fromRGB(112, 160, 122), bottom: Color3.fromRGB(48, 88, 61), glow: Color3.fromRGB(120, 170, 130) },
  };
- const colors = (node.Type === "Category" ? categoryPalette[node.Id] : node.Type === "Feature" ? featurePalette[node.FeatureId ?? ""] : palette[node.UpgradeId ?? ""]) ?? {
+ const colors = (node.Type === "Category" ? categoryPalette[node.Id] : palette[node.UpgradeId ?? ""]) ?? {
   icon: Assets.upgrades,
   top: Color3.fromRGB(150, 155, 175),
   bottom: Color3.fromRGB(55, 60, 85),
@@ -288,8 +262,6 @@ const selectButton = create("TextButton")({
     if (node.Type === "Category") {
      if (state.purchased()) selectedCategoryForNode(node.Id as UpgradeCategoryId);
      else UpgradeController.unlockCategory(node.Id as UpgradeCategoryId);
-    } else if (node.Type === "Feature" && state.canBuy()) {
-     UpgradeController.buy(node.Id);
     } else if (node.UpgradeId && node.Level && state.canBuy()) {
      UpgradeController.buy(node.Id);
     }
@@ -315,14 +287,13 @@ const selectButton = create("TextButton")({
   overlay.AddIconTextBlock("Cost", "", Assets.gem, { textSize: 22, textColor: Color3.fromRGB(245, 245, 245), iconSize: 28 });
   overlay.AddBlock("Requirement", "", { textSize: 14, textColor: Color3.fromRGB(190, 190, 190) });
   overlay.SetDynamicHolder("Progress", () =>
-   node.Type === "Category" || node.Type === "Feature"
+   node.Type === "Category"
     ? (state.purchased() ? "UNLOCKED" : "LOCKED")
     : "TIER " + state.tierProgress() + " / " + state.tierCount,
   );
     overlay.SetDynamicHolder("Next", () => {
    
    if (node.Type === "Category") return state.categoryDef?.Description ?? "";
-   if (node.Type === "Feature") return state.featureDef?.Description ?? "";
    return state.def?.Describe(state.targetLevel) ?? "";
   });
   overlay.SetDynamicHolder("Cost", () => state.cost() === 0 ? "FREE" : formatCompact(state.cost()));
@@ -514,8 +485,8 @@ const selectButton = create("TextButton")({
    floatingText.AnchorPoint = new Vector2(0.5, 0.5);
    floatingText.Position = UDim2.fromOffset(NODE_WIDTH / 2, NODE_HEIGHT / 2 - 8);
    floatingText.FontFace = UI_FONT;
-   floatingText.Text = node.Type === "Category" || node.Type === "Feature" ? "UNLOCKED!" : "-" + formatGrouped(state.cost());
-   floatingText.TextColor3 = node.Type === "Category" || node.Type === "Feature" ? Color3.fromRGB(255, 226, 90) : Color3.fromRGB(255, 110, 110);
+   floatingText.Text = node.Type === "Category" ? "UNLOCKED!" : "-" + formatGrouped(state.cost());
+   floatingText.TextColor3 = node.Type === "Category" ? Color3.fromRGB(255, 226, 90) : Color3.fromRGB(255, 110, 110);
    floatingText.TextSize = 20;
    floatingText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
    floatingText.TextStrokeTransparency = 0;
@@ -661,15 +632,13 @@ function buildMap(
 	}
 	let totalTierCount = 0;
 	for (const node of nodes) {
-		if (node.Type === "Feature") totalTierCount++;
-		else if (node.Type === "Upgrade" && node.Level === 1) totalTierCount += nodeStates.get(node.Id)?.tierCount ?? 0;
+		if (node.Type === "Upgrade" && node.Level === 1) totalTierCount += nodeStates.get(node.Id)?.tierCount ?? 0;
 	}
 	const totalTierProgress = () => {
 		let total = 0;
 		for (const node of nodes) {
 			const state = nodeStates.get(node.Id);
-			if (node.Type === "Feature") total += state?.level() ?? 0;
-			else if (node.Type === "Upgrade" && node.Level === 1) total += state?.tierProgress() ?? 0;
+			if (node.Type === "Upgrade" && node.Level === 1) total += state?.tierProgress() ?? 0;
 		}
 		return total;
 	};
@@ -807,7 +776,7 @@ function buildMap(
 		nodeIndex++;
 
 		// Show the next unpurchased upgrade as a mystery until its prerequisite is bought.
-		if ((node.Type === "Upgrade" || node.Type === "Feature") && node.Parent) {
+		if (node.Type === "Upgrade" && node.Parent) {
 			const parentState = nodeStates.get(node.Parent);
 			children[nodeIndex++] = MysteryNodeCard(
 				nodePosition,
@@ -910,15 +879,14 @@ export function UpgradesPanel() {
 		}),
 	});
 
-	const clickUnlocked = PlayerDataStore.get<boolean>(["Unlocks", "Click"]);
-	const bottomClose = SimButton({
+		const bottomClose = SimButton({
 		name: "BackOrCloseUpgradeTree",
 		text: () => selectedCategory() ? "BACK" : "CLOSE",
 		size: UDim2.fromOffset(190, 54),
 		position: new UDim2(0.5, 0, 1, -18),
 		anchorPoint: new Vector2(0.5, 1),
 		textSize: 25,
-		visible: () => clickUnlocked() === true,
+		visible: true,
 		color: Color3.fromRGB(255, 255, 255),
 		gradient: Theme.gradients.red,
 		strokeColor: Theme.colors.outline,

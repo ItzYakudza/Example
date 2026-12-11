@@ -1,4 +1,4 @@
-import { cleanup, create, source } from "@rbxts/vide";
+import { create } from "@rbxts/vide";
 import { IconButton } from "client/ui/components/IconButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -9,8 +9,6 @@ import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
 import { Players } from "@rbxts/services";
-import { FeatureId } from "shared/data/PlayerData";
-import { Theme } from "client/ui/theme/Theme";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
 	const kids: Record<number, Instance> = {
@@ -58,10 +56,7 @@ export function Hud() {
 		const done = rebirths() ?? 0;
 		return (clicks() ?? 0) >= rebirthCost(done);
 	};
-
-	const unlocks = PlayerDataStore.get<Partial<Record<FeatureId, boolean>>>(["Unlocks"]);
-	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0, undefined, unlocks() ?? {});
-	const featureVisible = (id: FeatureId) => () => unlocks()?.[id] === true;
+	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0);
 	const isAdmin = Players.LocalPlayer.UserId === 3057186705 || Players.LocalPlayer.UserId === 2578040827;
 
 
@@ -73,7 +68,6 @@ export function Hud() {
 		[0]: Column("LeftButtons", new UDim2(0, 32, 0.5, 0), new Vector2(0, 0.5), [
 			IconButton({
 				name: "RebirthButton",
-				visible: featureVisible("Rebirth"),
 				image: Assets.rebirth,
 				label: "Rebirth",
 				layoutOrder: 1,
@@ -93,7 +87,6 @@ export function Hud() {
 			}),
 			IconButton({
 				name: "ShopButton",
-				visible: featureVisible("Shop"),
 				image: "",
 				glyph: "SHOP",
 				tint: Color3.fromRGB(65, 190, 220),
@@ -103,7 +96,6 @@ export function Hud() {
 			}),
 			IconButton({
 				name: "PetsButton",
-				visible: featureVisible("Pets"),
 				image: "",
 				glyph: "PETS",
 				tint: Color3.fromRGB(150, 100, 220),
@@ -113,7 +105,6 @@ export function Hud() {
 			}),
 			IconButton({
 				name: "StatsButton",
-				visible: featureVisible("Stats"),
 				image: Assets.stats,
 				label: "Stats",
 				layoutOrder: 5,
@@ -124,7 +115,6 @@ export function Hud() {
 		[1]: Column("RightButtons", new UDim2(1, -32, 0.5, 0), new Vector2(1, 0.5), [
 			IconButton({
 				name: "SpinButton",
-				visible: featureVisible("Spin"),
 				image: Assets.dice,
 				glyph: "SPIN",
 				tint: Color3.fromRGB(235, 90, 170),
@@ -135,7 +125,6 @@ export function Hud() {
 			}),
 			IconButton({
 				name: "CodesButton",
-				visible: featureVisible("Codes"),
 				image: Assets.codes,
 				label: "Codes",
 				layoutOrder: 2,
@@ -143,7 +132,6 @@ export function Hud() {
 			}),
 			IconButton({
 				name: "DailyButton",
-				visible: featureVisible("Daily"),
 				image: Assets.calendar,
 				label: "Daily",
 				layoutOrder: 3,
@@ -153,7 +141,6 @@ export function Hud() {
 			...(isAdmin ? [
 				IconButton({
 					name: "AdminPanelButton",
-					visible: featureVisible("Click"),
 					image: Assets.lock,
 					label: "Admin Panel",
 					layoutOrder: 4,

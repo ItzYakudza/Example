@@ -4,8 +4,13 @@ import { DATA_VERSION, PetRecord, PlayerData } from "./PlayerData";
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
  [9]: (data) => {
-  // Existing players keep the full game they already had access to.
-  data.Unlocks = { Click: true, Rebirth: true, Pets: true, Spin: true, Daily: true, Codes: true, Stats: true, Shop: true };
+  const record = data as unknown as Record<string, unknown>;
+  delete record.Unlocks;
+ },
+ [10]: (data) => {
+  const record = data as unknown as Record<string, unknown>;
+  data.TutorialCompleted = true;
+  delete record.Unlocks;
  },
  [8]: (data) => {
   const record = data as unknown as Record<string, unknown>;

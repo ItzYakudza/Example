@@ -1,5 +1,4 @@
-import { FeatureId, PlayerData } from "shared/data/PlayerData";
-import { FEATURE_UNLOCKS, getFeatureUnlock, isFeatureUnlocked } from "shared/config/Progression";
+import { PlayerData } from "shared/data/PlayerData";
 import { UPGRADES, getUpgrade, getUpgradeLevel, upgradeCost, UpgradeId } from "shared/config/Upgrades";
 
 export type UpgradeCategoryId = "Precision" | "Combo" | "Fortune";
@@ -13,11 +12,10 @@ export interface UpgradeCategoryDef {
 }
 
 export interface UpgradeTreeNode {
- Type: "Upgrade" | "Category" | "Feature";
+ Type: "Upgrade" | "Category";
  /** Unique node ID. Upgrade nodes use <UpgradeId>_<RomanLevel>. */
  Id: string;
  UpgradeId?: UpgradeId;
- FeatureId?: FeatureId;
  Level?: number;
  /** Actual legacy level stored in PlayerData after purchasing this visible tier. */
  TargetLevel?: number;
@@ -128,20 +126,11 @@ function categoryNode(id: UpgradeCategoryId): UpgradeTreeNode {
  const position = id === "Precision" ? new Vector2(-2, 3) : id === "Combo" ? new Vector2(1, 3) : new Vector2(-2, 2);
  return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, X: position.X, Y: position.Y };
 }
-function featureChain(): UpgradeTreeNode[] {
- const nodes: UpgradeTreeNode[] = [];
- for (let i = 0; i < FEATURE_UNLOCKS.size(); i++) {
-  const def = FEATURE_UNLOCKS[i];
-  nodes.push({ Type: "Feature", Id: "Unlock_" + def.Id, FeatureId: def.Id, Parent: def.Parent ? "Unlock_" + def.Parent : undefined, X: i === 0 ? -1 : i - 1, Y: i === 0 ? 2 : 1 });
- }
- return nodes;
-}
 export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
- ...featureChain(),
- ...upgradeChain("ClickPower", "Unlock_Rebirth"),
+ ...upgradeChain("ClickPower"),
  ...upgradeChain("AutoClicker", "ClickPower_I"),
  ...upgradeChain("GemBoost", "ClickPower_I"),
- ...upgradeChain("RebirthSlots", "Unlock_Rebirth"),
+ ...upgradeChain("RebirthSlots"),
  categoryNode("Precision"), categoryNode("Combo"), categoryNode("Fortune"),
 ];
 
@@ -209,7 +198,6 @@ export function isCategoryPurchased(data: PlayerData, id: UpgradeCategoryId): bo
 
 export function isUpgradeNodePurchased(data: PlayerData, node: UpgradeTreeNode): boolean {
  if (node.Type === "Category") return isCategoryPurchased(data, node.Id as UpgradeCategoryId);
- if (node.Type === "Feature") return node.FeatureId !== undefined && isFeatureUnlocked(data, node.FeatureId);
  if (!node.UpgradeId || !node.Level || !node.TargetLevel) return false;
  return getUpgradeLevel(data, node.UpgradeId) >= node.TargetLevel;
 }
@@ -218,11 +206,6 @@ export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
  if (!location) return false;
  const node = location.Node;
  if (location.Category && !isCategoryPurchased(data, location.Category)) return false;
- if (node.Type === "Feature") {
-  if (!node.FeatureId || isFeatureUnlocked(data, node.FeatureId)) return false;
-  if (node.Parent) { const parent = getUpgradeNode(node.Parent); if (!parent || !isUpgradeNodePurchased(data, parent)) return false; }
-  return true;
- }
  if (node.Type === "Category") { const parent = getUpgradeNode(node.Parent!); return parent !== undefined && isUpgradeNodePurchased(data, parent); }
  if (!node.UpgradeId || !node.Level || !node.TargetLevel) return false;
  if (node.Parent) { const parent = getUpgradeNode(node.Parent); if (!parent || !isUpgradeNodePurchased(data, parent)) return false; }
@@ -237,22 +220,13 @@ export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
 /** Counts immediately purchasable nodes in the main map and unlocked category maps. */
 export function countAffordableUpgradeNodes(
  upgrades: PlayerData["Upgrades"], gems: number, categoryFilter?: UpgradeCategoryId,
- unlocks: Partial<Record<FeatureId, boolean>> = {},
 ): number {
- const dataLike = { Unlocks: unlocks };
  const isPurchased = (node: UpgradeTreeNode): boolean => {
   if (node.Type === "Category") return ((upgrades as Record<string, number | undefined>)[categoryUpgradeKey(node.Id as UpgradeCategoryId)] ?? 0) > 0;
-  if (node.Type === "Feature") return node.FeatureId !== undefined && isFeatureUnlocked(dataLike, node.FeatureId);
   if (!node.UpgradeId || !node.Level) return false;
   return ((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0) >= (node.TargetLevel ?? node.Level);
  };
  const canPurchase = (node: UpgradeTreeNode): boolean => {
-  if (node.Type === "Feature") {
-   const def = node.FeatureId ? getFeatureUnlock(node.FeatureId) : undefined;
-   if (!def || isPurchased(node) || gems < def.Cost) return false;
-   if (node.Parent) { const parent = getUpgradeNode(node.Parent); if (!parent || !isPurchased(parent)) return false; }
-   return true;
-  }
   if (node.Type === "Category") {
    const category = getUpgradeCategory(node.Id), parent = node.Parent ? getUpgradeNode(node.Parent) : undefined;
    return category !== undefined && parent !== undefined && !isPurchased(node) && isPurchased(parent) && gems >= category.BaseCost;
@@ -332,7 +306,7 @@ export function validateUpgradeTree(): string[] {
     if (set.has(node.Level)) errors.push("Duplicate upgrade level: " + node.Id);
     set.add(node.Level);
    }
-  } else if (node.Type === "Feature") { if (!node.FeatureId || !getFeatureUnlock(node.FeatureId)) errors.push("Unknown feature: " + node.Id); } else if (!getUpgradeCategory(node.Id)) errors.push("Unknown category: " + node.Id);
+  } else if (!getUpgradeCategory(node.Id)) errors.push("Unknown category: " + node.Id);
   if (node.Parent) {
    const parent = byId.get(node.Parent);
    if (!parent) errors.push("Missing parent " + node.Parent + " for " + node.Id);

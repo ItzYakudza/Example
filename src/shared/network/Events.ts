@@ -18,7 +18,7 @@ export interface ClientEvents {
  Announce:[adminName:string,message:string];
 }
 export interface ServerEvents {
- Click:[]; Rebirth:[count:number]; BuyUpgrade:[id:string]; UnlockUpgradeCategory:[id:string]; SetAuto:[which:string,enabled:boolean]; SetAutoRebirth:[enabled:boolean]; SetAutoRebirthCount:[count:number];
+ CompleteTutorial:[]; Click:[]; Rebirth:[count:number]; BuyUpgrade:[id:string]; UnlockUpgradeCategory:[id:string]; SetAuto:[which:string,enabled:boolean]; SetAutoRebirth:[enabled:boolean]; SetAutoRebirthCount:[count:number];
  HatchPets:[eggId:string,count:number]; BuyGemEgg:[offerId:string]; SetPetEquipped:[petInstanceId:string,equipped:boolean]; SetPetLocked:[petInstanceId:string,locked:boolean]; DeletePets:[petInstanceIds:string[]]; DeleteUnequippedPets:[]; EquipBestPets:[]; UnequipAllPets:[];
 }
 export interface RedeemResult {Success:boolean;Message:string;}
@@ -40,10 +40,11 @@ export interface Functions {
  AdminAnnounce:FunctionDef<[message:string],AdminResult|undefined>;
 }
 export const CLIENT_EVENTS:{readonly [K in keyof ClientEvents]:true}={DataUpdate:true,StateUpdate:true,CritClick:true,ClickPopup:true,PetNotice:true,PetHatchResult:true,PetVisualsUpdate:true,ShopPurchaseResult:true,Announce:true};
-export const SERVER_EVENTS:{readonly [K in keyof ServerEvents]:true}={Click:true,Rebirth:true,BuyUpgrade:true,UnlockUpgradeCategory:true,SetAuto:true,SetAutoRebirth:true,SetAutoRebirthCount:true,HatchPets:true,BuyGemEgg:true,SetPetEquipped:true,SetPetLocked:true,DeletePets:true,DeleteUnequippedPets:true,EquipBestPets:true,UnequipAllPets:true};
+export const SERVER_EVENTS:{readonly [K in keyof ServerEvents]:true}={CompleteTutorial:true,Click:true,Rebirth:true,BuyUpgrade:true,UnlockUpgradeCategory:true,SetAuto:true,SetAutoRebirth:true,SetAutoRebirthCount:true,HatchPets:true,BuyGemEgg:true,SetPetEquipped:true,SetPetLocked:true,DeletePets:true,DeleteUnequippedPets:true,EquipBestPets:true,UnequipAllPets:true};
 export const FUNCTIONS:{readonly [K in keyof Functions]:true}={RequestDataSnapshot:true,GetPlayerData:true,RequestPetVisuals:true,RedeemCode:true,Spin:true,ClaimDaily:true,SearchAdminPlayers:true,AdminSetStat:true,AdminResetData:true,AdminGrantGamePass:true,AdminKick:true,AdminBan:true,AdminUnban:true,AdminAnnounce:true};
 type Validator<A extends unknown[]>=(args:unknown[])=>args is A;
 export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validator<ServerEvents[K]>}={
+ CompleteTutorial:(a):a is []=>a.size()===0,
  Click:(a):a is []=>a.size()===0,
  BuyUpgrade:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()>0&&(a[0] as string).size()<=100,
  UnlockUpgradeCategory:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&isUpgradeCategoryId(a[0] as string),
@@ -80,7 +81,7 @@ export const FUNCTION_VALIDATORS:{readonly [K in keyof Functions]:Validator<Func
 };
 export const DEFAULT_RATE_LIMIT:RateLimit={PerSecond:20,Burst:40};
 export const RATE_LIMITS:{readonly [K in keyof ServerEvents|keyof Functions]?:RateLimit}={
- Click:{PerSecond:30,Burst:100},Rebirth:{PerSecond:8,Burst:20},BuyUpgrade:{PerSecond:8,Burst:20},UnlockUpgradeCategory:{PerSecond:4,Burst:8},SetAuto:{PerSecond:4,Burst:10},SetAutoRebirth:{PerSecond:4,Burst:10},SetAutoRebirthCount:{PerSecond:4,Burst:10},
+ CompleteTutorial:{PerSecond:1,Burst:2},Click:{PerSecond:30,Burst:100},Rebirth:{PerSecond:8,Burst:20},BuyUpgrade:{PerSecond:8,Burst:20},UnlockUpgradeCategory:{PerSecond:4,Burst:8},SetAuto:{PerSecond:4,Burst:10},SetAutoRebirth:{PerSecond:4,Burst:10},SetAutoRebirthCount:{PerSecond:4,Burst:10},
  RedeemCode:{PerSecond:1,Burst:3},Spin:{PerSecond:1,Burst:2},ClaimDaily:{PerSecond:1,Burst:2},SearchAdminPlayers:{PerSecond:4,Burst:10},AdminSetStat:{PerSecond:2,Burst:5},AdminResetData:{PerSecond:1,Burst:2},AdminGrantGamePass:{PerSecond:1,Burst:2},AdminKick:{PerSecond:1,Burst:2},AdminBan:{PerSecond:1,Burst:2},AdminUnban:{PerSecond:1,Burst:2},AdminAnnounce:{PerSecond:1,Burst:2},
  RequestDataSnapshot:{PerSecond:1,Burst:5},GetPlayerData:{PerSecond:1,Burst:4},RequestPetVisuals:{PerSecond:1,Burst:3},
  HatchPets:{PerSecond:2,Burst:4},BuyGemEgg:{PerSecond:1,Burst:2},SetPetEquipped:{PerSecond:5,Burst:10},SetPetLocked:{PerSecond:5,Burst:10},DeletePets:{PerSecond:2,Burst:4},DeleteUnequippedPets:{PerSecond:1,Burst:2},EquipBestPets:{PerSecond:1,Burst:2},UnequipAllPets:{PerSecond:1,Burst:2},

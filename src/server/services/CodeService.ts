@@ -4,7 +4,6 @@ import { RedeemResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
 import { CODES, CodeReward } from "server/config/Codes";
 import { PlayerDataService } from "server/services/PlayerDataService";
-import { isFeatureUnlocked } from "shared/config/Progression";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 /** Приводит ввод игрока к виду ключей CODES: без пробелов, заглавными. */
@@ -31,7 +30,6 @@ export const CodeService: ServiceModule & {
 	redeem(player: Player, raw: string): RedeemResult {
 		const data = PlayerDataService.getData(player);
 		if (!data) return fail("Try again in a moment");
-		if (!isFeatureUnlocked(data, "Codes")) return fail("Code redemption is locked.");
 
 		const code = normalize(raw);
 		if (code === "") return fail("Enter a code");

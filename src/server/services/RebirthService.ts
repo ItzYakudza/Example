@@ -4,7 +4,6 @@ import { ServiceModule } from "shared/Bootstrap";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { rebirthOptionIndex } from "shared/config/RebirthOptions";
 import { getUpgradeLevel, rebirthSlots } from "shared/config/Upgrades";
-import { isFeatureUnlocked } from "shared/config/Progression";
 import { rebirthBatchCost, rebirthBatchGems } from "shared/config/Economy";
 
 /**
@@ -29,7 +28,7 @@ export const RebirthService: ServiceModule & {
 		if (index < 0) return false;
 
 		const data = PlayerDataService.getData(player);
-		if (!data || !isFeatureUnlocked(data, "Rebirth")) return false;
+		if (!data || ) return false;
 
 		if (index >= rebirthSlots(getUpgradeLevel(data, "RebirthSlots"))) return false;
 

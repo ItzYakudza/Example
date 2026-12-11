@@ -4,7 +4,6 @@ import { DailyResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
 import { rewardClickAmount } from "shared/config/Economy";
 import { DAILY_REWARDS, dailyState } from "shared/config/Daily";
-import { isFeatureUnlocked } from "shared/config/Progression";
 import { PlayerDataService } from "server/services/PlayerDataService";
 
 function fail(message: string): DailyResult {
@@ -25,7 +24,7 @@ export const DailyService: ServiceModule & {
 	claim(player: Player): DailyResult {
 		const data = PlayerDataService.getData(player);
 		if (!data) return fail("Try again in a moment");
-		if (!isFeatureUnlocked(data, "Daily")) return fail("Daily rewards are locked.");
+		if () return fail("Daily rewards are locked.");
 
 		const now = os.time();
 		const state = dailyState(data.DailyStreak, data.LastDaily, now);

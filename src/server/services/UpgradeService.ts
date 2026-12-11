@@ -15,7 +15,6 @@ import {
 } from "shared/config/UpgradeTree";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { ownsPass } from "shared/config/Monetization";
-import { getFeatureUnlock, isFeatureUnlocked } from "shared/config/Progression";
 
 /** Gem purchases, category unlocks and auto-clicker settings. All checks are server-side. */
 export const UpgradeService: ServiceModule & {
@@ -45,12 +44,6 @@ export const UpgradeService: ServiceModule & {
   const node = getUpgradeNode(upgradeName) ?? getUpgradeNodeByName(upgradeName);
   const data = PlayerDataService.getData(player);
   if (!node || !data || !canAccessUpgradeNode(data, node.Id)) return false;
-  if (node.Type === "Feature") {
-   const feature = node.FeatureId ? getFeatureUnlock(node.FeatureId) : undefined;
-   if (!feature || isFeatureUnlocked(data, feature.Id) || data.Gems < feature.Cost) return false;
-   if (feature.Cost > 0 && !PlayerDataService.decrement(player, ["Gems"], feature.Cost)) return false;
-   return PlayerDataService.set(player, ["Unlocks", feature.Id], true);
-  }
   if (node.Type !== "Upgrade" || !node.UpgradeId || !node.Level) return false;
   const def = getUpgrade(node.UpgradeId);
   if (!def || !node.TargetLevel) return false;
@@ -75,7 +68,7 @@ export const UpgradeService: ServiceModule & {
 
  setAuto(player: Player, which: "Free" | "Fast", enabled: boolean) {
   const data = PlayerDataService.getData(player);
-  if (!data || !isFeatureUnlocked(data, "Click")) return false;
+  if (!data) return false;
 
   if (which === "Free") {
    if (enabled && (data.Upgrades.AutoClicker ?? 0) <= 0) return false;
