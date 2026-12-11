@@ -104,15 +104,10 @@ export function Clicks() {
 						if (clickButton?.IsA("GuiObject")) {
 							const buttonPosition = clickButton.AbsolutePosition;
 							const buttonSize = clickButton.AbsoluteSize;
-							const buttonParent = clickButton.Parent;
-							if (buttonParent?.IsA("GuiObject")) {
-								Effects.clickButtonRipple(
-									buttonParent,
-									buttonPosition.add(new Vector2(buttonSize.X / 2, buttonSize.Y / 2)),
-									buttonSize,
-									clickButton.ZIndex,
-								);
-							}
+							Effects.clickButtonRipple(
+								Effects.screenPosition(buttonPosition.add(new Vector2(buttonSize.X / 2, buttonSize.Y / 2))),
+								buttonSize,
+							);
 						}
 					}
 				},

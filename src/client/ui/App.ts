@@ -37,7 +37,7 @@ export function App() {
 			[0]: child,
 		});
 
-	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks(), 1);
+	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks(), 2);
 	const topBar = TopBar();
 	const hud = hideDuringUpgradeTree("HudLayer", Hud());
 	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110);
