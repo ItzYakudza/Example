@@ -84,14 +84,14 @@ export interface HatchLightDef {
 }
 export const HATCH_LIGHTS: readonly HatchLightDef[] = [
 	// Warm key light from the upper left.
-	{ Offset: new Vector3(-9, 8, -2), Color: Color3.fromRGB(255, 238, 210), Brightness: 3.4, Range: 46, BehindGrid: false },
+	{ Offset: new Vector3(-9, 8, -2), Color: Color3.fromRGB(255, 238, 210), Brightness: 1.15, Range: 30, BehindGrid: false },
 	// Cool fill from the right so shadows never go black.
-	{ Offset: new Vector3(10, 1, -2), Color: Color3.fromRGB(150, 190, 255), Brightness: 1.8, Range: 46, BehindGrid: false },
+	{ Offset: new Vector3(10, 1, -2), Color: Color3.fromRGB(150, 190, 255), Brightness: 0.65, Range: 30, BehindGrid: false },
 	// Rim light from behind: outlines the shells and pets against the dimmed scene.
-	{ Offset: new Vector3(0, 6, -6), Color: Color3.fromRGB(255, 255, 255), Brightness: 2.6, Range: 40, BehindGrid: true },
+	{ Offset: new Vector3(0, 6, -6), Color: Color3.fromRGB(255, 255, 255), Brightness: 0.8, Range: 26, BehindGrid: true },
 ];
 /** Each pet carries a small light in its rarity color; rarer pets glow brighter. */
-export const HATCH_PET_LIGHT = { Range: 12, BaseBrightness: 1.2, PerSparkle: 0.04 } as const;
+export const HATCH_PET_LIGHT = { Range: 8, BaseBrightness: 0.45, PerSparkle: 0.015 } as const;
 
 // ---------------------------------------------------------------------------
 // Effects
@@ -107,10 +107,10 @@ export const HATCH_VFX = {
 	PulseScale: 0.07,
 	PulseWindow: 0.04,
 	/** Egg inner light at the end of the shake. */
-	EggGlow: 2.5,
-	EggGlowRange: 14,
+	EggGlow: 0.8,
+	EggGlowRange: 9,
 	FlashSeconds: 0.4,
-	FlashOpacity: 0.9,
+	FlashOpacity: 0.18,
 	FovRecoverSeconds: 0.55,
 	DimOpacity: 0.5,
 	BurstParticleBudget: 220,
@@ -143,11 +143,11 @@ export interface HatchEmphasis {
 }
 /** Rarer results get a bigger show. */
 export const HATCH_EMPHASIS: Record<PetRarity, HatchEmphasis> = {
-	Common: { HoldBonus: 0, Sparkles: 0, PopOvershoot: 0.12, FovPunch: 4, Flash: 0.25 },
-	Uncommon: { HoldBonus: 0.1, Sparkles: 6, PopOvershoot: 0.15, FovPunch: 5, Flash: 0.35 },
-	Rare: { HoldBonus: 0.3, Sparkles: 12, PopOvershoot: 0.2, FovPunch: 7, Flash: 0.5 },
-	Epic: { HoldBonus: 0.7, Sparkles: 20, PopOvershoot: 0.28, FovPunch: 10, Flash: 0.75 },
-	Legendary: { HoldBonus: 1.2, Sparkles: 32, PopOvershoot: 0.38, FovPunch: 14, Flash: 1 },
+	Common: { HoldBonus: 0, Sparkles: 0, PopOvershoot: 0.12, FovPunch: 4, Flash: 0.2 },
+	Uncommon: { HoldBonus: 0.1, Sparkles: 6, PopOvershoot: 0.15, FovPunch: 5, Flash: 0.3 },
+	Rare: { HoldBonus: 0.3, Sparkles: 12, PopOvershoot: 0.2, FovPunch: 7, Flash: 0.4 },
+	Epic: { HoldBonus: 0.7, Sparkles: 20, PopOvershoot: 0.28, FovPunch: 10, Flash: 0.6 },
+	Legendary: { HoldBonus: 1.2, Sparkles: 32, PopOvershoot: 0.38, FovPunch: 14, Flash: 0.8 },
 };
 
 /** Variants and shiny pets are shown at least as dramatically as these rarities. */
