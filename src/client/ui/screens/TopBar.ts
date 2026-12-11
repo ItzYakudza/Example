@@ -42,6 +42,7 @@ function outlinedText(name: string, size: UDim2, position: UDim2, text: () => st
 		Position: position,
 		BackgroundTransparency: 1,
 		Text: text,
+		LayoutOrder: name === "Value" ? 1 : name === "PerSecond" ? 2 : 0,
 		TextSize: textSize,
 		FontFace: Theme.fonts.display,
 		TextColor3: color,
@@ -51,7 +52,7 @@ function outlinedText(name: string, size: UDim2, position: UDim2, text: () => st
 		ZIndex: 10,
 		[0]: create("UIStroke")({
 			Color: Color3.fromRGB(8, 12, 24),
-			Thickness: 3,
+			Thickness: 6,
 			LineJoinMode: Enum.LineJoinMode.Bevel,
 		}),
 	});
