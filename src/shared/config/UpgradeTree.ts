@@ -78,6 +78,40 @@ export function upgradeTierCost(def: (typeof UPGRADES)[number], tier: number, cu
 	return total;
 }
 
+const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
+	// Main map
+	ClickPower_I: { q: 0, r: -1 },
+	ClickPower_II: { q: -1, r: -1 },
+	ClickPower_III: { q: -1, r: -2 },
+	AutoClicker_I: { q: 1, r: -2 },
+	Precision: { q: 1, r: -3 },
+	GemBoost_I: { q: 1, r: 0 },
+	GemBoost_II: { q: 2, r: 0 },
+	Combo: { q: 1, r: 1 },
+	RebirthSlots_I: { q: -1, r: 1 },
+	RebirthSlots_II: { q: -2, r: 2 },
+	Fortune: { q: -1, r: 2 },
+
+	// Precision submenu
+	CritChance_I: { q: -1, r: 0 },
+	CritChance_II: { q: -1, r: 1 },
+	CritPower_I: { q: 0, r: -1 },
+	CritPower_II: { q: 1, r: -1 },
+
+	// Combo submenu
+	ComboPower_I: { q: 0, r: -1 },
+	ComboPower_II: { q: 0, r: -2 },
+	ComboKeeper_I: { q: -1, r: 0 },
+	ComboKeeper_II: { q: -1, r: 1 },
+	ComboSpeed_I: { q: 1, r: -1 },
+	ComboSpeed_II: { q: 1, r: 0 },
+
+	// Fortune submenu
+	GemFinder_I: { q: -1, r: 0 },
+	GemFinder_II: { q: 0, r: -1 },
+	GemFinder_III: { q: 1, r: -1 },
+};
+
 function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
 	const def = UPGRADES.find((upgrade) => upgrade.Id === id);
 	if (!def) return [];
@@ -92,6 +126,7 @@ function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
 			Level: tier,
 			TargetLevel: targetLevel,
 			Parent: tier === 1 ? parent : upgradeNodeId(id, tier - 1),
+			Coord: UPGRADE_NODE_COORDS[upgradeNodeId(id, tier)],
 		});
 	}
 	return nodes;
@@ -111,7 +146,7 @@ export function getUpgradeCategory(id: string): UpgradeCategoryDef | undefined {
 }
 
 function categoryNode(id: UpgradeCategoryId): UpgradeTreeNode {
-	return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent };
+	return { Type: "Category", Id: id, Parent: getUpgradeCategory(id)!.Parent, Coord: UPGRADE_NODE_COORDS[id] };
 }
 
 export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
