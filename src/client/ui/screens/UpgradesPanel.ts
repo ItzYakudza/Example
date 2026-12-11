@@ -40,8 +40,8 @@ const NODE_HEIGHT = HEX_HEIGHT + 24;
 const CANVAS_PADDING = 72;
 const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
-const MIN_ZOOM = 0.35;
-const MAX_ZOOM = 0.95;
+const MIN_ZOOM = 0.75;
+const MAX_ZOOM = 1.75;
 const PAN_MARGIN_RATIO = 0.45;
 const UI_FONT = Font.fromEnum(Enum.Font.GothamBlack);
 
@@ -571,7 +571,7 @@ function UpgradeNodeCard(
 		zIndex: 15,
 	});
 
-	const textBoost = () => math.clamp(1 / math.sqrt(zoom()), 1, 1.28);
+	const textBoost = () => math.clamp(1 / math.sqrt(zoom()), 0.85, 1.5);
 
 	const nodeFrame = create("Frame")({
 		Name: node.Id,
