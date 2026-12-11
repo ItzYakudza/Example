@@ -5,7 +5,6 @@ import { REBIRTH_OPTIONS, rebirthOptionIndex } from "shared/config/RebirthOption
 import { getUpgradeLevel, rebirthSlots } from "shared/config/Upgrades";
 import { ownsPass } from "shared/config/Monetization";
 import { PlayerDataService } from "server/services/PlayerDataService";
-import { isFeatureUnlocked } from "shared/config/Progression";
 import { PlayerService } from "server/services/PlayerService";
 import { RebirthService } from "server/services/RebirthService";
 
@@ -16,7 +15,7 @@ function runLoop(player: Player) {
 		task.wait(TICK);
 
 		const data = PlayerDataService.getData(player);
-		if (!data || !isFeatureUnlocked(data, "Rebirth") || !data.AutoRebirth.Enabled || !ownsPass(data, "AutoRebirth")) continue;
+		if (!data || !data.AutoRebirth.Enabled || !ownsPass(data, "AutoRebirth")) continue;
 
 		const slots = math.min(rebirthSlots(getUpgradeLevel(data, "RebirthSlots")), REBIRTH_OPTIONS.size());
 		const count = data.AutoRebirth.RebirthCount;
@@ -41,13 +40,13 @@ export const AutoRebirthService: ServiceModule = {
 	Init() {
 		Network.onServer("SetAutoRebirth", (player, enabled) => {
 			const data = PlayerDataService.getData(player);
-			if (!data || !isFeatureUnlocked(data, "Rebirth") || !typeIs(enabled, "boolean") || (enabled && !ownsPass(data, "AutoRebirth"))) return;
+			if (!data || !typeIs(enabled, "boolean") || (enabled && !ownsPass(data, "AutoRebirth"))) return;
 			PlayerDataService.set(player, ["AutoRebirth", "Enabled"], enabled);
 		});
 
 		Network.onServer("SetAutoRebirthCount", (player, count) => {
 			const data = PlayerDataService.getData(player);
-			if (!data || !isFeatureUnlocked(data, "Rebirth") || !typeIs(count, "number")) return;
+			if (!data || !typeIs(count, "number")) return;
 			if (count === 0) {
 				PlayerDataService.set(player, ["AutoRebirth", "RebirthCount"], 0);
 				return;

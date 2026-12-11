@@ -886,7 +886,7 @@ export function UpgradesPanel() {
 		position: new UDim2(0.5, 0, 1, -18),
 		anchorPoint: new Vector2(0.5, 1),
 		textSize: 25,
-		visible: true,
+		visible: () => true,
 		color: Color3.fromRGB(255, 255, 255),
 		gradient: Theme.gradients.red,
 		strokeColor: Theme.colors.outline,

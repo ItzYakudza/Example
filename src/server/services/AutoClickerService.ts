@@ -17,7 +17,7 @@ function runLoop(player: Player) {
 		task.wait(TICK);
 
 		const data = PlayerDataService.getData(player);
-		if (!data || ) {
+		if (!data) {
 			accumulated = 0;
 			continue;
 		}

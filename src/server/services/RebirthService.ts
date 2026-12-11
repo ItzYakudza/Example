@@ -28,7 +28,7 @@ export const RebirthService: ServiceModule & {
 		if (index < 0) return false;
 
 		const data = PlayerDataService.getData(player);
-		if (!data || ) return false;
+		if (!data) return false;
 
 		if (index >= rebirthSlots(getUpgradeLevel(data, "RebirthSlots"))) return false;
 

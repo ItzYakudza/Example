@@ -24,7 +24,6 @@ export const DailyService: ServiceModule & {
 	claim(player: Player): DailyResult {
 		const data = PlayerDataService.getData(player);
 		if (!data) return fail("Try again in a moment");
-		if () return fail("Daily rewards are locked.");
 
 		const now = os.time();
 		const state = dailyState(data.DailyStreak, data.LastDaily, now);

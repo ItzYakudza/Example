@@ -63,7 +63,7 @@ function largestAffordableCount(eggId: string): number | undefined {
 	return best;
 }
 
-function hasPetAccess(): boolean { return isFeatureUnlocked(PlayerDataController.getData(), "Pets"); }
+function hasPetAccess(): boolean { return PlayerDataController.getData() !== undefined; }
 
 function stopAutoHatch() {
 	autoHatch(false);
