@@ -494,9 +494,9 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 		let ok = runPhase(timing.Entrance + stagger * (total - 1), wantsSkip, frameHook, (_t, elapsed, current) => {
 			ui.Dim.BackgroundTransparency = 1 - HATCH_VFX.DimOpacity * clamp01(elapsed / timing.Entrance);
 			for (let i = 0; i < eggs.size(); i++) {
-				const local = clamp01((elapsed - i * stagger) / timing.Entrance);
-				const rise = HATCH_LAYOUT.EggRise * (1 - easeOutCubic(local));
-				placeEgg(eggs[i], current, new Vector3(0, rise, 0), math.max(0.05, easeOutBack(local, 0.1)), 0, 0, 0);
+				const localProgress = clamp01((elapsed - i * stagger) / timing.Entrance);
+				const rise = HATCH_LAYOUT.EggRise * (1 - easeOutCubic(localProgress));
+				placeEgg(eggs[i], current, new Vector3(0, rise, 0), math.max(0.05, easeOutBack(localProgress, 0.1)), 0, 0, 0);
 			}
 		});
 		if (!ok) return;
@@ -589,10 +589,10 @@ export function revealPets(eggTemplate: BasePart, records: PetRecord[], options:
 			current.FieldOfView = baseFov - batch.FovPunch * (1 - easeOutCubic(clamp01(elapsed / HATCH_VFX.FovRecoverSeconds)));
 			for (let i = 0; i < pets.size(); i++) {
 				const pet = pets[i];
-				const local = clamp01((elapsed - i * stagger) / timing.Pop);
-				placePet(pet, current, (1 - easeOutCubic(local)) * 2 * math.pi, 0, easeOutBack(local, pet.Effect.PopOvershoot));
+				const localProgress = clamp01((elapsed - i * stagger) / timing.Pop);
+				placePet(pet, current, (1 - easeOutCubic(localProgress)) * 2 * math.pi, 0, easeOutBack(localProgress, pet.Effect.PopOvershoot));
 				if (pet.AnchorScale) {
-					const labelT = clamp01((local - HATCH_VFX.LabelDelay) / (1 - HATCH_VFX.LabelDelay));
+					const labelT = clamp01((localProgress - HATCH_VFX.LabelDelay) / (1 - HATCH_VFX.LabelDelay));
 					pet.AnchorScale.Scale = easeOutBack(labelT, 0.1);
 					pet.LabelShown = labelT > 0;
 				}
