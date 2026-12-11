@@ -458,39 +458,34 @@ export function AdminPanel() {
 			textSize: 25, onClick: resetSelected,
 		}),
 		[4]: SimButton({
-			name: "GiveAutoClicker", text: "GIVE AUTO CLICKER", size: UDim2.fromOffset(300, 44),
-			position: UDim2.fromOffset(0, 440), color: Color3.fromRGB(65, 145, 190),
-			textSize: 18, onClick: () => grantGamePass("AutoClicker"),
-		}),
-		[5]: SimButton({
 			name: "GiveAutoRebirth", text: "GIVE AUTO REBIRTH", size: UDim2.fromOffset(300, 44),
 			position: UDim2.fromOffset(0, 440), color: Color3.fromRGB(65, 145, 190),
 			textSize: 18, onClick: () => grantGamePass("AutoRebirth"),
 		}),
-		[6]: SimButton({
+		[5]: SimButton({
 			name: "KickPlayer", text: "KICK", size: UDim2.fromOffset(190, 44),
 			position: UDim2.fromOffset(0, 492), color: Color3.fromRGB(190, 125, 55),
 			textSize: 21, onClick: () => runModeration("AdminKick"),
 		}),
-		[7]: SimButton({
+		[6]: SimButton({
 			name: "BanPlayer", text: "BAN", size: UDim2.fromOffset(190, 44),
 			position: UDim2.fromOffset(200, 492), color: Color3.fromRGB(195, 65, 75),
 			textSize: 21, onClick: () => runModeration("AdminBan"),
 		}),
-		[8]: SimButton({
+		[7]: SimButton({
 			name: "UnbanPlayer", text: "UNBAN", size: UDim2.fromOffset(190, 44),
 			position: UDim2.fromOffset(400, 492), color: Color3.fromRGB(65, 155, 105),
 			textSize: 21, onClick: () => runModeration("AdminUnban"),
 		}),
-		[9]: unbanUserIdBox,
-		[10]: reasonBox,
-		[11]: announcementBox,
-		[12]: SimButton({
+		[8]: unbanUserIdBox,
+		[9]: reasonBox,
+		[10]: announcementBox,
+		[11]: SimButton({
 			name: "SendAnnouncement", text: "ANNOUNCE", size: UDim2.fromOffset(160, 42),
 			position: UDim2.fromOffset(462, 592), color: Color3.fromRGB(100, 85, 190),
 			textSize: 19, onClick: sendAnnouncement,
 		}),
-		[13]: create("TextLabel")({
+		[12]: create("TextLabel")({
 			Name: "Status", Size: new UDim2(1, 0, 0, 22), Position: UDim2.fromOffset(0, 638),
 			BackgroundTransparency: 1, Text: status, TextWrapped: true,
 			TextSize: 15, FontFace: Theme.fonts.bold, TextColor3: statusColor,
