@@ -341,7 +341,7 @@ function UpgradeNodeCard(
 	const [appearScale] = spring(appearTarget, 0.18, 1);
 	const revealTarget = source(18);
 	const [revealY] = spring(revealTarget, 0.18, 1);
-	const buttonAnimation = useButtonAnimation(1.06, 0.9, 1)
+	const buttonAnimation = useButtonAnimation(1.06, 0.9, 1);
 	const isHovered = source(false);
 
 	let alive = true;
@@ -878,7 +878,7 @@ function buildMap(
 	if (hasHub) {
 		const hubCenterX = CANVAS_PADDING - metrics.minX;
 		const hubCenterY = CANVAS_PADDING - metrics.minY;
-		const hubButtonAnimation = useButtonAnimation(1.06, 0.9, 1)
+		const hubButtonAnimation = useButtonAnimation(1.06, 0.9, 1);
 		
 		children[nodeIndex++] = create("Frame")({
 			Name: "Hub",
