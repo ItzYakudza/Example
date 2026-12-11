@@ -919,6 +919,7 @@ function buildMap(
 					? "Combo"
 					: "Fortune";
 	const mysterySlots = MYSTERY_SLOTS[mapKey];
+	const isMainMap = mapKey === "Main";
 	const hasHub = true;
 
 	mysterySlots.forEach((slot, index) => {
