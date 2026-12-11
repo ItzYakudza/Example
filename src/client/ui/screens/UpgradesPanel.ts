@@ -28,7 +28,6 @@ import {
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { Badge } from "client/ui/components/Badge";
-import { ProgressBar } from "client/ui/components/ProgressBar";
 
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
@@ -633,7 +632,6 @@ function buildMap(
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	getSelectedNode: () => string | undefined,
 	canSelect: () => boolean,
-	hubTitle: string,
 	onHubActivated: () => void,
 	zoom: () => number,
 	panX: () => number,
@@ -673,18 +671,6 @@ function buildMap(
 		mysteryVisible.set(node.Id, () => shown());
 		revealMystery.set(node.Id, () => shown(true));
 	}
-	let totalTierCount = 0;
-	for (const node of nodes) {
-		if (node.Type === "Upgrade" && node.Level === 1) totalTierCount += nodeStates.get(node.Id)?.tierCount ?? 0;
-	}
-	const totalTierProgress = () => {
-		let total = 0;
-		for (const node of nodes) {
-			const state = nodeStates.get(node.Id);
-			if (node.Type === "Upgrade" && node.Level === 1) total += state?.tierProgress() ?? 0;
-		}
-		return total;
-	};
 	const rootPosition = Vector2.zero;
 	const visibleInRevealOrder = nodes.filter((node) => nodeStates.get(node.Id)?.visible() ?? false);
 	visibleInRevealOrder.sort((a, b) => {
@@ -904,7 +890,6 @@ export function UpgradesPanel() {
 				(id) => selectedCategory(id),
 				() => selectedNodeId(),
 				() => !draggedThisPress(),
-				category ? (getUpgradeCategory(category)?.Name ?? category) : "UPGRADE TREE",
 				() => {
 					if (category) {
 						selectedCategory(undefined);
