@@ -236,7 +236,7 @@ function createHexagonLayer(
 	const innerHeight = height - inset * 2;
 	const rowHeight = innerHeight / rows;
 	const slices: Record<number, Instance> = {};
-	const sequence = typeof gradient === "function" ? gradient() : gradient ?? new ColorSequence(color, color);
+	const sequence = typeIs(gradient, "function") ? gradient() : gradient ?? new ColorSequence(color, color);
 	const keypoints = sequence.Keypoints;
 
 	for (let index = 0; index < rows; index++) {
