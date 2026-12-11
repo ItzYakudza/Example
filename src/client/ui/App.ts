@@ -44,7 +44,7 @@ export function App() {
 	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110);
 	const upgradesPanel = UpgradesPanel();
 	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel(), 110);
-	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer(), 1);
+	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer(), 25);
 	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110);
 	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110);
 	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110);

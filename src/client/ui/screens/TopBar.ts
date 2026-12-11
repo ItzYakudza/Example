@@ -34,10 +34,11 @@ function useAnimatedStat(key: StatKey) {
 	return () => formatCompact(display());
 }
 
-function outlinedText(name: string, size: UDim2, position: UDim2, text: () => string, color: Color3, textSize: number) {
+function outlinedText(name: string, size: UDim2, position: UDim2, text: () => string, color: Color3, textSize: number, autoSizeX = false) {
 	return create("TextLabel")({
 		Name: name,
 		Size: size,
+		AutomaticSize: autoSizeX ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
 		Position: position,
 		BackgroundTransparency: 1,
 		Text: text,
@@ -60,7 +61,7 @@ function currencyRow(name: string, icon: string, height: number, layoutOrder: nu
 	const kids: Record<number, Instance> = {
 		[0]: create("ImageLabel")({
 			Name: "Icon",
-			Size: UDim2.fromOffset(40, 40),
+			Size: UDim2.fromOffset(80, 80),
 			Position: UDim2.fromOffset(0, height / 2),
 			AnchorPoint: new Vector2(0, 0.5),
 			BackgroundTransparency: 1,
@@ -77,7 +78,7 @@ function currencyRow(name: string, icon: string, height: number, layoutOrder: nu
 
 	return create("Frame")({
 		Name: name,
-		Size: UDim2.fromOffset(300, height),
+		Size: UDim2.fromOffset(600, height),
 		BackgroundTransparency: 1,
 		LayoutOrder: layoutOrder,
 		ZIndex: 10,
@@ -124,22 +125,35 @@ export function TopBar() {
 		}
 	});
 
-	const rebirthRow = currencyRow("RebirthsRow", Assets.rebirth, 54, 1, [
-		outlinedText("Value", UDim2.fromOffset(240, 30), UDim2.fromOffset(50, -2), rebirths, Color3.fromRGB(255, 255, 255), 26),
-		outlinedText("Caption", UDim2.fromOffset(240, 19), UDim2.fromOffset(51, 27), () => "Rebirths", Color3.fromRGB(245, 245, 255), 14),
+	const rebirthRow = currencyRow("RebirthsRow", Assets.rebirth, 108, 1, [
+		outlinedText("Value", UDim2.fromOffset(480, 60), UDim2.fromOffset(100, -4), rebirths, Color3.fromRGB(255, 255, 255), 52),
+		outlinedText("Caption", UDim2.fromOffset(480, 38), UDim2.fromOffset(102, 54), () => "Rebirths", Color3.fromRGB(245, 245, 255), 28),
 	]);
-	const clicksRow = currencyRow("ClicksRow", Assets.baseCurrency, 44, 2, [
-		outlinedText("Value", UDim2.fromOffset(145, 44), UDim2.fromOffset(50, 0), clicks, Color3.fromRGB(255, 218, 55), 28),
-		outlinedText("PerSecond", UDim2.fromOffset(100, 44), UDim2.fromOffset(196, 0), () => "+" + formatCompact(cps()) + "/s", Color3.fromRGB(190, 255, 205), 16),
-	]);
-	const gemsRow = currencyRow("GemsRow", Assets.gem, 44, 3, [
-		outlinedText("Value", UDim2.fromOffset(240, 44), UDim2.fromOffset(50, 0), gems, Color3.fromRGB(75, 215, 255), 28),
+	const clicksTextGroup = create("Frame")({
+		Name: "ClicksTextGroup",
+		Size: UDim2.fromOffset(500, 88),
+		Position: UDim2.fromOffset(100, 0),
+		BackgroundTransparency: 1,
+		ZIndex: 10,
+		[0]: create("UIListLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			HorizontalAlignment: Enum.HorizontalAlignment.Left,
+			VerticalAlignment: Enum.VerticalAlignment.Center,
+			Padding: new UDim(0, 12),
+			SortOrder: Enum.SortOrder.LayoutOrder,
+		}),
+		[1]: outlinedText("Value", UDim2.fromOffset(0, 88), UDim2.fromOffset(0, 0), clicks, Color3.fromRGB(255, 218, 55), 56, true),
+		[2]: outlinedText("PerSecond", UDim2.fromOffset(0, 88), UDim2.fromOffset(0, 0), () => "+" + formatCompact(cps()) + "/s", Color3.fromRGB(190, 255, 205), 32, true),
+	});
+	const clicksRow = currencyRow("ClicksRow", Assets.baseCurrency, 88, 2, [clicksTextGroup]);
+	const gemsRow = currencyRow("GemsRow", Assets.gem, 88, 3, [
+		outlinedText("Value", UDim2.fromOffset(480, 88), UDim2.fromOffset(100, 0), gems, Color3.fromRGB(75, 215, 255), 56),
 	]);
 
 	return create("Frame")({
 		Name: "CurrencyHud",
-		Size: UDim2.fromOffset(300, 158),
-		Position: new UDim2(0, 18, 1, -18),
+		Size: UDim2.fromOffset(600, 316),
+		Position: new UDim2(0, 36, 1, -36),
 		AnchorPoint: new Vector2(0, 1),
 		BackgroundTransparency: 1,
 		ZIndex: 10,
@@ -147,7 +161,7 @@ export function TopBar() {
 			FillDirection: Enum.FillDirection.Vertical,
 			HorizontalAlignment: Enum.HorizontalAlignment.Left,
 			VerticalAlignment: Enum.VerticalAlignment.Top,
-			Padding: new UDim(0, 8),
+			Padding: new UDim(0, 16),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		[1]: rebirthRow,
@@ -158,6 +172,6 @@ export function TopBar() {
 
 /** Экранные позиции счётчиков для всплывающих эффектов валюты. */
 export const TOP_BAR_ANCHORS = {
-	clicks: new UDim2(0, 170, 1, -126),
-	gems: new UDim2(0, 170, 1, -70),
+	clicks: new UDim2(0, 340, 1, -252),
+	gems: new UDim2(0, 340, 1, -140),
 } as const;
