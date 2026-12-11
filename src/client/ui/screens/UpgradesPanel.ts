@@ -634,14 +634,10 @@ function UpgradeNodeCard(
 		name: "AvailableBadge",
 		position: new UDim2(0.5, HEX_WIDTH * 0.28, 0.5, -HEX_HEIGHT * 0.28),
 		anchorPoint: new Vector2(0.5, 0.5),
-		visible: () =>
-			(node.Type === "Category" ? state.availableCount() > 0 : state.canBuy()) && appearScale() >= 0.995,
-		text: () =>
-			node.Type === "Category"
-				? state.availableCount() > 999
-					? "999+"
-					: tostring(state.availableCount())
-				: "!",
+		value: () => {
+			if (appearScale() < 0.995) return false;
+			return node.Type === "Category" ? state.availableCount() : state.canBuy();
+		},
 		textSize: 22,
 		font: UI_FONT,
 		zIndex: 15,
