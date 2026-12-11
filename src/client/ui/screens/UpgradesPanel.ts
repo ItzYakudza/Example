@@ -452,7 +452,7 @@ const selectButton = create("TextButton")({
   Visible: state.visible,
   ZIndex: 2,
   [0]: create("UIScale")({ Scale: () => appearScale() * buttonAnimation.scale() }),
-  [1]: createHexagon("Hexagon",168,194,()=>new ColorSequence(hexTop(),hexBottom()),Color3.fromRGB(145, 235, 255)),
+  [1]: createHexagon("Hexagon",168,194,()=>new ColorSequence(hexTop(),hexBottom()),node.Type === "Category" ? Color3.fromRGB(255, 225, 125) : Color3.fromRGB(145, 235, 255)),
   [4]: create("ImageLabel")({
    Name: "UpgradeIcon",
    Size: UDim2.fromOffset(76, 76),
