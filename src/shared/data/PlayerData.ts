@@ -1,7 +1,7 @@
 // shared/data/PlayerData.ts
 
 /** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 9;
+export const DATA_VERSION = 10;
 
 export interface PassRecord {
  Owned: boolean;
@@ -11,6 +11,7 @@ export interface PassRecord {
 }
 
 export type PetVariant = "Normal" | "Gold" | "Rainbow";
+export type FeatureId = "Click" | "Rebirth" | "Pets" | "Spin" | "Daily" | "Codes" | "Stats" | "Shop";
 
 export interface PetRecord {
  Id: string;
@@ -38,6 +39,7 @@ export interface PlayerData {
  GamePasses: Record<string, PassRecord>;
  Receipts: Record<string, boolean>;
  Upgrades: UpgradeProgress;
+ Unlocks: Partial<Record<FeatureId, boolean>>;
   RedeemedCodes: Record<string, boolean>;
  NextFreeSpin: number;
  CritCount: number;
@@ -60,6 +62,7 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
  GamePasses: {},
  Receipts: {},
  Upgrades: {},
+ Unlocks: {},
  RedeemedCodes: {},
  NextFreeSpin: 0,
  CritCount: 0,

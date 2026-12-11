@@ -4,6 +4,7 @@ import { SpinResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
 import { rewardClickAmount } from "shared/config/Economy";
 import { SPIN_COST, SPIN_DURATION, SPIN_FREE_COOLDOWN, SPIN_PRIZES, rollPrize } from "shared/config/Spin";
+import { isFeatureUnlocked } from "shared/config/Progression";
 import { PlayerDataService } from "server/services/PlayerDataService";
 
 /** Выдача приза отложена до конца анимации; если игрок выйдет раньше, приз выдаётся при выходе. */
@@ -36,6 +37,7 @@ export const SpinService: ServiceModule & {
 	spin(player: Player): SpinResult {
 		const data = PlayerDataService.getData(player);
 		if (!data) return fail("Try again in a moment");
+		if (!isFeatureUnlocked(data, "Spin")) return fail("Lucky Spin is locked.");
 		if (pending.has(player)) return fail("Already spinning");
 
 		// Оплата: бесплатный спин по таймеру, иначе гемы

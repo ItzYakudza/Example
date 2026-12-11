@@ -15,6 +15,7 @@ import {
 } from "shared/config/UpgradeTree";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { ownsPass } from "shared/config/Monetization";
+import { getFeatureUnlock, isFeatureUnlocked } from "shared/config/Progression";
 
 /** Gem purchases, category unlocks and auto-clicker settings. All checks are server-side. */
 export const UpgradeService: ServiceModule & {
@@ -41,20 +42,22 @@ export const UpgradeService: ServiceModule & {
  },
 
  buy(player: Player, upgradeName: string): boolean {
-  const node = getUpgradeNodeByName(upgradeName);
-  const def = node?.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
+  const node = getUpgradeNode(upgradeName) ?? getUpgradeNodeByName(upgradeName);
   const data = PlayerDataService.getData(player);
-  if (!node || node.Type !== "Upgrade" || !def || !node.Level || !data) return false;
-  if (!canAccessUpgradeNode(data, node.Id)) return false;
-
-  const targetLevel = node.TargetLevel;
-  if (!targetLevel) return false;
+  if (!node || !data || !canAccessUpgradeNode(data, node.Id)) return false;
+  if (node.Type === "Feature") {
+   const feature = node.FeatureId ? getFeatureUnlock(node.FeatureId) : undefined;
+   if (!feature || isFeatureUnlocked(data, feature.Id) || data.Gems < feature.Cost) return false;
+   if (feature.Cost > 0 && !PlayerDataService.decrement(player, ["Gems"], feature.Cost)) return false;
+   return PlayerDataService.set(player, ["Unlocks", feature.Id], true);
+  }
+  if (node.Type !== "Upgrade" || !node.UpgradeId || !node.Level) return false;
+  const def = getUpgrade(node.UpgradeId);
+  if (!def || !node.TargetLevel) return false;
   const cost = upgradeTierCost(def, node.Level, data.Upgrades[def.Id] ?? 0);
   if (data.Gems < cost) return false;
-
-  PlayerDataService.decrement(player, ["Gems"], cost);
-  PlayerDataService.set(player, ["Upgrades", def.Id], targetLevel);
-  return true;
+  if (cost > 0 && !PlayerDataService.decrement(player, ["Gems"], cost)) return false;
+  return PlayerDataService.set(player, ["Upgrades", def.Id], node.TargetLevel);
  },
 
  unlockCategory(player: Player, id: UpgradeCategoryId): boolean {
@@ -72,7 +75,7 @@ export const UpgradeService: ServiceModule & {
 
  setAuto(player: Player, which: "Free" | "Fast", enabled: boolean) {
   const data = PlayerDataService.getData(player);
-  if (!data) return false;
+  if (!data || !isFeatureUnlocked(data, "Click")) return false;
 
   if (which === "Free") {
    if (enabled && (data.Upgrades.AutoClicker ?? 0) <= 0) return false;

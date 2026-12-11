@@ -6,6 +6,7 @@ import { PlayerStateService } from "server/services/PlayerStateService";
 import { clickMultiplier } from "shared/config/Economy";
 import { comboMultiplier, comboWindow, comboBonus, comboCap, critChance, critMultiplier, gemFindChance, gemFindAmount, COMBO_MIN_GAP } from "shared/config/ClickBonuses";
 import { Path } from "shared/utils/Path";
+import { isFeatureUnlocked } from "shared/config/Progression";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 
 interface ComboState {
@@ -22,7 +23,7 @@ export const ClicksService: ServiceModule & { performClicks(player: Player, coun
  PlayerRemoving(player) { combos.delete(player); },
  performClicks(player, count, manual = false) {
   const data = PlayerDataService.getData(player);
-  if (!data || count <= 0) return 0;
+  if (!data || !isFeatureUnlocked(data, "Click") || count <= 0) return 0;
 
   const now = Workspace.GetServerTimeNow();
   const state = combos.get(player) ?? { Count: 0, LastClick: 0, LastAdvance: 0 };

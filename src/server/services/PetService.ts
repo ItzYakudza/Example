@@ -9,6 +9,7 @@ import {
 } from "shared/config/Pets";
 import { PlayerData, PetRecord } from "shared/data/PlayerData";
 import { PetVisualSnapshot } from "shared/network/Events";
+import { isFeatureUnlocked } from "shared/config/Progression";
 import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
 
 // ---------------------------------------------------------------------------
@@ -128,8 +129,10 @@ function addRolledPets(player: Player, data: PlayerData, egg: EggDefinition, cou
 // Visual replication
 // ---------------------------------------------------------------------------
 function getVisualSnapshot(player: Player): PetVisualSnapshot {
+	const data = PlayerDataService.getData(player);
 	const pets: PetRecord[] = [];
-	for (const pet of PlayerDataService.getData(player)?.Pets ?? []) {
+	if (!data || !isFeatureUnlocked(data, "Pets")) return { UserId: player.UserId, Username: player.Name, Pets: pets };
+	for (const pet of data.Pets ?? []) {
 		if (pet.Equipped && pets.size() < MAX_EQUIPPED_PETS) pets.push(copyRecord(pet));
 	}
 	return { UserId: player.UserId, Username: player.Name, Pets: pets };
@@ -203,7 +206,7 @@ export const PetService: ServiceModule & {
 	hatch(player, eggId, count) {
 		const data = PlayerDataService.getData(player);
 		const egg = getEgg(eggId);
-		if (!data || !egg || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) {
+		if (!data || !isFeatureUnlocked(data, "Pets") || !egg || !HATCH_COUNTS.includes(count as (typeof HATCH_COUNTS)[number])) {
 			sendHatchResult(player, false, "This egg is unavailable.", eggId);
 			return;
 		}
@@ -234,7 +237,7 @@ export const PetService: ServiceModule & {
 		const data = PlayerDataService.getData(player);
 		const offer = getGemShopOffer(offerId);
 		const egg = offer ? getGemShopEgg(offer) : undefined;
-		if (!data || !offer || !egg) {
+		if (!data || !isFeatureUnlocked(data, "Pets") || !isFeatureUnlocked(data, "Shop") || !offer || !egg) {
 			Network.fireClient("ShopPurchaseResult", player, false, "This offer is unavailable.");
 			return;
 		}
@@ -258,7 +261,7 @@ export const PetService: ServiceModule & {
 
 	setEquipped(player, instanceId, equipped) {
 		const data = PlayerDataService.getData(player);
-		if (!data) return;
+		if (!data || !isFeatureUnlocked(data, "Pets")) return;
 		const inventory = copyInventory(data.Pets);
 		let equippedCount = 0;
 		let target: PetRecord | undefined;
@@ -277,7 +280,7 @@ export const PetService: ServiceModule & {
 
 	setLocked(player, instanceId, locked) {
 		const data = PlayerDataService.getData(player);
-		if (!data) return;
+		if (!data || !isFeatureUnlocked(data, "Pets")) return;
 		const inventory = copyInventory(data.Pets);
 		const target = inventory.find(pet => pet.Id === instanceId);
 		if (!target || target.Locked === locked) return;
@@ -287,7 +290,7 @@ export const PetService: ServiceModule & {
 
 	deletePets(player, instanceIds) {
 		const data = PlayerDataService.getData(player);
-		if (!data) return;
+		if (!data || !isFeatureUnlocked(data, "Pets")) return;
 		const selected = new Set<string>();
 		for (const id of instanceIds) selected.add(id);
 
@@ -311,7 +314,7 @@ export const PetService: ServiceModule & {
 
 	deleteUnequippedPets(player) {
 		const data = PlayerDataService.getData(player);
-		if (!data) return;
+		if (!data || !isFeatureUnlocked(data, "Pets")) return;
 
 		const kept: PetRecord[] = [];
 		let removed = 0;
@@ -333,7 +336,7 @@ export const PetService: ServiceModule & {
 
 	equipBest(player) {
 		const data = PlayerDataService.getData(player);
-		if (!data) return;
+		if (!data || !isFeatureUnlocked(data, "Pets")) return;
 		const inventory = copyInventory(data.Pets);
 		const best = new Set<string>();
 		for (const id of bestPetIds(inventory)) best.add(id);
@@ -352,7 +355,7 @@ export const PetService: ServiceModule & {
 
 	unequipAll(player) {
 		const data = PlayerDataService.getData(player);
-		if (!data) return;
+		if (!data || !isFeatureUnlocked(data, "Pets")) return;
 		const inventory = copyInventory(data.Pets);
 		let changed = false;
 		for (const pet of inventory) {
