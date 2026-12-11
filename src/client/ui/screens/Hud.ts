@@ -10,9 +10,10 @@ import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
 import { Players } from "@rbxts/services";
 
-function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[]) {
+function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[], horizontal = false) {
 	const kids: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
+			FillDirection: horizontal ? Enum.FillDirection.Horizontal : Enum.FillDirection.Vertical,
 			Padding: new UDim(0, 16),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
@@ -27,7 +28,7 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 
 	return create("Frame")({
 		Name: name,
-		Size: UDim2.fromOffset(120, 720),
+		Size: horizontal ? UDim2.fromOffset(664, 132) : UDim2.fromOffset(120, 720),
 		Position: position,
 		AnchorPoint: anchor,
 		BackgroundTransparency: 1,
@@ -64,7 +65,7 @@ export function Hud() {
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
 
-		[0]: Column("LeftButtons", new UDim2(0, 32, 0.5, 0), new Vector2(0, 0.5), [
+		[0]: Column("LeftButtons", new UDim2(0.5, 0, 0, 24), new Vector2(0.5, 0), [
 			IconButton({
 				name: "RebirthButton",
 				image: Assets.rebirth,
@@ -106,7 +107,7 @@ export function Hud() {
 				layoutOrder: 5,
 				onClick: () => UiStore.toggle("stats"),
 			}),
-		]),
+		], true),
 
 		[1]: Column("RightButtons", new UDim2(1, -32, 0.5, 0), new Vector2(1, 0.5), [
 			IconButton({
