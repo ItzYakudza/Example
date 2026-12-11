@@ -47,25 +47,96 @@ interface CanvasMetrics {
 }
 
 const HEX_STEP = 290;
-const BRANCH_PATTERN=[new Vector2(0,-1),new Vector2(-1,0.7).Unit,new Vector2(1,0.7).Unit,new Vector2(1,-0.7).Unit,new Vector2(-1,-0.7).Unit,new Vector2(0,1)];
-function isRadialPositionFree(candidate:Vector2,positions:Map<string,Vector2>):boolean{
- const minX=NODE_WIDTH+30,minY=NODE_HEIGHT+30;if(math.abs(candidate.X)<minX&&math.abs(candidate.Y)<minY)return false;
- let free=true;positions.forEach(p=>{if(math.abs(candidate.X-p.X)<minX&&math.abs(candidate.Y-p.Y)<minY)free=false;});return free;
+const BRANCH_PATTERN = [
+	new Vector2(0, -1),
+	new Vector2(-1, 0.7).Unit,
+	new Vector2(1, 0.7).Unit,
+	new Vector2(1, -0.7).Unit,
+	new Vector2(-1, -0.7).Unit,
+	new Vector2(0, 1),
+];
+
+function isRadialPositionFree(candidate: Vector2, positions: Map<string, Vector2>): boolean {
+	const minX = NODE_WIDTH + 30;
+	const minY = NODE_HEIGHT + 30;
+
+	if (math.abs(candidate.X) < minX && math.abs(candidate.Y) < minY) return false;
+
+	let free = true;
+	positions.forEach((position) => {
+		if (math.abs(candidate.X - position.X) < minX && math.abs(candidate.Y - position.Y) < minY) {
+			free = false;
+		}
+	});
+	return free;
 }
-function findRadialPosition(origin:Vector2,direction:Vector2,positions:Map<string,Vector2>):Vector2{
- let distance=HEX_STEP,candidate=origin.add(direction.mul(distance)),attempts=0;
- while(!isRadialPositionFree(candidate,positions)&&attempts<24){distance+=HEX_STEP*0.5;candidate=origin.add(direction.mul(distance));attempts++;}return candidate;
+
+function findRadialPosition(origin: Vector2, direction: Vector2, positions: Map<string, Vector2>): Vector2 {
+	let distance = HEX_STEP;
+	let candidate = origin.add(direction.mul(distance));
+	let attempts = 0;
+
+	while (!isRadialPositionFree(candidate, positions) && attempts < 24) {
+		distance += HEX_STEP * 0.5;
+		candidate = origin.add(direction.mul(distance));
+		attempts++;
+	}
+
+	return candidate;
 }
-function branchDirections(count:number):Vector2[]{if(count===1)return[BRANCH_PATTERN[0]];if(count===2)return[BRANCH_PATTERN[0],BRANCH_PATTERN[5]];const out:Vector2[]=[];for(let i=0;i<count;i++)out.push(BRANCH_PATTERN[i%BRANCH_PATTERN.size()]);return out;}
-function calculateRadialPositions(nodes:readonly UpgradeTreeNode[]):Map<string,Vector2>{
- const positions=new Map<string,Vector2>(),children=new Map<string,UpgradeTreeNode[]>(),roots:UpgradeTreeNode[]=[];
- for(const node of nodes){if(node.Parent){const arr=children.get(node.Parent)??[];arr.push(node);children.set(node.Parent,arr);}else roots.push(node);}
- const visited=new Set<string>();
- const assign=(node:UpgradeTreeNode,position:Vector2,incoming:Vector2)=>{if(visited.has(node.Id))return;visited.add(node.Id);positions.set(node.Id,position);
-  const descendants=children.get(node.Id)??[],directions=descendants.size()===1?[incoming]:branchDirections(descendants.size());
-  for(let i=0;i<descendants.size();i++){const dir=directions[i%directions.size()],ring=math.floor(i/BRANCH_PATTERN.size())+1;assign(descendants[i],findRadialPosition(position,dir.mul(ring),positions),dir);}
- };
- const dirs=branchDirections(roots.size());for(let i=0;i<roots.size();i++){const dir=dirs[i%dirs.size()];assign(roots[i],findRadialPosition(Vector2.zero,dir,positions),dir);}return positions;
+
+function branchDirections(count: number): Vector2[] {
+	if (count === 1) return [BRANCH_PATTERN[0]];
+	if (count === 2) return [BRANCH_PATTERN[0], BRANCH_PATTERN[5]];
+
+	const directions: Vector2[] = [];
+	for (let index = 0; index < count; index++) {
+		directions.push(BRANCH_PATTERN[index % BRANCH_PATTERN.size()]);
+	}
+	return directions;
+}
+
+/** Places graph branches in the requested order and pushes colliding nodes farther along their branch. */
+function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
+	const positions = new Map<string, Vector2>();
+	const children = new Map<string, UpgradeTreeNode[]>();
+	const roots: UpgradeTreeNode[] = [];
+
+	for (const node of nodes) {
+		if (node.Parent) {
+			const entries = children.get(node.Parent) ?? [];
+			entries.push(node);
+			children.set(node.Parent, entries);
+		} else {
+			roots.push(node);
+		}
+	}
+
+	const visited = new Set<string>();
+	const assign = (node: UpgradeTreeNode, position: Vector2, incoming: Vector2) => {
+		if (visited.has(node.Id)) return;
+		visited.add(node.Id);
+		positions.set(node.Id, position);
+
+		const descendants = children.get(node.Id) ?? [];
+		const directions = descendants.size() === 1 ? [incoming] : branchDirections(descendants.size());
+
+		for (let index = 0; index < descendants.size(); index++) {
+			const direction = directions[index % directions.size()];
+			const ring = math.floor(index / BRANCH_PATTERN.size()) + 1;
+			const childPosition = findRadialPosition(position, direction.mul(ring), positions);
+			assign(descendants[index], childPosition, direction);
+		}
+	};
+
+	const rootDirections = branchDirections(roots.size());
+	for (let index = 0; index < roots.size(); index++) {
+		const direction = rootDirections[index % rootDirections.size()];
+		const rootPosition = findRadialPosition(Vector2.zero, direction, positions);
+		assign(roots[index], rootPosition, direction);
+	}
+
+	return positions;
 }
 function measureRadialTree(positions: Map<string, Vector2>, includeHub: boolean): CanvasMetrics {
 	let minX = includeHub ? -NODE_WIDTH / 2 : 0;
@@ -183,19 +254,105 @@ function raiseZIndex(instance: Instance, value: number) {
 	}
 }
 
-function createHexagonLayer(name:string,width:number,height:number,inset:number,color:Color3,gradient?:ColorSequence|(()=>ColorSequence),transparency=0,visible?:()=>boolean,zIndex=3){
- const rows=17,innerHeight=height-inset*2,rowHeight=innerHeight/rows,slices:Record<number,Instance>={};
- for(let i=0;i<rows;i++){const edge=math.abs((i/(rows-1))*2-1),factor=0.56+(1-edge)*0.44,sliceWidth=(width-inset*2)*factor;
-  slices[i]=create("Frame")({Name:"Slice"+i,Size:UDim2.fromOffset(sliceWidth,rowHeight+1),Position:new UDim2(0.5,0,0,inset+i*rowHeight),AnchorPoint:new Vector2(0.5,0),BackgroundColor3:color,BackgroundTransparency:transparency,BorderSizePixel:0,Visible:visible??true,ZIndex:zIndex,[0]:create("UIGradient")({Rotation:90,Color:gradient??new ColorSequence(color,color)})});
- }
- return create("Frame")({Name:name,Size:UDim2.fromOffset(width,height),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,Visible:visible??true,ZIndex:zIndex,...slices});
+function createHexagonLayer(
+	name: string,
+	width: number,
+	height: number,
+	inset: number,
+	color: Color3,
+	gradient?: ColorSequence | (() => ColorSequence),
+	transparency = 0,
+	visible?: () => boolean,
+	zIndex = 3,
+) {
+	const rows = 17;
+	const innerHeight = height - inset * 2;
+	const rowHeight = innerHeight / rows;
+	const slices: Record<number, Instance> = {};
+
+	for (let index = 0; index < rows; index++) {
+		const edgeDistance = math.abs((index / (rows - 1)) * 2 - 1);
+		const widthFactor = 0.56 + (1 - edgeDistance) * 0.44;
+		const sliceWidth = (width - inset * 2) * widthFactor;
+
+		slices[index] = create("Frame")({
+			Name: "Slice" + index,
+			Size: UDim2.fromOffset(sliceWidth, rowHeight + 1),
+			Position: new UDim2(0.5, 0, 0, inset + index * rowHeight),
+			AnchorPoint: new Vector2(0.5, 0),
+			BackgroundColor3: color,
+			BackgroundTransparency: transparency,
+			BorderSizePixel: 0,
+			Visible: visible ?? true,
+			ZIndex: zIndex,
+			[0]: create("UIGradient")({
+				Rotation: 90,
+				Color: gradient ?? new ColorSequence(color, color),
+			}),
+		});
+	}
+
+	return create("Frame")({
+		Name: name,
+		Size: UDim2.fromOffset(width, height),
+		Position: new UDim2(0.5, 0, 0.5, 0),
+		AnchorPoint: new Vector2(0.5, 0.5),
+		BackgroundTransparency: 1,
+		Visible: visible ?? true,
+		ZIndex: zIndex,
+		...slices,
+	});
 }
-function createHexagon(name:string,width:number,height:number,gradient:ColorSequence|(()=>ColorSequence),outline:Color3,glow?:Color3,fillTransparency=0,zIndex=3){
- const children:Record<number,Instance>={};let i=0;
- if(glow)children[i++]=createHexagonLayer("Glow",width+24,height+24,0,glow,new ColorSequence(glow,glow),0.78,undefined,zIndex-1);
- children[i++]=createHexagonLayer("Outline",width,height,0,outline,undefined,0,undefined,zIndex);
- children[i]=createHexagonLayer("Fill",width,height,5,Color3.fromRGB(255,255,255),gradient,fillTransparency,undefined,zIndex+1);
- return create("Frame")({Name:name,Size:UDim2.fromOffset(width+(glow?24:0),height+(glow?24:0)),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,ZIndex:zIndex,...children});
+
+function createHexagon(
+	name: string,
+	width: number,
+	height: number,
+	gradient: ColorSequence | (() => ColorSequence),
+	outline: Color3,
+	glow?: Color3,
+	fillTransparency = 0,
+	zIndex = 3,
+) {
+	const children: Record<number, Instance> = {};
+	let childIndex = 0;
+
+	if (glow) {
+		children[childIndex++] = createHexagonLayer(
+			"Glow",
+			width + 24,
+			height + 24,
+			0,
+			glow,
+			new ColorSequence(glow, glow),
+			0.78,
+			undefined,
+			zIndex - 1,
+		);
+	}
+
+	children[childIndex++] = createHexagonLayer("Outline", width, height, 0, outline, undefined, 0, undefined, zIndex);
+	children[childIndex] = createHexagonLayer(
+		"Fill",
+		width,
+		height,
+		5,
+		Color3.fromRGB(255, 255, 255),
+		gradient,
+		fillTransparency,
+		undefined,
+		zIndex + 1,
+	);
+
+	return create("Frame")({
+		Name: name,
+		Size: UDim2.fromOffset(width + (glow ? 24 : 0), height + (glow ? 24 : 0)),
+		Position: new UDim2(0.5, 0, 0.5, 0),
+		AnchorPoint: new Vector2(0.5, 0.5),
+		BackgroundTransparency: 1,
+		ZIndex: zIndex,
+		...children,
+	});
 }
 function UpgradeNodeCard(
  node: UpgradeTreeNode,
