@@ -17,6 +17,7 @@ import {
 	getUpgradeCategory,
 	getUpgradeNode,
 	MAIN_UPGRADE_TREE,
+	MYSTERY_SLOTS,
 	toRomanNumeral,
 	upgradeTierCount,
 	upgradeTierCost,
@@ -908,53 +909,21 @@ function buildMap(
 	panX: () => number,
 	panY: () => number,
 ) {
-	const { positions, cells, directions } = calculateRadialPositions(nodes);
-	const isMainMap = nodes === MAIN_UPGRADE_TREE;
+	const { positions } = calculateRadialPositions(nodes);
+	const mapKey: "Main" | UpgradeCategoryId =
+		nodes === MAIN_UPGRADE_TREE
+			? "Main"
+			: nodes === CATEGORY_UPGRADE_TREES.Precision
+				? "Precision"
+				: nodes === CATEGORY_UPGRADE_TREES.Combo
+					? "Combo"
+					: "Fortune";
+	const mysterySlots = MYSTERY_SLOTS[mapKey];
 	const hasHub = true;
 
-	// Explicit ??? slots keep branch endings aligned with the authored axial map.
-	const explicitMysteryCoords: Record<string, Vector2> = isMainMap
-		? {
-				ClickPower_III: new Vector2(-1, -3),
-				GemBoost_II: new Vector2(3, 0),
-				RebirthSlots_II: new Vector2(-3, 3),
-			}
-		: nodes === CATEGORY_UPGRADE_TREES.Precision
-			? {
-					CritChance_II: new Vector2(0, 1),
-					CritPower_II: new Vector2(1, 0),
-				}
-			: nodes === CATEGORY_UPGRADE_TREES.Combo
-				? { ComboKeeper_II: new Vector2(0, 1) }
-				: nodes === CATEGORY_UPGRADE_TREES.Fortune
-					? {
-							GemFinder_III: new Vector2(-1, 1),
-							GemFinder_III_2: new Vector2(0, 1),
-							GemFinder_III_3: new Vector2(1, 0),
-						}
-					: {};
-
-	const terminalUpgradeNodes = nodes.filter(
-		(node) => node.Type === "Upgrade" && !nodes.some((candidate) => candidate.Parent === node.Id),
-	);
-
-	const occupiedCells = new Set<string>();
-	cells.forEach((cell) => occupiedCells.add(\`\${cell.X},\${cell.Y}\`));
-	occupiedCells.add("0,0");
-
-	for (const node of terminalUpgradeNodes) {
-		const baseCell = cells.get(node.Id) ?? Vector2.zero;
-		const dir = directions.get(node.Id) ?? AXIAL_DIRECTIONS[0];
-		let mysteryCell = explicitMysteryCoords[node.Id];
-		if (!mysteryCell) {
-			mysteryCell = baseCell.add(dir);
-			while (occupiedCells.has(\`\${mysteryCell.X},\${mysteryCell.Y}\`)) {
-				mysteryCell = mysteryCell.add(dir);
-			}
-		}
-		occupiedCells.add(\`\${mysteryCell.X},\${mysteryCell.Y}\`);
-		positions.set("Mystery_" + node.Id, axialToScreen(mysteryCell));
-	}
+	mysterySlots.forEach((slot, index) => {
+		positions.set(`Mystery_${index}`, axialToScreen(new Vector2(slot.q, slot.r)));
+	});
 
 	const metrics = measureRadialTree(positions, hasHub);
 	const children: Record<number, Instance> = {
@@ -969,11 +938,11 @@ function buildMap(
 	const mysteryVisible = new Map<string, () => boolean>();
 	const revealMystery = new Map<string, () => void>();
 
-	for (const node of terminalUpgradeNodes) {
+	for (const node of nodes) {
 		const shown = source(false);
-		const terminalState = nodeStates.get(node.Id);
+		const nodeState = nodeStates.get(node.Id);
 		effect(() => {
-			if (terminalState?.purchased()) shown(true);
+			if (nodeState?.purchased()) shown(true);
 		});
 		mysteryVisible.set(node.Id, () => shown());
 		revealMystery.set(node.Id, () => shown(true));
@@ -1086,17 +1055,20 @@ function buildMap(
 		}
 	}
 
-	for (const node of terminalUpgradeNodes) {
-		const center = positions.get("Mystery_" + node.Id) ?? Vector2.zero;
+	mysterySlots.forEach((slot, index) => {
+		const center = positions.get(`Mystery_${index}`) ?? Vector2.zero;
 		const x = CANVAS_PADDING + center.X - metrics.minX - NODE_WIDTH / 2;
 		const y = CANVAS_PADDING + center.Y - metrics.minY - NODE_HEIGHT / 2;
 
-		children[nodeIndex++] = MysteryNodeCard(
-			new Vector2(x, y),
-			mysteryVisible.get(node.Id) ?? (() => false),
-			(revealDelays.get(node.Id) ?? 0) + 0.12,
-		);
-	}
+		const triggerState = slot.unlockAfter ? nodeStates.get(slot.unlockAfter) : undefined;
+		const isSlotVisible = () =>
+			active() && (triggerState ? (mysteryVisible.get(slot.unlockAfter!)?.() ?? false) : true);
+		const delay = slot.unlockAfter
+			? (revealDelays.get(slot.unlockAfter) ?? 0) + 0.12
+			: 0.15 + index * 0.05;
+
+		children[nodeIndex++] = MysteryNodeCard(new Vector2(x, y), isSlotVisible, delay);
+	});
 
 	const canvas = create("Frame")({
 		Name: "UpgradeCanvas",

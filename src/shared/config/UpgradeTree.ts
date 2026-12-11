@@ -3,6 +3,31 @@ import { UPGRADES, getUpgrade, getUpgradeLevel, upgradeCost, UpgradeId } from "s
 
 export type UpgradeCategoryId = "Precision" | "Combo" | "Fortune";
 
+export interface MysterySlotDef {
+	q: number;
+	r: number;
+	/** ID узла, после покупки которого появляется заглушка. Если не задан — видна сразу. */
+	unlockAfter?: string;
+}
+
+export const MYSTERY_SLOTS: Record<"Main" | UpgradeCategoryId, readonly MysterySlotDef[]> = {
+	Main: [
+		{ q: -1, r: -3, unlockAfter: "ClickPower_III" },
+		{ q: 3, r: 0, unlockAfter: "GemBoost_II" },
+		{ q: -3, r: 3, unlockAfter: "RebirthSlots_II" },
+	],
+	Precision: [
+		{ q: 0, r: 1 },
+		{ q: 1, r: 0 },
+	],
+	Combo: [{ q: 0, r: 1 }],
+	Fortune: [
+		{ q: -1, r: 1 },
+		{ q: 0, r: 1 },
+		{ q: 1, r: 0 },
+	],
+};
+
 export interface UpgradeCategoryDef {
 	Id: UpgradeCategoryId;
 	Name: string;
