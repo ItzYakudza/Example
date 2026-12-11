@@ -122,12 +122,45 @@ export const Effects = {
 		const duration = 0.3;
 		const tween = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		TweenService.Create(ring, tween, {
-			Size: UDim2.fromOffset(220, 220),
+			Size: UDim2.fromOffset(200, 200),
 			BackgroundTransparency: 1,
 		}).Play();
 		const stroke = ring.FindFirstChildOfClass("UIStroke");
-		if (stroke) TweenService.Create(stroke, tween, { Transparency: 1, Thickness: 3 }).Play();
+		if (stroke) TweenService.Create(stroke, tween, { Transparency: 1 }).Play();
 		track(ring, duration + 0.05);
+
+		// Лёгкие белые искры разлетаются из точки нажатия.
+		const particleCount = 7;
+		for (let i = 0; i < particleCount; i++) {
+			const angle = (math.pi * 2 * i) / particleCount + rng.NextNumber(-0.22, 0.22);
+			const distance = rng.NextNumber(30, 58);
+			const size = rng.NextInteger(4, 7);
+			const particleDuration = rng.NextNumber(0.22, 0.32);
+			const particle = create("Frame")({
+				Size: UDim2.fromOffset(size, size),
+				Position: position,
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundColor3: Color3.fromRGB(255, 255, 255),
+				BackgroundTransparency: 0.12,
+				BorderSizePixel: 0,
+				ZIndex: 51,
+				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			});
+			particle.Parent = layer;
+
+			const particleTween = new TweenInfo(particleDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+			TweenService.Create(particle, particleTween, {
+				Position: new UDim2(
+					position.X.Scale,
+					position.X.Offset + math.cos(angle) * distance,
+					position.Y.Scale,
+					position.Y.Offset + math.sin(angle) * distance,
+				),
+				Size: UDim2.fromOffset(0, 0),
+				BackgroundTransparency: 1,
+			}).Play();
+			track(particle, particleDuration + 0.05);
+		}
 	},
 
 	/** Минималистичный текстовый popup для клика. */
