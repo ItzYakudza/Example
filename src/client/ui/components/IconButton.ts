@@ -14,10 +14,10 @@ export interface IconButtonProps {
 	label: string;
 	onClick: () => void;
 	layoutOrder?: number;
-	/** Красный бейдж «!»: показывается, пока вернётся true (например, можно сделать реберт). */
+	/** Shows "!" while the action is available. */
 	badge?: () => boolean;
-	/** Optional numeric badge content, hidden when it resolves to an empty string. */
-	badgeText?: () => string;
+	/** Numeric badge count; formatting and visibility are handled by Badge. */
+	badgeCount?: () => number;
 	visible?: boolean | (() => boolean);
 }
 
@@ -105,15 +105,16 @@ export function IconButton(props: IconButtonProps) {
 	};
 
 	const badge = props.badge;
-	const badgeText = props.badgeText;
-	if (badge !== undefined || badgeText !== undefined) {
-		const badgeVisible = () => (badge?.() ?? false) || (badgeText?.() ?? "") !== "";
+	const badgeCount = props.badgeCount;
+	if (badge !== undefined || badgeCount !== undefined) {
 		kids[3] = Badge({
 			name: "BadgeContainer",
 			position: UDim2.fromOffset(128, 17),
 			anchorPoint: new Vector2(1, 0.5),
-			visible: badgeVisible,
-			text: () => badgeText?.() ?? "!",
+			value: () => {
+				if (badge?.()) return true;
+				return badgeCount?.() ?? false;
+			},
 			textSize: 24,
 			zIndex: 3,
 		});

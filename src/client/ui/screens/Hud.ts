@@ -59,7 +59,6 @@ export function Hud() {
 	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0);
 	const isAdmin = Players.LocalPlayer.UserId === 3057186705 || Players.LocalPlayer.UserId === 2578040827;
 
-
 	return create("Frame")({
 		Name: "Hud",
 		Size: UDim2.fromScale(1, 1),
@@ -79,10 +78,7 @@ export function Hud() {
 				image: Assets.upgrades,
 				label: "Upgrades",
 				layoutOrder: 2,
-				badgeText: () => {
-					const count = availableUpgradeCount();
-					return count > 0 ? (count > 999 ? "999+" : tostring(count)) : "";
-				},
+				badgeCount: availableUpgradeCount,
 				onClick: () => UiStore.toggle("upgrades"),
 			}),
 			IconButton({
@@ -138,15 +134,17 @@ export function Hud() {
 				badge: dailyReady,
 				onClick: () => UiStore.toggle("daily"),
 			}),
-			...(isAdmin ? [
-				IconButton({
-					name: "AdminPanelButton",
-					image: Assets.lock,
-					label: "Admin Panel",
-					layoutOrder: 4,
-					onClick: () => UiStore.toggle("admin"),
-				}),
-			] : []),
+			...(isAdmin
+				? [
+						IconButton({
+							name: "AdminPanelButton",
+							image: Assets.lock,
+							label: "Admin Panel",
+							layoutOrder: 4,
+							onClick: () => UiStore.toggle("admin"),
+						}),
+					]
+				: []),
 		]),
 	});
 }

@@ -4,8 +4,8 @@ import { attachBadgePulse } from "client/ui/utils/badgePulse";
 
 export interface BadgeProps {
 	name?: string;
-	text: () => string;
-	visible: () => boolean;
+	/** true shows "!", a number shows its count, and false/zero hides the badge. */
+	value: () => boolean | number;
 	position: UDim2;
 	anchorPoint?: Vector2;
 	textSize?: number;
@@ -13,11 +13,23 @@ export interface BadgeProps {
 	zIndex?: number;
 }
 
-/** Shared autosizing availability/count badge with a synchronized pulse. */
+/** Shared badge that owns visibility, count formatting, sizing and pulse behavior. */
 export function Badge(props: BadgeProps) {
 	const zIndex = props.zIndex ?? 3;
 	const textSize = props.textSize ?? 24;
 	const font = props.font ?? Theme.fonts.display;
+
+	const visible = () => {
+		const value = props.value();
+		return typeIs(value, "boolean") ? value : value > 0;
+	};
+
+	const text = () => {
+		const value = props.value();
+		if (typeIs(value, "boolean")) return value ? "!" : "";
+		return value > 999 ? "999+" : tostring(math.floor(value));
+	};
+
 	const pulse = create("Frame")({
 		Name: "Pulse",
 		Size: UDim2.fromOffset(34, 34),
@@ -27,7 +39,7 @@ export function Badge(props: BadgeProps) {
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency: 0.48,
 		BorderSizePixel: 0,
-		Visible: props.visible,
+		Visible: visible,
 		ZIndex: zIndex,
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		[1]: create("UIPadding")({
@@ -38,7 +50,7 @@ export function Badge(props: BadgeProps) {
 			Size: UDim2.fromOffset(0, 34),
 			AutomaticSize: Enum.AutomaticSize.X,
 			BackgroundTransparency: 1,
-			Text: props.text,
+			Text: text,
 			TextTransparency: 1,
 			TextSize: textSize,
 			FontFace: font,
@@ -52,7 +64,7 @@ export function Badge(props: BadgeProps) {
 		Position: props.position,
 		AnchorPoint: props.anchorPoint ?? new Vector2(1, 0.5),
 		BackgroundTransparency: 1,
-		Visible: props.visible,
+		Visible: visible,
 		Active: false,
 		ZIndex: zIndex,
 		[0]: pulse,
@@ -85,7 +97,7 @@ export function Badge(props: BadgeProps) {
 				AnchorPoint: new Vector2(0.5, 0.5),
 				AutomaticSize: Enum.AutomaticSize.X,
 				BackgroundTransparency: 1,
-				Text: props.text,
+				Text: text,
 				TextSize: textSize,
 				TextXAlignment: Enum.TextXAlignment.Center,
 				TextYAlignment: Enum.TextYAlignment.Center,
