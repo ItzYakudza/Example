@@ -173,17 +173,16 @@ export const Effects = {
 
 
 	/** Белая вспышка по форме большой кнопки клика, без разлетающихся частиц. */
-	clickButtonRipple(position: UDim2) {
+	clickButtonRipple(position: UDim2, buttonSize: Vector2) {
 		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
 
-		const size = 200;
-		const expansion = 18;
+		const expansion = 34;
 		const overlay = create("Frame")({
-			Size: UDim2.fromOffset(size, size),
-			Position: new UDim2(position.X.Scale, position.X.Offset, position.Y.Scale, position.Y.Offset),
+			Size: UDim2.fromOffset(buttonSize.X, buttonSize.Y),
+			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BackgroundTransparency: 0.48,
+			BackgroundTransparency: 0.28,
 			BorderSizePixel: 0,
 			Active: false,
 			Selectable: false,
@@ -192,15 +191,9 @@ export const Effects = {
 		});
 		overlay.Parent = layer;
 
-		const duration = 0.3;
+		const duration = 0.48;
 		TweenService.Create(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size: UDim2.fromOffset(size + expansion * 2, size + expansion * 2),
-			Position: new UDim2(
-				position.X.Scale,
-				position.X.Offset,
-				position.Y.Scale,
-				position.Y.Offset,
-			),
+			Size: UDim2.fromOffset(buttonSize.X + expansion * 2, buttonSize.Y + expansion * 2),
 			BackgroundTransparency: 1,
 		}).Play();
 		track(overlay, duration + 0.05);

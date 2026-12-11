@@ -100,7 +100,15 @@ export function Clicks() {
 						pressDepthTarget(12);
 						const position = new Vector2(input.Position.X, input.Position.Y);
 						setManualClickPosition(position);
-						Effects.clickButtonRipple(Effects.screenPosition(clickAreaFrame.AbsolutePosition.add(new Vector2(100, 100))));
+						const clickButton = clickAreaFrame.FindFirstChild("ClickButton", true);
+						if (clickButton?.IsA("GuiObject")) {
+							const buttonPosition = clickButton.AbsolutePosition;
+							const buttonSize = clickButton.AbsoluteSize;
+							Effects.clickButtonRipple(
+								Effects.screenPosition(buttonPosition.add(new Vector2(buttonSize.X / 2, buttonSize.Y / 2))),
+								buttonSize,
+							);
+						}
 					}
 				},
 				Activated: () => {
