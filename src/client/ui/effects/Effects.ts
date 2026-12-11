@@ -118,46 +118,66 @@ export const Effects = {
 		});
 		ring.Parent = layer;
 
-		// Каждый луч начинается точно в центре и вытягивается наружу по радиусу.
-		const rayCount = rng.NextInteger(8, 12);
+		// Редкие аккуратные лучи равномерно расходятся из центра клика.
+		const rayCount = 8;
+		const angleOffset = rng.NextNumber(0, math.pi * 2);
 		for (let i = 0; i < rayCount; i++) {
-			const angle = rng.NextNumber(0, math.pi * 2);
-			const length = rng.NextInteger(42, 76);
-			const width = rng.NextInteger(3, 6);
+			const angle = angleOffset + (math.pi * 2 * i) / rayCount + math.rad(rng.NextInteger(-7, 7));
+			const length = rng.NextInteger(46, 78);
+			const width = rng.NextInteger(3, 5);
 			const rotation = math.deg(angle) - 90;
 			const ray = create("Frame")({
 				Size: UDim2.fromOffset(width, 0),
 				Position: position,
-				// Нижний торец всегда находится в точке клика; луч растёт от центра наружу.
+				// Нижняя грань каждого луча закреплена ровно в точке клика.
 				AnchorPoint: new Vector2(0.5, 1),
-				Rotation: rotation + rng.NextInteger(-18, 18),
+				Rotation: rotation,
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				ZIndex: 51,
+				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			});
 			ray.Parent = layer;
 
-			const delay = rng.NextNumber(0, 0.07);
-			const growDuration = rng.NextNumber(0.16, 0.24);
-			const fadeDuration = rng.NextNumber(0.16, 0.24);
+			const delay = rng.NextNumber(0, 0.045);
+			const growDuration = rng.NextNumber(0.13, 0.19);
+			const fadeDuration = rng.NextNumber(0.17, 0.23);
 			task.delay(delay, () => {
 				if (ray.Parent === undefined) return;
-				TweenService.Create(ray, new TweenInfo(growDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				TweenService.Create(ray, new TweenInfo(growDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 					Size: UDim2.fromOffset(width, length),
-					Rotation: rotation,
-					BackgroundTransparency: rng.NextNumber(0.3, 0.48),
+					BackgroundTransparency: rng.NextNumber(0.28, 0.4),
 				}).Play();
-				task.delay(growDuration * 0.55, () => {
+				task.delay(growDuration * 0.7, () => {
 					if (ray.Parent === undefined) return;
 					TweenService.Create(ray, new TweenInfo(fadeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-						Size: UDim2.fromOffset(width * 0.45, length * 0.82),
+						Size: UDim2.fromOffset(1, length * 0.72),
 						BackgroundTransparency: 1,
 					}).Play();
 				});
 			});
-			track(ray, delay + growDuration * 0.55 + fadeDuration + 0.05);
+			track(ray, delay + growDuration * 0.7 + fadeDuration + 0.05);
 		}
+
+		// Короткая вспышка в самой точке нажатия связывает лучи в один эффект.
+		const core = create("Frame")({
+			Size: UDim2.fromOffset(5, 5),
+			Position: position,
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency: 0.12,
+			BorderSizePixel: 0,
+			ZIndex: 52,
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+		});
+		core.Parent = layer;
+		const coreDuration = 0.2;
+		TweenService.Create(core, new TweenInfo(coreDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size: UDim2.fromOffset(24, 24),
+			BackgroundTransparency: 1,
+		}).Play();
+		track(core, coreDuration + 0.05);
 
 		const duration = 0.46;
 		const tween = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
