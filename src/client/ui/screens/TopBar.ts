@@ -81,12 +81,11 @@ export function TopBar() {
 		}
 	});
 
-	const clickUnlocked = PlayerDataStore.get<boolean>(["Unlocks", "Click"]);
 	const clicks = useAnimatedStat("Clicks");
 	const gems = useAnimatedStat("Gems");
 	return create("Frame")({
 		Name: "TopBar",
-		Visible: () => clickUnlocked() === true && !UiStore.isOpen("upgrades")(),
+		Visible: () => !UiStore.isOpen("upgrades")(),
 		Size: () => UiStore.isOpen("upgrades")() ? UDim2.fromOffset(340, 150) : UDim2.fromOffset(760, 150),
 		Position: new UDim2(0.5, 0, 0, 16),
 		AnchorPoint: new Vector2(0.5, 0),
