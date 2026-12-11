@@ -57,20 +57,19 @@ function outlinedText(
 	if (gradient !== undefined) {
 		children[childIndex++] = create("UIGradient")({ Color: gradient, Rotation: 90 });
 	}
-	if (scale !== undefined) {
-		children[childIndex++] = create("UIScale")({ Scale: scale });
-	}
 	children[childIndex] = create("UIStroke")({
 		Color: Color3.fromRGB(8, 12, 24),
 		Thickness: 2.5,
 		LineJoinMode: Enum.LineJoinMode.Bevel,
 	});
 
-	return create("TextLabel")({
+	const label = create("TextLabel")({
 		Name: name,
-		Size: size,
+		Size: scale !== undefined
+			? (autoSizeX ? UDim2.fromOffset(0, size.Y.Offset) : UDim2.fromScale(1, 1))
+			: size,
 		AutomaticSize: autoSizeX ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
-		Position: position,
+		Position: scale !== undefined ? UDim2.fromScale(0, 0) : position,
 		BackgroundTransparency: 1,
 		Text: text,
 		LayoutOrder: name === "Value" ? 1 : name === "PerSecond" ? 2 : 0,
@@ -82,6 +81,21 @@ function outlinedText(
 		Rotation: -1,
 		ZIndex: 10,
 		...children,
+	});
+
+	// Пружина находится на отдельной обёртке только самого Value.
+	// Соседний RollingText (+rate/s) не наследует её масштабирование.
+	if (scale === undefined) return label;
+
+	return create("Frame")({
+		Name: `${name}Animated`,
+		Size: size,
+		AutomaticSize: autoSizeX ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
+		Position: position,
+		BackgroundTransparency: 1,
+		ZIndex: 10,
+		[0]: create("UIScale")({ Scale: scale }),
+		[1]: label,
 	});
 }
 function currencyRow(name: string, icon: string, height: number, layoutOrder: number, children: Instance[]) {
