@@ -46,49 +46,20 @@ interface CanvasMetrics {
 	minY: number;
 }
 
-const HEX_STEP = 290;
+const HEX_STEP_X = 175;
+const HEX_STEP_Y = 150;
 const BRANCH_PATTERN = [
 	new Vector2(0, -1),
-	new Vector2(-1, 0.7).Unit,
-	new Vector2(1, 0.7).Unit,
-	new Vector2(1, -0.7).Unit,
-	new Vector2(-1, -0.7).Unit,
+	new Vector2(-1, 0.7),
+	new Vector2(1, 0.7),
+	new Vector2(1, -0.7),
+	new Vector2(-1, -0.7),
 	new Vector2(0, 1),
 ];
-
-function isRadialPositionFree(candidate: Vector2, positions: Map<string, Vector2>): boolean {
-	const minX = NODE_WIDTH + 30;
-	const minY = NODE_HEIGHT + 30;
-
-	if (math.abs(candidate.X) < minX && math.abs(candidate.Y) < minY) return false;
-
-	let free = true;
-	positions.forEach((position) => {
-		if (math.abs(candidate.X - position.X) < minX && math.abs(candidate.Y - position.Y) < minY) {
-			free = false;
-		}
-	});
-	return free;
-}
-
-function findRadialPosition(origin: Vector2, direction: Vector2, positions: Map<string, Vector2>): Vector2 {
-	let distance = HEX_STEP;
-	let candidate = origin.add(direction.mul(distance));
-	let attempts = 0;
-
-	while (!isRadialPositionFree(candidate, positions) && attempts < 24) {
-		distance += HEX_STEP * 0.5;
-		candidate = origin.add(direction.mul(distance));
-		attempts++;
-	}
-
-	return candidate;
-}
 
 function branchDirections(count: number): Vector2[] {
 	if (count === 1) return [BRANCH_PATTERN[0]];
 	if (count === 2) return [BRANCH_PATTERN[0], BRANCH_PATTERN[5]];
-
 	const directions: Vector2[] = [];
 	for (let index = 0; index < count; index++) {
 		directions.push(BRANCH_PATTERN[index % BRANCH_PATTERN.size()]);
@@ -96,20 +67,16 @@ function branchDirections(count: number): Vector2[] {
 	return directions;
 }
 
-/** Places graph branches in the requested order and pushes colliding nodes farther along their branch. */
 function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
 	const positions = new Map<string, Vector2>();
 	const children = new Map<string, UpgradeTreeNode[]>();
 	const roots: UpgradeTreeNode[] = [];
-
 	for (const node of nodes) {
 		if (node.Parent) {
 			const entries = children.get(node.Parent) ?? [];
 			entries.push(node);
 			children.set(node.Parent, entries);
-		} else {
-			roots.push(node);
-		}
+		} else roots.push(node);
 	}
 
 	const visited = new Set<string>();
@@ -117,25 +84,25 @@ function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string
 		if (visited.has(node.Id)) return;
 		visited.add(node.Id);
 		positions.set(node.Id, position);
-
 		const descendants = children.get(node.Id) ?? [];
-		const directions = descendants.size() === 1 ? [incoming] : branchDirections(descendants.size());
-
+		const directions = branchDirections(descendants.size());
 		for (let index = 0; index < descendants.size(); index++) {
-			const direction = directions[index % directions.size()];
+			const direction = descendants.size() === 1 ? incoming : directions[index];
 			const ring = math.floor(index / BRANCH_PATTERN.size()) + 1;
-			const childPosition = findRadialPosition(position, direction.mul(ring), positions);
-			assign(descendants[index], childPosition, direction);
+			assign(
+				descendants[index],
+				position.add(new Vector2(direction.X * HEX_STEP_X * ring, direction.Y * HEX_STEP_Y * ring)),
+				direction,
+			);
 		}
 	};
 
 	const rootDirections = branchDirections(roots.size());
 	for (let index = 0; index < roots.size(); index++) {
-		const direction = rootDirections[index % rootDirections.size()];
-		const rootPosition = findRadialPosition(Vector2.zero, direction, positions);
-		assign(roots[index], rootPosition, direction);
+		const direction = rootDirections[index];
+		const ring = math.floor(index / BRANCH_PATTERN.size()) + 1;
+		assign(roots[index], new Vector2(direction.X * HEX_STEP_X * ring, direction.Y * HEX_STEP_Y * ring), direction);
 	}
-
 	return positions;
 }
 function measureRadialTree(positions: Map<string, Vector2>, includeHub: boolean): CanvasMetrics {
@@ -269,26 +236,25 @@ function createHexagonLayer(
 	const innerHeight = height - inset * 2;
 	const rowHeight = innerHeight / rows;
 	const slices: Record<number, Instance> = {};
+	const sequence = gradient ?? new ColorSequence(color, color);
+	const keypoints = sequence.Keypoints;
 
 	for (let index = 0; index < rows; index++) {
-		const edgeDistance = math.abs((index / (rows - 1)) * 2 - 1);
+		const alpha = index / (rows - 1);
+		const edgeDistance = math.abs(alpha * 2 - 1);
 		const widthFactor = 0.56 + (1 - edgeDistance) * 0.44;
 		const sliceWidth = (width - inset * 2) * widthFactor;
-
+		const color3 = keypoints[0].Value.Lerp(keypoints[keypoints.size() - 1].Value, alpha);
 		slices[index] = create("Frame")({
 			Name: "Slice" + index,
 			Size: UDim2.fromOffset(sliceWidth, rowHeight + 1),
 			Position: new UDim2(0.5, 0, 0, inset + index * rowHeight),
 			AnchorPoint: new Vector2(0.5, 0),
-			BackgroundColor3: color,
+			BackgroundColor3: color3,
 			BackgroundTransparency: transparency,
 			BorderSizePixel: 0,
 			Visible: visible ?? true,
 			ZIndex: zIndex,
-			[0]: create("UIGradient")({
-				Rotation: 90,
-				Color: gradient ?? new ColorSequence(color, color),
-			}),
 		});
 	}
 
@@ -314,39 +280,24 @@ function createHexagon(
 	fillTransparency = 0,
 	zIndex = 3,
 ) {
-	const children: Record<number, Instance> = {};
-	let childIndex = 0;
-
-	if (glow) {
-		children[childIndex++] = createHexagonLayer(
-			"Glow",
-			width + 24,
-			height + 24,
-			0,
-			glow,
-			new ColorSequence(glow, glow),
-			0.78,
+	const children: Record<number, Instance> = {
+		[0]: createHexagonLayer("Outline", width, height, 0, outline, undefined, 0, undefined, zIndex),
+		[1]: createHexagonLayer(
+			"Fill",
+			width,
+			height,
+			5,
+			Color3.fromRGB(255, 255, 255),
+			gradient,
+			fillTransparency,
 			undefined,
-			zIndex - 1,
-		);
-	}
-
-	children[childIndex++] = createHexagonLayer("Outline", width, height, 0, outline, undefined, 0, undefined, zIndex);
-	children[childIndex] = createHexagonLayer(
-		"Fill",
-		width,
-		height,
-		5,
-		Color3.fromRGB(255, 255, 255),
-		gradient,
-		fillTransparency,
-		undefined,
-		zIndex + 1,
-	);
+			zIndex + 1,
+		),
+	};
 
 	return create("Frame")({
 		Name: name,
-		Size: UDim2.fromOffset(width + (glow ? 24 : 0), height + (glow ? 24 : 0)),
+		Size: UDim2.fromOffset(width, height),
 		Position: new UDim2(0.5, 0, 0.5, 0),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
@@ -396,30 +347,30 @@ function UpgradeNodeCard(
  });
 
  const palette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
-  ClickPower: { icon: Assets.clickButton, top: Color3.fromRGB(190, 166, 94), bottom: Color3.fromRGB(105, 83, 43), glow: Color3.fromRGB(190, 166, 110) },
-  AutoClicker: { icon: Assets.clock, top: Color3.fromRGB(105, 155, 175), bottom: Color3.fromRGB(48, 76, 96), glow: Color3.fromRGB(115, 165, 185) },
-  GemBoost: { icon: Assets.gem, top: Color3.fromRGB(112, 160, 122), bottom: Color3.fromRGB(48, 88, 61), glow: Color3.fromRGB(120, 170, 130) },
-  RebirthSlots: { icon: Assets.rebirth, top: Color3.fromRGB(145, 122, 164), bottom: Color3.fromRGB(76, 58, 98), glow: Color3.fromRGB(155, 132, 174) },
-  CritChance: { icon: Assets.crit, top: Color3.fromRGB(170, 112, 112), bottom: Color3.fromRGB(96, 54, 60), glow: Color3.fromRGB(180, 122, 122) },
-  CritPower: { icon: Assets.dice, top: Color3.fromRGB(170, 112, 112), bottom: Color3.fromRGB(96, 54, 60), glow: Color3.fromRGB(180, 122, 122) },
-  ComboPower: { icon: Assets.hearth, top: Color3.fromRGB(145, 122, 164), bottom: Color3.fromRGB(76, 58, 98), glow: Color3.fromRGB(155, 132, 174) },
-  ComboKeeper: { icon: Assets.clock, top: Color3.fromRGB(145, 122, 164), bottom: Color3.fromRGB(76, 58, 98), glow: Color3.fromRGB(155, 132, 174) },
-  ComboSpeed: { icon: Assets.clickButton, top: Color3.fromRGB(145, 122, 164), bottom: Color3.fromRGB(76, 58, 98), glow: Color3.fromRGB(155, 132, 174) },
-  GemFinder: { icon: Assets.gem, top: Color3.fromRGB(112, 160, 122), bottom: Color3.fromRGB(48, 88, 61), glow: Color3.fromRGB(120, 170, 130) },
+  ClickPower: { icon: Assets.clickButton, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
+  AutoClicker: { icon: Assets.clock, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
+  GemBoost: { icon: Assets.gem, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
+  RebirthSlots: { icon: Assets.rebirth, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
+  CritChance: { icon: Assets.crit, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
+  CritPower: { icon: Assets.dice, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
+  ComboPower: { icon: Assets.hearth, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
+  ComboKeeper: { icon: Assets.clock, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
+  ComboSpeed: { icon: Assets.clickButton, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
+  GemFinder: { icon: Assets.gem, top: Color3.fromRGB(35, 190, 255), bottom: Color3.fromRGB(0, 112, 235), glow: Color3.fromRGB(120, 225, 255) },
  };
  const categoryPalette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
-  Precision: { icon: Assets.crit, top: Color3.fromRGB(170, 112, 112), bottom: Color3.fromRGB(96, 54, 60), glow: Color3.fromRGB(180, 122, 122) },
-  Combo: { icon: Assets.hearth, top: Color3.fromRGB(145, 122, 164), bottom: Color3.fromRGB(76, 58, 98), glow: Color3.fromRGB(155, 132, 174) },
-  Fortune: { icon: Assets.gem, top: Color3.fromRGB(112, 160, 122), bottom: Color3.fromRGB(48, 88, 61), glow: Color3.fromRGB(120, 170, 130) },
+  Precision: { icon: Assets.crit, top: Color3.fromRGB(255, 190, 55), bottom: Color3.fromRGB(245, 112, 0), glow: Color3.fromRGB(255, 225, 125) },
+  Combo: { icon: Assets.hearth, top: Color3.fromRGB(255, 190, 55), bottom: Color3.fromRGB(245, 112, 0), glow: Color3.fromRGB(255, 225, 125) },
+  Fortune: { icon: Assets.gem, top: Color3.fromRGB(255, 190, 55), bottom: Color3.fromRGB(245, 112, 0), glow: Color3.fromRGB(255, 225, 125) },
  };
  const colors = (node.Type === "Category" ? categoryPalette[node.Id] : palette[node.UpgradeId ?? ""]) ?? {
   icon: Assets.upgrades,
-  top: Color3.fromRGB(150, 155, 175),
-  bottom: Color3.fromRGB(55, 60, 85),
-  glow: Color3.fromRGB(155, 165, 200),
+  top: Color3.fromRGB(35, 190, 255),
+  bottom: Color3.fromRGB(0, 112, 235),
+  glow: Color3.fromRGB(120, 225, 255),
  };
- const hexTop = () => state.purchased() ? Color3.fromRGB(160, 145, 105) : colors.top;
- const hexBottom = () => state.purchased() ? Color3.fromRGB(82, 72, 50) : colors.bottom;
+ const hexTop = () => colors.top;
+ const hexBottom = () => colors.bottom;
  const nodeIcon = colors.icon;
 const selectButton = create("TextButton")({
    Name: "Select",
@@ -501,7 +452,7 @@ const selectButton = create("TextButton")({
   Visible: state.visible,
   ZIndex: 2,
   [0]: create("UIScale")({ Scale: () => appearScale() * buttonAnimation.scale() }),
-  [1]: createHexagon("Hexagon",168,194,()=>new ColorSequence(hexTop(),hexBottom()),Theme.colors.outline,colors.glow),
+  [1]: createHexagon("Hexagon",168,194,()=>new ColorSequence(hexTop(),hexBottom()),Color3.fromRGB(145, 235, 255)),
   [4]: create("ImageLabel")({
    Name: "UpgradeIcon",
    Size: UDim2.fromOffset(76, 76),
@@ -718,7 +669,11 @@ function buildMap(
 		const parent = node.Parent ? nodes.find((candidate) => candidate.Id === node.Parent) : undefined;
 		const parentPosition = parent ? positions.get(parent.Id) : undefined;
 		const direction = parentPosition ? (positions.get(node.Id) ?? Vector2.zero).sub(parentPosition).Unit : new Vector2(1, 0);
-		positions.set("Mystery_" + node.Id, findRadialPosition(positions.get(node.Id) ?? Vector2.zero, direction, positions));
+		const base = positions.get(node.Id) ?? Vector2.zero;
+positions.set(
+			"Mystery_" + node.Id,
+			base.add(new Vector2(direction.X * HEX_STEP_X, direction.Y * HEX_STEP_Y)),
+		);
 	}
 	const metrics = measureRadialTree(positions, hasHub);
 	const children: Record<number, Instance> = {
@@ -759,7 +714,7 @@ function buildMap(
 		children[nodeIndex++] = create("Frame")({
 			Name:"Hub",Size:UDim2.fromOffset(NODE_WIDTH,NODE_HEIGHT),Position:UDim2.fromOffset(hubPosition.X,hubPosition.Y),BackgroundTransparency:1,ZIndex:5,
 			[0]:create("UIScale")({Scale:hubButtonAnimation.scale}),
-			[1]:createHexagon("HubHexagon",168,194,new ColorSequence(Color3.fromRGB(255,105,105),Color3.fromRGB(145,25,35)),Theme.colors.outline,Color3.fromRGB(235,75,75),0,6),
+			[1]:createHexagon("HubHexagon",168,194,new ColorSequence(Color3.fromRGB(255,75,95),Color3.fromRGB(220,0,35)),Color3.fromRGB(255,255,255),undefined,0,6),
 			[2]:create("TextButton")({Name:"HubAction",Size:UDim2.fromOffset(168,194),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,
 				Text:isMainMap?"X":"Back",TextColor3:Color3.fromRGB(255,255,255),TextSize:isMainMap?58:30,FontFace:UI_FONT,TextStrokeColor3:Color3.fromRGB(0,0,0),TextStrokeTransparency:0,AutoButtonColor:false,ZIndex:12,
 				Activated:onHubActivated,MouseEnter:()=>hubButtonAnimation.hover(),MouseLeave:()=>hubButtonAnimation.idle(),MouseButton1Down:()=>hubButtonAnimation.press(),MouseButton1Up:()=>hubButtonAnimation.hover()}),
