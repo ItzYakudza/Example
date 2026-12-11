@@ -36,7 +36,6 @@ export const SpinService: ServiceModule & {
 	spin(player: Player): SpinResult {
 		const data = PlayerDataService.getData(player);
 		if (!data) return fail("Try again in a moment");
-		if () return fail("Lucky Spin is locked.");
 		if (pending.has(player)) return fail("Already spinning");
 
 		// Оплата: бесплатный спин по таймеру, иначе гемы
