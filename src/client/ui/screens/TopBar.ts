@@ -103,9 +103,9 @@ export function TopBar() {
 			return;
 		}
 		if (action.Path[0] !== "Clicks" || !typeIs(action.Value, "number")) return;
-		const next = action.Value;
-		const gain = lastClicks !== undefined ? next - lastClicks : 0;
-		lastClicks = next;
+		const nextValue = action.Value;
+		const gain = lastClicks !== undefined ? nextValue - lastClicks : 0;
+		lastClicks = nextValue;
 		if (gain > 0) samples.push({ At: os.clock(), Gain: gain });
 	});
 	let alive = true;
