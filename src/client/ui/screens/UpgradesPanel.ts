@@ -340,7 +340,7 @@ function UpgradeNodeCard(
 	const appearTarget = source(0);
 	const [appearScale] = spring(appearTarget, 0.18, 0.7);
 	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 0.68);
+	const [revealY] = spring(revealTarget, 0.18, 0.7);
 	const buttonAnimation = useButtonAnimation();
 	const isHovered = source(false);
 
@@ -758,7 +758,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 	const appearTarget = source(0);
 	const [appearScale] = spring(appearTarget, 0.18, 0.7);
 	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 0.68);
+	const [revealY] = spring(revealTarget, 0.18, 0.7);
 
 	let alive = true;
 	let wasVisible = false;
