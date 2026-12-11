@@ -173,8 +173,8 @@ export const Effects = {
 
 
 	/** Белая вспышка по форме большой кнопки клика, без разлетающихся частиц. */
-	clickButtonRipple(position: UDim2, buttonSize: Vector2) {
-		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
+	clickButtonRipple(parent: GuiObject, position: UDim2, buttonSize: Vector2) {
+		if (alive >= MAX_ALIVE * 2) return;
 
 		const overlay = create("Frame")({
 			Size: UDim2.fromOffset(buttonSize.X + 80, buttonSize.Y + 80),
@@ -185,10 +185,10 @@ export const Effects = {
 			BorderSizePixel: 0,
 			Active: false,
 			Selectable: false,
-			ZIndex: 1,
+			ZIndex: 2,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 46) }),
 		});
-		overlay.Parent = layer;
+		overlay.Parent = parent;
 
 		const duration = 0.48;
 		TweenService.Create(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {

@@ -100,15 +100,6 @@ export function Clicks() {
 						pressDepthTarget(12);
 						const position = new Vector2(input.Position.X, input.Position.Y);
 						setManualClickPosition(position);
-						const clickButton = clickAreaFrame.FindFirstChild("ClickButton", true);
-						if (clickButton?.IsA("GuiObject")) {
-							const buttonPosition = clickButton.AbsolutePosition;
-							const buttonSize = clickButton.AbsoluteSize;
-							Effects.clickButtonRipple(
-								Effects.screenPosition(buttonPosition.add(new Vector2(buttonSize.X / 2, buttonSize.Y / 2))),
-								buttonSize,
-							);
-						}
 					}
 				},
 				Activated: () => {
@@ -150,6 +141,15 @@ export function Clicks() {
 		}),
 	});
 
+	const clicksFrame = create("Frame")({
+		Name: "Clicks",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundTransparency: 1,
+
+		[0]: clickAreaFrame,
+		[1]: AutoClickerSwitch(),
+	});
+
 	const buttonReleaseConnection = UserInputService.InputEnded.Connect((input) => {
 		if (!isPressingButton) return;
 		if (
@@ -159,6 +159,19 @@ export function Clicks() {
 			isPressingButton = false;
 			buttonTarget(1);
 			pressDepthTarget(0);
+
+			const clickButton = clickAreaFrame.FindFirstChild("ClickButton", true);
+			if (clickButton?.IsA("GuiObject")) {
+				const buttonPosition = clickButton.AbsolutePosition;
+				const buttonSize = clickButton.AbsoluteSize;
+				const layerPosition = clicksFrame.AbsolutePosition;
+				const center = buttonPosition.add(new Vector2(buttonSize.X / 2, buttonSize.Y / 2));
+				Effects.clickButtonRipple(
+					clicksFrame,
+					UDim2.fromOffset(center.X - layerPosition.X, center.Y - layerPosition.Y),
+					buttonSize,
+				);
+			}
 		}
 	});
 	cleanup(buttonReleaseConnection);
@@ -179,13 +192,5 @@ export function Clicks() {
 	});
 	cleanup(freeAreaClickConnection);
 
-	return create("Frame")({
-		Name: "Clicks",
-		Size: UDim2.fromScale(1, 1),
-		BackgroundTransparency: 1,
-
-		[0]: clickAreaFrame,
-		[1]: AutoClickerSwitch(),
-
-	});
+	return clicksFrame;
 }
