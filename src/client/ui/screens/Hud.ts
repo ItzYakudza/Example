@@ -59,8 +59,8 @@ export function Hud() {
 		return (clicks() ?? 0) >= rebirthCost(done);
 	};
 
-	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0, undefined, unlocks() ?? {});
 	const unlocks = PlayerDataStore.get<Partial<Record<FeatureId, boolean>>>(["Unlocks"]);
+	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0, undefined, unlocks() ?? {});
 	const featureVisible = (id: FeatureId) => () => unlocks()?.[id] === true;
 	const isAdmin = Players.LocalPlayer.UserId === 3057186705 || Players.LocalPlayer.UserId === 2578040827;
 
