@@ -102,7 +102,7 @@ export const Effects = {
 		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
 
 		const ring = create("Frame")({
-			Size: UDim2.fromOffset(16, 16),
+			Size: UDim2.fromOffset(24, 24),
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
@@ -118,10 +118,41 @@ export const Effects = {
 		});
 		ring.Parent = layer;
 
-		const duration = 0.42;
+		// Короткие белые лучи случайной длины расходятся радиально из центра клика.
+		const rayCount = rng.NextInteger(8, 12);
+		for (let i = 0; i < rayCount; i++) {
+			const angle = rng.NextNumber(0, math.pi * 2);
+			const length = rng.NextInteger(24, 58);
+			const ray = create("Frame")({
+				Size: UDim2.fromOffset(rng.NextInteger(3, 6), length),
+				Position: position,
+				AnchorPoint: new Vector2(0.5, 1),
+				Rotation: math.deg(angle),
+				BackgroundColor3: Color3.fromRGB(255, 255, 255),
+				BackgroundTransparency: rng.NextNumber(0.28, 0.52),
+				BorderSizePixel: 0,
+				ZIndex: 51,
+			});
+			ray.Parent = layer;
+
+			const rayDuration = rng.NextNumber(0.24, 0.38);
+			const rayTween = new TweenInfo(rayDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+			TweenService.Create(ray, rayTween, {
+				Position: new UDim2(
+					position.X.Scale,
+					position.X.Offset + math.cos(angle) * length * 0.72,
+					position.Y.Scale,
+					position.Y.Offset + math.sin(angle) * length * 0.72,
+				),
+				BackgroundTransparency: 1,
+			}).Play();
+			track(ray, rayDuration + 0.05);
+		}
+
+		const duration = 0.46;
 		const tween = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		TweenService.Create(ring, tween, {
-			Size: UDim2.fromOffset(100, 100),
+			Size: UDim2.fromOffset(180, 180),
 			BackgroundTransparency: 1,
 		}).Play();
 		const stroke = ring.FindFirstChildOfClass("UIStroke");
