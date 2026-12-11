@@ -40,8 +40,8 @@ const NODE_HEIGHT = HEX_HEIGHT + 24;
 const CANVAS_PADDING = 72;
 const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
-const MIN_ZOOM = 0.45;
-const MAX_ZOOM = 1.25;
+const MIN_ZOOM = 0.42;
+const MAX_ZOOM = 1.15;
 const PAN_MARGIN_RATIO = 0.45;
 const UI_FONT = Font.fromEnum(Enum.Font.GothamBlack);
 
@@ -56,106 +56,18 @@ const HEX_EFFECTIVE_HEIGHT = HEX_HEIGHT + HEX_GAP;
 const HEX_STEP_X = HEX_EFFECTIVE_HEIGHT * (math.sqrt(3) / 2);
 const HEX_STEP_Y = HEX_EFFECTIVE_HEIGHT;
 
-const AXIAL_DIRECTIONS = [
-	new Vector2(0, -1), // Вверх
-	new Vector2(1, -1), // Вправо-вверх
-	new Vector2(1, 0), // Вправо-вниз
-	new Vector2(0, 1), // Вниз
-	new Vector2(-1, 1), // Влево-вниз
-	new Vector2(-1, 0), // Влево-вверх
-];
-
-function axialToScreen(cell: Vector2): Vector2 {
-	return new Vector2(HEX_STEP_X * cell.X, HEX_STEP_Y * (cell.Y + cell.X / 2));
+function axialToScreen(q: number, r: number): Vector2 {
+	return new Vector2(HEX_STEP_X * q, HEX_STEP_Y * (r + q / 2));
 }
 
-function branchDirections(count: number): Vector2[] {
-	if (count <= 0) return [];
-	if (count === 1) return [AXIAL_DIRECTIONS[0]];
-	if (count === 2) return [AXIAL_DIRECTIONS[0], AXIAL_DIRECTIONS[3]];
-
-	// Чередуем направления через одно (0, 2, 4), чтобы ветки не слипались в кашу
-	const slots =
-		count === 3
-			? [0, 2, 4]
-			: count === 4
-				? [0, 1, 3, 4]
-				: count === 5
-					? [0, 1, 2, 3, 4]
-					: [0, 1, 2, 3, 4, 5];
-
-	const result: Vector2[] = [];
-	for (let index = 0; index < count; index++) {
-		result.push(AXIAL_DIRECTIONS[slots[index] ?? index % 6]);
-	}
-	return result;
-}
-
-function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): {
-	positions: Map<string, Vector2>;
-	cells: Map<string, Vector2>;
-	directions: Map<string, Vector2>;
-} {
+/** Places every tile only at its explicitly configured axial coordinate. */
+function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
 	const positions = new Map<string, Vector2>();
-	const cells = new Map<string, Vector2>();
-	const nodeDirections = new Map<string, Vector2>();
-	const children = new Map<string, UpgradeTreeNode[]>();
-	const roots: UpgradeTreeNode[] = [];
-
 	for (const node of nodes) {
-		if (node.Parent) {
-			const entries = children.get(node.Parent) ?? [];
-			entries.push(node);
-			children.set(node.Parent, entries);
-		} else {
-			roots.push(node);
-		}
+		assert(node.Coord !== undefined, `[UpgradeTree] Missing Coord for ${node.Id}`);
+		positions.set(node.Id, axialToScreen(node.Coord.q, node.Coord.r));
 	}
-
-	const occupied = new Set<string>();
-	const visited = new Set<string>();
-	const cellKey = (cell: Vector2) => `${cell.X},${cell.Y}`;
-
-	// Занимаем центральный хаб (0, 0)
-	occupied.add("0,0");
-
-	const assign = (node: UpgradeTreeNode, fallbackCell: Vector2, incoming: Vector2) => {
-		if (visited.has(node.Id)) return;
-		visited.add(node.Id);
-
-		const cell = node.Coord ? new Vector2(node.Coord.q, node.Coord.r) : fallbackCell;
-
-		occupied.add(cellKey(cell));
-		cells.set(node.Id, cell);
-		nodeDirections.set(node.Id, incoming);
-		positions.set(node.Id, axialToScreen(cell));
-
-		const descendants = children.get(node.Id) ?? [];
-		const dirs = descendants.size() === 1 ? [incoming] : branchDirections(descendants.size());
-
-		for (let index = 0; index < descendants.size(); index++) {
-			const direction = dirs[index % dirs.size()];
-			// Шаг всегда 1 — никаких пустых дыр внутри ветки!
-			let nextCell = cell.add(direction);
-			while (occupied.has(cellKey(nextCell))) {
-				nextCell = nextCell.add(direction);
-			}
-			assign(descendants[index], nextCell, direction);
-		}
-	};
-
-	const rootDirections = branchDirections(roots.size());
-	for (let index = 0; index < roots.size(); index++) {
-		const direction = rootDirections[index];
-		// Корни веток примыкают вплотную к центральному хабу (шаг 1)
-		let cell = direction;
-		while (occupied.has(cellKey(cell))) {
-			cell = cell.add(direction);
-		}
-		assign(roots[index], cell, direction);
-	}
-
-	return { positions, cells, directions: nodeDirections };
+	return positions;
 }
 
 function measureRadialTree(positions: Map<string, Vector2>, includeHub: boolean): CanvasMetrics {
@@ -644,7 +556,7 @@ function UpgradeNodeCard(
 		zIndex: 15,
 	});
 
-	const textBoost = () => math.clamp(1 / math.sqrt(zoom()), 1, 1.45);
+	const textBoost = () => math.clamp(1 / math.sqrt(zoom()), 1, 1.35);
 
 	const nodeFrame = create("Frame")({
 		Name: node.Id,
@@ -909,7 +821,7 @@ function buildMap(
 	panX: () => number,
 	panY: () => number,
 ) {
-	const { positions } = calculateRadialPositions(nodes);
+	const positions = calculateRadialPositions(nodes);
 	const mapKey: "Main" | UpgradeCategoryId =
 		nodes === MAIN_UPGRADE_TREE
 			? "Main"
@@ -923,7 +835,7 @@ function buildMap(
 	const hasHub = true;
 
 	mysterySlots.forEach((slot, index) => {
-		positions.set(`Mystery_${index}`, axialToScreen(new Vector2(slot.q, slot.r)));
+		positions.set(`Mystery_${index}`, axialToScreen(slot.q, slot.r));
 	});
 
 	const metrics = measureRadialTree(positions, hasHub);

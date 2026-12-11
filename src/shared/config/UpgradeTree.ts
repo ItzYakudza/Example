@@ -104,34 +104,43 @@ export function upgradeTierCost(def: (typeof UPGRADES)[number], tier: number, cu
 }
 
 const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
-	// Main map
+	// Main map: compact branches around the central hub.
 	ClickPower_I: { q: 0, r: -1 },
 	ClickPower_II: { q: -1, r: -1 },
 	ClickPower_III: { q: -1, r: -2 },
 	AutoClicker_I: { q: 1, r: -2 },
+	AutoClicker_II: { q: 2, r: -2 },
+	AutoClicker_III: { q: 2, r: -3 },
 	Precision: { q: 1, r: -3 },
 	GemBoost_I: { q: 1, r: 0 },
 	GemBoost_II: { q: 2, r: 0 },
+	GemBoost_III: { q: 2, r: 1 },
 	Combo: { q: 1, r: 1 },
 	RebirthSlots_I: { q: -1, r: 1 },
 	RebirthSlots_II: { q: -2, r: 2 },
+	RebirthSlots_III: { q: -3, r: 2 },
 	Fortune: { q: -1, r: 2 },
 
-	// Precision submenu
+	// Precision: two compact three-tier branches.
 	CritChance_I: { q: -1, r: 0 },
-	CritChance_II: { q: -1, r: 1 },
+	CritChance_II: { q: -2, r: 0 },
+	CritChance_III: { q: -2, r: 1 },
 	CritPower_I: { q: 0, r: -1 },
-	CritPower_II: { q: 1, r: -1 },
+	CritPower_II: { q: 1, r: -2 },
+	CritPower_III: { q: 2, r: -2 },
 
-	// Combo submenu
+	// Combo: three short branches arranged around the hub.
 	ComboPower_I: { q: 0, r: -1 },
-	ComboPower_II: { q: 0, r: -2 },
+	ComboPower_II: { q: 1, r: -2 },
+	ComboPower_III: { q: 2, r: -2 },
 	ComboKeeper_I: { q: -1, r: 0 },
-	ComboKeeper_II: { q: -1, r: 1 },
-	ComboSpeed_I: { q: 1, r: -1 },
-	ComboSpeed_II: { q: 1, r: 0 },
+	ComboKeeper_II: { q: -2, r: 1 },
+	ComboKeeper_III: { q: -2, r: 2 },
+	ComboSpeed_I: { q: 1, r: 0 },
+	ComboSpeed_II: { q: 2, r: 0 },
+	ComboSpeed_III: { q: 2, r: -1 },
 
-	// Fortune submenu
+	// Fortune: the three upgrade tiles occupy alternating ring positions.
 	GemFinder_I: { q: -1, r: 0 },
 	GemFinder_II: { q: 0, r: -1 },
 	GemFinder_III: { q: 1, r: -1 },
@@ -377,8 +386,42 @@ export function validateUpgradeTree(): string[] {
 	const byId = new Map<string, UpgradeTreeNode>();
 	const names = new Set<string>();
 	const coverage = new Map<UpgradeId, Set<number>>();
-
 	for (const node of nodes) byId.set(node.Id, node);
+
+	const validateMapCoordinates = (
+		map: "Main" | UpgradeCategoryId,
+		entries: readonly UpgradeTreeNode[],
+	) => {
+		const occupied = new Map<string, string>();
+		const reserve = (q: number, r: number, label: string) => {
+			const key = `${q},${r}`;
+			const previous = occupied.get(key);
+			if (previous) errors.push(`Coordinate collision on ${map} at (${q}, ${r}): ${previous} / ${label}`);
+			else occupied.set(key, label);
+		};
+
+		reserve(0, 0, "Hub");
+		for (const node of entries) {
+			if (!node.Coord) {
+				errors.push("Missing coordinates: " + map + "/" + node.Id);
+				continue;
+			}
+			reserve(node.Coord.q, node.Coord.r, node.Id);
+		}
+		for (let index = 0; index < MYSTERY_SLOTS[map].size(); index++) {
+			const slot = MYSTERY_SLOTS[map][index];
+			reserve(slot.q, slot.r, "Mystery_" + index);
+			if (slot.unlockAfter) {
+				const trigger = entries.find((node) => node.Id === slot.unlockAfter);
+				if (!trigger) errors.push("Unknown mystery unlock node on " + map + ": " + slot.unlockAfter);
+			}
+		}
+	};
+
+	validateMapCoordinates("Main", MAIN_UPGRADE_TREE);
+	for (const category of UPGRADE_CATEGORIES) {
+		validateMapCoordinates(category.Id, CATEGORY_UPGRADE_TREES[category.Id]);
+	}
 
 	for (const node of nodes) {
 		if (node.Type === "Upgrade") {
@@ -411,22 +454,32 @@ export function validateUpgradeTree(): string[] {
 			errors.push("Unknown category: " + node.Id);
 		}
 
-        if (node.Parent) {
-            const parent = byId.get(node.Parent);
-            if (!parent) errors.push("Missing parent " + node.Parent + " for " + node.Id);
-            else if (mapById.get(parent.Id) !== mapById.get(node.Id) && mapById.get(parent.Id) !== "Main") {
-                errors.push("Cross-map edge: " + parent.Id + " -> " + node.Id);
-            }
-        }
+		if (node.Parent) {
+			const parent = byId.get(node.Parent);
+			if (!parent) {
+				errors.push("Missing parent " + node.Parent + " for " + node.Id);
+			} else {
+				const parentMap = mapById.get(parent.Id);
+				const nodeMap = mapById.get(node.Id);
+				const isCategoryEntryFromMain = nodeMap !== "Main" && parentMap === "Main";
+				if (parentMap !== nodeMap && !isCategoryEntryFromMain) {
+					errors.push("Cross-map edge: " + parent.Id + " -> " + node.Id);
+				}
+			}
+		}
 	}
 
 	for (const def of UPGRADES) {
 		const set = coverage.get(def.Id);
 		const expectedTiers = upgradeTierCount(def.MaxLevel);
-		if (!set || set.size() !== expectedTiers) errors.push("Incomplete tier coverage: " + def.Id);
-		else {
+		if (!set || set.size() !== expectedTiers) {
+			errors.push("Incomplete tier coverage: " + def.Id);
+		} else {
 			for (let tier = 1; tier <= expectedTiers; tier++) {
 				if (!set.has(tier)) errors.push("Missing tier " + def.Id + " " + tier);
+				const nodeId = upgradeNodeId(def.Id, tier);
+				const node = byId.get(nodeId);
+				if (!node?.Coord) errors.push("Missing tier coordinates: " + nodeId);
 			}
 		}
 	}
