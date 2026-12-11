@@ -1,5 +1,5 @@
 import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
-import { RunService, TweenService, UserInputService } from "@rbxts/services";
+import { TweenService, UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -32,9 +32,6 @@ import { Badge } from "client/ui/components/Badge";
 const NODE_WIDTH = 184;
 const NODE_HEIGHT = 210;
 const CANVAS_PADDING = 72;
-const HEX_FILL = "rbxassetid://100236140403901";
-const HEX_FRAME = "rbxassetid://117026475691862";
-const HEX_GLOW = "rbxassetid://102527559853138";
 const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
 const MIN_ZOOM = 0.35;
@@ -49,52 +46,27 @@ interface CanvasMetrics {
 	minY: number;
 }
 
-const HEX_STEP_X = 175;
-const HEX_STEP_Y = 150;
-
-function calculateRadialPositions(nodes: readonly UpgradeTreeNode[]): Map<string, Vector2> {
-	const positions = new Map<string, Vector2>();
-	const children = new Map<string, UpgradeTreeNode[]>();
-	const roots: UpgradeTreeNode[] = [];
-	for (const node of nodes) {
-		if (node.Parent) {
-			const entries = children.get(node.Parent) ?? [];
-			entries.push(node);
-			children.set(node.Parent, entries);
-		} else roots.push(node);
-	}
-	const top = new Vector2(0, -1);
-	const bottom = new Vector2(0, 1);
-	const branchPattern = [top, new Vector2(-1, 0.7), new Vector2(1, 0.7), new Vector2(1, -0.7), new Vector2(-1, -0.7), bottom];
-	const directionsFor = (count: number): Vector2[] => {
-		if (count === 1) return [top];
-		if (count === 2) return [top, bottom];
-		const result: Vector2[] = [];
-		for (let index = 0; index < count; index++) result.push(branchPattern[index % branchPattern.size()]);
-		return result;
-	};
-	const visited = new Set<string>();
-	const assign = (node: UpgradeTreeNode, position: Vector2, incoming: Vector2) => {
-		if (visited.has(node.Id)) return;
-		visited.add(node.Id);
-		positions.set(node.Id, position);
-		const descendants = children.get(node.Id) ?? [];
-		const directions = directionsFor(descendants.size());
-		for (let index = 0; index < descendants.size(); index++) {
-			const direction = descendants.size() === 1 ? incoming : directions[index];
-			const ring = math.floor(index / branchPattern.size()) + 1;
-			assign(descendants[index], position.add(new Vector2(direction.X * HEX_STEP_X * ring, direction.Y * HEX_STEP_Y * ring)), direction);
-		}
-	};
-	const rootDirections = directionsFor(roots.size());
-	for (let index = 0; index < roots.size(); index++) {
-		const direction = rootDirections[index];
-		const ring = math.floor(index / branchPattern.size()) + 1;
-		assign(roots[index], new Vector2(direction.X * HEX_STEP_X * ring, direction.Y * HEX_STEP_Y * ring), direction);
-	}
-	return positions;
+const HEX_STEP = 290;
+const BRANCH_PATTERN=[new Vector2(0,-1),new Vector2(-1,0.7).Unit,new Vector2(1,0.7).Unit,new Vector2(1,-0.7).Unit,new Vector2(-1,-0.7).Unit,new Vector2(0,1)];
+function isRadialPositionFree(candidate:Vector2,positions:Map<string,Vector2>):boolean{
+ const minX=NODE_WIDTH+30,minY=NODE_HEIGHT+30;if(math.abs(candidate.X)<minX&&math.abs(candidate.Y)<minY)return false;
+ let free=true;positions.forEach(p=>{if(math.abs(candidate.X-p.X)<minX&&math.abs(candidate.Y-p.Y)<minY)free=false;});return free;
 }
-
+function findRadialPosition(origin:Vector2,direction:Vector2,positions:Map<string,Vector2>):Vector2{
+ let distance=HEX_STEP,candidate=origin.add(direction.mul(distance)),attempts=0;
+ while(!isRadialPositionFree(candidate,positions)&&attempts<24){distance+=HEX_STEP*0.5;candidate=origin.add(direction.mul(distance));attempts++;}return candidate;
+}
+function branchDirections(count:number):Vector2[]{if(count===1)return[BRANCH_PATTERN[0]];if(count===2)return[BRANCH_PATTERN[0],BRANCH_PATTERN[5]];const out:Vector2[]=[];for(let i=0;i<count;i++)out.push(BRANCH_PATTERN[i%BRANCH_PATTERN.size()]);return out;}
+function calculateRadialPositions(nodes:readonly UpgradeTreeNode[]):Map<string,Vector2>{
+ const positions=new Map<string,Vector2>(),children=new Map<string,UpgradeTreeNode[]>(),roots:UpgradeTreeNode[]=[];
+ for(const node of nodes){if(node.Parent){const arr=children.get(node.Parent)??[];arr.push(node);children.set(node.Parent,arr);}else roots.push(node);}
+ const visited=new Set<string>();
+ const assign=(node:UpgradeTreeNode,position:Vector2,incoming:Vector2)=>{if(visited.has(node.Id))return;visited.add(node.Id);positions.set(node.Id,position);
+  const descendants=children.get(node.Id)??[],directions=descendants.size()===1?[incoming]:branchDirections(descendants.size());
+  for(let i=0;i<descendants.size();i++){const dir=directions[i%directions.size()],ring=math.floor(i/BRANCH_PATTERN.size())+1;assign(descendants[i],findRadialPosition(position,dir.mul(ring),positions),dir);}
+ };
+ const dirs=branchDirections(roots.size());for(let i=0;i<roots.size();i++){const dir=dirs[i%dirs.size()];assign(roots[i],findRadialPosition(Vector2.zero,dir,positions),dir);}return positions;
+}
 function measureRadialTree(positions: Map<string, Vector2>, includeHub: boolean): CanvasMetrics {
 	let minX = includeHub ? -NODE_WIDTH / 2 : 0;
 	let minY = includeHub ? -NODE_HEIGHT / 2 : 0;
@@ -211,6 +183,20 @@ function raiseZIndex(instance: Instance, value: number) {
 	}
 }
 
+function createHexagonLayer(name:string,width:number,height:number,inset:number,color:Color3,gradient?:ColorSequence,transparency=0,visible?:()=>boolean){
+ const rows=17,innerHeight=height-inset*2,rowHeight=innerHeight/rows,slices:Record<number,Instance>={};
+ for(let i=0;i<rows;i++){const edge=math.abs((i/(rows-1))*2-1),factor=0.56+(1-edge)*0.44,sliceWidth=(width-inset*2)*factor;
+  slices[i]=create("Frame")({Name:"Slice"+i,Size:UDim2.fromOffset(sliceWidth,rowHeight+1),Position:new UDim2(0.5,0,0,inset+i*rowHeight),AnchorPoint:new Vector2(0.5,0),BackgroundColor3:color,BackgroundTransparency:transparency,BorderSizePixel:0,Visible:visible??true,[0]:create("UIGradient")({Rotation:90,Color:gradient??new ColorSequence(color,color)})});
+ }
+ return create("Frame")({Name:name,Size:UDim2.fromOffset(width,height),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,Visible:visible??true,...slices});
+}
+function createHexagon(name:string,width:number,height:number,gradient:ColorSequence,outline:Color3,glow?:Color3,fillTransparency=0){
+ const children:Record<number,Instance>={};let i=0;
+ if(glow)children[i++]=createHexagonLayer("Glow",width+24,height+24,0,glow,new ColorSequence(glow,glow),0.78);
+ children[i++]=createHexagonLayer("Outline",width,height,0,outline);
+ children[i]=createHexagonLayer("Fill",width,height,5,Color3.fromRGB(255,255,255),gradient,fillTransparency);
+ return create("Frame")({Name:name,Size:UDim2.fromOffset(width+(glow?24:0),height+(glow?24:0)),Position:new UDim2(0.5,0,0.5,0),AnchorPoint:new Vector2(0.5,0.5),BackgroundTransparency:1,...children});
+}
 function UpgradeNodeCard(
  node: UpgradeTreeNode,
  state: ReturnType<typeof getNodeState>,
@@ -219,7 +205,6 @@ function UpgradeNodeCard(
  selectNode: (id: string | undefined) => void,
  canSelect: () => boolean,
  selectedCategoryForNode: (id: UpgradeCategoryId) => void,
- spinners: UIGradient[],
  getSelectedNode: () => string | undefined,
  onAppearComplete: () => void,
  zoom: () => number,
@@ -279,14 +264,6 @@ function UpgradeNodeCard(
  const hexTop = () => state.purchased() ? Color3.fromRGB(160, 145, 105) : colors.top;
  const hexBottom = () => state.purchased() ? Color3.fromRGB(82, 72, 50) : colors.bottom;
  const nodeIcon = colors.icon;
- const ringSpin = create("UIGradient")({
-  Name: "Spin",
-  Rotation: 0,
-  Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
- });
- spinners.push(ringSpin);
-
-
 const selectButton = create("TextButton")({
    Name: "Select",
    Size: UDim2.fromOffset(168, 194),
@@ -296,7 +273,6 @@ const selectButton = create("TextButton")({
    Text: "",
    AutoButtonColor: false,
    ZIndex: 10,
-   [0]: create("UIScale")({ Scale: buttonAnimation.scale }),
    Activated: () => {
     if (!canSelect()) return;
     const touchInput = UserInputService.GetLastInputType() === Enum.UserInputType.Touch;
@@ -367,47 +343,8 @@ const selectButton = create("TextButton")({
   BackgroundTransparency: 1,
   Visible: state.visible,
   ZIndex: 2,
-  [0]: create("UIScale")({ Scale: appearScale }),
-  [1]: create("ImageLabel")({
-   Name: "HexGlow",
-   Size: UDim2.fromOffset(238, 230),
-   Position: new UDim2(0.5, 0, 0.5, 0),
-   AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Image: HEX_GLOW,
-   ImageColor3: () => isHovered() ? Color3.fromRGB(255, 255, 255) : colors.glow,
-   ImageTransparency: () => isHovered() ? 0.05 : state.canBuy() ? 0.12 : state.purchased() ? 0.52 : 0.82,
-   ScaleType: Enum.ScaleType.Fit,
-   ZIndex: 1,
-  }),
-  [2]: create("ImageLabel")({
-   Name: "HexFill",
-   Size: UDim2.fromOffset(168, 194),
-   Position: new UDim2(0.5, 0, 0.5, 0),
-   AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Image: HEX_FILL,
-   ImageColor3: Color3.fromRGB(255, 255, 255),
-   ScaleType: Enum.ScaleType.Fit,
-   ZIndex: 2,
-   [0]: create("UIGradient")({
-    Rotation: 90,
-    Color: () => new ColorSequence(hexTop(), hexBottom()),
-   }),
-  }),
-  [3]: create("ImageLabel")({
-   Name: "HexFrame",
-   Size: UDim2.fromOffset(168, 194),
-   Position: new UDim2(0.5, 0, 0.5, 0),
-   AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   Image: HEX_FRAME,
-   ImageColor3: Color3.fromRGB(255, 255, 255),
-   ImageTransparency: () => state.canBuy() ? 0 : 0.16,
-   ScaleType: Enum.ScaleType.Fit,
-   ZIndex: 5,
-   [0]: ringSpin,
-  }),
+  [0]: create("UIScale")({ Scale: () => appearScale() * buttonAnimation.scale() }),
+  [1]: createHexagon("Hexagon",168,194,()=>new ColorSequence(hexTop(),hexBottom()),Theme.colors.outline,colors.glow),
   [4]: create("ImageLabel")({
    Name: "UpgradeIcon",
    Size: UDim2.fromOffset(76, 76),
