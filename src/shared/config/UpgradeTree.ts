@@ -1,7 +1,7 @@
 import { PlayerData } from "shared/data/PlayerData";
 import { UPGRADES, getUpgrade, getUpgradeLevel, upgradeCost, UpgradeId } from "shared/config/Upgrades";
 
-export type UpgradeCategoryId = "Precision" | "Combo" | "Fortune";
+export type UpgradeCategoryId = "Precision" | "Fortune";
 
 export interface MysterySlotDef {
 	q: number;
@@ -20,7 +20,6 @@ export const MYSTERY_SLOTS: Record<"Main" | UpgradeCategoryId, readonly MysteryS
 		{ q: 0, r: 1 },
 		{ q: 1, r: 0 },
 	],
-	Combo: [{ q: 0, r: 1 }],
 	Fortune: [
 		{ q: -1, r: 1 },
 		{ q: 0, r: 1 },
@@ -115,7 +114,6 @@ const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
 	GemBoost_I: { q: 1, r: 0 },
 	GemBoost_II: { q: 2, r: 0 },
 	GemBoost_III: { q: 2, r: 1 },
-	Combo: { q: 1, r: 1 },
 	RebirthSlots_I: { q: -1, r: 1 },
 	RebirthSlots_II: { q: -2, r: 2 },
 	RebirthSlots_III: { q: -3, r: 2 },
@@ -128,17 +126,6 @@ const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
 	CritPower_I: { q: 0, r: -1 },
 	CritPower_II: { q: 1, r: -2 },
 	CritPower_III: { q: 2, r: -2 },
-
-	// Combo: three short branches arranged around the hub.
-	ComboPower_I: { q: 0, r: -1 },
-	ComboPower_II: { q: 1, r: -2 },
-	ComboPower_III: { q: 2, r: -2 },
-	ComboKeeper_I: { q: -1, r: 0 },
-	ComboKeeper_II: { q: -2, r: 1 },
-	ComboKeeper_III: { q: -2, r: 2 },
-	ComboSpeed_I: { q: 1, r: 0 },
-	ComboSpeed_II: { q: 2, r: 0 },
-	ComboSpeed_III: { q: 2, r: -1 },
 
 	// Fortune: the three upgrade tiles occupy alternating ring positions.
 	GemFinder_I: { q: -1, r: 0 },
@@ -168,7 +155,6 @@ function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
 
 export const UPGRADE_CATEGORIES: readonly UpgradeCategoryDef[] = [
 	{ Id: "Precision", Name: "PRECISION", Description: "Critical hit upgrades", Parent: "AutoClicker_I" },
-	{ Id: "Combo", Name: "COMBO", Description: "Build and maintain powerful combos", Parent: "GemBoost_I" },
 	{ Id: "Fortune", Name: "FORTUNE", Description: "Find extra gems while clicking", Parent: "RebirthSlots_I" },
 ];
 
@@ -189,7 +175,6 @@ export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
 	...upgradeChain("GemBoost", "ClickPower_I"),
 	...upgradeChain("RebirthSlots"),
 	categoryNode("Precision"),
-	categoryNode("Combo"),
 	categoryNode("Fortune"),
 ];
 
@@ -197,11 +182,6 @@ export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeT
 	Precision: [
 		...upgradeChain("CritChance"),
 		...upgradeChain("CritPower", "CritChance_I"),
-	],
-	Combo: [
-		...upgradeChain("ComboPower"),
-		...upgradeChain("ComboKeeper", "ComboPower_I"),
-		...upgradeChain("ComboSpeed", "ComboPower_I"),
 	],
 	Fortune: [
 		...upgradeChain("GemFinder"),

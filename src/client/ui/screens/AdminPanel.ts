@@ -464,7 +464,7 @@ export function AdminPanel() {
 		}),
 		[5]: SimButton({
 			name: "GiveAutoRebirth", text: "GIVE AUTO REBIRTH", size: UDim2.fromOffset(300, 44),
-			position: UDim2.fromOffset(312, 440), color: Color3.fromRGB(65, 145, 190),
+			position: UDim2.fromOffset(0, 440), color: Color3.fromRGB(65, 145, 190),
 			textSize: 18, onClick: () => grantGamePass("AutoRebirth"),
 		}),
 		[6]: SimButton({

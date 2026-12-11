@@ -114,7 +114,6 @@ export function ShopPanel() {
 	const passes = PlayerDataStore.getWhen<Record<string, { Owned: boolean; Awarded?: boolean; GiftedBy?: number }>>(open, ["GamePasses"]);
 
 	const passPrices = {
-		AutoClicker: source<number | undefined>(undefined),
 		AutoRebirth: source<number | undefined>(undefined),
 	};
 
@@ -124,7 +123,6 @@ export function ShopPanel() {
 	};
 
 	const passImages = {
-		AutoClicker: source<string | undefined>(undefined),
 		AutoRebirth: source<string | undefined>(undefined),
 	};
 
@@ -133,9 +131,6 @@ export function ShopPanel() {
 		Gems500: source<string | undefined>(undefined),
 	};
 
-	PurchaseController.getGamePassImage("AutoClicker", image => {
-		passImages.AutoClicker(image);
-	});
 
 	PurchaseController.getGamePassImage("AutoRebirth", image => {
 		passImages.AutoRebirth(image);
@@ -149,9 +144,6 @@ export function ShopPanel() {
 		productImages.Gems500(image);
 	});
 
-	PurchaseController.getGamePassPrice("AutoClicker", price => {
-		passPrices.AutoClicker(price);
-	});
 
 	PurchaseController.getGamePassPrice("AutoRebirth", price => {
 		passPrices.AutoRebirth(price);
@@ -256,28 +248,6 @@ export function ShopPanel() {
 	}
 
 	const passCards: Instance[] = [
-		offerCard(
-			GAME_PASSES.AutoClicker.Name,
-			GAME_PASSES.AutoClicker.Description,
-
-			() => GAME_PASSES.AutoClicker.AssetId > 0 ? robuxPrice(passPrices.AutoClicker()) : "-",
-
-			() =>
-				(passes()?.AutoClicker?.Owned || passes()?.AutoClicker?.Awarded || (passes()?.AutoClicker?.GiftedBy ?? 0) > 0)
-					? "OWNED"
-					: passPrices.AutoClicker() !== undefined
-						? robuxPrice(passPrices.AutoClicker())
-						: "-",
-
-			Color3.fromRGB(65, 155, 225),
-
-			() => passes()?.AutoClicker?.Owned === true || passes()?.AutoClicker?.Awarded === true || (passes()?.AutoClicker?.GiftedBy ?? 0) > 0 || GAME_PASSES.AutoClicker.AssetId <= 0 || passPrices.AutoClicker() === undefined,
-
-			() => PurchaseController.promptGamePass("AutoClicker"),
-			1,
-			false,
-			passImages.AutoClicker,
-		),
 
 		offerCard(
 			GAME_PASSES.AutoRebirth.Name,

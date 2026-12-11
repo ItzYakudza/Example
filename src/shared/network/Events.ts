@@ -6,7 +6,7 @@ import { RateLimit } from "shared/utils/RateLimiter";
 import { DataAction, StateAction } from "./Actions";
 export interface PetVisualSnapshot { UserId:number; Username:string; Pets:PetRecord[]; }
 export type AdminStat = "Clicks" | "Rebirths" | "Gems";
-export type AdminGamePass = "AutoClicker" | "AutoRebirth";
+export type AdminGamePass = "AutoRebirth";
 export interface AdminResult { Success: boolean; Message: string; }
 export interface AdminPlayerInfo { UserId: number; Name: string; DisplayName: string; IsOnline: boolean; Role: "Owner" | "Admin" | "Player"; Clicks: number; Rebirths: number; Gems: number; MatchRank?: number; }
 export interface ClientEvents {
@@ -18,7 +18,7 @@ export interface ClientEvents {
  Announce:[adminName:string,message:string];
 }
 export interface ServerEvents {
- CompleteTutorial:[]; Click:[]; Rebirth:[count:number]; BuyUpgrade:[id:string]; UnlockUpgradeCategory:[id:string]; SetAuto:[which:string,enabled:boolean]; SetAutoRebirth:[enabled:boolean]; SetAutoRebirthCount:[count:number];
+ CompleteTutorial:[]; Click:[]; Rebirth:[count:number]; BuyUpgrade:[id:string]; UnlockUpgradeCategory:[id:string]; SetAuto:[enabled:boolean]; SetAutoRebirth:[enabled:boolean]; SetAutoRebirthCount:[count:number];
  HatchPets:[eggId:string,count:number]; BuyGemEgg:[offerId:string]; SetPetEquipped:[petInstanceId:string,equipped:boolean]; SetPetLocked:[petInstanceId:string,locked:boolean]; DeletePets:[petInstanceIds:string[]]; DeleteUnequippedPets:[]; EquipBestPets:[]; UnequipAllPets:[];
 }
 export interface RedeemResult {Success:boolean;Message:string;}
@@ -48,7 +48,7 @@ export const SERVER_EVENT_VALIDATORS:{readonly [K in keyof ServerEvents]:Validat
  Click:(a):a is []=>a.size()===0,
  BuyUpgrade:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()>0&&(a[0] as string).size()<=100,
  UnlockUpgradeCategory:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&isUpgradeCategoryId(a[0] as string),
- SetAuto:(a):a is [string,boolean]=>a.size()===2&&(a[0]==="Free"||a[0]==="Fast")&&typeIs(a[1],"boolean"),
+ SetAuto:(a):a is [boolean]=>a.size()===1&&typeIs(a[0],"boolean"),
  SetAutoRebirth:(a):a is [boolean]=>a.size()===1&&typeIs(a[0],"boolean"),
  SetAutoRebirthCount:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&(a[0]===0||isRebirthOption(a[0])),
  Rebirth:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&isRebirthOption(a[0]),
@@ -71,7 +71,7 @@ export const FUNCTION_VALIDATORS:{readonly [K in keyof Functions]:Validator<Func
  SearchAdminPlayers:(a):a is [string]=>a.size()===1&&typeIs(a[0],"string")&&(a[0] as string).size()<=32,
  AdminSetStat:(a):a is [number,AdminStat,number]=>a.size()===3&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&(a[1]==="Clicks"||a[1]==="Rebirths"||a[1]==="Gems")&&typeIs(a[2],"number"),
  AdminResetData:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0],
- AdminGrantGamePass:(a):a is [number,AdminGamePass]=>a.size()===2&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&(a[1]==="AutoClicker"||a[1]==="AutoRebirth"),
+ AdminGrantGamePass:(a):a is [number,AdminGamePass]=>a.size()===2&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&a[1]==="AutoRebirth",
  AdminKick:(a):a is [number,string]=>a.size()===2&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&typeIs(a[1],"string")&&(a[1] as string).size()<=160,
  AdminBan:(a):a is [number,string]=>a.size()===2&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0]&&typeIs(a[1],"string")&&(a[1] as string).size()<=160,
  AdminUnban:(a):a is [number]=>a.size()===1&&typeIs(a[0],"number")&&a[0]>0&&math.floor(a[0])===a[0],

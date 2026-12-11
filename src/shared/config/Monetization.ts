@@ -3,7 +3,7 @@
 
 import { PlayerData } from "shared/data/PlayerData";
 
-export type GamePassId = "AutoClicker" | "AutoRebirth";
+export type GamePassId = "AutoRebirth";
 export type ProductId = "Gems100" | "Gems500";
 
 export interface GamePassDef {
@@ -27,12 +27,6 @@ export interface ProductDef {
 
 /** Game Pass: постоянные штуки, удобно дарить позже. */
 export const GAME_PASSES: { readonly [K in GamePassId]: GamePassDef } = {
-	AutoClicker: {
-		Id: "AutoClicker",
-		AssetId: 2104044862,
-		Name: "Auto Clicker",
-		Description: "Faster autoclicker, always available",
-	},
 	AutoRebirth: {
 		Id: "AutoRebirth",
 		AssetId: 2108397327,

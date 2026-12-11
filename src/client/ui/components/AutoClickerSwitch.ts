@@ -1,352 +1,66 @@
-import { create, effect, source, spring } from "@rbxts/vide";
-import { PurchaseController } from "client/controllers/PurchaseController";
+import { create, spring, source } from "@rbxts/vide";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
-import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
-import { autoClickRate, FAST_AUTO_RATE } from "shared/config/Upgrades";
+import { autoClickRate } from "shared/config/Upgrades";
 
-type AutoMode = "Off" | "Free" | "Fast";
-
-/** Три сегмента слайдера слева направо. */
-const MODES: readonly AutoMode[] = ["Off", "Free", "Fast"];
-
-/** Подписи сегментов. */
-const MODE_LABELS: Record<AutoMode, string> = { Off: "OFF", Free: "FREE", Fast: "FAST" };
-
-const TRACK_WIDTH = 300;
-const TRACK_HEIGHT = 48;
-
-/**
- * Слайдер автокликера: OFF / FREE / FAST.
- *
- * Режим выбирается кликом по сегменту, кружок едет за пружиной. Сервер — источник правды:
- * выбор сразу уходит в SetAuto, а положение кружка
- * оптимистично показывает выбранный режим, пока сервер не подтвердит.
- * Закрытый FAST открывает покупку геймпасса, закрытый FREE — панель апгрейдов.
- */
+/** Единственный обычный автокликер: доступен после покупки апгрейда. */
 export function AutoClickerSwitch() {
-	// --- Состояние из данных игрока ---
-	const autoLevel = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
-	const autoBase = PlayerDataStore.get<boolean>(["AutoClick", "Free"]);
-	const autoFast = PlayerDataStore.get<boolean>(["AutoClick", "Fast"]);
-	const gamePasses = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
+ const level = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
+ const enabled = PlayerDataStore.get<boolean>(["AutoClick"]);
+ const hasUpgrade = () => (level() ?? 0) > 0;
+ const isEnabled = () => enabled() === true;
+ const target = source(1);
+ const [scale] = spring(target, 0.1, 0.6);
 
-	const hasBase = () => (autoLevel() ?? 0) > 0;
-	const hasFast = () => gamePasses()?.["AutoClicker"]?.Owned === true;
-	const isBaseOn = () => autoBase() === true;
-	const isFastOn = () => autoFast() === true;
-	const isOwned = (m: AutoMode) => m === "Off" || (m === "Free" ? hasBase() : hasFast());
-	const serverMode = (): AutoMode => (isFastOn() ? "Fast" : isBaseOn() ? "Free" : "Off");
-
-	// Оптимистичный режим: пока сервер не прислал подтверждение, показываем выбор игрока
-	const pending = source<AutoMode | undefined>(undefined);
-	effect(() => {
-		const p = pending();
-		if (p !== undefined && p === serverMode()) pending(undefined);
-	});
-	const mode = (): AutoMode => pending() ?? serverMode();
-	const indexOfMode = (m: AutoMode) => (m === "Off" ? 0 : m === "Free" ? 1 : 2);
-	const centerOf = (index: number) => 1 / 6 + index / 3;
-	const indexFromFraction = (f: number) => math.clamp(math.floor(f * 3), 0, 2);
-
-	// --- Наведение и тряска ---
-	const hoverIndex = source(-1);
-	const shakeX = source(0);
-	let lastPointerInputAt = -10;
-
-	const [knobX] = spring(() => centerOf(indexOfMode(mode())), 0.16, 0.72);
-
-	const switchTarget = source(1);
-	const [switchScale] = spring(switchTarget, 0.1, 0.6);
-
-	const knobColors = () => (mode() === "Off" ? Theme.gradients.red : Theme.gradients.green);
-
-	/** Подпись сегмента плавно тает рядом с кружком и возвращается, когда он уезжает. */
-	const labelFade = (m: AutoMode) => {
-		const distance = math.abs(knobX() - centerOf(indexOfMode(m)));
-		const fade = math.clamp((distance - 0.055) / 0.13, 0, 1);
-		return (1 - fade) * 0.92;
-	};
-
-	// --- Выбор режима ---
-	let shaking = false;
-	const deny = (target: AutoMode) => {
-		// Данные ещё грузятся — не показываем покупку раньше времени
-		if (!PlayerDataStore.isReady()) return;
-		if (target === "Fast") {
-			PurchaseController.promptGamePass("AutoClicker");
-		} else if (target === "Free") {
-			// FREE покупается апгрейдом — открываем панель апгрейдов
-			if (UiStore.active() !== "upgrades") UiStore.toggle("upgrades");
-		}
-		// Тряска кружка: режим недоступен
-		if (shaking) return;
-		shaking = true;
-		task.spawn(() => {
-			for (const offset of [5, -5, 4, -4, 2, -2, 0]) {
-				shakeX(offset);
-				task.wait(0.035);
-			}
-			shaking = false;
-		});
-	};
-
-	const selectMode = (target: AutoMode) => {
-		if (target === mode()) return;
-		if (!isOwned(target)) {
-			deny(target);
-			return;
-		}
-		pending(target);
-		// Страховка: если сервер не подтвердил за 2 с, откатываемся к серверному режиму
-		task.delay(2, () => {
-			if (pending() === target) pending(undefined);
-		});
-		if (target !== "Free" && isBaseOn()) UpgradeController.setAuto("Free", false);
-		if (target !== "Fast" && isFastOn()) UpgradeController.setAuto("Fast", false);
-		if (target === "Free") UpgradeController.setAuto("Free", true);
-		else if (target === "Fast") UpgradeController.setAuto("Fast", true);
-	};
-
-	// --- Выбор сегмента по координате клика ---
-	let track: TextButton;
-	const fractionFromX = (x: number) =>
-		math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1);
-
-	// --- Подписи сегментов ---
-	const rateText = (m: AutoMode) => {
-		const level = autoLevel() ?? 0;
-
-		if (m === "Free") return `${autoClickRate(level)}/s`;
-		if (m === "Fast") return `${math.max(FAST_AUTO_RATE, autoClickRate(level))}/s`;
-
-		return "0/s";
-	};
-
-	const nameColor = (m: AutoMode) => {
-		if (!isOwned(m)) return Color3.fromRGB(90, 95, 120);
-		return mode() === m ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(145, 150, 175);
-	};
-	const subColor = (m: AutoMode) => (mode() === m ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(160, 165, 190));
-
-	const segment = (m: AutoMode, i: number) =>
-		create("Frame")({
-			Name: `Segment_${m}`,
-			Size: UDim2.fromScale(1 / 3, 1),
-			Position: UDim2.fromScale(i / 3, 0),
-			BackgroundTransparency: 1,
-			ZIndex: 2,
-
-			[0]: create("TextLabel")({
-				Name: "Name",
-				Size: new UDim2(1, 0, 0, 26),
-				Position: new UDim2(0, 0, 0, 2),
-				BackgroundTransparency: 1,
-				Text: MODE_LABELS[m],
-				TextSize: 20,
-				FontFace: Theme.fonts.display,
-				TextColor3: () => nameColor(m),
-				TextTransparency: () => labelFade(m),
-				ZIndex: 2,
-
-				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(20, 20, 30),
-					Thickness: 3,
-					LineJoinMode: Enum.LineJoinMode.Bevel,
-					Transparency: () => labelFade(m),
-				}),
-			}),
-			[1]: create("TextLabel")({
-				Name: "Rate",
-				Size: new UDim2(1, 0, 0, 14),
-				Position: new UDim2(0, 0, 0, 28),
-				BackgroundTransparency: 1,
-				Text: () => rateText(m),
-				TextSize: 14,
-				FontFace: Theme.fonts.bold,
-				TextColor3: () => subColor(m),
-				TextTransparency: () => labelFade(m),
-				Visible: () => isOwned(m),
-				ZIndex: 2,
-			}),
-			[2]: create("ImageLabel")({
-				Name: "Lock",
-				Size: UDim2.fromOffset(14, 14),
-				Position: new UDim2(0.5, 0, 0, 29),
-				AnchorPoint: new Vector2(0.5, 0),
-				BackgroundTransparency: 1,
-				Image: Assets.lock,
-				ImageTransparency: () => math.min(1, 0.15 + labelFade(m)),
-				ScaleType: Enum.ScaleType.Fit,
-				Visible: () => !isOwned(m),
-				ZIndex: 2,
-			}),
-		});
-
-	track = create("TextButton")({
-		Name: "Track",
-		Size: UDim2.fromOffset(TRACK_WIDTH, TRACK_HEIGHT),
-		Position: new UDim2(0.5, 0, 0, 20),
-		AnchorPoint: new Vector2(0.5, 0),
-		BackgroundColor3: Color3.fromRGB(18, 20, 32),
-		BorderSizePixel: 0,
-		ClipsDescendants: true,
-		Text: "",
-		AutoButtonColor: false,
-		ZIndex: 1,
-
-		InputBegan: (input: InputObject) => {
-			if (
-				input.UserInputType !== Enum.UserInputType.MouseButton1 &&
-				input.UserInputType !== Enum.UserInputType.Touch
-			) {
-				return;
-			}
-			lastPointerInputAt = os.clock();
-			selectMode(MODES[indexFromFraction(fractionFromX(input.Position.X))]);
-		},
-		InputChanged: (input: InputObject) => {
-			if (input.UserInputType !== Enum.UserInputType.MouseMovement) return;
-			hoverIndex(indexFromFraction(fractionFromX(input.Position.X)));
-		},
-		Activated: () => {
-			// Мышь и касание выбирают сегмент в InputBegan; Activated — клавиатура/геймпад
-			if (os.clock() - lastPointerInputAt < 0.3) return;
-			const current = indexOfMode(mode());
-			for (let step = 1; step <= 3; step++) {
-				const candidate = MODES[(current + step) % 3];
-				if (isOwned(candidate)) {
-					selectMode(candidate);
-					return;
-				}
-			}
-		},
-		MouseEnter: () => switchTarget(1.05),
-		MouseLeave: () => {
-			switchTarget(1);
-			hoverIndex(-1);
-		},
-		MouseButton1Down: () => switchTarget(0.94),
-		MouseButton1Up: () => switchTarget(1.05),
-
-		[0]: create("UIScale")({ Scale: switchScale }),
-		[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		[2]: create("UIStroke")({
-			Color: Color3.fromRGB(48, 52, 78),
-			Thickness: 2.5,
-		}),
-
-		// Нейтральная подсветка сегмента под курсором — без акцентных цветов
-		[3]: create("Frame")({
-			Name: "HoverHighlight",
-			Size: UDim2.fromScale(1 / 3, 1),
-			Position: () => new UDim2(hoverIndex() / 3, 0, 0, 0),
-			Visible: () => hoverIndex() >= 0,
-			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BackgroundTransparency: 0.92,
-			BorderSizePixel: 0,
-			ZIndex: 1,
-
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
-		}),
-
-		[4]: create("Frame")({
-			Name: "Divider1",
-			Size: new UDim2(0, 2, 0.55, 0),
-			Position: UDim2.fromScale(1 / 3, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: Color3.fromRGB(55, 60, 90),
-			BackgroundTransparency: 0.45,
-			BorderSizePixel: 0,
-			ZIndex: 1,
-		}),
-		[5]: create("Frame")({
-			Name: "Divider2",
-			Size: new UDim2(0, 2, 0.55, 0),
-			Position: UDim2.fromScale(2 / 3, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: Color3.fromRGB(55, 60, 90),
-			BackgroundTransparency: 0.45,
-			BorderSizePixel: 0,
-			ZIndex: 1,
-		}),
-
-		[6]: segment("Off", 0),
-		[7]: segment("Free", 1),
-		[8]: segment("Fast", 2),
-
-		// Кружок с тенью и глянцем
-		[9]: create("Frame")({
-			Name: "Knob",
-			Size: UDim2.fromOffset(40, 40),
-			Position: () => new UDim2(knobX(), shakeX() * 2, 0.5, 0),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			ZIndex: 5,
-
-			[1]: create("Frame")({
-				Name: "Shadow",
-				Size: UDim2.fromScale(1, 1),
-				Position: new UDim2(0, 0, 0, 3),
-				BackgroundColor3: Color3.fromRGB(0, 0, 0),
-				BackgroundTransparency: 0.55,
-				BorderSizePixel: 0,
-				ZIndex: 4,
-
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			}),
-			[2]: create("Frame")({
-				Name: "Body",
-				Size: UDim2.fromScale(1, 1),
-				BackgroundColor3: Color3.fromRGB(255, 255, 255),
-				BorderSizePixel: 0,
-				ZIndex: 5,
-
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[1]: create("UIStroke")({
-					Color: Color3.fromRGB(12, 14, 24),
-					Thickness: 3,
-				}),
-				[2]: create("UIGradient")({
-					Color: knobColors,
-					Rotation: 90,
-				}),
-			}),
-		}),
-	});
-
-	return create("Frame")({
-		Name: "AutoClickerSwitch",
-		// Явная ширина по треку: AutomaticSize.X вместе с Title шириной (1, 0) давал
-		// циклическую зависимость, из-за которой контейнер раздувался на весь экран
-		// и его прозрачная область перекрывала кнопку клика.
-		Size: UDim2.fromOffset(TRACK_WIDTH, 68),
-		Position: new UDim2(0.5, 0, 1, -10),
-		AnchorPoint: new Vector2(0.5, 1),
-		BackgroundTransparency: 1,
-		// Ловит ввод только трек: прозрачный контейнер иначе съедал бы клики
-		Active: false,
-		ZIndex: 10,
-
-		[0]: create("TextLabel")({
-			Name: "Title",
-			Size: new UDim2(1, 0, 0, 22),
-			BackgroundTransparency: 1,
-			Text: "AUTO CLICK",
-			TextSize: 20,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 255, 255),
-			ZIndex: 2,
-
-			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(20, 20, 30),
-				Thickness: 3,
-				LineJoinMode: Enum.LineJoinMode.Bevel,
-			}),
-		}),
-
-		[2]: track,
-	});
+ return create("TextButton")({
+  Name: "AutoClickerSwitch",
+  Size: UDim2.fromOffset(176, 46),
+  Position: new UDim2(0.5, 0, 1, -12),
+  AnchorPoint: new Vector2(0.5, 1),
+  BackgroundColor3: Color3.fromRGB(255, 255, 255),
+  BorderSizePixel: 0,
+  Text: "",
+  AutoButtonColor: false,
+  ZIndex: 10,
+  Activated: () => {
+   if (!hasUpgrade()) {
+    if (UiStore.active() !== "upgrades") UiStore.toggle("upgrades");
+    return;
+   }
+   UpgradeController.setAuto(!isEnabled());
+  },
+  MouseEnter: () => target(1.05),
+  MouseLeave: () => target(1),
+  MouseButton1Down: () => target(0.94),
+  MouseButton1Up: () => target(1.05),
+  [0]: create("UIScale")({ Scale: scale }),
+  [1]: create("UICorner")({ CornerRadius: new UDim(0, 13) }),
+  [2]: create("UIStroke")({
+   Color: Theme.colors.outline,
+   Thickness: 3,
+   ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+  }),
+  [3]: create("UIGradient")({
+   Color: () => isEnabled() ? Theme.gradients.green : Theme.gradients.red,
+   Rotation: 90,
+  }),
+  [4]: create("TextLabel")({
+   Size: UDim2.fromScale(1, 1),
+   BackgroundTransparency: 1,
+   Text: () => hasUpgrade()
+    ? `AUTO CLICK · ${isEnabled() ? "ON" : "OFF"} · ${autoClickRate(level() ?? 0)}/s`
+    : "AUTO CLICK · LOCKED",
+   TextSize: 18,
+   FontFace: Theme.fonts.display,
+   TextColor3: Color3.fromRGB(255, 255, 255),
+   ZIndex: 2,
+   [0]: create("UIStroke")({
+    Color: Theme.colors.textOutline,
+    Thickness: 3,
+    LineJoinMode: Enum.LineJoinMode.Bevel,
+   }),
+  }),
+ });
 }

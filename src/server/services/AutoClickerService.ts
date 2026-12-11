@@ -1,11 +1,10 @@
 // server/services/AutoClickerService.ts
 import { Players } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
-import { autoClickRate, FAST_AUTO_RATE, getUpgradeLevel } from "shared/config/Upgrades";
+import { autoClickRate, getUpgradeLevel } from "shared/config/Upgrades";
 import { ClicksService } from "server/services/ClicksService";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerService } from "server/services/PlayerService";
-import { ownsPass } from "shared/config/Monetization";
 
 const TICK = 0.25;
 
@@ -23,12 +22,7 @@ function runLoop(player: Player) {
 		}
 
 		const upgradeRate = autoClickRate(getUpgradeLevel(data, "AutoClicker"));
-		const freePart = data.AutoClick.Free && upgradeRate > 0 ? upgradeRate : 0;
-
-		const hasFast = ownsPass(data, "AutoClicker");
-		const fastPart = data.AutoClick.Fast && hasFast ? FAST_AUTO_RATE : 0;
-
-		const rate = freePart + fastPart;
+		const rate = data.AutoClick && upgradeRate > 0 ? upgradeRate : 0;
 		if (rate <= 0) {
 			accumulated = 0;
 			continue;

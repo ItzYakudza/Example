@@ -3,9 +3,6 @@
 
 import { PlayerData } from "shared/data/PlayerData";
 import {
-	comboBonus,
-	comboCap,
-	comboWindow,
 	critChance,
 	critMultiplier,
 	gemFindChance,
@@ -19,9 +16,6 @@ export type UpgradeId =
 	| "RebirthSlots"
 	| "CritChance"
 	| "CritPower"
-	| "ComboPower"
-	| "ComboKeeper"
-	| "ComboSpeed"
 	| "GemFinder";
 
 export interface UpgradeDef {
@@ -48,9 +42,6 @@ export function autoClickRate(level: number): number {
 
 /** Maximum BASE upgrade level; keep this as the single source of truth. */
 export const AUTO_CLICKER_MAX_LEVEL = 8;
-
-/** FAST game-pass mode is twice the maximum BASE speed. */
-export const FAST_AUTO_RATE = autoClickRate(AUTO_CLICKER_MAX_LEVEL) * 2;
 
 /** Множитель гемов за реберт: x1.00, x1.15, x1.30, … */
 export function gemMultiplier(level: number): number {
@@ -112,36 +103,12 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		Describe: (level) => `Crit chance ${pct(critChance(level))}`,
 	},
 	{
-		Id: "ComboPower",
-		Name: "Combo Power",
-		MaxLevel: 10,
-		BaseCost: 50,
-		CostGrowth: 1.5,
-		Describe: (level) => `Max combo x${fmt(1 + comboBonus(level))}`,
-	},
-	{
-		Id: "ComboKeeper",
-		Name: "Combo Keeper",
-		MaxLevel: 8,
-		BaseCost: 40,
-		CostGrowth: 1.45,
-		Describe: (level) => `Combo lasts ${fmt(comboWindow(level))} s`,
-	},
-	{
 		Id: "CritPower",
 		Name: "Crit Power",
 		MaxLevel: 10,
 		BaseCost: 60,
 		CostGrowth: 1.5,
 		Describe: (level) => `Crit hits x${critMultiplier(level)}`,
-	},
-	{
-		Id: "ComboSpeed",
-		Name: "Combo Speed",
-		MaxLevel: 8,
-		BaseCost: 80,
-		CostGrowth: 1.5,
-		Describe: (level) => `Max combo after ${comboCap(level)} clicks`,
 	},
 	{
 		Id: "GemFinder",

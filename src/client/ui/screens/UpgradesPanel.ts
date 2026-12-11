@@ -424,24 +424,6 @@ function UpgradeNodeCard(
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
 		},
-		ComboPower: {
-			icon: Assets.hearth,
-			top: Color3.fromRGB(35, 190, 255),
-			bottom: Color3.fromRGB(0, 112, 235),
-			glow: Color3.fromRGB(120, 225, 255),
-		},
-		ComboKeeper: {
-			icon: Assets.clock,
-			top: Color3.fromRGB(35, 190, 255),
-			bottom: Color3.fromRGB(0, 112, 235),
-			glow: Color3.fromRGB(120, 225, 255),
-		},
-		ComboSpeed: {
-			icon: Assets.clickButton,
-			top: Color3.fromRGB(35, 190, 255),
-			bottom: Color3.fromRGB(0, 112, 235),
-			glow: Color3.fromRGB(120, 225, 255),
-		},
 		GemFinder: {
 			icon: Assets.gem,
 			top: Color3.fromRGB(35, 190, 255),
@@ -453,12 +435,6 @@ function UpgradeNodeCard(
 	const categoryPalette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
 		Precision: {
 			icon: Assets.crit,
-			top: Color3.fromRGB(255, 190, 55),
-			bottom: Color3.fromRGB(245, 112, 0),
-			glow: Color3.fromRGB(255, 225, 125),
-		},
-		Combo: {
-			icon: Assets.hearth,
 			top: Color3.fromRGB(255, 190, 55),
 			bottom: Color3.fromRGB(245, 112, 0),
 			glow: Color3.fromRGB(255, 225, 125),
@@ -843,8 +819,6 @@ function buildMap(
 			? "Main"
 			: nodes === CATEGORY_UPGRADE_TREES.Precision
 				? "Precision"
-				: nodes === CATEGORY_UPGRADE_TREES.Combo
-					? "Combo"
 					: "Fortune";
 	const mysterySlots = MYSTERY_SLOTS[mapKey];
 	const isMainMap = mapKey === "Main";

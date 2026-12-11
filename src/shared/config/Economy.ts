@@ -67,25 +67,16 @@ export function rebirthClickMultiplier(rebirths: number): number {
  return 1 + fastRebirths * REBIRTH_FAST_GROWTH + slowRebirths * REBIRTH_SLOW_GROWTH;
 }
 
-/**
- * Complete click multiplier shared by the server and client.
- * Pass comboMultiplier = 1 for automated clicks and non-combo rewards.
- */
+/** Complete click multiplier shared by the server and client. */
 export function clickMultiplier(
  rebirths: number,
  clickPowerLevel = 0,
  pets: PetLike[] = [],
- comboMultiplier = 1,
 ): number {
- return (
-  rebirthClickMultiplier(rebirths) *
-  clickPowerMultiplier(clickPowerLevel) *
-  equippedPetMultiplier(pets) *
-  comboMultiplier
- );
+ return rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel) * equippedPetMultiplier(pets);
 }
 
-/** Base click value without pets or combo, retained for systems that need the base amount. */
+/** Base click value without pets, retained for systems that need the base amount. */
 export function clickAmount(rebirths: number, clickPowerLevel = 0): number {
  return rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel);
 }

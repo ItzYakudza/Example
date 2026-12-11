@@ -3,6 +3,24 @@ import { DATA_VERSION, PetRecord, PlayerData } from "./PlayerData";
 
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+ [11]: (data) => {
+  const record = data as unknown as Record<string, unknown>;
+  const oldAutoClick = record.AutoClick;
+  if (typeIs(oldAutoClick, "table")) {
+   const old = oldAutoClick as Record<string, unknown>;
+   record.AutoClick = old.Free === true;
+  } else if (!typeIs(oldAutoClick, "boolean")) {
+   record.AutoClick = false;
+  }
+  const gamePasses = typeIs(record.GamePasses, "table") ? record.GamePasses as Record<string, unknown> : {};
+  delete gamePasses.AutoClicker;
+  const upgrades = typeIs(record.Upgrades, "table") ? record.Upgrades as Record<string, unknown> : {};
+  delete upgrades.ComboPower;
+  delete upgrades.ComboKeeper;
+  delete upgrades.ComboSpeed;
+  delete upgrades.Category_Combo;
+  data.Upgrades = upgrades as PlayerData["Upgrades"];
+ },
  [9]: (data) => {
   const record = data as unknown as Record<string, unknown>;
   delete record.Unlocks;
