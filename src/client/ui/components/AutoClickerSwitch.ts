@@ -23,7 +23,7 @@ export function AutoClickerSwitch() {
    const clickPosition = clickAreaPosition();
    return new UDim2(
     clickPosition.X.Scale,
-    clickPosition.X.Offset + CLICK_AREA_WIDTH / 2 + 20,
+    clickPosition.X.Offset + CLICK_AREA_WIDTH / 2 + 34,
     clickPosition.Y.Scale,
     clickPosition.Y.Offset - CLICK_AREA_WIDTH / 2 + 24,
    );
@@ -33,7 +33,7 @@ export function AutoClickerSwitch() {
   BorderSizePixel: 0,
   ZIndex: 12,
   [0]: (icon = create("ImageButton")({
-   Name: "RebirthIcon",
+   Name: "Icon",
    Size: UDim2.fromScale(1, 1),
    Position: UDim2.fromScale(0, 0),
    BackgroundTransparency: 1,
