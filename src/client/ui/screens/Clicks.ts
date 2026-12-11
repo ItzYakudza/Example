@@ -14,10 +14,8 @@ import { formatNumber } from "shared/utils/FormatNumber";
 /** Нижняя часть интерфейса: кнопка ручного клика и переключатель автокликера. */
 export function Clicks() {
 	// Нажатие и наведение
-	const buttonTarget = source(1);
-	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
 	const pressDepthTarget = source(0);
-	const [pressDepth] = spring(pressDepthTarget, 0.1, 0.65);
+	const [pressDepth] = spring(pressDepthTarget, 0.1, 1);
 	let isPressingButton = false;
 
 	// Базовая сила клика и питомцы нужны для подписи над кнопкой.
@@ -37,10 +35,6 @@ export function Clicks() {
 		BackgroundTransparency: 1,
 		// ВАЖНО: здесь нельзя ставить Interactable: false — свойство каскадное
 		// и глушит ввод у всех потомков, включая саму кнопку клика.
-
-		[0]: create("UIScale")({
-			Scale: buttonScale,
-		}),
 
 		// Награда за обычный клик — все текущие множители, кроме критического удара.
 		[1]: create("TextLabel")({
@@ -64,7 +58,7 @@ export function Clicks() {
 
 		[3]: create("Frame")({
 			Name: "ClickButtonBase",
-			Size: () => UDim2.fromOffset(200, 214 - pressDepth()),
+			Size: UDim2.fromOffset(200, 214),
 			Position: new UDim2(0.5, 0, 0, 214),
 			AnchorPoint: new Vector2(0.5, 1),
 			BackgroundColor3: Color3.fromRGB(13, 55, 112),
@@ -82,7 +76,7 @@ export function Clicks() {
 			[2]: create("ImageButton")({
 				Name: "ClickButton",
 				Size: UDim2.fromOffset(200, 200),
-				Position: UDim2.fromScale(0.5, 0),
+				Position: () => new UDim2(0.5, 0, 0, pressDepth()),
 				AnchorPoint: new Vector2(0.5, 0),
 				BackgroundColor3: Color3.fromRGB(45, 195, 255),
 				BorderSizePixel: 0,
@@ -96,7 +90,6 @@ export function Clicks() {
 						input.UserInputType === Enum.UserInputType.Touch
 					) {
 						isPressingButton = true;
-						buttonTarget(0.9);
 						pressDepthTarget(12);
 						const position = new Vector2(input.Position.X, input.Position.Y);
 						setManualClickPosition(position);
@@ -106,12 +99,8 @@ export function Clicks() {
 				Activated: () => {
 					ClicksController.fireClick();
 				},
-				MouseEnter: () => {
-					if (!isPressingButton) buttonTarget(1.08);
-				},
 				MouseLeave: () => {
-					buttonTarget(1);
-					pressDepthTarget(0);
+					if (!isPressingButton) pressDepthTarget(0);
 				},
 
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
@@ -149,7 +138,6 @@ export function Clicks() {
 			input.UserInputType === Enum.UserInputType.Touch
 		) {
 			isPressingButton = false;
-			buttonTarget(1);
 			pressDepthTarget(0);
 		}
 	});

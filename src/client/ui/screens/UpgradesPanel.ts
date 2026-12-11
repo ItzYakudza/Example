@@ -338,10 +338,10 @@ function UpgradeNodeCard(
 	zoom: () => number,
 ) {
 	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 0.7);
+	const [appearScale] = spring(appearTarget, 0.18, 1);
 	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 0.7);
-	const buttonAnimation = useButtonAnimation();
+	const [revealY] = spring(revealTarget, 0.18, 1);
+	const buttonAnimation = useButtonAnimation(1.06, 0.9, 1)
 	const isHovered = source(false);
 
 	let alive = true;
@@ -732,9 +732,9 @@ function UpgradeNodeCard(
 
 function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay = 0) {
 	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 0.7);
+	const [appearScale] = spring(appearTarget, 0.18, 1);
 	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 0.7);
+	const [revealY] = spring(revealTarget, 0.18, 1);
 
 	let alive = true;
 	let wasVisible = false;
@@ -878,7 +878,7 @@ function buildMap(
 	if (hasHub) {
 		const hubCenterX = CANVAS_PADDING - metrics.minX;
 		const hubCenterY = CANVAS_PADDING - metrics.minY;
-		const hubButtonAnimation = useButtonAnimation(1.06, 0.9);
+		const hubButtonAnimation = useButtonAnimation(1.06, 0.9, 1)
 		
 		children[nodeIndex++] = create("Frame")({
 			Name: "Hub",
@@ -1003,9 +1003,9 @@ export function UpgradesPanel() {
 	const panX = source(0);
 	const panY = source(0);
 
-	const [smoothZoom] = spring(zoom, 0.18, 0.7);
-	const [smoothPanX] = spring(panX, 0.18, 0.7);
-	const [smoothPanY] = spring(panY, 0.18, 0.7);
+	const [smoothZoom] = spring(zoom, 0.18, 1);
+	const [smoothPanX] = spring(panX, 0.18, 1);
+	const [smoothPanY] = spring(panY, 0.18, 1);
 	const renderedZoom = () => math.round(smoothZoom() * 1000) / 1000;
 	const renderedPanX = () => math.round(smoothPanX());
 	const renderedPanY = () => math.round(smoothPanY());
