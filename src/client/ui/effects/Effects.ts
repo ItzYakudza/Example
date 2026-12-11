@@ -3,23 +3,12 @@ import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 
 const rng = new Random();
-const MAX_ALIVE = 30;
-/** Сколько крупных надписей (крит) пускаем сверх общего лимита. */
-const PRIORITY_HEADROOM = 4;
-
 let layer: Frame | undefined;
-let alive = 0;
-let alivePopups = 0;
-const MAX_ALIVE_POPUPS = 60;
 
 const OUTLINE = Theme.colors.textOutline;
 
 function track(instance: Instance, lifetime: number) {
-	alive++;
-	task.delay(lifetime, () => {
-		alive--;
-		instance.Destroy();
-	});
+	task.delay(lifetime, () => instance.Destroy());
 }
 
 /** Слой поверх интерфейса, куда эффекты кладут временные элементы. */
@@ -47,8 +36,6 @@ export const Effects = {
 	 */
 	floatText(text: string, position: UDim2, color: Color3, textSize = 40, priority = false) {
 		if (layer === undefined) return;
-		if (!priority && alive >= MAX_ALIVE) return;
-		if (priority && alive >= MAX_ALIVE + PRIORITY_HEADROOM) return;
 
 		const stroke = create("UIStroke")({
 			Color: OUTLINE,
@@ -99,7 +86,7 @@ export const Effects = {
 
 	/** Короткий белый полупрозрачный круг в точке клика. */
 	clickRipple(position: UDim2) {
-		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
+		if (layer === undefined) return;
 
 		const ring = create("Frame")({
 			Size: UDim2.fromOffset(38, 38),
@@ -174,7 +161,7 @@ export const Effects = {
 
 	/** Белая вспышка по форме большой кнопки клика, без разлетающихся частиц. */
 	clickButtonRipple(parent: GuiObject, position: UDim2, buttonSize: Vector2) {
-		if (alive >= MAX_ALIVE * 2) return;
+		
 
 		const overlay = create("Frame")({
 			Size: UDim2.fromOffset(buttonSize.X + 80, buttonSize.Y + 80),
@@ -200,8 +187,7 @@ export const Effects = {
 
 	/** Минималистичный текстовый popup для клика. */
 	clickPopup(text: string, position: UDim2) {
-		if (layer === undefined || alivePopups >= MAX_ALIVE_POPUPS) return;
-		alivePopups++;
+		if (layer === undefined) return;
 
 		const scale = create("UIScale")({ Scale: 0.62 });
 		const stroke = create("UIStroke")({
@@ -247,9 +233,6 @@ export const Effects = {
 		TweenService.Create(label, info, { TextTransparency: 1 }).Play();
 		TweenService.Create(stroke, info, { Transparency: 1 }).Play();
 		track(container, duration + 0.05);
-		task.delay(duration + 0.05, () => {
-			alivePopups--;
-		});
 	},
 
 	/** Россыпь картинок (гемов) из точки: разлетаются, вращаются и тают. */
@@ -257,7 +240,7 @@ export const Effects = {
 		if (layer === undefined) return;
 
 		for (let i = 0; i < count; i++) {
-			if (alive >= MAX_ALIVE * 2) return;
+			
 
 			const angle = rng.NextNumber(0, math.pi * 2);
 			const distance = rng.NextNumber(140, 380);
