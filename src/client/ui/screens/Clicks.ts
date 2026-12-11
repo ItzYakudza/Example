@@ -38,6 +38,10 @@ export function Clicks() {
 		// ВАЖНО: здесь нельзя ставить Interactable: false — свойство каскадное
 		// и глушит ввод у всех потомков, включая саму кнопку клика.
 
+		[0]: create("UIScale")({
+			Scale: buttonScale,
+		}),
+
 		// Награда за обычный клик — все текущие множители, кроме критического удара.
 		[1]: create("TextLabel")({
 			Name: "ClickAmount",
@@ -60,7 +64,7 @@ export function Clicks() {
 
 		[3]: create("Frame")({
 			Name: "ClickButtonBase",
-			Size: UDim2.fromOffset(200, 214),
+			Size: () => UDim2.fromOffset(200, 214 - pressDepth()),
 			Position: new UDim2(0.5, 0, 0, 214),
 			AnchorPoint: new Vector2(0.5, 1),
 			BackgroundColor3: Color3.fromRGB(13, 55, 112),
@@ -80,7 +84,7 @@ export function Clicks() {
 				Size: UDim2.fromOffset(200, 200),
 				Position: UDim2.fromScale(0.5, 0),
 				AnchorPoint: new Vector2(0.5, 0),
-				BackgroundTransparency: 1,
+				BackgroundColor3: Color3.fromRGB(45, 195, 255),
 				BorderSizePixel: 0,
 				Image: "",
 				AutoButtonColor: false,
@@ -106,45 +110,33 @@ export function Clicks() {
 					if (!isPressingButton) buttonTarget(1.08);
 				},
 				MouseLeave: () => {
-					if (!isPressingButton) {
-						buttonTarget(1);
-						pressDepthTarget(0);
-					}
+					buttonTarget(1);
+					pressDepthTarget(0);
 				},
 
-				[0]: create("Frame")({
-					Name: "ClickButtonVisual",
-					Size: UDim2.fromOffset(200, 200),
-					Position: () => UDim2.fromOffset(0, pressDepth()),
-					BackgroundColor3: Color3.fromRGB(45, 195, 255),
-					BorderSizePixel: 0,
-					ZIndex: 3,
-
-					[0]: create("UIScale")({ Scale: buttonScale }),
-					[1]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
-					[2]: create("UIStroke")({
-						Color: Color3.fromRGB(255, 255, 255),
-						Transparency: 0.75,
-						Thickness: 3,
-						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-					}),
-					[3]: create("UIGradient")({
-						Color: new ColorSequence(
-							Color3.fromRGB(105, 229, 255),
-							Color3.fromRGB(30, 160, 235),
-						),
-						Rotation: 90,
-					}),
-					[4]: create("ImageLabel")({
-						Name: "ClickIcon",
-						Size: UDim2.fromOffset(142, 142),
-						Position: UDim2.fromScale(0.5, 0.5),
-						AnchorPoint: new Vector2(0.5, 0.5),
-						BackgroundTransparency: 1,
-						Image: Assets.clickButton,
-						ScaleType: Enum.ScaleType.Fit,
-						ZIndex: 4,
-					}),
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
+				[1]: create("UIStroke")({
+					Color: Color3.fromRGB(255, 255, 255),
+					Transparency: 0.75,
+					Thickness: 3,
+					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+				}),
+				[2]: create("UIGradient")({
+					Color: new ColorSequence(
+						Color3.fromRGB(105, 229, 255),
+						Color3.fromRGB(30, 160, 235),
+					),
+					Rotation: 90,
+				}),
+				[3]: create("ImageLabel")({
+					Name: "ClickIcon",
+					Size: UDim2.fromOffset(142, 142),
+					Position: UDim2.fromScale(0.5, 0.5),
+					AnchorPoint: new Vector2(0.5, 0.5),
+					BackgroundTransparency: 1,
+					Image: Assets.clickButton,
+					ScaleType: Enum.ScaleType.Fit,
+					ZIndex: 4,
 				}),
 			}),
 		}),

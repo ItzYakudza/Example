@@ -341,7 +341,7 @@ function UpgradeNodeCard(
 	const [appearScale] = spring(appearTarget, 0.18, 0.7);
 	const revealTarget = source(18);
 	const [revealY] = spring(revealTarget, 0.18, 0.7);
-	const buttonAnimation = useButtonAnimation(1.06, 0.9);
+	const buttonAnimation = useButtonAnimation();
 	const isHovered = source(false);
 
 	let alive = true;
@@ -461,7 +461,7 @@ function UpgradeNodeCard(
 
 	const selectButton = create("TextButton")({
 		Name: "Select",
-		Size: () => UDim2.fromOffset(HEX_WIDTH / buttonAnimation.scale(), HEX_HEIGHT / buttonAnimation.scale()),
+		Size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
 		Position: new UDim2(0.5, 0, 0.5, 0),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
@@ -901,7 +901,7 @@ function buildMap(
 			),
 			2: create("TextButton")({
 				Name: "HubAction",
-				Size: () => UDim2.fromOffset(HEX_WIDTH / hubButtonAnimation.scale(), HEX_HEIGHT / hubButtonAnimation.scale()),
+				Size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
 				Position: new UDim2(0.5, 0, 0.5, 0),
 				AnchorPoint: new Vector2(0.5, 0.5),
 				BackgroundTransparency: 1,
