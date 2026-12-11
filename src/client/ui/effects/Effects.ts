@@ -173,13 +173,15 @@ export const Effects = {
 
 
 	/** Белая вспышка по форме большой кнопки клика, без разлетающихся частиц. */
-	clickButtonRipple(position: UDim2, buttonSize: Vector2, buttonZIndex: number) {
-		if (layer === undefined || alive >= MAX_ALIVE * 2) return;
+	clickButtonRipple(parent: GuiObject, buttonCenter: Vector2, buttonSize: Vector2, buttonZIndex: number) {
+		if (alive >= MAX_ALIVE * 2) return;
 
-		const expansion = 64;
+		// Render in the button's own parent so its lower ZIndex is truly behind the button.
+		const expansion = 18;
+		const center = buttonCenter.sub(parent.AbsolutePosition);
 		const overlay = create("Frame")({
-			Size: UDim2.fromOffset(buttonSize.X + expansion * 2, buttonSize.Y + expansion * 2),
-			Position: position,
+			Size: UDim2.fromOffset(buttonSize.X + 12, buttonSize.Y + 12),
+			Position: UDim2.fromOffset(center.X, center.Y),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: 0.28,
@@ -187,13 +189,13 @@ export const Effects = {
 			Active: false,
 			Selectable: false,
 			ZIndex: math.max(1, buttonZIndex - 1),
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 48) }),
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 36) }),
 		});
-		overlay.Parent = layer;
+		overlay.Parent = parent;
 
 		const duration = 0.48;
 		TweenService.Create(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size: UDim2.fromOffset(buttonSize.X + expansion * 3.2, buttonSize.Y + expansion * 3.2),
+			Size: UDim2.fromOffset(buttonSize.X + expansion * 2, buttonSize.Y + expansion * 2),
 			BackgroundTransparency: 1,
 		}).Play();
 		track(overlay, duration + 0.05);
