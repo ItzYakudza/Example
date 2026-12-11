@@ -232,7 +232,7 @@ function createHexagonLayer(
 	visible?: () => boolean,
 	zIndex = 3,
 ) {
-	const rows = 17;
+	const rows = 33;
 	const innerHeight = height - inset * 2;
 	const rowHeight = innerHeight / rows;
 	const slices: Record<number, Instance> = {};
