@@ -107,13 +107,8 @@ export function Clicks() {
 			if (clickButton?.IsA("GuiObject")) {
 				const buttonPosition = clickButton.AbsolutePosition;
 				const buttonSize = clickButton.AbsoluteSize;
-				const layerPosition = clicksFrame.AbsolutePosition;
-				const center = buttonPosition.add(new Vector2(buttonSize.X / 2, buttonSize.Y / 2));
-				Effects.clickButtonRipple(
-					clicksFrame,
-					new UDim2(0.5, 0, 0, 925),
-					buttonSize,
-				);
+				const center = buttonPosition.add(buttonSize.div(2));
+				Effects.clickButtonRipple(clicksFrame, center, buttonSize);
 			}
 		}
 	});

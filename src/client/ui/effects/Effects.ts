@@ -7,8 +7,8 @@ let layer: Frame | undefined;
 
 const OUTLINE = Theme.colors.textOutline;
 
-function getResponsiveScale(): number {
-	let ancestor: Instance | undefined = layer;
+function getResponsiveScale(parent: Instance): number {
+	let ancestor: Instance | undefined = parent;
 	while (ancestor !== undefined && !ancestor.IsA("ScreenGui")) {
 		ancestor = ancestor.Parent ?? undefined;
 	}
@@ -95,14 +95,15 @@ export const Effects = {
 	},
 
 	/** Перевод экранной позиции мыши/касания в координаты слоя эффектов. */
-	screenPosition(position: Vector2, offsetY = 0): UDim2 {
+	screenPosition(position: Vector2, offset = Vector2.zero): UDim2 {
 		if (layer === undefined) return UDim2.fromScale(0.5, 0.5);
-		const size = layer.AbsoluteSize;
+		const scale = getResponsiveScale(layer);
 		const origin = layer.AbsolutePosition;
-		return UDim2.fromScale(
-			math.clamp((position.X - origin.X) / math.max(size.X, 1), 0, 1),
-			math.clamp((position.Y - origin.Y) / math.max(size.Y, 1), 0, 1),
-		).add(new UDim2(0, 0, 0, offsetY));
+		// AbsolutePosition is in screen pixels; effects are authored in design pixels.
+		return UDim2.fromOffset(
+			(position.X - origin.X) / scale + offset.X,
+			(position.Y - origin.Y) / scale + offset.Y,
+		);
 	},
 
 	/** Короткий белый полупрозрачный круг в точке клика. */
@@ -181,12 +182,12 @@ export const Effects = {
 
 
 	/** Белая вспышка по форме большой кнопки клика, без разлетающихся частиц. */
-	clickButtonRipple(parent: GuiObject, position: UDim2, buttonSize: Vector2) {
-		
-
-		// AbsoluteSize is measured after ResponsiveUiScale; convert it back to
-		// design-space before creating children under the same scaled ScreenGui.
-		const designButtonSize = buttonSize.div(getResponsiveScale());
+	clickButtonRipple(parent: GuiObject, buttonCenter: Vector2, buttonSize: Vector2) {
+		const scale = getResponsiveScale(parent);
+		const parentOrigin = parent.AbsolutePosition;
+		const designButtonSize = buttonSize.div(scale);
+		const designButtonCenter = buttonCenter.sub(parentOrigin).div(scale);
+		const position = UDim2.fromOffset(designButtonCenter.X, designButtonCenter.Y);
 		const overlay = create("Frame")({
 			Size: UDim2.fromOffset(designButtonSize.X + 80, designButtonSize.Y + 80),
 			Position: position,
