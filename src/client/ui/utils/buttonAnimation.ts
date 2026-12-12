@@ -1,18 +1,31 @@
-import { source, spring } from "@rbxts/vide";
+import { TweenService } from "@rbxts/services";
+import { cleanup } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 
-/** Shared spring and pointer states for interactive simulator buttons. */
+/** Tween-backed hover/press state shared by interactive UI controls. */
 export function useButtonAnimation(
-	hoverScale: number = Theme.motion.buttonHoverScale,
-	pressScale: number = Theme.motion.buttonPressScale,
+ hoverScale: number = Theme.motion.buttonHoverScale,
+ pressScale: number = Theme.motion.buttonPressScale,
 ) {
-	const target = source(1);
-	const [scale] = spring(target, Theme.motion.buttonSpringSpeed, Theme.motion.buttonSpringDamping);
-
-	return {
-		scale,
-		idle: () => target(1),
-		hover: () => target(hoverScale),
-		press: () => target(pressScale),
-	};
+ const driver = new Instance("NumberValue");
+ driver.Value = 1;
+ const info = new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+ let activeTween: Tween | undefined;
+ const changed = driver.GetPropertyChangedSignal("Value").Connect(() => {});
+ const play = (value: number) => {
+  activeTween?.Cancel();
+  activeTween = TweenService.Create(driver, info, { Value: value });
+  activeTween.Play();
+ };
+ cleanup(() => {
+  activeTween?.Cancel();
+  changed.Disconnect();
+  driver.Destroy();
+ });
+ return {
+  scale: () => driver.Value,
+  idle: () => play(1),
+  hover: () => play(hoverScale),
+  press: () => play(pressScale),
+ };
 }
