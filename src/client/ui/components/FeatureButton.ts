@@ -95,6 +95,21 @@ export function FeatureButton(props: FeatureButtonProps) {
 	let isPointerDown = false;
 	let isMousePointerDown = false;
 	let activeTweens: Tween[] = [];
+	let bodyScale: UIScale;
+	let scaleTween: Tween | undefined;
+	let scaleTarget = 1;
+
+	const playHoverScale = (target: number) => {
+		if (scaleTarget === target) return;
+		scaleTarget = target;
+		scaleTween?.Cancel();
+		scaleTween = TweenService.Create(
+			bodyScale,
+			new TweenInfo(STYLE.TweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Scale: target },
+		);
+		scaleTween.Play();
+	};
 
 	const playState = (offset: number) => {
 		for (const tween of activeTweens) tween.Cancel();
@@ -113,13 +128,17 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	const updateVisualState = () => {
 		if (isDisabled()) {
+			playHoverScale(1);
 			playState(0);
 			return;
 		}
+
+		// Hover scales the button without changing its lower lip.
+		// While the mouse is held, only the lip follows pointer enter/leave.
+		playHoverScale(!isPointerDown && isHovered ? (props.hoverScale ?? 1.04) : 1);
+
 		if (isPointerDown && (!isMousePointerDown || isHovered)) {
 			playState(lip);
-		} else if (isHovered) {
-			playState(0);
 		} else {
 			playState(0);
 		}
@@ -140,6 +159,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 	cleanup(() => {
 		releaseConnection.Disconnect();
 		for (const tween of activeTweens) tween.Cancel();
+		scaleTween?.Cancel();
 	});
 
 	const content = props.content ?? create("Frame")({
@@ -282,7 +302,11 @@ export function FeatureButton(props: FeatureButtonProps) {
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		2: faceButton,
+		3: create("UIScale")({
+			Scale: 1,
+		}),
 	}) as Frame;
+	bodyScale = bodyFrame.FindFirstChildOfClass("UIScale") as UIScale;
 
 	return create("Frame")({
 		Name: props.name ?? "FeatureButton",
