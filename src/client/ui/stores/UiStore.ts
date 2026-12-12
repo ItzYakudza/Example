@@ -23,11 +23,18 @@ const transitioning = source(false);
 let transitionLocked = false;
 let transitionGeneration = 0;
 
+function getTransitionDuration() {
+    return math.max(
+        Theme.motion.windowOpenDuration + Theme.motion.windowBounceSettleDuration,
+        Theme.motion.windowCameraDuration,
+    );
+}
+
 function lockTransition(): number {
     transitionLocked = true;
     transitioning(true);
     const generation = ++transitionGeneration;
-    task.delay(Theme.motion.windowTransitionDebounce, () => {
+    task.delay(getTransitionDuration(), () => {
         if (generation === transitionGeneration) {
             transitionLocked = false;
             transitioning(false);
@@ -37,7 +44,7 @@ function lockTransition(): number {
 }
 
 function finishFullClose(generation: number) {
-    task.delay(Theme.motion.windowTransitionDebounce, () => {
+    task.delay(getTransitionDuration(), () => {
         if (generation === transitionGeneration && active() === undefined) fullyOpen(false);
     });
 }
