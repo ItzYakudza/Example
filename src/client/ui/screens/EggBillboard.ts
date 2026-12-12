@@ -64,7 +64,7 @@ function HatchOption(props: EggBillboardProps, option: () => HatchOptionData) {
 	};
 	const totalPrice = () => formatCompact(option().Price);
 	return create("Frame")({
-		Name: () => "HatchOption" + option().Choice,
+		Name: "HatchOption",
 		Size: () => UDim2.fromOffset(optionWidth(), 104),
 		BackgroundTransparency: 1,
 		LayoutOrder: () => option().Choice,
@@ -85,10 +85,12 @@ function HatchOption(props: EggBillboardProps, option: () => HatchOptionData) {
 		[1]: FeatureButton({
 			name: "HatchChoice" + option().Choice,
 			text: () => "Buy " + option().Count,
-			size: () => UDim2.fromOffset(optionWidth(), 68),
+			size: new UDim2(1, 0, 0, 68),
 			position: UDim2.fromOffset(0, 68),
+			anchorPoint: new Vector2(0, 0.5),
 			gradient: Theme.gradients.green,
 			textSize: 23,
+			zIndex: 113,
 			onClick: () => props.onHatch(option().Choice),
 		}),
 	});
