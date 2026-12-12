@@ -9,6 +9,24 @@ import { formatCompact } from "shared/utils/FormatNumber";
 
 type StatKey = "Rebirths" | "Clicks" | "Gems";
 
+const CURRENCY_GRADIENTS = {
+	rebirths: new ColorSequence([
+		new ColorSequenceKeypoint(0, Color3.fromRGB(255, 242, 255)),
+		new ColorSequenceKeypoint(0.5, Color3.fromRGB(225, 190, 255)),
+		new ColorSequenceKeypoint(1, Color3.fromRGB(145, 105, 235)),
+	]),
+	clicks: new ColorSequence([
+		new ColorSequenceKeypoint(0, Color3.fromRGB(255, 250, 175)),
+		new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 213, 95)),
+		new ColorSequenceKeypoint(1, Color3.fromRGB(240, 145, 25)),
+	]),
+	gems: new ColorSequence([
+		new ColorSequenceKeypoint(0, Color3.fromRGB(225, 255, 255)),
+		new ColorSequenceKeypoint(0.5, Color3.fromRGB(125, 235, 255)),
+		new ColorSequenceKeypoint(1, Color3.fromRGB(35, 155, 225)),
+	]),
+};
+
 /** Плавно догоняющий счётчик, синхронизированный с PlayerData. */
 function useAnimatedStat(key: StatKey) {
 	const display = source(0);
@@ -159,7 +177,7 @@ export function Currencies() {
 	});
 
 	const rebirthRow = currencyRow("RebirthsRow", Assets.rebirth, 108, 1, [
-		outlinedText("Value", UDim2.fromOffset(480, 60), UDim2.fromOffset(100, -4), rebirths.text, Color3.fromRGB(255, 255, 255), 52, false, new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 195, 215)), rebirths.pulse),
+		outlinedText("Value", UDim2.fromOffset(480, 60), UDim2.fromOffset(100, -4), rebirths.text, Color3.fromRGB(255, 255, 255), 52, false, CURRENCY_GRADIENTS.rebirths, rebirths.pulse),
 		outlinedText("Caption", UDim2.fromOffset(480, 38), UDim2.fromOffset(102, 54), () => "Rebirths", Color3.fromRGB(245, 245, 255), 28),
 	]);
 	const clicksTextGroup = create("Frame")({
@@ -175,7 +193,7 @@ export function Currencies() {
 			Padding: new UDim(0, 12),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
-		[1]: outlinedText("Value", UDim2.fromOffset(0, 88), UDim2.fromOffset(0, 0), clicks.text, Color3.fromRGB(255, 255, 255), 56, true, new ColorSequence(Color3.fromRGB(255, 247, 145), Color3.fromRGB(255, 158, 30)), clicks.pulse),
+		[1]: outlinedText("Value", UDim2.fromOffset(0, 88), UDim2.fromOffset(0, 0), clicks.text, Color3.fromRGB(255, 255, 255), 56, true, CURRENCY_GRADIENTS.clicks, clicks.pulse),
 		[2]: (() => {
 			const rollingRate = createRollingText(() => "+" + formatCompact(cps()) + "/s", {
 				textSize: 32,
@@ -194,7 +212,7 @@ export function Currencies() {
 	});
 	const clicksRow = currencyRow("ClicksRow", Assets.baseCurrency, 88, 2, [clicksTextGroup]);
 	const gemsRow = currencyRow("GemsRow", Assets.gem, 88, 3, [
-		outlinedText("Value", UDim2.fromOffset(480, 88), UDim2.fromOffset(100, 0), gems.text, Color3.fromRGB(255, 255, 255), 56, false, new ColorSequence(Color3.fromRGB(190, 250, 255), Color3.fromRGB(40, 170, 240)), gems.pulse),
+		outlinedText("Value", UDim2.fromOffset(480, 88), UDim2.fromOffset(100, 0), gems.text, Color3.fromRGB(255, 255, 255), 56, false, CURRENCY_GRADIENTS.gems, gems.pulse),
 	]);
 
 	return create("Frame")({

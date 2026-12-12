@@ -280,11 +280,11 @@ export function RebirthPanel() {
 	const gemLevel = () => gemLevelSource() ?? 0;
 	const rebirths = () => rebirthsSource() ?? 0;
 	const slots = () => rebirthSlots(slotsSource() ?? 0);
-	const autoRebirthSource = PlayerDataStore.get<boolean>(["AutoRebirth", "Enabled"]);
+	const autoRebirthSource = PlayerDataStore.getWhen<boolean>(open, ["AutoRebirth", "Enabled"]);
 	const autoRebirthPriceSource = source<number | undefined>(undefined);
 	const descendingSource = source(false);
-	const selectedRebirthSource = PlayerDataStore.get<number>(["AutoRebirth", "RebirthCount"]);
-	const gamePassesSource = PlayerDataStore.get<Record<string, { Owned?: boolean }>>(["GamePasses"]);
+	const selectedRebirthSource = PlayerDataStore.getWhen<number>(open, ["AutoRebirth", "RebirthCount"]);
+	const gamePassesSource = PlayerDataStore.getWhen<Record<string, { Owned?: boolean }>>(open, ["GamePasses"]);
 	const autoRebirth = () => autoRebirthSource() === true;
 	const descending = () => descendingSource() === true;
 	const selectedRebirth = () => selectedRebirthSource() ?? 0;

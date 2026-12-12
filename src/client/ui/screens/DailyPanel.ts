@@ -119,7 +119,7 @@ export function DailyPanel() {
 	const open = UiStore.isOpen("daily");
 	const streakSource = PlayerDataStore.getWhen<number>(open, ["DailyStreak"]);
 	const lastSource = PlayerDataStore.getWhen<number>(open, ["LastDaily"]);
-	const clock = useClock();
+	const clock = useClock(open);
 	const busy = source(false);
 	const status = source("");
 

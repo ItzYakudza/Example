@@ -43,8 +43,9 @@ const NODE_HEIGHT = HEX_HEIGHT + 24;
 const CANVAS_PADDING = 72;
 const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
-const MIN_ZOOM = 0.3;
-const MAX_ZOOM = 1.75;
+const MIN_ZOOM = 0.4;
+const MAX_ZOOM = 1.5;
+const INITIAL_ZOOM_BOOST = 1.15;
 const UI_FONT = Font.fromEnum(Enum.Font.GothamBlack);
 
 interface CanvasMetrics {
@@ -1172,7 +1173,7 @@ export function UpgradesPanel() {
 		const availableWidth = math.max(width - 48, 320);
 		const availableHeight = math.max(height - 160, 240);
 		const initialZoom = math.clamp(
-			math.min(availableWidth / map.width, availableHeight / map.height),
+			math.min(availableWidth / map.width, availableHeight / map.height) * INITIAL_ZOOM_BOOST,
 			MIN_ZOOM,
 			MAX_ZOOM,
 		);

@@ -106,7 +106,7 @@ export function SpinPanel() {
 	const open = UiStore.isOpen("spin");
 	const nextFreeSpin = PlayerDataStore.getWhen<number>(open, ["NextFreeSpin"]);
 	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
-	const clock = useClock();
+	const clock = useClock(open);
 
 	const status = source("Spin to win a prize!");
 	const busy = source(false);

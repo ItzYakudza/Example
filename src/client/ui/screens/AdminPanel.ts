@@ -1,4 +1,4 @@
-import { cleanup, create, source } from "@rbxts/vide";
+import { cleanup, create, effect, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { AdminGamePass, AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 import { SimButton } from "client/ui/components/SimButton";
@@ -77,6 +77,7 @@ export function AdminPanel() {
 		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: Theme.sizes.inputStroke }),
 	});
 	let loading = false;
+	let refreshGeneration = 0;
 	let resettingUserId: number | undefined;
 	let confirmingBanUserId: number | undefined;
 
@@ -139,9 +140,10 @@ export function AdminPanel() {
 	};
 
 	const refreshPlayers = () => {
-		if (loading) return;
+		if (!open() || loading) return;
 		const [query] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
 		loading = true;
+		const generation = ++refreshGeneration;
 		dropdownVisible(true);
 		for (const setVisible of setRowVisibility) setVisible(false);
 		playerEntries.clear();
@@ -149,6 +151,7 @@ export function AdminPanel() {
 		statusColor(Color3.fromRGB(255, 220, 120));
 		task.spawn(() => {
 			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", query));
+			if (!open() || generation !== refreshGeneration) return;
 			playerEntries.clear();
 			if (!requestOk || result === undefined) {
 				setStatus("Global search is unavailable. Try again shortly.", false);
@@ -222,6 +225,7 @@ export function AdminPanel() {
 
 		task.spawn(() => {
 			const [requestOk, response] = pcall(() => Network.invokeServer("AdminSetStat", targetUserId, stat, value));
+			if (!open()) return;
 			if (!requestOk || !response) {
 				setStatus("No response from the owning server.", false);
 				return;
@@ -249,6 +253,7 @@ export function AdminPanel() {
 		resettingUserId = undefined;
 		task.spawn(() => {
 			const [requestOk, response] = pcall(() => Network.invokeServer("AdminResetData", targetUserId));
+			if (!open()) return;
 			if (!requestOk || !response) {
 				setStatus("No response from the owning server.", false);
 				return;
@@ -306,6 +311,7 @@ export function AdminPanel() {
 				if (operation === "AdminBan") return Network.invokeServer("AdminBan", targetId, reason);
 				return Network.invokeServer("AdminUnban", targetId);
 			});
+			if (!open()) return;
 			if (!ok || !response) { setStatus("No response from the server.", false); return; }
 			setStatus(response.Message, response.Success);
 		});
@@ -315,6 +321,7 @@ export function AdminPanel() {
 		if (targetUserId === undefined) return;
 		task.spawn(() => {
 			const [ok, response] = pcall(() => Network.invokeServer("AdminGrantGamePass", targetUserId, passId));
+			if (!open()) return;
 			if (!ok || !response) { setStatus("No response from the owning server.", false); return; }
 			setStatus(response.Message, response.Success);
 		});
@@ -324,6 +331,7 @@ export function AdminPanel() {
 		if (message.size() === 0) { setStatus("Write an announcement first.", false); return; }
 		task.spawn(() => {
 			const [ok, response] = pcall(() => Network.invokeServer("AdminAnnounce", message));
+			if (!open()) return;
 			if (!ok || !response) { setStatus("Announcement service did not respond.", false); return; }
 			setStatus(response.Message, response.Success);
 			if (response.Success) announcementBox.Text = "";
@@ -372,8 +380,8 @@ export function AdminPanel() {
 
 	let searchThread: thread | undefined;
 	let statsRefreshThread: thread | undefined;
-	dropdownVisible(true);
 	const searchConnection = searchBox.GetPropertyChangedSignal("Text").Connect(() => {
+		if (!open()) return;
 		const [currentQuery] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
 		playerEntries.clear();
 		for (let i = 0; i < MAX_VISIBLE_PLAYERS; i++) {
@@ -392,17 +400,30 @@ export function AdminPanel() {
 		if (searchThread) task.cancel(searchThread);
 		if (statsRefreshThread) task.cancel(statsRefreshThread);
 	});
-	refreshPlayers();
+	effect(() => {
+		if (!open()) {
+			refreshGeneration++;
+			loading = false;
+			dropdownVisible(false);
+			if (searchThread) {
+				task.cancel(searchThread);
+				searchThread = undefined;
+			}
+			return;
+		}
+		dropdownVisible(true);
+		refreshPlayers();
+	});
 
 	statsRefreshThread = task.spawn(() => {
 		while (true) {
 			task.wait(2.5);
-			if (loading) continue;
+			if (!open() || loading) continue;
 			const targetUserId = selectedUserId;
 			const username = selectedUsername;
 			if (targetUserId === undefined || username === undefined || !selectedIsOnline) continue;
 			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", username));
-			if (!requestOk || !result) continue;
+			if (!open() || !requestOk || !result) continue;
 			const current = result.find((entry) => entry.UserId === targetUserId);
 			if (!current || selectedUserId !== targetUserId) continue;
 			selectedIsOnline = current.IsOnline;
