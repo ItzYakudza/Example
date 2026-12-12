@@ -32,6 +32,7 @@ export function AutoOpenSwitch(props: AutoOpenSwitchProps) {
 			size: UDim2.fromOffset(105, 105),
 			position: UDim2.fromOffset(60, 52.5),
 			anchorPoint: new Vector2(0.5, 0.5),
+			zIndex: 200,
 			faceTransparency: 1,
 			lipHeight: 0,
 			outlineThickness: 0,

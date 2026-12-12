@@ -209,6 +209,7 @@ function HatchControls(props: EggBillboardProps) {
 			size: UDim2.fromScale(1, 1),
 			position: UDim2.fromScale(0.5, 0.5),
 			anchorPoint: new Vector2(0.5, 0.5),
+			zIndex: 10,
 			text: "X",
 			textSize: 30,
 			gradient: new ColorSequence(Color3.fromRGB(255, 90, 110), Color3.fromRGB(205, 30, 65)),

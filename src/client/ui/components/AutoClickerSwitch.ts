@@ -39,6 +39,7 @@ export function AutoClickerSwitch() {
    size: UDim2.fromOffset(105, 105),
    position: UDim2.fromScale(0.5, 0.5),
    anchorPoint: new Vector2(0.5, 0.5),
+   zIndex: 12,
    faceTransparency: 1,
    lipHeight: 0,
    outlineThickness: 0,
