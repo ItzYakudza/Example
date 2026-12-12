@@ -70,7 +70,7 @@ export const Theme = {
 			paddingY: 11,
 			blockGap: 5,
 			width: 302,
-			minHeight: 72,
+			minHeight: 0,
 			badgeMix: 0.86,
 			badgeCorner: 8,
 			badgePaddingX: 10,
@@ -90,7 +90,7 @@ export const Theme = {
 			paddingY: 9,
 			blockGap: 3,
 			width: 302,
-			minHeight: 150,
+			minHeight: 0,
 		},
 		hint: {
 			background: Color3.fromRGB(25, 30, 44),
@@ -105,7 +105,7 @@ export const Theme = {
 			paddingY: 7,
 			blockGap: 0,
 			width: 238,
-			minHeight: 34,
+			minHeight: 0,
 		},
 	},
 	petVariants: {
