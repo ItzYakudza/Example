@@ -71,18 +71,20 @@ export function Window(props: WindowProps) {
 			return;
 		}
 		if (isVisible) {
-			playTween(1.18, new TweenInfo(Theme.motion.windowOpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out), () => {
-				playTween(1, new TweenInfo(Theme.motion.windowBounceSettleDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out));
+			playTween(1.12, new TweenInfo(Theme.motion.windowOpenDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), () => {
+				playTween(1, new TweenInfo(Theme.motion.windowBounceSettleDuration, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out));
 			});
 		} else {
-			playTween(0, new TweenInfo(Theme.motion.windowCloseDuration, Enum.EasingStyle.Back, Enum.EasingDirection.In));
+			cancelTween();
+			driver.Value = 0;
+			progress(0);
 		}
 	});
 
 	const instantClosed = () => props.instantClose?.() ?? false;
 	const layerVisible = () => !instantClosed() && (props.visible() || progress() > 0.01);
-	const scale = () => 0.72 + 0.28 * progress();
-	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 30;
+	const scale = () => 0.76 + 0.24 * progress();
+	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 18;
 
 	effect(() => {
 		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
