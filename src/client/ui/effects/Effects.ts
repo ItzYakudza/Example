@@ -17,7 +17,7 @@ function getResponsiveScale(): number {
 	return scale?.IsA("UIScale") ? math.max(scale.Scale, 0.01) : 1;
 }
 
-remove duplicate scale helperfunction track(instance: Instance, lifetime: number) {
+function track(instance: Instance, lifetime: number) {
 	task.delay(lifetime, () => instance.Destroy());
 }
 
