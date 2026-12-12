@@ -11,7 +11,6 @@ import {
 	EggDefinition, PetDefinition, getPetChance,
 } from "shared/config/Pets";
 import { HatchOption as HatchOptionData } from "shared/config/EggOpening";
-import { addEggDecor } from "shared/utils/EggBuilder";
 
 const UserInputService = game.GetService("UserInputService");
 
@@ -196,64 +195,6 @@ function EggWorldBillboard(props: EggBillboardProps) {
 	});
 }
 
-/** Renders the same decorated egg used in the world inside a small viewport preview. */
-function EggPreview(props: EggBillboardProps) {
-	const viewport = create("ViewportFrame")({
-		Name: "EggPreview",
-		Size: UDim2.fromOffset(144, 144),
-		Position: UDim2.fromOffset(270, 184),
-		AnchorPoint: new Vector2(0.5, 0.5),
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		Ambient: Color3.fromRGB(225, 230, 245),
-		LightColor: Color3.fromRGB(255, 255, 255),
-		LightDirection: new Vector3(-1, -1, -1),
-	});
-	const world = new Instance("WorldModel");
-	world.Parent = viewport;
-	const camera = new Instance("Camera");
-	camera.FieldOfView = 34;
-	camera.Parent = viewport;
-	viewport.CurrentCamera = camera;
-
-	let rotationConnection: RBXScriptConnection | undefined;
-	effect(() => {
-		rotationConnection?.Disconnect();
-		rotationConnection = undefined;
-		world.ClearAllChildren();
-
-		const egg = props.egg();
-		const sourcePart = props.adornee();
-		if (!egg || !sourcePart || !sourcePart.IsDescendantOf(game)) return;
-
-		const model = new Instance("Model");
-		model.Name = egg.Id + "Preview";
-		const body = sourcePart.Clone();
-		body.CFrame = CFrame.identity;
-		body.Anchored = true;
-		body.CanCollide = false;
-		body.CanTouch = false;
-		body.CanQuery = false;
-		body.Parent = model;
-		addEggDecor(body, egg, model, "Full");
-		model.PrimaryPart = body;
-		model.Parent = world;
-
-		const size = body.Size;
-		const focus = new Vector3(0, size.Y * 0.08, 0);
-		const distance = math.max(5, size.Magnitude * 1.65);
-		camera.CFrame = CFrame.lookAt(focus.add(new Vector3(distance * 0.18, size.Y * 0.08, distance)), focus);
-
-		rotationConnection = game.GetService("RunService").RenderStepped.Connect(() => {
-			if (!model.Parent) return;
-			const angle = math.sin(os.clock() * 1.15) * 0.12;
-			model.PivotTo(CFrame.Angles(0, angle, 0));
-		});
-	});
-	viewport.Destroying.Once(() => rotationConnection?.Disconnect());
-	return viewport;
-}
-
 /** Compact PS99-inspired modal: three equal purchase choices and a separate auto-hatch toggle. */
 function HatchControls(props: EggBillboardProps) {
 	const [springProgress] = spring(() => (props.panelOpen() ? 1 : 0), 0.11, 0.62);
@@ -342,14 +283,7 @@ function HatchControls(props: EggBillboardProps) {
 		}),
 	});
 
-	const sadPet = PetViewport({
-		name: "SadPet",
-		size: UDim2.fromOffset(96, 96),
-		position: UDim2.fromOffset(162, 142),
-		backgroundColor: Color3.fromRGB(255, 255, 255),
-		cornerRadius: 12,
-	}, props.egg()?.Pets[0]?.Id ?? "Bunny");
-	sadPet.ZIndex = 113;
+
 
 	const errorModal = create("Frame")({
 		Name: "EggPurchaseError",
@@ -402,19 +336,17 @@ function HatchControls(props: EggBillboardProps) {
 			FontFace: Theme.fonts.display,
 			ZIndex: 112,
 		}),
-		[4]: sadPet,
-		[5]: create("TextLabel")({
+		[4]: create("TextLabel")({
 			Name: "ConfusedFace",
-			Size: UDim2.fromOffset(38, 38),
-			Position: UDim2.fromOffset(242, 206),
+			Size: UDim2.fromOffset(144, 112),
+			Position: UDim2.fromOffset(138, 142),
 			BackgroundTransparency: 1,
-			Text: "☹",
-			TextColor3: Color3.fromRGB(70, 70, 80),
-			TextSize: 34,
+			Text: "😕",
+			TextSize: 88,
 			FontFace: Theme.fonts.display,
-			ZIndex: 114,
+			ZIndex: 113,
 		}),
-		[6]: FeatureButton({
+		[5]: FeatureButton({
 			name: "ErrorOk",
 			text: "Ok!",
 			size: UDim2.fromOffset(180, 58),
@@ -457,7 +389,15 @@ function HatchControls(props: EggBillboardProps) {
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
 		}),
-		[4]: EggPreview(props),
+		[4]: create("ImageLabel")({
+			Name: "EggIcon",
+			Size: UDim2.fromOffset(144, 144),
+			Position: UDim2.fromOffset(270, 184),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: Assets.eggOpener,
+			ScaleType: Enum.ScaleType.Fit,
+		}),
 		[5]: autoButton,
 		[6]: buttons,
 		[7]: closeButton,
