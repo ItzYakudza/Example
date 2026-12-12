@@ -85,7 +85,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 	const cornerPx = props.cornerRadius ?? math.min(12, Theme.sizes.cornerButton);
 	const radius = new UDim(0, cornerPx);
 	const innerRadius = new UDim(0, math.max(4, cornerPx - 1));
-	const lip = STYLE.LipHeight;
+	const lip = props.lipHeight ?? STYLE.LipHeight;
 	const iconSize = props.iconSize ?? STYLE.DefaultIconSize;
 	const hasIcon = props.icon !== undefined;
 	const textInset = hasIcon ? iconSize + STYLE.IconPadding * 2 : 0;
@@ -119,9 +119,9 @@ export function FeatureButton(props: FeatureButtonProps) {
 			return;
 		}
 		if (isHovered && isPointerDown) {
-			playState(0.95, lip);
+			playState(props.pressScale ?? 0.95, lip);
 		} else if (isHovered) {
-			playState(1.05, 0);
+			playState(props.hoverScale ?? 1.05, 0);
 		} else {
 			playState(1, 0);
 		}
