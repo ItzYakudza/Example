@@ -1,6 +1,6 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { RunService, UserInputService } from "@rbxts/services";
+import { TweenService, UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -834,8 +834,6 @@ function buildMap(
 	canSelect: () => boolean,
 	onHubActivated: () => void,
 	zoom: () => number,
-	panX: () => number,
-	panY: () => number,
 ) {
 	const positions = calculateRadialPositions(nodes);
 	let mapKey: "Main" | UpgradeCategoryId = "Main";
@@ -856,8 +854,9 @@ function buildMap(
 	});
 
 	const metrics = measureRadialTree(positions, hasHub);
+	const canvasScale = create("UIScale")({ Scale: zoom });
 	const children: Record<number, Instance> = {
-		0: create("UIScale")({ Scale: zoom }),
+		0: canvasScale,
 	};
 
 	// Keep one reactive snapshot for the whole map instead of deep-copying player data
@@ -1012,7 +1011,7 @@ function buildMap(
 		Name: "UpgradeCanvas",
 		Size: UDim2.fromOffset(metrics.width, metrics.height),
 		AnchorPoint: new Vector2(0.5, 0.5),
-		Position: () => new UDim2(0.5, panX(), 0.5, panY()),
+		Position: UDim2.fromScale(0.5, 0.5),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ClipsDescendants: false,
@@ -1022,6 +1021,7 @@ function buildMap(
 
 	return {
 		canvas,
+		scale: canvasScale,
 		width: metrics.width,
 		height: metrics.height,
 		rootX: CANVAS_PADDING + rootPosition.X - metrics.minX,
@@ -1037,26 +1037,30 @@ export function UpgradesPanel() {
 	const zoom = source(1);
 	const panX = source(0);
 	const panY = source(0);
-	const renderedZoom = source(1);
-	const renderedPanX = source(0);
-	const renderedPanY = source(0);
+	let activeMap: ReturnType<typeof buildMap> | undefined;
+	let zoomTween: Tween | undefined;
+	let panTween: Tween | undefined;
 
-	const transformConnection = RunService.RenderStepped.Connect((deltaTime) => {
-		const alpha = 1 - math.exp(-deltaTime * 14);
-		const targetZoom = zoom();
-		const targetPanX = panX();
-		const targetPanY = panY();
+	const animateMapTransform = () => {
+		if (!activeMap) return;
 
-		const nextZoom = renderedZoom() + (targetZoom - renderedZoom()) * alpha;
-		const nextPanX = renderedPanX() + (targetPanX - renderedPanX()) * alpha;
-		const nextPanY = renderedPanY() + (targetPanY - renderedPanY()) * alpha;
+		zoomTween?.Cancel();
+		panTween?.Cancel();
 
-		renderedZoom(math.abs(targetZoom - nextZoom) < 0.0005 ? targetZoom : nextZoom);
-		renderedPanX(math.abs(targetPanX - nextPanX) < 0.05 ? targetPanX : nextPanX);
-		renderedPanY(math.abs(targetPanY - nextPanY) < 0.05 ? targetPanY : nextPanY);
-	});
+		zoomTween = TweenService.Create(
+			activeMap.scale,
+			new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Scale: zoom() },
+		);
+		panTween = TweenService.Create(
+			activeMap.canvas,
+			new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position: new UDim2(0.5, panX(), 0.5, panY()) },
+		);
 
-	cleanup(() => transformConnection.Disconnect());
+		zoomTween.Play();
+		panTween.Play();
+	};
 
 	let canvasWidth = 0;
 	let canvasHeight = 0;
@@ -1149,6 +1153,9 @@ export function UpgradesPanel() {
 		const isOpen = open();
 		const category = selectedCategory();
 		OverlayController.HideAll();
+		zoomTween?.Cancel();
+		panTween?.Cancel();
+		activeMap = undefined;
 		disposeMap?.();
 		disposeMap = undefined;
 		selectedNodeId(undefined);
@@ -1173,15 +1180,14 @@ export function UpgradesPanel() {
 						UiStore.close();
 					}
 				},
-				renderedZoom,
-				renderedPanX,
-				renderedPanY,
+				zoom,
 			);
 			cleanup(() => built.canvas.Destroy());
 			return built;
 		});
 
 		map.canvas.Parent = viewport;
+		activeMap = map;
 		disposeMap = destroyMap;
 
 		const viewportSize = getViewportSize();
@@ -1205,22 +1211,23 @@ export function UpgradesPanel() {
 		zoom(initialZoom);
 		panX(clampPan(centeredPanX, initialZoom, canvasWidth, width));
 		panY(clampPan(centeredPanY, initialZoom, canvasHeight, height));
-		renderedZoom(initialZoom);
-		renderedPanX(panX());
-		renderedPanY(panY());
+		map.scale.Scale = initialZoom;
+		map.canvas.Position = new UDim2(0.5, panX(), 0.5, panY());
 		task.delay(0.03, () => {
 			if (!open() || generation !== mapGeneration) return;
 			zoom(initialZoom);
 			panX(clampPan(centeredPanX, initialZoom, canvasWidth, width));
 			panY(clampPan(centeredPanY, initialZoom, canvasHeight, height));
-			renderedZoom(initialZoom);
-			renderedPanX(panX());
-			renderedPanY(panY());
+			map.scale.Scale = initialZoom;
+			map.canvas.Position = new UDim2(0.5, panX(), 0.5, panY());
 		});
 	});
 
 	cleanup(() => {
 		mapGeneration++;
+		zoomTween?.Cancel();
+		panTween?.Cancel();
+		activeMap = undefined;
 		disposeMap?.();
 		disposeMap = undefined;
 	});
@@ -1319,6 +1326,7 @@ export function UpgradesPanel() {
 					viewportSize.Y,
 				),
 			);
+			animateMapTransform();
 			return;
 		}
 
@@ -1371,6 +1379,7 @@ export function UpgradesPanel() {
 							),
 						);
 						zoom(newZoom);
+						animateMapTransform();
 					}
 				}
 				return;
@@ -1404,6 +1413,7 @@ export function UpgradesPanel() {
 
 		panX(clampPan(panX() + delta.X, zoom(), canvasWidth, viewportSize.X));
 		panY(clampPan(panY() + delta.Y, zoom(), canvasHeight, viewportSize.Y));
+		animateMapTransform();
 	});
 
 	const inputEnded = UserInputService.InputEnded.Connect((input) => {
