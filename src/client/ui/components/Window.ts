@@ -1,7 +1,7 @@
 import { TweenService } from "@rbxts/services";
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { setWindowOpen } from "client/controllers/WindowEffectsController";
-import { SimButton } from "client/ui/components/SimButton";
+import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Theme } from "client/ui/theme/Theme";
 import { UiStore } from "client/ui/stores/UiStore";
 
@@ -163,15 +163,21 @@ export function Window(props: WindowProps) {
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
-		[4]: SimButton({
+		[4]: FeatureButton({
 			name: "Close",
 			text: "X",
 			size: UDim2.fromOffset(48, 48),
 			position: new UDim2(1, 10, 0, -10),
 			anchorPoint: new Vector2(1, 0),
-			color: Color3.fromRGB(235, 70, 70),
-			strokeColor: Theme.colors.outline,
+			gradient: Theme.gradients.red,
+			outlineColor: Theme.colors.outline,
+			outlineThickness: 2.5,
+			cornerRadius: 9,
+			lipHeight: 5,
+			hoverScale: 1.06,
+			pressScale: 0.93,
 			textSize: 28,
+			zIndex: 10,
 			onClick: () => {
 				if (!UiStore.isTransitioning()) props.onClose();
 			},
