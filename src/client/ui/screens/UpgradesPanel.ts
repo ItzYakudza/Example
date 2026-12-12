@@ -154,7 +154,7 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 
 	const visible = () => active() && (purchased() || parentPurchased());
 
-	const cost = () => (def ? upgradeTierCost(def, nodeLevel, previousTargetLevel) : 0);
+	const cost = () => (def ? upgradeTierCost(def, nodeLevel, level()) : 0);
 
 	const canBuy = () => {
 		if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
