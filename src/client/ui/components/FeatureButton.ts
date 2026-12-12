@@ -91,11 +91,13 @@ export function FeatureButton(props: FeatureButtonProps) {
 		const scaleTween = TweenService.Create(uiScale, info, { Scale: scaleValue });
 		const bodyTween = TweenService.Create(bodyFrame, info, { Size: new UDim2(1, 0, 1, -offset) });
 		const buttonTween = TweenService.Create(faceButton, info, { Size: new UDim2(1, 0, 1, -(lip - offset)) });
+		const buttonPositionTween = TweenService.Create(faceButton, info, { Position: new UDim2(0.5, 0, 0.5, -(lip - offset) / 2) });
 
-		activeTweens.push(scaleTween, bodyTween, buttonTween);
+		activeTweens.push(scaleTween, bodyTween, buttonTween, buttonPositionTween);
 		scaleTween.Play();
 		bodyTween.Play();
 		buttonTween.Play();
+		buttonPositionTween.Play();
 	};
 
 	const updateVisualState = () => {
@@ -203,8 +205,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 	const faceButton = create("TextButton")({
 		Name: "Button",
 		Size: new UDim2(1, 0, 1, -lip),
-		Position: UDim2.fromScale(0.5, 0),
-		AnchorPoint: new Vector2(0.5, 0),
+		Position: new UDim2(0.5, 0, 0.5, -lip / 2),
+		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundColor3: WHITE,
 		BackgroundTransparency: props.faceTransparency ?? 0,
 		BorderSizePixel: 0,
@@ -259,8 +261,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 		ZIndex: zIndex,
 		0: create("UICorner")({ CornerRadius: radius }),
 		1: create("UIStroke")({
-			Color: BLACK,
-			Thickness: STYLE.OutlineThickness,
+			Color: props.outlineColor ?? BLACK,
+			Thickness: props.outlineThickness ?? STYLE.OutlineThickness,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		2: faceButton,
@@ -270,7 +272,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Name: props.name ?? "FeatureButton",
 		Size: props.size,
 		Position: props.position,
-		AnchorPoint: props.anchorPoint,
+		AnchorPoint: props.anchorPoint ?? new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
 		ZIndex: zIndex,
