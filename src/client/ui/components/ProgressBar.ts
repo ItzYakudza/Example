@@ -31,6 +31,29 @@ export function ProgressBar(props: ProgressBarProps) {
 		BorderSizePixel: 0,
 		ZIndex: baseZ + 3,
 		[0]: create("UIGradient")({ Color: () => new ColorSequence(props.top(), props.bottom()), Rotation: 90 }),
+		[1]: create("Frame")({
+			Name: "TopEdge",
+			Size: new UDim2(1, 0, 0, 3),
+			BackgroundColor3: Color3.fromRGB(0, 0, 0),
+			BorderSizePixel: 0,
+			ZIndex: baseZ + 4,
+		}),
+		[2]: create("Frame")({
+			Name: "BottomEdge",
+			Size: new UDim2(1, 0, 0, 3),
+			Position: new UDim2(0, 0, 1, -3),
+			BackgroundColor3: Color3.fromRGB(0, 0, 0),
+			BorderSizePixel: 0,
+			ZIndex: baseZ + 4,
+		}),
+		[3]: create("Frame")({
+			Name: "RightEdge",
+			Size: new UDim2(0, 3, 1, 0),
+			Position: new UDim2(1, -3, 0, 0),
+			BackgroundColor3: Color3.fromRGB(0, 0, 0),
+			BorderSizePixel: 0,
+			ZIndex: baseZ + 4,
+		}),
 	}) as Frame;
 
 	const fill = create("Frame")({
