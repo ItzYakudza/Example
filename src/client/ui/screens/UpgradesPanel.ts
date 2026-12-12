@@ -1,6 +1,7 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
 import { Players, UserInputService } from "@rbxts/services";
+import { getDevice } from "shared/utils/GetDevice";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -1044,47 +1045,34 @@ function buildMap(
 export function UpgradesPanel() {
 	const open = UiStore.isOpen("upgrades");
 
-	// Hide Roblox's default movement and jump controls while the upgrade tree is open on phones.
-	if (UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled) {
-		const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
-		let touchGui: ScreenGui | undefined;
-		let previousTouchGuiEnabled: boolean | undefined;
-
-		const syncTouchGui = () => {
-			const child = playerGui.FindFirstChild("TouchGui");
-			if (!child || !child.IsA("ScreenGui")) return;
-
-			if (touchGui !== child) {
-				if (touchGui && previousTouchGuiEnabled !== undefined) {
-					touchGui.Enabled = previousTouchGuiEnabled;
-				}
-				touchGui = child;
-				previousTouchGuiEnabled = undefined;
-			}
-
-			if (open()) {
-				if (previousTouchGuiEnabled === undefined) previousTouchGuiEnabled = touchGui.Enabled;
-				touchGui.Enabled = false;
-			} else if (previousTouchGuiEnabled !== undefined) {
-				touchGui.Enabled = previousTouchGuiEnabled;
-				previousTouchGuiEnabled = undefined;
-			}
+	// Disable the PlayerModule controls so both the thumbstick and jump button are hidden.
+	if (getDevice() === "Mobile") {
+		const playerScripts = Players.LocalPlayer.WaitForChild("PlayerScripts");
+		const playerModule = playerScripts.WaitForChild("PlayerModule") as ModuleScript;
+		type PlayerControls = {
+			enabled: boolean;
+			Disable: () => void;
+			Enable: () => void;
 		};
-
-		const touchGuiAdded = playerGui.ChildAdded.Connect((child) => {
-			if (child.Name === "TouchGui") syncTouchGui();
-		});
+		const playerModuleApi = require(playerModule) as { GetControls: () => PlayerControls };
+		const controls = playerModuleApi.GetControls();
+		let previousControlsEnabled: boolean | undefined;
 
 		effect(() => {
-			open();
-			syncTouchGui();
+			if (open()) {
+				if (previousControlsEnabled === undefined) previousControlsEnabled = controls.enabled;
+				controls.Disable();
+			} else if (previousControlsEnabled !== undefined) {
+				if (previousControlsEnabled) controls.Enable();
+				else controls.Disable();
+				previousControlsEnabled = undefined;
+			}
 		});
 
 		cleanup(() => {
-			touchGuiAdded.Disconnect();
-			if (touchGui && previousTouchGuiEnabled !== undefined) {
-				touchGui.Enabled = previousTouchGuiEnabled;
-			}
+			if (previousControlsEnabled === undefined) return;
+			if (previousControlsEnabled) controls.Enable();
+			else controls.Disable();
 		});
 	}
 	const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
@@ -1166,7 +1154,6 @@ export function UpgradesPanel() {
 		color: Color3.fromRGB(255, 255, 255),
 		gradient: Theme.gradients.red,
 		strokeColor: Theme.colors.outline,
-		disabled: UiStore.isTransitioning,
 		onClick: () => {
 			selectedCategory(undefined);
 			selectedNodeId(undefined);
