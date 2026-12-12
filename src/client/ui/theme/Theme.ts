@@ -42,6 +42,11 @@ export const Theme = {
 			new ColorSequenceKeypoint(1, Color3.fromRGB(255, 95, 205)),
 		]),
 		gloss: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 175, 190)),
+		gems: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(225, 255, 255)),
+			new ColorSequenceKeypoint(0.5, Color3.fromRGB(125, 235, 255)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(35, 155, 225)),
+		]),
 		red: new ColorSequence(Color3.fromRGB(255, 125, 125), Color3.fromRGB(205, 35, 45)),
 		windowClose: new ColorSequence(Color3.fromRGB(255, 155, 205), Color3.fromRGB(218, 35, 105)),
 		green: new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45)),

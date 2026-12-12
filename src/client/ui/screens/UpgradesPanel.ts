@@ -8,6 +8,7 @@ import { SimButton } from "client/ui/components/SimButton";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { Price } from "client/ui/components/Price";
+import { applyGemPriceGradient } from "client/ui/utils/priceStyles";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
@@ -620,7 +621,7 @@ function UpgradeNodeCard(
 						ZIndex: 12,
 						0: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
 					})
-				: Price({
+				: applyGemPriceGradient(Price({
 						name: "UpgradePrice",
 						zIndex: 12,
 						position: new UDim2(0.5, 0, 0.5, 48),
@@ -632,7 +633,7 @@ function UpgradeNodeCard(
 						color: () => (state.gems() ?? 0) >= state.cost() ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 155, 155),
 						strokeColor: Theme.colors.outline,
 						visible: () => !state.purchased(),
-					}),
+					})),
 		5: createSolidHexLayer(
 			"LockedShade",
 			HEX_HEIGHT - 10,

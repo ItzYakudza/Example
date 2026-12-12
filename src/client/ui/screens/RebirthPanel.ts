@@ -6,6 +6,7 @@ import { PurchaseController } from "client/controllers/PurchaseController";
 import { ProgressBar } from "client/ui/components/ProgressBar";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Price } from "client/ui/components/Price";
+import { applyGemPriceGradient } from "client/ui/utils/priceStyles";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -159,7 +160,7 @@ function RebirthCard(
 				TextColor3: Color3.fromRGB(235, 238, 255),
 			}),
 
-			[5]: Price({
+			[5]: applyGemPriceGradient(Price({
 				name: "GemReward",
 				position: new UDim2(0.5, 0, 0, 97),
 				icon: Assets.gem,
@@ -168,10 +169,10 @@ function RebirthCard(
 				iconSize: 28,
 				textSize: 25,
 				fontFace: Theme.fonts.display,
-				color: Color3.fromRGB(130, 240, 255),
+				color: Color3.fromRGB(255, 255, 255),
 				strokeColor: Color3.fromRGB(0, 40, 70),
 				strokeThickness: 4,
-			}),
+			})),
 
 			[7]: ProgressBar({
 				size: new UDim2(1, -28, 0, 28),

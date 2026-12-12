@@ -6,6 +6,7 @@ import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import { Price } from "client/ui/components/Price";
+import { applyGemPriceGradient } from "client/ui/utils/priceStyles";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { BigNum } from "shared/utils/BigNum";
@@ -340,16 +341,19 @@ export function AdminPanel() {
 
 	const makeStatRow = (name: string, box: TextBox, stat: AdminStat, order: number) => {
 		const icon = stat === "Clicks" ? Assets.baseCurrency : stat === "Rebirths" ? Assets.rebirth : Assets.gem;
+		const currentPrice = Price({
+			name: name + "CurrentValue", icon,
+			value: () => name + "  " + statDisplay[stat](),
+			height: 30, iconSize: 24, textSize: 21,
+			fontFace: Theme.fonts.display,
+			color: stat === "Gems" ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(240, 242, 250),
+			strokeColor: Theme.colors.textOutline, strokeThickness: 2,
+			position: UDim2.fromOffset(145, 15),
+		});
+		if (stat === "Gems") applyGemPriceGradient(currentPrice);
 		return create("Frame")({
 			Name: name + "Row", Size: new UDim2(1, 0, 0, 94), BackgroundTransparency: 1, LayoutOrder: order,
-			[0]: Price({
-				name: name + "CurrentValue", icon,
-				value: () => name + "  " + statDisplay[stat](),
-				height: 30, iconSize: 24, textSize: 21,
-				fontFace: Theme.fonts.display, color: Color3.fromRGB(240, 242, 250),
-				strokeColor: Theme.colors.textOutline, strokeThickness: 2,
-				position: UDim2.fromOffset(145, 15),
-			}),
+			[0]: currentPrice,
 			[1]: box,
 			[2]: SimButton({
 				name: "Set" + name, text: "SET", size: UDim2.fromOffset(108, 42),

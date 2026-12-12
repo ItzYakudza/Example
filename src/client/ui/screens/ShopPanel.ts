@@ -4,6 +4,7 @@ import { PurchaseController } from "client/controllers/PurchaseController";
 import { Network } from "shared/network/Network";
 import { SimButton } from "client/ui/components/SimButton";
 import { Price } from "client/ui/components/Price";
+import { applyGemPriceGradient } from "client/ui/utils/priceStyles";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -231,7 +232,7 @@ export function ShopPanel() {
 				i + 1,
 				false,
 				undefined,
-				Price({
+				applyGemPriceGradient(Price({
 					name: "GemPrice",
 					icon: Assets.gem,
 					value: formatCompact(offer.Price),
@@ -242,7 +243,7 @@ export function ShopPanel() {
 					color: Color3.fromRGB(255, 255, 255),
 					strokeColor: Theme.colors.textOutline,
 					strokeThickness: 3,
-				}),
+				})),
 			),
 		);
 	}

@@ -189,7 +189,8 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 	const paddingX = preset?.paddingX ?? 16;
 	const paddingY = preset?.paddingY ?? 6;
 	const blockGap = preset?.blockGap ?? 3;
-	const autoSize = theme === "pet";
+	const autoSize = theme === "pet" || theme === "upgrade";
+	const isPet = theme === "pet";
 	const minimumHeight = preset?.minHeight ?? 150;
 	const resolvedAccent = accentColor ?? preset?.defaultAccent ?? Theme.colors.outline;
 	const blocks = create("Frame")({
@@ -201,7 +202,7 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		ZIndex: 99,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Vertical,
-			HorizontalAlignment: autoSize ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
+			HorizontalAlignment: isPet ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
 			VerticalAlignment: Enum.VerticalAlignment.Top,
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			Padding: new UDim(0, blockGap),
@@ -220,10 +221,10 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		LineJoinMode: Enum.LineJoinMode.Round,
 		Transparency: 0,
 		Thickness: preset?.strokeThickness ?? 6,
-		Color: autoSize ? Theme.overlay.pet.outline : resolvedAccent,
+		Color: isPet ? Theme.overlay.pet.outline : resolvedAccent,
 		ZIndex: 0,
 		[0]: create("UIGradient")({
-			Color: autoSize
+			Color: isPet
 				? new ColorSequence(Theme.overlay.pet.outline, Theme.overlay.pet.outline)
 				: accentGradient ?? new ColorSequence(resolvedAccent, resolvedAccent),
 		}),
@@ -236,7 +237,7 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		BackgroundColor3: preset?.background ?? Color3.fromRGB(25, 28, 38),
 		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
-		Interactable: true,
+		Interactable: false,
 		ZIndex: 1,
 		[0]: create("UIStroke")({
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
@@ -256,7 +257,7 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 
 	const shadow = create("ImageLabel")({
 		Name: "Shadow",
-		Visible: !autoSize,
+		Visible: !isPet,
 		AnchorPoint: new Vector2(0.5, 0.5),
 		Position: UDim2.fromScale(0.5, 0.5),
 		Size: new UDim2(1, 35, 1, 35),
@@ -279,6 +280,7 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		Visible: true,
+		Interactable: false,
 		AutomaticSize: autoSize ? Enum.AutomaticSize.XY : Enum.AutomaticSize.None,
 		ZIndex: 1,
 		[0]: create("UIScale")({ Scale: 1 }),
@@ -347,7 +349,7 @@ export class OverlayObject {
 				return;
 			}
 			block.Size =
-				theme === "pet"
+				theme === "pet" || theme === "upgrade"
 					? UDim2.fromOffset(0, preset.dividerHeight)
 					: new UDim2(1, 0, 0, preset.dividerHeight);
 			const divider = block.FindFirstChild("Frame");
@@ -416,7 +418,9 @@ export class OverlayObject {
 	}
 
 	private updateDividerWidths(container: Frame): void {
-		if (this.theme !== "pet") return;
+		const theme = this.theme;
+		if (theme !== "pet" && theme !== "upgrade") return;
+		const preset = Theme.overlay[theme];
 
 		const scaleObject = this.Template?.FindFirstChildOfClass("UIScale");
 		const scale = scaleObject?.IsA("UIScale") ? math.max(scaleObject.Scale, 0.01) : 1;
@@ -430,15 +434,17 @@ export class OverlayObject {
 
 		for (const child of container.GetChildren()) {
 			if (child.IsA("Frame") && child.Name === "Div") {
-				child.Size = UDim2.fromOffset(widestBlock, Theme.overlay.pet.dividerHeight);
+				child.Size = UDim2.fromOffset(widestBlock, preset.dividerHeight);
 			}
 		}
 	}
 
 	private configureContentSize(block: Frame): void {
-		if (this.theme !== "pet" || block.Name === "Div") return;
+		const theme = this.theme;
+		if ((theme !== "pet" && theme !== "upgrade") || block.Name === "Div") return;
 
-		const maxWidth = Theme.overlay.pet.width - Theme.overlay.pet.paddingX * 2;
+		const preset = Theme.overlay[theme];
+		const maxWidth = preset.width - preset.paddingX * 2;
 		block.Size = UDim2.fromOffset(0, 0);
 		block.AutomaticSize = Enum.AutomaticSize.XY;
 
@@ -611,6 +617,12 @@ export class OverlayObject {
 		this.builder?.(this);
 		this.RefreshAll();
 
+		// Tooltips are visual-only: they must never steal hover or pointer input from their source control.
+		template.Interactable = false;
+		for (const descendant of template.GetDescendants()) {
+			if (descendant.IsA("GuiObject")) descendant.Interactable = false;
+		}
+
 		template.Visible = true;
 		this.UpdatePosition(true);
 
@@ -635,10 +647,10 @@ export class OverlayObject {
 		this.visibleConnections.push(UserInputService.InputChanged.Connect((input) => {
 			if (input.UserInputType === Enum.UserInputType.MouseMovement) {
 				pointerPosition = UserInputService.GetMouseLocation();
-				this.UpdatePosition();
+				this.UpdatePosition(false, true);
 			} else if (input.UserInputType === Enum.UserInputType.Touch) {
 				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
-				this.UpdatePosition();
+				this.UpdatePosition(false, true);
 			}
 		}));
 		let refreshElapsed = 0;
@@ -692,7 +704,7 @@ export class OverlayObject {
 		return this;
 	}
 
-	public UpdatePosition(instant = false): this {
+	public UpdatePosition(instant = false, pointerMoved = false): this {
 		const template = this.Template;
 		const camera = Workspace.CurrentCamera;
 		if (!template || !camera) return this;
@@ -735,13 +747,15 @@ export class OverlayObject {
 		});
 		this.moveTween.Play();
 
-		if (this.lastPointerPosition) {
+		if (pointerMoved && this.lastPointerPosition) {
 			const delta = pointer.X - this.lastPointerPosition.X;
-			this.rotationTween?.Cancel();
-			this.rotationTween = TweenService.Create(template, new TweenInfo(CONFIG.RotationDuration, Enum.EasingStyle.Quad), {
-				Rotation: delta > 0 ? 5 : delta < 0 ? -5 : 0,
-			});
-			this.rotationTween.Play();
+			if (math.abs(delta) > 0.25) {
+				this.rotationTween?.Cancel();
+				this.rotationTween = TweenService.Create(template, new TweenInfo(CONFIG.RotationDuration, Enum.EasingStyle.Quad), {
+					Rotation: delta > 0 ? 5 : -5,
+				});
+				this.rotationTween.Play();
+			}
 		}
 		this.lastPointerPosition = pointer;
 		return this;

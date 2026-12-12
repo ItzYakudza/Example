@@ -203,7 +203,7 @@ export function Window(props: WindowProps) {
 			lipHeight: 8,
 			hoverScale: 1.12,
 			pressScale: 0.86,
-			textSize: 40,
+			textSize: 44,
 			zIndex: 10,
 			onClick: () => {
 				if (!UiStore.isTransitioning()) props.onClose();
