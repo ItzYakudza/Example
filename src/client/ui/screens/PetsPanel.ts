@@ -302,7 +302,6 @@ export function PetsPanel() {
 				const current = record();
 				const def = definition();
 				if (current?.Variant === "Rainbow") return Theme.petVariants.rainbow;
-				if (current?.Variant === "Gold") return Theme.petVariants.gold;
 				return def ? Theme.rarity[def.Rarity] : Theme.rarity.Common;
 			})(),
 			record()?.Variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
