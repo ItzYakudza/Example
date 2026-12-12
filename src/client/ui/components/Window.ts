@@ -124,24 +124,6 @@ export function Window(props: WindowProps) {
 		setWindowOpen(token, false);
 	});
 
-	const instantClosed = () => props.instantClose?.() ?? false;
-	const layerVisible = () => !instantClosed() && (props.visible() || progress() > 0.01);
-	const scale = () => 0.76 + 0.24 * progress();
-	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 18;
-
-	effect(() => {
-		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
-	});
-	const token = {};
-	effect(() => {
-		if (props.visible()) setWindowOpen(token, true);
-		else if (progress() <= 0.01) setWindowOpen(token, false);
-	});
-	cleanup(() => {
-		cancelTween();
-		setWindowOpen(token, false);
-	});
-
 	const window = create("Frame")({
 		Name: props.name,
 		Size: props.size,
