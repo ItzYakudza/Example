@@ -332,9 +332,9 @@ function UpgradeNodeCard(
 	zoom: () => number,
 ) {
 	const appearTarget = source(0);
-	const [appearScale] = tween(appearTarget, 0.18, 0.7);
+	const [appearScale] = tween(appearTarget, Theme.motion.upgradeNodeRevealSpeed, 0.7);
 	const revealTarget = source(18);
-	const [revealY] = tween(revealTarget, 0.18, 0.7);
+	const [revealY] = tween(revealTarget, Theme.motion.upgradeNodeRevealSpeed, 0.7);
 	const buttonAnimation = useButtonAnimation();
 	const isHovered = source(false);
 
@@ -679,7 +679,7 @@ function UpgradeNodeCard(
 				const angle = (i / 14) * math.pi * 2;
 				const distance = 58 + (i % 4) * 15;
 				const particleTarget = source(0);
-				const [particleProgress] = tween(particleTarget, 0.04);
+				const [particleProgress] = tween(particleTarget, Theme.motion.upgradePurchaseEffectSpeed);
 				const particle = create("Frame")({
 					Name: "UpgradeBurst",
 					Size: () => {
@@ -730,7 +730,7 @@ function UpgradeNodeCard(
 			floatingText.Parent = nodeFrame;
 
 			const textTarget = source(0);
-			const [textProgress] = tween(textTarget, 0.04);
+			const [textProgress] = tween(textTarget, Theme.motion.upgradePurchaseEffectSpeed);
 			effect(() => {
 				const progress = textProgress();
 				floatingText.Position = UDim2.fromOffset(
