@@ -69,14 +69,24 @@ export function ProgressBar(props: ProgressBarProps) {
 					Color: () => new ColorSequence(props.top(), props.bottom()),
 					Rotation: 90,
 				}),
-				[2]: create("UIStroke")({
-					Color: Color3.fromRGB(0, 0, 0),
-					Thickness: 3,
-					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-				}),
 			}),
 		}),
-		[3]: create("TextLabel")({
+		[3]: create("Frame")({
+			Name: "FillStroke",
+			Size: () => UDim2.fromScale(math.clamp(smooth(), 0, 1), 1.3),
+			Position: new UDim2(0, 0, -0.15, 0),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			Visible: hasFill,
+			ZIndex: (props.zIndex ?? 1) + 2,
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[1]: create("UIStroke")({
+				Color: Color3.fromRGB(0, 0, 0),
+				Thickness: 3,
+				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+			}),
+		}),
+		[4]: create("TextLabel")({
 			Name: "Label",
 			Size: UDim2.fromScale(1, 1),
 			Position: UDim2.fromScale(0.5, 0.5),

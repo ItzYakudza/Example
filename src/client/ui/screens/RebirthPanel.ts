@@ -11,6 +11,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
+import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import {
 	REBIRTH_OPTIONS,
 	clickMultiplier,
@@ -303,6 +304,7 @@ function RebirthCard(
 
 /** Реберты: сетка кнопок на всё окно, со скроллом и отступами. */
 export function RebirthPanel() {
+	const orderButtonAnimation = useButtonAnimation(1.06, 0.94);
 	const open = UiStore.isOpen("rebirth");
 	const clicksSource = PlayerDataStore.getWhen<number>(open, ["Clicks"]);
 	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
@@ -490,12 +492,18 @@ export function RebirthPanel() {
 					AutoButtonColor: false,
 					ZIndex: 12,
 					Activated: () => descendingSource(!descending()),
-					[0]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.stroke }),
-					[1]: create("UIGradient")({
+					MouseEnter: () => orderButtonAnimation.hover(),
+					MouseLeave: () => orderButtonAnimation.idle(),
+					MouseButton1Down: () => orderButtonAnimation.press(),
+					MouseButton1Up: () => orderButtonAnimation.hover(),
+					[0]: create("UIScale")({ Scale: orderButtonAnimation.scale }),
+					[1]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
+					[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.stroke }),
+					[3]: create("UIGradient")({
 						Color: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
 						Rotation: 90,
 					}),
-					[2]: create("ImageLabel")({
+					[4]: create("ImageLabel")({
 						Name: "Arrow",
 						Size: UDim2.fromOffset(30, 30),
 						Position: UDim2.fromScale(0.5, 0.5),
