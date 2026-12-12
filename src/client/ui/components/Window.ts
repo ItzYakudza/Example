@@ -169,7 +169,7 @@ export function Window(props: WindowProps) {
 			size: UDim2.fromOffset(48, 48),
 			position: new UDim2(1, 10, 0, -10),
 			anchorPoint: new Vector2(1, 0),
-			gradient: Theme.gradients.red,
+			gradient: Theme.gradients.windowClose,
 			outlineColor: Theme.colors.outline,
 			outlineThickness: 2.5,
 			cornerRadius: 9,

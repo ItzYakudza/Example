@@ -11,8 +11,6 @@ export interface ProgressBarProps {
 	/** Текст поверх полоски (необязательно). */
 	text?: () => string;
 	textSize?: number;
-	/** Состояние активности владельца полоски (оставлено для совместимости вызовов). */
-	active?: () => boolean;
 	size: UDim2;
 	position?: UDim2;
 	anchorPoint?: Vector2;
@@ -36,34 +34,49 @@ export function ProgressBar(props: ProgressBarProps) {
 		AnchorPoint: props.anchorPoint,
 		LayoutOrder: props.layoutOrder,
 		BackgroundColor3: Color3.fromRGB(0, 0, 0),
-		BackgroundTransparency: 0.38,
+		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ClipsDescendants: false,
 
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 
-		[1]: create("Frame")({
-			Name: "Fill",
-			Size: fillSize,
-			Position: fillPosition,
-			Visible: hasFill,
-			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		[1]: create("CanvasGroup")({
+			Name: "FillClip",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			ClipsDescendants: true,
-			ZIndex: (props.zIndex ?? 1) + 1,
-
+			ZIndex: props.zIndex ?? 1,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("UIGradient")({
-				Color: () => new ColorSequence(props.top(), props.bottom()),
-				Rotation: 90,
+			[1]: create("Frame")({
+				Name: "Track",
+				Size: UDim2.fromScale(1, 1),
+				BackgroundColor3: Color3.fromRGB(0, 0, 0),
+				BackgroundTransparency: 0.38,
+				BorderSizePixel: 0,
+				ZIndex: props.zIndex ?? 1,
+				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			}),
-			[2]: create("UIStroke")({
-				Color: Color3.fromRGB(0, 0, 0),
-				Thickness: 3,
-				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+			[2]: create("Frame")({
+				Name: "Fill",
+				Size: fillSize,
+				Position: fillPosition,
+				Visible: hasFill,
+				BackgroundColor3: Color3.fromRGB(255, 255, 255),
+				BorderSizePixel: 0,
+				ZIndex: (props.zIndex ?? 1) + 1,
+				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+				[1]: create("UIGradient")({
+					Color: () => new ColorSequence(props.top(), props.bottom()),
+					Rotation: 90,
+				}),
+				[2]: create("UIStroke")({
+					Color: Color3.fromRGB(0, 0, 0),
+					Thickness: 3,
+					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+				}),
 			}),
 		}),
-
 		[2]: create("TextLabel")({
 			Name: "Label",
 			Size: UDim2.fromScale(1, 1),

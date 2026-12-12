@@ -1,3 +1,4 @@
+import { TweenService, UserInputService } from "@rbxts/services";
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, source, effect } from "@rbxts/vide";
 import { RebirthController } from "client/controllers/RebirthController";
@@ -44,6 +45,29 @@ function RebirthCard(
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
+	const selectedScale = create("UIScale")({ Scale: 1 }) as UIScale;
+	let selectedTween: Tween | undefined;
+	let selectedHovered = false;
+	let selectedPressed = false;
+	const animateSelected = (scale: number) => {
+		selectedTween?.Cancel();
+		selectedTween = TweenService.Create(
+			selectedScale,
+			new TweenInfo(Theme.motion.buttonAnimationDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Scale: scale },
+		);
+		selectedTween.Play();
+	};
+	const selectedInputEnded = UserInputService.InputEnded.Connect((input) => {
+		if (!selectedPressed) return;
+		if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
+		selectedPressed = false;
+		animateSelected(selectedHovered ? 1.12 : 1);
+	});
+	cleanup(() => {
+		selectedInputEnded.Disconnect();
+		selectedTween?.Cancel();
+	});
 	const insufficientPulseTarget = source(0);
 	const [insufficientPulse] = tween(insufficientPulseTarget, 0.12, 0.65);
 	const insufficientShakeTarget = source(0);
@@ -195,7 +219,6 @@ function RebirthCard(
 				bottom: () => (affordable() ? Color3.fromRGB(40, 190, 90) : Color3.fromRGB(255, 160, 30)),
 				text: () => `${formatCompact(math.min(clicks(), cost()))} / ${formatCompact(cost())}`,
 				textSize: 22,
-				active: open,
 			}),
 				[8]: FeatureButton({
 					name: "RebirthCardAction",
@@ -233,20 +256,45 @@ function RebirthCard(
 					},
 				}),
 			}),
-			[1]: FeatureButton({
-				name: "AutoRebirthSelected",
-				size: UDim2.fromOffset(30, 30),
-				position: new UDim2(1, -5, 0, 5),
-				anchorPoint: new Vector2(0.5, 0.5),
-				gradient: () => selectedCount() === count ? Theme.gradients.green : Theme.gradients.red,
-				cornerRadius: 15,
-				lipHeight: 3,
-				outlineColor: Color3.fromRGB(20, 20, 30),
-				outlineThickness: 3,
-				zIndex: 20,
-				hoverScale: 1.12,
-				pressScale: 0.86,
-				onClick: () => RebirthController.setAutoRebirthCount(count),
+			[1]: create("Frame")({
+				Name: "AutoRebirthSelected",
+				Size: UDim2.fromOffset(30, 30),
+				Position: new UDim2(1, -5, 0, 5),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				ZIndex: 20,
+				[0]: selectedScale,
+				[1]: create("TextButton")({
+					Name: "Button",
+					Size: UDim2.fromScale(1, 1),
+					Position: UDim2.fromScale(0.5, 0.5),
+					AnchorPoint: new Vector2(0.5, 0.5),
+					BackgroundColor3: Color3.fromRGB(255, 255, 255),
+					BorderSizePixel: 0,
+					AutoButtonColor: false,
+					Text: "",
+					ZIndex: 20,
+					Activated: () => RebirthController.setAutoRebirthCount(count),
+					MouseEnter: () => {
+						selectedHovered = true;
+						animateSelected(1.12);
+					},
+					MouseLeave: () => {
+						selectedHovered = false;
+						animateSelected(1);
+					},
+					InputBegan: (input: InputObject) => {
+						if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
+						selectedPressed = true;
+						animateSelected(0.86);
+					},
+					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+					[1]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
+					[2]: create("UIGradient")({
+						Color: () => selectedCount() === count ? Theme.gradients.green : Theme.gradients.red,
+						Rotation: 90,
+					}),
+				}),
 			}),
 		}),
 	});
