@@ -1,21 +1,14 @@
+import { TweenService } from "@rbxts/services";
 import { cleanup } from "@rbxts/vide";
-
-interface PulseEntry {
-	frame: Frame;
-	scale: UIScale;
-	wasVisible: boolean;
-	pulseStartedAt: number;
-}
-
-const entries = new Set<PulseEntry>();
-let running = false;
 
 const PULSE_DURATION = 0.45;
 const PULSE_INTERVAL = 1.6;
-const UPDATE_INTERVAL = 1 / 30;
+const PULSE_SCALE = 2.15;
+const PULSE_TRANSPARENCY = 1;
 
-/** Checks the badge and its GuiObject ancestors, not just the badge's own Visible flag. */
+/** Checks the badge and every GuiObject ancestor, not just its own Visible flag. */
 function isEffectivelyVisible(frame: Frame): boolean {
+	if (!frame.Parent) return false;
 	let current: Instance | undefined = frame;
 	while (current) {
 		if (current.IsA("GuiObject") && !current.Visible) return false;
@@ -24,74 +17,117 @@ function isEffectivelyVisible(frame: Frame): boolean {
 	return true;
 }
 
-/** One shared scheduler animates every registered availability badge. */
-function startPulseScheduler() {
-	if (running) return;
-	running = true;
-
-	task.spawn(() => {
-		while (entries.size() > 0) {
-			const now = os.clock();
-
-			for (const entry of entries) {
-				const { frame, scale } = entry;
-				if (!frame.Parent || !scale.Parent) {
-					// Components can register before Vide attaches them to the UI tree.
-					// Keep the entry briefly so late-mounted badges are not discarded.
-					if (now - entry.pulseStartedAt > 1) entries.delete(entry);
-					continue;
-				}
-
-				const visible = isEffectivelyVisible(frame);
-				if (visible && !entry.wasVisible) {
-					// Start immediately when a badge (or one of its parents) appears.
-					entry.pulseStartedAt = now;
-				}
-				entry.wasVisible = visible;
-
-				if (!visible) {
-					scale.Scale = 1;
-					frame.BackgroundTransparency = 1;
-					continue;
-				}
-
-				const phase = (now - entry.pulseStartedAt) % PULSE_INTERVAL;
-				if (phase >= PULSE_DURATION) {
-					scale.Scale = 1;
-					frame.BackgroundTransparency = 1;
-					continue;
-				}
-
-				const progress = phase / PULSE_DURATION;
-				const eased = 1 - math.pow(1 - progress, 3);
-				scale.Scale = 1 + 1.15 * eased;
-				frame.BackgroundTransparency = 0.48 + 0.52 * eased;
-			}
-
-			task.wait(UPDATE_INTERVAL);
-		}
-
-		running = false;
-	});
-}
-
-/** Registers a badge in the single shared scheduler; UIScale preserves AutomaticSize. */
-export function attachBadgePulse(pulse: Frame) {
+/** TweenService pulse that pauses cleanly while the badge is hidden. */
+export function attachBadgePulse(frame: Frame) {
 	const scale = new Instance("UIScale");
 	scale.Name = "SharedPulseScale";
 	scale.Scale = 1;
-	scale.Parent = pulse;
+	scale.Parent = frame;
 
-	const entry: PulseEntry = {
-		frame: pulse,
-		scale,
-		wasVisible: false,
-		pulseStartedAt: os.clock(),
+	let alive = true;
+	let visible = false;
+	let generation = 0;
+	let scaleTween: Tween | undefined;
+	let transparencyTween: Tween | undefined;
+	let completedConnection: RBXScriptConnection | undefined;
+	let delayThread: thread | undefined;
+	const ancestorConnections: RBXScriptConnection[] = [];
+
+	const stopTween = () => {
+		completedConnection?.Disconnect();
+		completedConnection = undefined;
+		if (scaleTween) {
+			scaleTween.Cancel();
+			scaleTween.Destroy();
+			scaleTween = undefined;
+		}
+		if (transparencyTween) {
+			transparencyTween.Cancel();
+			transparencyTween.Destroy();
+			transparencyTween = undefined;
+		}
 	};
-	entries.add(entry);
-	startPulseScheduler();
+
+	const stopPulse = () => {
+		generation++;
+		if (delayThread) {
+			task.cancel(delayThread);
+			delayThread = undefined;
+		}
+		stopTween();
+		scale.Scale = 1;
+		frame.BackgroundTransparency = 1;
+	};
+
+	let refreshVisibility: () => void = () => undefined;
+	const startPulse = () => {
+		if (!alive || !visible) return;
+		generation++;
+		const token = generation;
+		stopTween();
+		scale.Scale = 1;
+		frame.BackgroundTransparency = 0.48;
+
+		const info = new TweenInfo(PULSE_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+		const nextScaleTween = TweenService.Create(scale, info, { Scale: PULSE_SCALE });
+		const nextTransparencyTween = TweenService.Create(frame, info, { BackgroundTransparency: PULSE_TRANSPARENCY });
+		scaleTween = nextScaleTween;
+		transparencyTween = nextTransparencyTween;
+		completedConnection = nextScaleTween.Completed.Connect((state) => {
+			if (token !== generation || state !== Enum.PlaybackState.Completed) return;
+			completedConnection?.Disconnect();
+			completedConnection = undefined;
+			nextScaleTween.Destroy();
+			nextTransparencyTween.Destroy();
+			if (scaleTween === nextScaleTween) scaleTween = undefined;
+			if (transparencyTween === nextTransparencyTween) transparencyTween = undefined;
+			scale.Scale = 1;
+			frame.BackgroundTransparency = 1;
+			delayThread = task.delay(PULSE_INTERVAL - PULSE_DURATION, () => {
+				delayThread = undefined;
+				if (alive && visible && token === generation) startPulse();
+			});
+		});
+		nextScaleTween.Play();
+		nextTransparencyTween.Play();
+	};
+
+	refreshVisibility = () => {
+		if (!alive) return;
+		const nextVisible = isEffectivelyVisible(frame);
+		if (nextVisible === visible) return;
+		visible = nextVisible;
+		if (visible) startPulse();
+		else stopPulse();
+	};
+
+	const bindAncestors = () => {
+		while (ancestorConnections.size() > 0) {
+			ancestorConnections.pop()?.Disconnect();
+		}
+		let current: Instance | undefined = frame;
+		while (current) {
+			if (current.IsA("GuiObject")) {
+				ancestorConnections.push(current.GetPropertyChangedSignal("Visible").Connect(() => refreshVisibility()));
+			}
+			current = current.Parent ?? undefined;
+		}
+	};
+
+	const ancestryConnection = frame.AncestryChanged.Connect(() => {
+		bindAncestors();
+		refreshVisibility();
+	});
+	bindAncestors();
+	refreshVisibility();
 
 	cleanup(() => {
-		entries.delete(entry);
+		alive = false;
+		visible = false;
+		stopPulse();
+		ancestryConnection.Disconnect();
+		while (ancestorConnections.size() > 0) {
+			ancestorConnections.pop()?.Disconnect();
+		}
 	});
 }
