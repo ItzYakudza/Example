@@ -596,6 +596,7 @@ export const OverlayController: ServiceModule & {
 			if (!active) return;
 
 			const point = new Vector2(input.Position.X, input.Position.Y);
+			pointerPosition = point;
 			const object = active.Object;
 			const position = object.AbsolutePosition;
 			const size = object.AbsoluteSize;
