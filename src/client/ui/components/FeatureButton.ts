@@ -1,13 +1,15 @@
 import { TweenService, UserInputService } from "@rbxts/services";
-import { cleanup, create, source } from "@rbxts/vide";
-import { tween } from "client/ui/utils/tween";
+import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
-import { centeredAnchorPosition, useButtonAnimation } from "client/ui/utils/buttonAnimation";
+import { centeredAnchorPosition } from "client/ui/utils/buttonAnimation";
 
 const STYLE = {
 	LipHeight: 6,
 	LipDarken: 0.52,
-	OutlineThickness: 2.5,
+	OutlineThickness: 3.5,
+	AnimationDuration: 0.08,
+	HoverScale: 1.05,
+	PressScale: 0.96,
 	DisabledGradient: new ColorSequence(Color3.fromRGB(145, 148, 165), Color3.fromRGB(115, 118, 135)),
 	ShineTransparency: 0.75,
 	ShineWidth: 0.26,
@@ -91,25 +93,52 @@ export function FeatureButton(props: FeatureButtonProps) {
 	const hasIcon = props.icon !== undefined;
 	const textInset = hasIcon ? iconSize + STYLE.IconPadding * 2 : 0;
 
+	let isHovered = false;
 	let isPointerDown = false;
-	const lipTarget = source(0);
-	const [lipProgress] = tween(lipTarget, Theme.motion.buttonPressDuration);
-	const buttonAnimation = useButtonAnimation(props.hoverScale ?? Theme.motion.buttonHoverScale, props.pressScale ?? Theme.motion.buttonPressScale);
+	let bodyFrame: Frame;
+	let faceButton: TextButton;
+	let uiScale: UIScale;
+	let activeTweens: Tween[] = [];
 
+	const animateState = () => {
+		const pressedInside = isHovered && isPointerDown && !isDisabled();
+		const scale = pressedInside
+			? (props.pressScale ?? STYLE.PressScale)
+			: isHovered && !isPointerDown && !isDisabled()
+				? (props.hoverScale ?? STYLE.HoverScale)
+				: 1;
+		const offset = pressedInside ? lip : 0;
+		const info = new TweenInfo(
+			STYLE.AnimationDuration,
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.Out,
+		);
+
+		for (const activeTween of activeTweens) activeTween.Cancel();
+		activeTweens = [
+			TweenService.Create(uiScale, info, { Scale: scale }),
+			TweenService.Create(bodyFrame, info, { Size: new UDim2(1, 0, 1, -offset) }),
+			TweenService.Create(faceButton, info, { Size: new UDim2(1, 0, 1, -(lip - offset)) }),
+		];
+		for (const activeTween of activeTweens) activeTween.Play();
+	};
 
 	const releaseConnection = UserInputService.InputEnded.Connect((input) => {
 		if (!isPointerDown) return;
 		if (
-			input.UserInputType === Enum.UserInputType.MouseButton1 ||
-			input.UserInputType === Enum.UserInputType.Touch
-		) {
-			isPointerDown = false;
-			lipTarget(0);
-			props.onPressEnd?.(input);
-		}
+			input.UserInputType !== Enum.UserInputType.MouseButton1 &&
+			input.UserInputType !== Enum.UserInputType.Touch
+		) return;
+
+		isPointerDown = false;
+		if (input.UserInputType === Enum.UserInputType.Touch) isHovered = false;
+		animateState();
+		props.onPressEnd?.(input);
 	});
 	cleanup(() => {
 		releaseConnection.Disconnect();
+		for (const activeTween of activeTweens) activeTween.Cancel();
+		activeTweens = [];
 	});
 
 	const content = props.content ?? create("Frame")({
@@ -184,11 +213,11 @@ export function FeatureButton(props: FeatureButtonProps) {
 		}) as Frame;
 	}
 
-	const faceButton = create("TextButton")({
-		Name: "Button",
-		Size: () => new UDim2(1, 0, 1, -lip * (1 - lipProgress())),
-		Position: () => new UDim2(0.5, 0, 0.5, -lip * (1 - lipProgress()) / 2),
-		AnchorPoint: new Vector2(0.5, 0.5),
+	faceButton = create("TextButton")({
+		Name: "FaceButton",
+		Size: new UDim2(1, 0, 1, -lip),
+		Position: UDim2.fromScale(0.5, 0),
+		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundColor3: WHITE,
 		BackgroundTransparency: props.faceTransparency ?? 0,
 		BorderSizePixel: 0,
@@ -202,20 +231,21 @@ export function FeatureButton(props: FeatureButtonProps) {
 			if (!isDisabled()) props.onClick();
 		},
 		MouseEnter: () => {
-			if (isDisabled()) buttonAnimation.idle();
-			else buttonAnimation.mouseEnter();
+			isHovered = true;
+			animateState();
 			props.onHoverChange?.(true);
 		},
 		MouseLeave: () => {
-			buttonAnimation.mouseLeave();
+			isHovered = false;
+			animateState();
 			props.onHoverChange?.(false);
 		},
 		InputBegan: (input: InputObject) => {
 			if (isDisabled()) return;
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			isPointerDown = true;
-			lipTarget(1);
-			buttonAnimation.inputBegan(input);
+			if (input.UserInputType === Enum.UserInputType.Touch) isHovered = true;
+			animateState();
 			props.onPressStart?.(input);
 		},
 		0: create("UICorner")({ CornerRadius: innerRadius }),
@@ -227,13 +257,13 @@ export function FeatureButton(props: FeatureButtonProps) {
 		...(shine !== undefined ? { 3: shine } : {}),
 	}) as TextButton;
 
-	const bodyFrame = create("Frame")({
+	bodyFrame = create("Frame")({
 		Name: "Body",
 		Size: UDim2.fromScale(1, 1),
 		Position: UDim2.fromScale(0.5, 1),
 		AnchorPoint: new Vector2(0.5, 1),
 		BackgroundColor3: () => lastColor(faceGradient()).Lerp(BLACK, STYLE.LipDarken),
-		BackgroundTransparency: props.faceTransparency ?? 0,
+		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
 		ZIndex: zIndex,
@@ -244,18 +274,21 @@ export function FeatureButton(props: FeatureButtonProps) {
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		2: faceButton,
-		3: create("UIScale")({ Scale: buttonAnimation.scale }),
 	}) as Frame;
 
-	return create("Frame")({
+	const root = create("Frame")({
 		Name: props.name ?? "FeatureButton",
 		Size: props.size,
 		Position: centeredAnchorPosition(props.size, props.position, props.anchorPoint),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
 		LayoutOrder: props.layoutOrder,
 		ZIndex: zIndex,
 		Visible: props.visible,
 		0: bodyFrame,
-	});
+		1: create("UIScale")({ Scale: 1 }),
+	}) as Frame;
+	uiScale = root.FindFirstChildOfClass("UIScale") as UIScale;
+	return root;
 }
