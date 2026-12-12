@@ -230,16 +230,6 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Activated: () => {
 			if (!isDisabled()) props.onClick();
 		},
-		MouseEnter: () => {
-			isHovered = true;
-			animateState();
-			props.onHoverChange?.(true);
-		},
-		MouseLeave: () => {
-			isHovered = false;
-			animateState();
-			props.onHoverChange?.(false);
-		},
 		InputBegan: (input: InputObject) => {
 			if (isDisabled()) return;
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
@@ -287,6 +277,16 @@ export function FeatureButton(props: FeatureButtonProps) {
 		LayoutOrder: props.layoutOrder,
 		ZIndex: zIndex,
 		Visible: props.visible,
+		MouseEnter: () => {
+			isHovered = true;
+			animateState();
+			props.onHoverChange?.(true);
+		},
+		MouseLeave: () => {
+			isHovered = false;
+			animateState();
+			props.onHoverChange?.(false);
+		},
 		0: bodyFrame,
 		1: uiScale,
 	}) as Frame;
