@@ -25,7 +25,7 @@ export function Oops(props: OopsProps) {
 			BackgroundTransparency: 1,
 			Text: props.message,
 			TextColor3: Color3.fromRGB(40, 43, 52),
-			TextSize: 28,
+			TextSize: 35,
 			TextWrapped: true,
 			FontFace: Theme.fonts.display,
 		}),
@@ -46,7 +46,7 @@ export function Oops(props: OopsProps) {
 			position: UDim2.fromScale(0.5, 0.88),
 			anchorPoint: new Vector2(0.5, 0.5),
 			gradient: Theme.gradients.green,
-			textSize: 29,
+			textSize: 40,
 			zIndex: 3,
 			onClick: () => {
 				if (!UiStore.isTransitioning()) props.onClose();
