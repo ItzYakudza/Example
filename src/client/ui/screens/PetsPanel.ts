@@ -277,7 +277,7 @@ export function PetsPanel() {
 				if (current.Variant === "Gold") parts.push("GOLDEN");
 				else if (current.Variant === "Rainbow") parts.push("RAINBOW");
 				if (current.Shiny) parts.push("SHINY");
-				return parts.size() > 0 ? parts.join("\\n") : "NORMAL";
+				return parts.size() > 0 ? parts.join("\n") : "NORMAL";
 			});
 			overlay.SetDynamicHolder("Multiplier", () => {
 				const current = record();
