@@ -1,131 +1,119 @@
 import { create } from "@rbxts/vide";
-import { Theme } from "client/ui/theme/Theme";
-import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
+import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Badge } from "client/ui/components/Badge";
+import { Theme } from "client/ui/theme/Theme";
 
 export interface IconButtonProps {
-	name: string;
-	/** Картинка иконки. Пустая строка: рисуется цветная плитка с glyph. */
-	image: string;
-	/** Надпись на плитке, пока нет картинки. */
-	glyph?: string;
-	/** Цвет плитки, пока нет картинки. */
-	tint?: Color3;
-	label: string;
-	onClick: () => void;
-	layoutOrder?: number;
-	/** Shows "!" while the action is available. */
-	badge?: () => boolean;
-	/** Numeric badge count; formatting and visibility are handled by Badge. */
-	badgeCount?: () => number;
-	visible?: boolean | (() => boolean);
+ name: string;
+ image: string;
+ glyph?: string;
+ tint?: Color3;
+ label: string;
+ onClick: () => void;
+ layoutOrder?: number;
+ badge?: () => boolean;
+ badgeCount?: () => number;
+ visible?: boolean | (() => boolean);
 }
 
-/** Кнопка-иконка с подписью в стиле симулятора: пружинит при наведении и нажатии, бейдж «подпрыгивает». */
+/** Icon tile routed through the shared FeatureButton interaction and animation. */
 export function IconButton(props: IconButtonProps) {
-	const animation = useButtonAnimation(Theme.motion.iconHoverScale, Theme.motion.iconPressScale);
-
-	const handlers = {
-		Activated: () => props.onClick(),
-		MouseEnter: animation.hover,
-		MouseLeave: animation.idle,
-		MouseButton1Down: animation.press,
-		MouseButton1Up: animation.hover,
-	};
-
-	const icon =
-		props.image !== ""
-			? create("ImageButton")({
-					Name: "Icon",
-					Size: UDim2.fromOffset(96, 96),
-					Position: new UDim2(0.5, 0, 0, 0),
-					AnchorPoint: new Vector2(0.5, 0),
-					BackgroundTransparency: 1,
-					Image: props.image,
-					ScaleType: Enum.ScaleType.Fit,
-					AutoButtonColor: false,
-					...handlers,
-				})
-			: create("TextButton")({
-					Name: "Icon",
-					Size: UDim2.fromOffset(96, 96),
-					Position: new UDim2(0.5, 0, 0, 0),
-					AnchorPoint: new Vector2(0.5, 0),
-					BackgroundColor3: props.tint ?? Color3.fromRGB(40, 120, 255),
-					Text: "",
-					AutoButtonColor: false,
-					...handlers,
-
-					[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerIcon) }),
-					[1]: create("UIStroke")({
-						Color: Theme.colors.outline,
-						Thickness: Theme.sizes.iconStroke,
-						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-					}),
-					[2]: create("UIGradient")({
-						Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 185)),
-						Rotation: 90,
-					}),
-					[3]: create("TextLabel")({
-						Size: UDim2.fromScale(1, 1),
-						BackgroundTransparency: 1,
-						Text: props.glyph ?? "?",
-						TextSize: 30,
-						FontFace: Theme.fonts.display,
-						TextColor3: Color3.fromRGB(255, 255, 255),
-
-						[0]: create("UIStroke")({
-							Color: Theme.colors.textOutline,
-							Thickness: Theme.sizes.textStrokeStrong,
-							LineJoinMode: Enum.LineJoinMode.Bevel,
-						}),
-					}),
-				});
-
-	const kids: Record<number, Instance> = {
-		[0]: create("UIScale")({ Scale: animation.scale }),
-		[1]: icon,
-
-		[2]: create("TextLabel")({
-			Name: "Label",
-			Size: new UDim2(1, 0, 0, 36),
-			Position: UDim2.fromOffset(0, 100),
-			BackgroundTransparency: 1,
-			Text: props.label,
-			TextSize: 28,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 255, 255),
-
-			[0]: create("UIStroke")({
-				Color: Theme.colors.textOutline,
-				Thickness: Theme.sizes.textStroke,
-				LineJoinMode: Enum.LineJoinMode.Bevel,
-			}),
-		}),
-	};
-
-	const badge = props.badge;
-	const badgeCount = props.badgeCount;
-	if (badge !== undefined || badgeCount !== undefined) {
-		kids[3] = Badge({
-			name: "BadgeContainer",
-			position: UDim2.fromOffset(128, 17),
-			anchorPoint: new Vector2(1, 0.5),
-			value: () => {
-				if (badge?.()) return true;
-				return badgeCount?.() ?? false;
-			},
-			textSize: 24,
-			zIndex: 3,
-		});
-	}
-
-	return create("Frame")({
-		Name: props.name,
-		Size: UDim2.fromOffset(120, 132),
-		BackgroundTransparency: 1,
-		LayoutOrder: props.layoutOrder,
-		Visible: props.visible ?? true,
-		...kids,
-	});
+ const icon = props.image !== ""
+  ? create("ImageLabel")({
+     Name: "Icon",
+     Size: UDim2.fromOffset(96, 96),
+     Position: new UDim2(0.5, 0, 0, 0),
+     AnchorPoint: new Vector2(0.5, 0),
+     BackgroundTransparency: 1,
+     Image: props.image,
+     ScaleType: Enum.ScaleType.Fit,
+     ZIndex: 5,
+    })
+  : create("Frame")({
+     Name: "GlyphTile",
+     Size: UDim2.fromOffset(96, 96),
+     Position: new UDim2(0.5, 0, 0, 0),
+     AnchorPoint: new Vector2(0.5, 0),
+     BackgroundColor3: props.tint ?? Color3.fromRGB(40, 120, 255),
+     BorderSizePixel: 0,
+     ZIndex: 5,
+     [0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerIcon) }),
+     [1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.iconStroke }),
+     [2]: create("UIGradient")({
+      Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 185)),
+      Rotation: 90,
+     }),
+     [3]: create("TextLabel")({
+      Size: UDim2.fromScale(1, 1),
+      BackgroundTransparency: 1,
+      Text: props.glyph ?? "?",
+      TextSize: 30,
+      FontFace: Theme.fonts.display,
+      TextColor3: Color3.fromRGB(255, 255, 255),
+      ZIndex: 6,
+      [0]: create("UIStroke")({
+       Color: Theme.colors.textOutline,
+       Thickness: Theme.sizes.textStrokeStrong,
+       LineJoinMode: Enum.LineJoinMode.Bevel,
+      }),
+     }),
+    });
+ const content = create("Frame")({
+  Name: "IconContent",
+  Size: UDim2.fromScale(1, 1),
+  BackgroundTransparency: 1,
+  [0]: icon,
+  [1]: create("TextLabel")({
+   Name: "Label",
+   Size: new UDim2(1, 0, 0, 36),
+   Position: UDim2.fromOffset(0, 100),
+   BackgroundTransparency: 1,
+   Text: props.label,
+   TextSize: 28,
+   FontFace: Theme.fonts.display,
+   TextColor3: Color3.fromRGB(255, 255, 255),
+   ZIndex: 5,
+   [0]: create("UIStroke")({
+    Color: Theme.colors.textOutline,
+    Thickness: Theme.sizes.textStroke,
+    LineJoinMode: Enum.LineJoinMode.Bevel,
+   }),
+  }),
+ });
+ const children: Record<number, Instance> = {
+  [0]: FeatureButton({
+   name: props.name,
+   size: UDim2.fromOffset(120, 132),
+   position: UDim2.fromScale(0.5, 0.5),
+   anchorPoint: new Vector2(0.5, 0.5),
+   faceTransparency: 1,
+   lipHeight: 0,
+   outlineThickness: 0,
+   hoverScale: Theme.motion.iconHoverScale,
+   pressScale: Theme.motion.iconPressScale,
+   content,
+   onClick: props.onClick,
+  }),
+ };
+ if (props.badge !== undefined || props.badgeCount !== undefined) {
+  children[1] = Badge({
+   name: "BadgeContainer",
+   position: UDim2.fromOffset(128, 17),
+   anchorPoint: new Vector2(1, 0.5),
+   value: () => {
+    if (props.badge?.()) return true;
+    return props.badgeCount?.() ?? false;
+   },
+   textSize: 24,
+   zIndex: 8,
+  });
+ }
+ return create("Frame")({
+  Name: props.name + "Container",
+  Size: UDim2.fromOffset(120, 132),
+  BackgroundTransparency: 1,
+  LayoutOrder: props.layoutOrder,
+  Visible: props.visible ?? true,
+  ...children,
+ });
 }
