@@ -56,7 +56,11 @@ export const Theme = {
 		},
 		pet: {
 			background: Color3.fromRGB(255, 255, 255),
+			defaultAccent: Color3.fromRGB(155, 165, 185),
 			text: Color3.fromRGB(30, 34, 48),
+			textSize: 17,
+			titleTextSize: 28,
+			dividerHeight: 2,
 			status: Color3.fromRGB(125, 133, 148),
 			statIcon: Color3.fromRGB(245, 180, 55),
 			divider: Color3.fromRGB(225, 230, 240),
@@ -75,7 +79,10 @@ export const Theme = {
 		},
 		upgrade: {
 			background: Color3.fromRGB(16, 20, 34),
+			defaultAccent: Color3.fromRGB(75, 160, 245),
 			text: Color3.fromRGB(248, 249, 252),
+			textSize: 16,
+			dividerHeight: 1,
 			divider: Color3.fromRGB(85, 105, 145),
 			strokeThickness: 3,
 			innerStrokeTransparency: 1,
@@ -88,7 +95,10 @@ export const Theme = {
 		},
 		hint: {
 			background: Color3.fromRGB(25, 30, 44),
+			defaultAccent: Color3.fromRGB(105, 125, 160),
 			text: Color3.fromRGB(248, 250, 255),
+			textSize: 16,
+			dividerHeight: 0,
 			strokeThickness: 1.5,
 			innerStrokeTransparency: 1,
 			cornerRadius: 13,

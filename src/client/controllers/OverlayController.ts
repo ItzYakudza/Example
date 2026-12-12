@@ -190,6 +190,7 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 	const paddingY = preset?.paddingY ?? 6;
 	const blockGap = preset?.blockGap ?? 3;
 	const minimumHeight = preset?.minHeight ?? 150;
+	const resolvedAccent = accentColor ?? preset?.defaultAccent ?? Theme.colors.outline;
 	const blocks = create("Frame")({
 		Name: "Blocks",
 		Size: UDim2.fromScale(1, 1),
@@ -217,10 +218,10 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		LineJoinMode: Enum.LineJoinMode.Round,
 		Transparency: 0,
 		Thickness: preset?.strokeThickness ?? 6,
-		Color: accentColor ?? Theme.colors.outline,
+		Color: resolvedAccent,
 		ZIndex: 0,
 		[0]: create("UIGradient")({
-			Color: accentGradient ?? new ColorSequence(accentColor ?? Theme.colors.outline, accentColor ?? Theme.colors.outline),
+			Color: accentGradient ?? new ColorSequence(resolvedAccent, resolvedAccent),
 		}),
 	});
 
@@ -338,7 +339,7 @@ export class OverlayObject {
 				block.Visible = false;
 				return;
 			}
-			block.Size = new UDim2(1, 0, 0, theme === "pet" ? 2 : 1);
+			block.Size = new UDim2(1, 0, 0, preset.dividerHeight);
 			const divider = block.FindFirstChild("Frame");
 			if (divider?.IsA("Frame")) {
 				divider.Size = UDim2.fromScale(1, 1);
@@ -352,7 +353,7 @@ export class OverlayObject {
 		if (theme === "pet") {
 			if (name === "Rarity" || name === "Variant") {
 				const petPreset = Theme.overlay.pet;
-				block.BackgroundColor3 = (this.accentColor ?? Theme.rarity.Common).Lerp(petPreset.background, petPreset.badgeMix);
+				block.BackgroundColor3 = (this.accentColor ?? petPreset.defaultAccent).Lerp(petPreset.background, petPreset.badgeMix);
 				block.BackgroundTransparency = 0;
 				create("UICorner")({ CornerRadius: new UDim(0, petPreset.badgeCorner) }).Parent = block;
 				create("UIPadding")({
@@ -372,7 +373,7 @@ export class OverlayObject {
 			}
 			const icon = block.FindFirstChild("Icon", true);
 			if (icon?.IsA("ImageLabel") && options?.iconColor === undefined) {
-				icon.ImageColor3 = name === "Multiplier" ? Theme.overlay.pet.statIcon : this.accentColor ?? Theme.rarity.Common;
+				icon.ImageColor3 = name === "Multiplier" ? Theme.overlay.pet.statIcon : this.accentColor ?? Theme.overlay.pet.defaultAccent;
 			}
 		} else if (theme === "upgrade") {
 			if (label?.IsA("TextLabel") && name === "Title") {
@@ -386,6 +387,8 @@ export class OverlayObject {
 				}
 			}
 		} else if (theme === "hint" && label?.IsA("TextLabel")) {
+			label.TextSize = options?.textSize ?? preset.textSize;
+			label.TextColor3 = options?.textColor ?? preset.text;
 			label.TextXAlignment = Enum.TextXAlignment.Center;
 			label.TextYAlignment = Enum.TextYAlignment.Center;
 			label.TextWrapped = false;
