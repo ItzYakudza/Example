@@ -1,6 +1,5 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, values } from "@rbxts/vide";
-import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
@@ -110,7 +109,6 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 
 /** One world BillboardGui with a centered, evenly spaced pet grid and a large interaction prompt. */
 function EggWorldBillboard(props: EggBillboardProps) {
-	const interactionAnimation = useButtonAnimation(1.08, 0.9);
 	const cards = values(
 		() => props.egg()?.Pets ?? [],
 		(pet) => {
@@ -158,40 +156,22 @@ function EggWorldBillboard(props: EggBillboardProps) {
 				}),
 				[4]: cards,
 			}),
-			[1]: create("TextButton")({
-				Name: "OpenEgg",
-				Size: UDim2.fromOffset(76, 76),
-				Position: UDim2.fromOffset(205, 168),
-				AnchorPoint: new Vector2(0.5, 0.5),
-				BackgroundColor3: Color3.fromRGB(255, 255, 255),
-				BorderSizePixel: 0,
-				AutoButtonColor: false,
-				Text: "",
-				Active: true,
-				Selectable: true,
-				Activated: props.onOpenPanel,
-				MouseEnter: interactionAnimation.hover,
-				MouseLeave: interactionAnimation.idle,
-				MouseButton1Down: interactionAnimation.press,
-				MouseButton1Up: interactionAnimation.hover,
-				[0]: create("UIScale")({ Scale: interactionAnimation.scale }),
-				[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 3, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
-				[3]: create("TextLabel")({
-					Name: "Prompt",
-					Size: UDim2.fromScale(1, 1),
-					BackgroundTransparency: 1,
-					Text: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? "Open" : "E",
-					TextColor3: Color3.fromRGB(255, 255, 255),
-					TextSize: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? 22 : 38,
-					FontFace: Theme.fonts.display,
-					[0]: create("UIStroke")({
-						Color: Theme.colors.textOutline,
-						Thickness: 3,
-						LineJoinMode: Enum.LineJoinMode.Bevel,
-					}),
-				}),
-			}),
+			[1]: FeatureButton({
+				name: "OpenEgg",
+				size: UDim2.fromOffset(76, 76),
+				position: UDim2.fromOffset(205, 168),
+				anchorPoint: new Vector2(0.5, 0.5),
+				gradient: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(225, 230, 245)),
+				cornerRadius: 38,
+				lipHeight: 4,
+				outlineColor: Theme.colors.outline,
+				outlineThickness: 3,
+				text: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? "Open" : "E",
+				textSize: 38,
+				hoverScale: 1.08,
+				pressScale: 0.9,
+				onClick: props.onOpenPanel,
+			}),,
 		}),
 	});
 }
@@ -217,7 +197,6 @@ function HatchControls(props: EggBillboardProps) {
 		[2]: HatchOption(props, 3),
 	});
 
-	const closeAnimation = useButtonAnimation(1.06, 0.93);
 	const closeButton = create("Frame")({
 		Name: "CloseButton",
 		Size: UDim2.fromOffset(48, 48),
@@ -225,55 +204,23 @@ function HatchControls(props: EggBillboardProps) {
 		AnchorPoint: new Vector2(1, 0),
 		BackgroundTransparency: 1,
 		ZIndex: 10,
-		[0]: create("UIScale")({ Scale: closeAnimation.scale }),
-		[1]: create("Frame")({
-			Name: "BottomFace",
-			ZIndex: 10,
-			Size: UDim2.fromScale(1, 1),
-			Position: UDim2.fromOffset(0, 5),
-			BackgroundColor3: Color3.fromRGB(145, 25, 50),
-			BorderSizePixel: 0,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 9) }),
-		}),
-		[2]: create("TextButton")({
-			Name: "Button",
-			ZIndex: 11,
-			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: Color3.fromRGB(235, 55, 85),
-			BorderSizePixel: 0,
-			Text: "",
-			AutoButtonColor: false,
-			Active: true,
-			Selectable: true,
-			Activated: props.onClosePanel,
-			MouseEnter: closeAnimation.hover,
-			MouseLeave: closeAnimation.idle,
-			MouseButton1Down: closeAnimation.press,
-			MouseButton1Up: closeAnimation.hover,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 9) }),
-			[1]: create("UIStroke")({
-				Color: Theme.colors.outline,
-				Thickness: 4,
-				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-			}),
-			[2]: create("TextLabel")({
-				Name: "X",
-				ZIndex: 12,
-				Size: UDim2.fromScale(1, 1),
-				BackgroundTransparency: 1,
-				Text: "X",
-				TextSize: 30,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				[0]: create("UIStroke")({
-					Color: Theme.colors.textOutline,
-					Thickness: 2,
-					LineJoinMode: Enum.LineJoinMode.Bevel,
-				}),
-			}),
+		[0]: FeatureButton({
+			name: "CloseAction",
+			size: UDim2.fromScale(1, 1),
+			position: UDim2.fromScale(0.5, 0.5),
+			anchorPoint: new Vector2(0.5, 0.5),
+			text: "X",
+			textSize: 30,
+			gradient: new ColorSequence(Color3.fromRGB(255, 90, 110), Color3.fromRGB(205, 30, 65)),
+			cornerRadius: 9,
+			lipHeight: 5,
+			outlineColor: Theme.colors.outline,
+			outlineThickness: 4,
+			hoverScale: 1.06,
+			pressScale: 0.93,
+			onClick: props.onClosePanel,
 		}),
 	});
-
 
 
 	const errorModal = create("Frame")({

@@ -220,10 +220,12 @@ export function FeatureButton(props: FeatureButtonProps) {
 		MouseEnter: () => {
 			isHovered = true;
 			updateVisualState();
+			props.onHoverChange?.(true);
 		},
 		MouseLeave: () => {
 			isHovered = false;
 			updateVisualState();
+			props.onHoverChange?.(false);
 		},
 		InputBegan: (input: InputObject) => {
 			if (isDisabled()) return;
@@ -251,6 +253,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Position: UDim2.fromScale(0.5, 1),
 		AnchorPoint: new Vector2(0.5, 1),
 		BackgroundColor3: () => lastColor(faceGradient()).Lerp(BLACK, STYLE.LipDarken),
+		BackgroundTransparency: props.faceTransparency ?? 0,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
 		ZIndex: zIndex,
