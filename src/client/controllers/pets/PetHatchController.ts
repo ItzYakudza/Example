@@ -4,7 +4,7 @@ import { Network } from "shared/network/Network";
 import { PetRecord } from "shared/data/PlayerData";
 import { EggBillboard } from "client/ui/screens/EggBillboard";
 import {
-	EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, MAX_PET_INVENTORY, PET_EGGS_FOLDER, getEgg,
+	EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, PET_EGGS_FOLDER, getEgg,
 } from "shared/config/Pets";
 import { HATCH_BUTTON_COUNT, HatchOption, eggOpenAmount, hatchOptions, isHatchChoice } from "shared/config/EggOpening";
 import { HATCH_PANEL_KEY } from "shared/config/Hatching";
@@ -49,7 +49,7 @@ function setMessage(message: string) {
 // Hatching
 // ---------------------------------------------------------------------------
 function freeSlots(): number {
-	return MAX_PET_INVENTORY - PetInventory.pets().size();
+	return PetInventory.storageLimit() - PetInventory.pets().size();
 }
 
 /**
