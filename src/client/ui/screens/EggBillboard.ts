@@ -1,5 +1,5 @@
 import { UserInputService } from "@rbxts/services";
-import { cleanup, create, mount, values } from "@rbxts/vide";
+import { create, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Oops } from "client/ui/components/Oops";
 import { Window } from "client/ui/components/Window";
@@ -155,7 +155,7 @@ function EggOpenButton(props: EggBillboardProps) {
 	});
 }
 /** One world BillboardGui with a centered, evenly spaced pet grid and a large interaction prompt. */
-function EggWorldBillboard(props: EggBillboardProps) {
+export function EggWorldBillboard(props: EggBillboardProps) {
 	const cards = values(
 		() => props.egg()?.Pets ?? [],
 		(pet) => {
@@ -209,7 +209,7 @@ function EggWorldBillboard(props: EggBillboardProps) {
 }
 
 /** Compact PS99-inspired modal: three equal purchase choices. */
-function HatchControls(props: EggBillboardProps) {
+export function HatchControls(props: EggBillboardProps) {
 	const hasError = () => props.errorMessage() !== "";
 
 	const buttons = create("Frame")({
@@ -267,13 +267,4 @@ function HatchControls(props: EggBillboardProps) {
 		[1]: selectionWindow,
 		[2]: errorWindow,
 	});
-}
-/**
- * Mounts the world billboard and modal as separate PlayerGui roots.
- * Both GUI instances are owned by Vide; no Folder sits between them and PlayerGui.
- */
-export function EggBillboard(props: EggBillboardProps, playerGui: PlayerGui) {
-	const destroyControls = mount(() => HatchControls(props), playerGui);
-	cleanup(() => destroyControls());
-	return EggWorldBillboard(props);
 }

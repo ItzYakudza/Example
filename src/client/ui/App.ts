@@ -1,4 +1,4 @@
-import { create, mount } from "@rbxts/vide";
+import { cleanup, create, mount } from "@rbxts/vide";
 import { Players } from "@rbxts/services";
 import { Clicks } from "client/ui/screens/Clicks";
 import { EffectsLayer } from "client/ui/effects/Effects";
@@ -21,11 +21,21 @@ import { AnnouncementOverlay } from "client/ui/screens/AnnouncementOverlay";
 import { UiStore } from "client/ui/stores/UiStore";
 import { TutorialOverlay } from "client/ui/screens/TutorialOverlay";
 import { Theme } from "client/ui/theme/Theme";
+import { EggWorldBillboard, HatchControls } from "client/ui/screens/EggBillboard";
+import { PetHatchController } from "client/controllers/pets/PetHatchController";
 
-export function App() {
+export function App(playerGui: PlayerGui) {
 	PlayerDataStore.init();
 	PlayerStateStore.init();
 	connectFeedback();
+
+	const eggProps = PetHatchController.createUiProps();
+	const destroyEggBillboard = mount(() => EggWorldBillboard(eggProps), playerGui);
+	const destroyEggControls = mount(() => HatchControls(eggProps), playerGui);
+	cleanup(() => {
+		destroyEggControls();
+		destroyEggBillboard();
+	});
 
 	const upgradesOpen = UiStore.isOpen("upgrades");
 	const fullyOpen = UiStore.isFullyOpen;
@@ -91,10 +101,12 @@ export function App() {
 export function mountApp(): () => void {
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
+	playerGui.FindFirstChild("EggInteractionUI")?.Destroy();
+
 	const existing = playerGui.FindFirstChild("App");
 	if (existing) {
 		existing.Destroy();
 	}
 
-	return mount(App, playerGui);
+	return mount(() => App(playerGui), playerGui);
 }

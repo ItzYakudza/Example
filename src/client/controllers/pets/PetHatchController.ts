@@ -1,8 +1,8 @@
 import { Players, RunService, UserInputService, Workspace } from "@rbxts/services";
-import { derive, mount, source } from "@rbxts/vide";
+import { derive, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { PetRecord } from "shared/data/PlayerData";
-import { EggBillboard } from "client/ui/screens/EggBillboard";
+import type { EggBillboardProps } from "client/ui/screens/EggBillboard";
 import {
 	EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, PET_EGGS_FOLDER, getEgg,
 } from "shared/config/Pets";
@@ -294,42 +294,30 @@ function init() {
 	});
 }
 
+function createUiProps(): EggBillboardProps {
+	const activeEgg = derive(() => {
+		const id = activeEggId();
+		return id ? getEgg(id) : undefined;
+	});
+	const options = derive(() => currentOptions(activeEggId()));
+
+	return {
+		egg: activeEgg,
+		adornee: activeEggPart,
+		// Keep the proximity prompt independent from profile replication; actions still validate access.
+		visible: () => activeEggPart() !== undefined && !busy() && !revealing(),
+		panelOpen,
+		options,
+		errorMessage: panelErrorMessage,
+		autoHatch,
+		onHatch: hatch,
+		onToggleAuto: toggleAutoHatch,
+		onOpenPanel: openPanel,
+		onClosePanel: closePanel,
+	};
+}
+
 function start() {
-	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
-
-	// Remove the previous Folder-based UI when the client script is restarted.
-	playerGui.FindFirstChild("EggInteractionUI")?.Destroy();
-
-	// derive() must be created inside mount's reactive scope.
-	mount(
-		() => {
-			const activeEgg = derive(() => {
-				const id = activeEggId();
-				return id ? getEgg(id) : undefined;
-			});
-			const options = derive(() => currentOptions(activeEggId()));
-
-			return EggBillboard(
-				{
-					egg: activeEgg,
-					adornee: activeEggPart,
-					// Keep the proximity prompt independent from profile replication; actions still validate access.
-					visible: () => activeEggPart() !== undefined && !busy() && !revealing(),
-					panelOpen,
-					options,
-					errorMessage: panelErrorMessage,
-					autoHatch,
-					onHatch: hatch,
-					onToggleAuto: toggleAutoHatch,
-					onOpenPanel: openPanel,
-					onClosePanel: closePanel,
-				},
-				playerGui,
-			);
-		},
-		playerGui,
-	);
-
 	// Wait until the server-created folder replicates. Subscribe before scanning so
 	// eggs added during startup cannot be missed.
 	const folder = Workspace.WaitForChild(PET_EGGS_FOLDER);
@@ -344,5 +332,5 @@ function start() {
 
 export const PetHatchController = {
 	selectedEgg, busy, revealing, resultPets, resultMessage, resultVersion, autoHatch, panelOpen,
-	init, start, openEgg, hatch, startAutoHatch, stopAutoHatch, setMessage,
+	init, start, createUiProps, openEgg, hatch, startAutoHatch, stopAutoHatch, setMessage,
 };
