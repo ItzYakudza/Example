@@ -108,16 +108,6 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 	});
 }
 
-function hatchOptionFrames(props: EggBillboardProps) {
-	// Create each choice once. Balance changes only update its text, visibility and layout.
-	return create("Folder")({
-		Name: "StableHatchOptions",
-		[0]: HatchOption(props, 1),
-		[1]: HatchOption(props, 2),
-		[2]: HatchOption(props, 3),
-	});
-}
-
 /** One world BillboardGui with a centered, evenly spaced pet grid and a large interaction prompt. */
 function EggWorldBillboard(props: EggBillboardProps) {
 	const interactionAnimation = useButtonAnimation(1.08, 0.9);
@@ -280,7 +270,9 @@ function HatchControls(props: EggBillboardProps) {
 		Position: UDim2.fromOffset(12, 294),
 		BackgroundTransparency: 1,
 		ZIndex: 1,
-		[0]: hatchOptionFrames(props),
+		[0]: HatchOption(props, 1),
+		[1]: HatchOption(props, 2),
+		[2]: HatchOption(props, 3),
 	});
 
 	const autoButton = FeatureButton({
