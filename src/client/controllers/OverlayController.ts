@@ -335,7 +335,7 @@ export class OverlayObject {
 		const container = this.Template.FindFirstChild("Blocks", true);
 		if (!container?.IsA("Frame")) return makeBlock(name, text, resolvedOptions, this.blocks.size(), this.theme, this.accentColor);
 
-		const block = makeBlock(name, text, resolvedOptions, this.blocks.size());
+		const block = makeBlock(name, text, resolvedOptions, this.blocks.size(), this.theme, this.accentColor);
 		block.Parent = container;
 		this.blocks.set(name, block);
 		if (resolvedOptions?.textSize !== undefined) this.textSizes.set(name, resolvedOptions.textSize);
@@ -486,7 +486,7 @@ export class OverlayObject {
 
 	public Hide(immediate = false): this {
 		const template = this.Template;
-		if (!template || this.isHiding) return this;
+		if (!template || (this.isHiding && !immediate)) return this;
 		this.disconnectVisibleConnections();
 		this.moveTween?.Cancel();
 		this.moveTween = undefined;
