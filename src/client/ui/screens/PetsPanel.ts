@@ -266,7 +266,7 @@ export function PetsPanel() {
 					? (current.Shiny ? "✨ " : "") + (current.Variant !== "Normal" ? current.Variant + " " : "") + def.Name
 					: "Unknown Pet";
 			});
-			overlay.SetDynamicHolder("Rarity", () => definition()?.Rarity.toUpperCase() ?? "UNKNOWN");
+			overlay.SetDynamicHolder("Rarity", () => definition() ? string.upper(definition()!.Rarity) : "UNKNOWN");
 			overlay.SetDynamicHolder("Variant", () => {
 				const current = record();
 				if (!current) return "";

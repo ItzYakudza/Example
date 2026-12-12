@@ -1,6 +1,6 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { GuiService, Players, UserInputService } from "@rbxts/services";
+import { Players, UserInputService } from "@rbxts/services";
 import { getDevice } from "shared/utils/GetDevice";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
@@ -1310,6 +1310,8 @@ export function UpgradesPanel() {
 		);
 	};
 
+	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
+
 	const inputBegan = UserInputService.InputBegan.Connect((input) => {
 		if (!open()) return;
 		if (
@@ -1325,7 +1327,7 @@ export function UpgradesPanel() {
 
 		if (!isInsideViewport(pointer)) return;
 
-		const pressedObjects = GuiService.GetGuiObjectsAtPosition(pointer.X, pointer.Y);
+		const pressedObjects = playerGui.GetGuiObjectsAtPosition(pointer.X, pointer.Y);
 		for (const object of pressedObjects) {
 			if (object.IsA("GuiButton") && object.IsDescendantOf(viewport)) return;
 		}

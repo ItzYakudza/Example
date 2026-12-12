@@ -13,7 +13,7 @@ interface PetExistShard {
 }
 const cache = new Map<string, { Count: number; ExpiresAt: number }>();
 
-function variantKey(pet: Pick<PetRecord, "Variant" | "Shiny">): string {
+function variantKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
  return pet.PetId + ":" + (pet.Shiny ? "Shiny" : "") + (pet.Variant ?? "Normal");
 }
 function shardIndex(id: string): number {
@@ -65,7 +65,7 @@ export const PetExistService: ServiceModule & {
      data.Pets[id] = undefined as unknown as string;
      data.Counts[previous] = math.max(0, (data.Counts[previous] ?? 0) - 1);
     }
-    return data;
+    return $tuple(data);
    }));
    if (ok) {
     for (const [cacheKey] of cache) cache.delete(cacheKey);
