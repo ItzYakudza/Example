@@ -62,7 +62,7 @@ export function Oops(props: OopsProps) {
 		onClose: props.onClose,
 		headerColor: Color3.fromRGB(55, 175, 235),
 		titleTextSize: 40,
-		backgroundColor: Color3.fromRGB(255, 255, 255),
+		backgroundGradient: Theme.gradients.solidWhite,
 		children: [content],
 	});
 }

@@ -38,6 +38,7 @@ export const Theme = {
 		windowClose: new ColorSequence(Color3.fromRGB(255, 155, 205), Color3.fromRGB(218, 35, 105)),
 		green: new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45)),
 		blue: new ColorSequence(Color3.fromRGB(74, 214, 255), Color3.fromRGB(20, 153, 204)),
+		solidWhite: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
 	},
 	symbols: {
 		robux: "\u{E002}",

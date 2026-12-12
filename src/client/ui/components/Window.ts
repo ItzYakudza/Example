@@ -20,6 +20,7 @@ export interface WindowProps {
 	headerColor?: Color3;
 	titleTextSize?: number;
 	backgroundColor?: Color3;
+	backgroundGradient?: ColorSequence;
 }
 
 export function Window(props: WindowProps) {
@@ -147,7 +148,7 @@ export function Window(props: WindowProps) {
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
 			[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.strokeStrong }),
 			[2]: create("UIGradient")({
-				Color: new ColorSequence(Theme.colors.windowTop, Theme.colors.windowBottom),
+				Color: props.backgroundGradient ?? new ColorSequence(Theme.colors.windowTop, Theme.colors.windowBottom),
 				Rotation: 90,
 			}),
 		}),
