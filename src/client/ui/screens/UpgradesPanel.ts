@@ -328,7 +328,6 @@ function UpgradeNodeCard(
 	canSelect: () => boolean,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	onAppearComplete: () => void,
-	zoom: () => number,
 ) {
 	const appearTarget = source(0);
 	const [appearScale] = tween(appearTarget, Theme.motion.upgradeNodeRevealSpeed, 0.7);
