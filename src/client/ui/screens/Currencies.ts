@@ -15,6 +15,7 @@ function useAnimatedStat(key: StatKey) {
 	const counter = createCounter(0, (value) => display(value), 5);
 	const pulseTarget = source(1);
 	const [pulse] = tween(pulseTarget, 0.14, 0.5);
+	let pulseGeneration = 0;
 
 	const disconnect = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") {
@@ -24,14 +25,18 @@ function useAnimatedStat(key: StatKey) {
 		if (action.Path[0] === key && typeIs(action.Value, "number")) {
 			counter.set(action.Value);
 			if (action.Delta !== undefined && action.Delta > 0) {
+				const generation = ++pulseGeneration;
 				pulseTarget(1.12);
-				task.delay(0.06, () => pulseTarget(1));
+				task.delay(0.06, () => {
+					if (generation === pulseGeneration) pulseTarget(1);
+				});
 			}
 		}
 	});
 
 	cleanup(() => {
 		disconnect();
+		pulseGeneration++;
 		counter.destroy();
 	});
 

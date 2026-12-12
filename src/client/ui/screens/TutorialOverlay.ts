@@ -1,5 +1,5 @@
-import { cleanup, create, source } from "@rbxts/vide";
-import { Players, RunService } from "@rbxts/services";
+import { cleanup, create, effect, source } from "@rbxts/vide";
+import { Players } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -264,8 +264,24 @@ export function TutorialOverlay() {
 		}),
 	});
 
+	let alive = true;
+	let currentApp: Instance | undefined;
+	let currentTarget: GuiObject | undefined;
+	const targetConnections: RBXScriptConnection[] = [];
+	const appConnections: RBXScriptConnection[] = [];
+
+	const disconnectAll = (connections: RBXScriptConnection[]) => {
+		for (const connection of connections) connection.Disconnect();
+		connections.clear();
+	};
+
+	const clearTargetWatch = () => {
+		disconnectAll(targetConnections);
+		currentTarget = undefined;
+	};
+
 	const blockWithoutTarget = () => {
-		const app = playerGui.FindFirstChild("App");
+		const app = currentApp ?? playerGui.FindFirstChild("App");
 		const scaleInstance = app?.FindFirstChildOfClass("UIScale");
 		const currentScale = scaleInstance?.Scale ?? 1;
 		const size = overlay.AbsoluteSize;
@@ -282,13 +298,47 @@ export function TutorialOverlay() {
 		visible(true);
 	};
 
-	const update = RunService.RenderStepped.Connect(() => {
+	let refresh: () => void = () => undefined;
+	const bindTarget = (target: GuiObject) => {
+		if (currentTarget === target) return;
+		clearTargetWatch();
+		currentTarget = target;
+
+		let ancestor: Instance | undefined = target;
+		while (ancestor && ancestor !== currentApp) {
+			if (ancestor.IsA("GuiObject")) {
+				targetConnections.push(ancestor.GetPropertyChangedSignal("AbsolutePosition").Connect(() => refresh()));
+				targetConnections.push(ancestor.GetPropertyChangedSignal("AbsoluteSize").Connect(() => refresh()));
+				targetConnections.push(ancestor.GetPropertyChangedSignal("Visible").Connect(() => refresh()));
+			}
+			if (ancestor.IsA("ScrollingFrame")) {
+				targetConnections.push(ancestor.GetPropertyChangedSignal("CanvasPosition").Connect(() => refresh()));
+			}
+			ancestor = ancestor.Parent ?? undefined;
+		}
+		targetConnections.push(target.AncestryChanged.Connect(() => refresh()));
+	};
+
+	const bindApp = (app: Instance | undefined) => {
+		if (currentApp === app) return;
+		disconnectAll(appConnections);
+		clearTargetWatch();
+		currentApp = app;
+		if (!app) return;
+		appConnections.push(app.DescendantAdded.Connect(() => refresh()));
+		appConnections.push(app.DescendantRemoving.Connect(() => refresh()));
+	};
+
+	refresh = () => {
+		if (!alive) return;
 		const data = PlayerDataController.getData();
 		if (!data) {
+			clearTargetWatch();
 			blockWithoutTarget();
 			return;
 		}
 		if (completed() === true || dismissed() || data.TutorialCompleted === true) {
+			clearTargetWatch();
 			visible(false);
 			return;
 		}
@@ -305,6 +355,7 @@ export function TutorialOverlay() {
 		}
 
 		if (stepIndex < 0) {
+			clearTargetWatch();
 			dismissed(true);
 			visible(false);
 			Network.fireServer("CompleteTutorial");
@@ -318,28 +369,26 @@ export function TutorialOverlay() {
 
 		if (step.ClosePanel && UiStore.active() === step.ClosePanel) {
 			UiStore.close();
+			clearTargetWatch();
 			blockWithoutTarget();
 			return;
 		}
 
-		const app = playerGui.FindFirstChild("App");
+		const app = currentApp ?? playerGui.FindFirstChild("App");
 		if (!app) {
+			clearTargetWatch();
 			blockWithoutTarget();
 			return;
 		}
 
 		const target = findTarget(app, step.Target);
 		if (!target) {
-			// Never let a missing/misnamed target silently unlock the rest of the UI.
-			// Keep the screen modal until the configured target appears or the player skips.
+			clearTargetWatch();
 			blockWithoutTarget();
 			return;
 		}
+		bindTarget(target);
 
-		// AbsolutePosition/AbsoluteSize are screen-space pixels. App's UIScale
-		// affects this overlay too, so convert the measured bounds back to its
-		// local offset units. Re-read everything every frame to follow layout,
-		// scrolling, viewport and UIScale changes without stale geometry.
 		const scaleInstance = app.FindFirstChildOfClass("UIScale");
 		const scale = scaleInstance?.Scale ?? 1;
 		const overlayPosition = overlay.AbsolutePosition;
@@ -358,8 +407,6 @@ export function TutorialOverlay() {
 		const rawRight = rawLeft + targetSize.X / scale;
 		const rawBottom = rawTop + targetSize.Y / scale;
 
-		// Clip the opening to the screen. The four masks then cover every
-		// remaining pixel, including areas around targets near screen edges.
 		if (rawRight <= 0 || rawBottom <= 0 || rawLeft >= localWidth || rawTop >= localHeight) {
 			blockWithoutTarget();
 			return;
@@ -378,8 +425,38 @@ export function TutorialOverlay() {
 		screenHeight(localHeight);
 		tipAtTop((top + bottom) / 2 > localHeight * 0.52);
 		visible(true);
-	});
-	cleanup(update);
+	};
 
+	bindApp(playerGui.FindFirstChild("App") ?? undefined);
+	const playerGuiAdded = playerGui.ChildAdded.Connect((child) => {
+		if (child.Name === "App") bindApp(child);
+		refresh();
+	});
+	const playerGuiRemoving = playerGui.ChildRemoved.Connect((child) => {
+		if (child === currentApp) bindApp(undefined);
+		refresh();
+	});
+	const dataConnection = PlayerDataController.onChanged.connect(() => refresh());
+	const overlaySizeConnection = overlay.GetPropertyChangedSignal("AbsoluteSize").Connect(() => refresh());
+
+	effect(() => {
+		completed();
+		dismissed();
+		rebirthOpen();
+		upgradeOpen();
+		UiStore.active();
+		refresh();
+	});
+
+	task.defer(() => refresh());
+	cleanup(() => {
+		alive = false;
+		playerGuiAdded.Disconnect();
+		playerGuiRemoving.Disconnect();
+		dataConnection.Disconnect();
+		overlaySizeConnection.Disconnect();
+		disconnectAll(appConnections);
+		clearTargetWatch();
+	});
 	return overlay;
 }

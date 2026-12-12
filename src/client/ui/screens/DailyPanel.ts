@@ -131,13 +131,18 @@ export function DailyPanel() {
 	const liveLast = PlayerDataStore.get<number>(["LastDaily"]);
 	const dailyUnlocked = PlayerDataStore.get<boolean>(["Unlocks", "Daily"]);
 	let autoOpened = false;
+	let autoOpenGeneration = 0;
+	effect(() => {
+		if (UiStore.active() !== undefined) autoOpenGeneration++;
+	});
 	effect(() => {
 		if (autoOpened || !PlayerDataStore.isReady() || dailyUnlocked() !== true) return;
 		const current = dailyState(liveStreak() ?? 0, liveLast() ?? 0, os.time());
 		if (!current.Claimable) return;
 		autoOpened = true;
+		const generation = ++autoOpenGeneration;
 		task.delay(1.5, () => {
-			if (UiStore.active() === undefined) UiStore.toggle("daily");
+			if (generation === autoOpenGeneration && UiStore.active() === undefined) UiStore.toggle("daily");
 		});
 	});
 

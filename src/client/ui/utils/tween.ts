@@ -10,7 +10,6 @@ export function tween(target: () => number, speed = 0.16, _damping = 0.7): [() =
 
 	let activeTween: Tween | undefined;
 	let completedConnection: RBXScriptConnection | undefined;
-	let current = initial;
 
 	const stop = () => {
 		completedConnection?.Disconnect();
@@ -23,18 +22,14 @@ export function tween(target: () => number, speed = 0.16, _damping = 0.7): [() =
 	};
 
 	const changedConnection = driver.Changed.Connect((nextValue) => {
-		current = nextValue;
 		value(nextValue);
 	});
 
 	effect(() => {
 		const next = target();
 		stop();
-		const from = driver.Value;
-		current = from;
 		if (math.abs(next - from) < 0.0001) {
 			driver.Value = next;
-			current = next;
 			value(next);
 			return;
 		}
@@ -54,7 +49,6 @@ export function tween(target: () => number, speed = 0.16, _damping = 0.7): [() =
 			nextTween.Destroy();
 			if (state === Enum.PlaybackState.Completed) {
 				driver.Value = next;
-				current = next;
 				value(next);
 			}
 		});
