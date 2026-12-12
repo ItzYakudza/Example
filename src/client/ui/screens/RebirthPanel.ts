@@ -55,10 +55,8 @@ function RebirthCard(
 	let insufficientPulseGeneration = 0;
 
 	// One reveal state drives scale and position; generation guards stale stagger callbacks.
-	const revealScaleTarget = source(0);
-	const [revealScale] = tween(revealScaleTarget, 0.18, 0.7);
-	const revealOffsetTarget = source(18);
-	const [revealOffset] = tween(revealOffsetTarget, 0.18, 0.7);
+	const revealTarget = source(0);
+	const [revealProgress] = tween(revealTarget, 0.18, 0.7);
 	const hoverTarget = source(1);
 	const [hoverScale] = tween(hoverTarget, 0.09, 0.58);
 	let wasOpen = false;
@@ -82,22 +80,19 @@ function RebirthCard(
 
 		if (!isOpen || !slotAvailable) {
 			revealGeneration++;
-			revealScaleTarget(0);
-			revealOffsetTarget(18);
+			revealTarget(0);
 			hoverTarget(1);
 			return;
 		}
 
 		if (shouldAnimate) {
 			const generation = ++revealGeneration;
-			revealScaleTarget(0);
-			revealOffsetTarget(18);
+			revealTarget(0);
 			const visualIndex = isDescending ? slots() - 1 - optionIndex : optionIndex;
 			const stagger = math.min(visualIndex * 0.035, 0.28);
 			task.delay(stagger, () => {
 				if (generation !== revealGeneration || !open() || optionIndex >= slots()) return;
-				revealScaleTarget(1);
-				revealOffsetTarget(0);
+				revealTarget(1);
 			});
 		}
 	});
@@ -108,12 +103,12 @@ function RebirthCard(
 		Visible: () => optionIndex < slots(),
 		LayoutOrder: () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex) + 2,
 
-		[0]: create("UIScale")({ Scale: () => revealScale() * hoverScale() }),
+		[0]: create("UIScale")({ Scale: () => revealProgress() * hoverScale() }),
 
 		[1]: create("Frame")({
 			Name: "CardReveal",
 			Size: UDim2.fromScale(1, 1),
-			Position: () => UDim2.fromOffset(0, revealOffset()),
+			Position: () => UDim2.fromOffset(0, 18 * (1 - math.clamp(revealProgress(), 0, 1))),
 			BackgroundTransparency: 1,
 			[0]: create("Frame")({
 			Name: "Card",
@@ -300,10 +295,8 @@ export function RebirthPanel() {
 		}
 	});
 
-	const lockedHintAppearTarget = source(0);
-	const [lockedHintScale] = tween(lockedHintAppearTarget, 0.18, 0.7);
-	const lockedHintOffsetTarget = source(18);
-	const [lockedHintOffset] = tween(lockedHintOffsetTarget, 0.18, 0.7);
+	const lockedHintRevealTarget = source(0);
+	const [lockedHintReveal] = tween(lockedHintRevealTarget, 0.18, 0.7);
 	let lockedHintGeneration = 0;
 	let lockedHintAlive = true;
 	cleanup(() => {
@@ -315,17 +308,14 @@ export function RebirthPanel() {
 		const isVisible = slots() < REBIRTH_OPTIONS.size();
 		if (!isOpen || !isVisible) {
 			lockedHintGeneration++;
-			lockedHintAppearTarget(0);
-			lockedHintOffsetTarget(18);
+			lockedHintRevealTarget(0);
 			return;
 		}
 		const generation = ++lockedHintGeneration;
-		lockedHintAppearTarget(0);
-		lockedHintOffsetTarget(18);
+		lockedHintRevealTarget(0);
 		task.delay(0.5, () => {
 			if (!lockedHintAlive || !open() || generation !== lockedHintGeneration || slots() >= REBIRTH_OPTIONS.size()) return;
-			lockedHintAppearTarget(1);
-			lockedHintOffsetTarget(0);
+			lockedHintRevealTarget(1);
 		});
 	});
 
@@ -357,11 +347,11 @@ export function RebirthPanel() {
 		LayoutOrder: REBIRTH_OPTIONS.size() + 2,
 		BackgroundTransparency: 1,
 		Visible: () => slots() < REBIRTH_OPTIONS.size(),
-		[0]: create("UIScale")({ Scale: lockedHintScale }),
+		[0]: create("UIScale")({ Scale: lockedHintReveal }),
 		[1]: create("Frame")({
 			Name: "LockedHintContent",
 			Size: UDim2.fromScale(1, 1),
-			Position: () => UDim2.fromOffset(0, lockedHintOffset()),
+			Position: () => UDim2.fromOffset(0, 18 * (1 - math.clamp(lockedHintReveal(), 0, 1))),
 			BackgroundColor3: Color3.fromRGB(30, 32, 58),
 			BorderSizePixel: 0,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),

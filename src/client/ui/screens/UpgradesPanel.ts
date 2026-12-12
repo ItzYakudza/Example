@@ -329,10 +329,8 @@ function UpgradeNodeCard(
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	onAppearComplete: () => void,
 ) {
-	const appearTarget = source(0);
-	const [appearScale] = tween(appearTarget, Theme.motion.upgradeNodeRevealSpeed, 0.7);
-	const revealTarget = source(18);
-	const [revealY] = tween(revealTarget, Theme.motion.upgradeNodeRevealSpeed, 0.7);
+	const revealProgressTarget = source(0);
+	const [revealProgress] = tween(revealProgressTarget, Theme.motion.upgradeNodeRevealSpeed, 0.7);
 	const buttonAnimation = useButtonAnimation();
 	const isHovered = source(false);
 
@@ -354,27 +352,23 @@ function UpgradeNodeCard(
 			generation++;
 			revealStarted = false;
 			revealCompleted = false;
-			appearTarget(0);
-			revealTarget(18);
+			revealProgressTarget(0);
 			return;
 		}
 		if (wasVisible) return;
 		wasVisible = true;
 		const token = ++generation;
-		appearTarget(0);
-		revealTarget(18);
+		revealProgressTarget(0);
 		task.delay(appearDelay, () => {
 			if (!alive || token !== generation || !state.visible()) return;
 			revealStarted = true;
-			appearTarget(1);
-			revealTarget(0);
+			revealProgressTarget(1);
 		});
 	});
 
 	effect(() => {
-		const scale = appearScale();
-		const offsetY = revealY();
-		if (!revealStarted || revealCompleted || scale < 0.98 || offsetY > 0.5) return;
+		const progress = revealProgress();
+		if (!revealStarted || revealCompleted || progress < 0.98) return;
 		revealCompleted = true;
 		onAppearComplete();
 	});
@@ -550,7 +544,7 @@ function UpgradeNodeCard(
 		position: new UDim2(0.5, HEX_WIDTH * 0.28, 0.5, -HEX_HEIGHT * 0.28),
 		anchorPoint: new Vector2(0.5, 0.5),
 		value: () => {
-			if (appearScale() < 0.98) return false;
+			if (revealProgress() < 0.98) return false;
 			return node.Type === "Category" ? state.availableCount() : state.canBuy();
 		},
 		textSize: 22,
@@ -563,11 +557,14 @@ function UpgradeNodeCard(
 		Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		Position: () =>
-			UDim2.fromOffset(position.X + NODE_WIDTH / 2, position.Y + revealY() + NODE_HEIGHT / 2),
+			UDim2.fromOffset(
+				position.X + NODE_WIDTH / 2,
+				position.Y + 18 * (1 - math.clamp(revealProgress(), 0, 1)) + NODE_HEIGHT / 2,
+			),
 		BackgroundTransparency: 1,
 		Visible: state.visible,
 		ZIndex: () => (isHovered() ? 20 : 2),
-		0: create("UIScale")({ Scale: () => appearScale() * buttonAnimation.scale() }),
+		0: create("UIScale")({ Scale: () => revealProgress() * buttonAnimation.scale() }),
 		1: createHexagon(
 			"Hexagon",
 			HEX_WIDTH,
@@ -735,9 +732,9 @@ function UpgradeNodeCard(
 		const def = state.def;
 		if (def && previousLevel < state.targetLevel && currentLevel >= state.targetLevel) {
 			const purchaseCost = upgradeTierCost(def, state.nodeLevel, previousLevel);
-			appearTarget(1.18);
+			revealProgressTarget(1.18);
 			task.delay(0.2, () => {
-				if (alive) appearTarget(1);
+				if (alive) revealProgressTarget(1);
 			});
 
 			for (const particleTarget of purchaseParticleTargets) particleTarget(1);
@@ -756,10 +753,8 @@ function UpgradeNodeCard(
 }
 
 function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay = 0) {
-	const appearTarget = source(0);
-	const [appearScale] = tween(appearTarget, 0.18, 0.7);
-	const revealTarget = source(18);
-	const [revealY] = tween(revealTarget, 0.18, 0.7);
+	const revealProgressTarget = source(0);
+	const [revealProgress] = tween(revealProgressTarget, 0.18, 0.7);
 
 	let alive = true;
 	let wasVisible = false;
@@ -774,8 +769,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 		if (!isVisible) {
 			wasVisible = false;
 			revealGeneration++;
-			appearTarget(0);
-			revealTarget(18);
+			revealProgressTarget(0);
 			return;
 		}
 		if (wasVisible) return;
@@ -783,8 +777,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 		const generation = ++revealGeneration;
 		task.delay(appearDelay, () => {
 			if (!alive || !visible() || generation !== revealGeneration) return;
-			appearTarget(1);
-			revealTarget(0);
+			revealProgressTarget(1);
 		});
 	});
 
@@ -793,11 +786,14 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 		Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		Position: () =>
-			UDim2.fromOffset(position.X + NODE_WIDTH / 2, position.Y + revealY() + NODE_HEIGHT / 2),
+			UDim2.fromOffset(
+				position.X + NODE_WIDTH / 2,
+				position.Y + 18 * (1 - math.clamp(revealProgress(), 0, 1)) + NODE_HEIGHT / 2,
+			),
 		BackgroundTransparency: 1,
 		Visible: visible,
 		ZIndex: 2,
-		0: create("UIScale")({ Scale: appearScale }),
+		0: create("UIScale")({ Scale: revealProgress }),
 		1: createHexagon(
 			"MysteryHexagon",
 			HEX_WIDTH,
