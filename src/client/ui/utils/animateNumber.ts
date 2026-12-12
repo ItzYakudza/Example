@@ -73,9 +73,13 @@ export function createCounter(
     };
 
     return {
-        set,
-        get: () => value,
-        destroy: () => {
+        set(target: number, instant?: boolean) {
+            set(target, instant);
+        },
+        get() {
+            return value;
+        },
+        destroy() {
             if (destroyed) return;
             destroyed = true;
             stop();
