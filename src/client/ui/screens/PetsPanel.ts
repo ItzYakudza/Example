@@ -137,7 +137,7 @@ export function PetsPanel() {
 				if (isSelected(id)) return Color3.fromRGB(92, 100, 165);
 				return record()?.Equipped ? Color3.fromRGB(48, 91, 77) : Color3.fromRGB(37, 45, 70);
 			},
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cardCorner) }),
 			[1]: create("UIStroke")({
 				Color: () => {
 					if (isSelected(id)) return COLOR_SELECTED;
@@ -153,7 +153,7 @@ export function PetsPanel() {
 				Size: new UDim2(1, 0, 0, 8),
 				BackgroundColor3: rarityColor,
 				BorderSizePixel: 0,
-				[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cardCorner) }),
 			}),
 			[3]: create("TextLabel")({
 				Name: "PetEmoji",
@@ -516,7 +516,7 @@ export function PetsPanel() {
 		LayoutOrder: 5,
 		BackgroundColor3: Color3.fromRGB(25, 29, 59),
 		BorderSizePixel: 0,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cardCorner) }),
 		[1]: create("ScrollingFrame")({
 			Name: "PetInventory",
 			Size: UDim2.fromScale(1, 1),

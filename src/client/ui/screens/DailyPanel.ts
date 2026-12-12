@@ -44,7 +44,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 						: Color3.fromRGB(60, 66, 120),
 		BorderSizePixel: 0,
 
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cardCorner) }),
 		[1]: create("UIStroke")({
 			Color: () => (isToday() && claimable() ? Color3.fromRGB(255, 245, 160) : Color3.fromRGB(15, 16, 32)),
 			Thickness: () => (isToday() && claimable() ? 5 : 4),
@@ -109,7 +109,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 			Visible: isDone,
 			ZIndex: 4,
 
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cardCorner) }),
 		}),
 	});
 }

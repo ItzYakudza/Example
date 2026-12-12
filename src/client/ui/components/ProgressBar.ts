@@ -22,8 +22,7 @@ export interface ProgressBarProps {
 export function ProgressBar(props: ProgressBarProps) {
 	const [smooth] = tween(() => math.clamp(props.fraction(), 0, 1), 0.18, 0.9);
 
-	const fillSize = () => UDim2.fromScale(math.clamp(smooth(), 0, 1), 1.3);
-	const fillPosition = new UDim2(0, 0, -0.15, 0);
+	const fillSize = () => UDim2.fromScale(math.clamp(smooth(), 0, 1), 1);
 	const hasFill = () => smooth() > 0.004;
 
 	return create("Frame")({
@@ -39,28 +38,28 @@ export function ProgressBar(props: ProgressBarProps) {
 		ClipsDescendants: false,
 
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-
-		[1]: create("CanvasGroup")({
-			Name: "FillClip",
+		[1]: create("Frame")({
+			Name: "Track",
 			Size: UDim2.fromScale(1, 1),
+			BackgroundColor3: Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency: 0.38,
+			BorderSizePixel: 0,
+			ZIndex: props.zIndex ?? 1,
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+		}),
+		[2]: create("CanvasGroup")({
+			Name: "FillClip",
+			Size: UDim2.fromScale(1, 1.3),
+			Position: new UDim2(0, 0, -0.15, 0),
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			ClipsDescendants: true,
-			ZIndex: props.zIndex ?? 1,
+			ZIndex: (props.zIndex ?? 1) + 1,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("Frame")({
-				Name: "Track",
-				Size: UDim2.fromScale(1, 1),
-				BackgroundColor3: Color3.fromRGB(0, 0, 0),
-				BackgroundTransparency: 0.38,
-				BorderSizePixel: 0,
-				ZIndex: props.zIndex ?? 1,
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			}),
-			[2]: create("Frame")({
 				Name: "Fill",
 				Size: fillSize,
-				Position: fillPosition,
+				Position: UDim2.fromScale(0, 0),
 				Visible: hasFill,
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
 				BorderSizePixel: 0,

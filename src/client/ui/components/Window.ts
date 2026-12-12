@@ -166,17 +166,17 @@ export function Window(props: WindowProps) {
 		[4]: FeatureButton({
 			name: "Close",
 			text: "X",
-			size: UDim2.fromOffset(48, 48),
+			size: UDim2.fromOffset(64, 64),
 			position: new UDim2(1, 10, 0, -10),
 			anchorPoint: new Vector2(1, 0),
 			gradient: Theme.gradients.windowClose,
 			outlineColor: Theme.colors.outline,
-			outlineThickness: 2.5,
-			cornerRadius: 9,
-			lipHeight: 5,
+			outlineThickness: 3,
+			cornerRadius: 12,
+			lipHeight: 6,
 			hoverScale: 1.06,
 			pressScale: 0.93,
-			textSize: 28,
+			textSize: 36,
 			zIndex: 10,
 			onClick: () => {
 				if (!UiStore.isTransitioning()) props.onClose();

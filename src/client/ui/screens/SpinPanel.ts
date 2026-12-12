@@ -49,7 +49,7 @@ function makeCard(prize: SpinPrize, order: number): Frame {
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
 		[1]: create("UIStroke")({
 			Color: Color3.fromRGB(15, 16, 32),
-			Thickness: 4,
+			Thickness: Theme.sizes.strokeStrong,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		[2]: create("UIGradient")({
@@ -75,7 +75,7 @@ function makeCard(prize: SpinPrize, order: number): Frame {
 
 			[0]: create("UIStroke")({
 				Color: Color3.fromRGB(20, 20, 30),
-				Thickness: 4,
+				Thickness: Theme.sizes.strokeStrong,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
@@ -194,7 +194,7 @@ export function SpinPanel() {
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
 		[1]: create("UIStroke")({
 			Color: Color3.fromRGB(10, 11, 24),
-			Thickness: 4,
+			Thickness: Theme.sizes.strokeStrong,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		[2]: strip,

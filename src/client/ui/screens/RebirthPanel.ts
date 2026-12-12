@@ -264,7 +264,9 @@ function RebirthCard(
 				BackgroundTransparency: 1,
 				ZIndex: 20,
 				[0]: selectedScale,
-				[1]: create("TextButton")({
+				[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+				[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.strokeStrong }),
+				[3]: create("TextButton")({
 					Name: "Button",
 					Size: UDim2.fromScale(1, 1),
 					Position: UDim2.fromScale(0.5, 0.5),
@@ -289,8 +291,7 @@ function RebirthCard(
 						animateSelected(0.86);
 					},
 					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-					[1]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
-					[2]: create("UIGradient")({
+					[1]: create("UIGradient")({
 						Color: () => selectedCount() === count ? Theme.gradients.green : Theme.gradients.red,
 						Rotation: 90,
 					}),
@@ -323,6 +324,8 @@ export function RebirthPanel() {
 	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
 	const orderRotationTarget = source(0);
 	const [orderRotation] = tween(orderRotationTarget, 0.14, 0.55);
+	const orderScaleTarget = source(1);
+	const [orderScale] = tween(orderScaleTarget, 0.1, 0.65);
 	effect(() => orderRotationTarget(descending() ? 180 : 0));
 	effect(() => {
 		if (open() && autoRebirthPriceSource() === undefined) {
@@ -481,31 +484,48 @@ export function RebirthPanel() {
 					},
 				}),
 
-				[2]: FeatureButton({
-					name: "RebirthOrder",
-					size: UDim2.fromOffset(40, 40),
-					position: new UDim2(1, -28, 0, 22),
-					anchorPoint: new Vector2(0.5, 0.5),
-					gradient: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
-					cornerRadius: 12,
-					lipHeight: 3,
-					outlineColor: Theme.colors.outline,
-					outlineThickness: 2,
-					hoverScale: 1.08,
-					pressScale: 0.92,
-					content: create("ImageLabel")({
-						Name: "Arrow",
-						Size: UDim2.fromOffset(30, 30),
-						Position: UDim2.fromScale(0.5, 0.5),
-						AnchorPoint: new Vector2(0.5, 0.5),
+				[2]: create("Frame")({
+					Name: "RebirthOrder",
+					Size: UDim2.fromOffset(40, 40),
+					Position: new UDim2(1, -28, 0, 22),
+					AnchorPoint: new Vector2(0.5, 0.5),
+					BackgroundColor3: Color3.fromRGB(255, 255, 255),
+					BorderSizePixel: 0,
+					ZIndex: 12,
+					[0]: create("UIScale")({ Scale: orderScale }),
+					[1]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerButton) }),
+					[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.stroke }),
+					[3]: create("UIGradient")({
+						Color: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
+						Rotation: 90,
+					}),
+					[4]: create("TextButton")({
+						Name: "Button",
+						Size: UDim2.fromScale(1, 1),
 						BackgroundTransparency: 1,
-						Image: Assets.rebirthAscending,
-						Rotation: orderRotation,
-						ScaleType: Enum.ScaleType.Fit,
-						ZIndex: 15,
+						Text: "",
+						AutoButtonColor: false,
+						ZIndex: 13,
+						MouseEnter: () => orderScaleTarget(1.08),
+						MouseLeave: () => orderScaleTarget(1),
+						InputBegan: (input: InputObject) => {
+							if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) orderScaleTarget(0.92);
+						},
+						MouseButton1Up: () => orderScaleTarget(1.08),
+						Activated: () => descendingSource(!descending()),
+						[0]: create("ImageLabel")({
+							Name: "Arrow",
+							Size: UDim2.fromOffset(30, 30),
+							Position: UDim2.fromScale(0.5, 0.5),
+							AnchorPoint: new Vector2(0.5, 0.5),
+							BackgroundTransparency: 1,
+							Image: Assets.rebirthAscending,
+							Rotation: orderRotation,
+							ScaleType: Enum.ScaleType.Fit,
+							ZIndex: 14,
+						}),
 					}),
-					onClick: () => descendingSource(!descending()),
-					}),
+				}),
 			}),
 
 			create("ScrollingFrame")({

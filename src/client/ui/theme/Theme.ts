@@ -43,6 +43,7 @@ export const Theme = {
 		title: 16,
 		corner: 8,
 		cornerPanel: 12,
+		cardCorner: 16,
 		cornerButton: 16,
 		cornerWindow: 24,
 		cornerIcon: 26,
