@@ -43,9 +43,8 @@ const NODE_HEIGHT = HEX_HEIGHT + 24;
 const CANVAS_PADDING = 72;
 const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
-const MIN_ZOOM = 0.35;
-const MAX_ZOOM = 0.95;
-const PAN_MARGIN_RATIO = 0.45;
+const MIN_ZOOM = 0.3;
+const MAX_ZOOM = 1.75;
 const UI_FONT = Font.fromEnum(Enum.Font.GothamBlack);
 
 interface CanvasMetrics {
@@ -1026,12 +1025,6 @@ export function UpgradesPanel() {
 	const panX = source(0);
 	const panY = source(0);
 
-	const [smoothZoom] = tween(zoom, 0.18, 0.7);
-	const [smoothPanX] = tween(panX, 0.18, 0.7);
-	const [smoothPanY] = tween(panY, 0.18, 0.7);
-	const renderedZoom = () => math.round(smoothZoom() * 1000) / 1000;
-	const renderedPanX = () => math.round(smoothPanX());
-	const renderedPanY = () => math.round(smoothPanY());
 
 	let canvasWidth = 0;
 	let canvasHeight = 0;
@@ -1048,7 +1041,8 @@ export function UpgradesPanel() {
 
 	const clampPan = (value: number, scale: number, contentSize: number, viewportSize: number) => {
 		const overflow = math.max(0, contentSize * scale - viewportSize) / 2;
-		const limit = overflow + viewportSize * PAN_MARGIN_RATIO;
+		const margin = CANVAS_PADDING * scale;
+		const limit = overflow + margin;
 		return math.clamp(value, -limit, limit);
 	};
 
@@ -1148,9 +1142,9 @@ export function UpgradesPanel() {
 						UiStore.close();
 					}
 				},
-				renderedZoom,
-				renderedPanX,
-				renderedPanY,
+				zoom,
+				panX,
+				panY,
 			);
 			cleanup(() => built.canvas.Destroy());
 			return built;
@@ -1232,7 +1226,7 @@ export function UpgradesPanel() {
 				activeTouch = undefined;
 				draggedThisPress(true);
 				pinchStartDistance = 0;
-				pinchStartZoom = renderedZoom();
+				pinchStartZoom = zoom();
 				return;
 			}
 		}
@@ -1252,10 +1246,10 @@ export function UpgradesPanel() {
 			const mouse = UserInputService.GetMouseLocation();
 			if (!isInsideViewport(mouse)) return;
 
-			const oldZoom = renderedZoom();
-			const currentPanX = renderedPanX();
-			const currentPanY = renderedPanY();
-			const newZoom = math.clamp(oldZoom * (1 + input.Position.Z * 0.12), MIN_ZOOM, MAX_ZOOM);
+			const oldZoom = zoom();
+			const currentPanX = panX();
+			const currentPanY = panY();
+			const newZoom = math.clamp(oldZoom * math.pow(1.18, input.Position.Z), MIN_ZOOM, MAX_ZOOM);
 			if (newZoom === oldZoom) return;
 
 			const viewportPosition = viewport.AbsolutePosition;
@@ -1300,11 +1294,11 @@ export function UpgradesPanel() {
 
 				if (pinchStartDistance <= 0) {
 					pinchStartDistance = math.max(distance, 1);
-					pinchStartZoom = renderedZoom();
+					pinchStartZoom = zoom();
 				} else {
-					const oldZoom = renderedZoom();
-					const currentPanX = renderedPanX();
-					const currentPanY = renderedPanY();
+					const oldZoom = zoom();
+					const currentPanX = panX();
+					const currentPanY = panY();
 					const newZoom = math.clamp(
 						(pinchStartZoom * distance) / pinchStartDistance,
 						MIN_ZOOM,
@@ -1366,8 +1360,8 @@ export function UpgradesPanel() {
 		lastPointer = pointer;
 		const viewportSize = getViewportSize();
 
-		panX(clampPan(panX() + delta.X, renderedZoom(), canvasWidth, viewportSize.X));
-		panY(clampPan(panY() + delta.Y, renderedZoom(), canvasHeight, viewportSize.Y));
+		panX(clampPan(panX() + delta.X, zoom(), canvasWidth, viewportSize.X));
+		panY(clampPan(panY() + delta.Y, zoom(), canvasHeight, viewportSize.Y));
 	});
 
 	const inputEnded = UserInputService.InputEnded.Connect((input) => {
