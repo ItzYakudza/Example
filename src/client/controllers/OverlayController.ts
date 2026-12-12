@@ -351,18 +351,19 @@ export class OverlayObject {
 
 		if (theme === "pet") {
 			if (name === "Rarity" || name === "Variant") {
-				block.BackgroundColor3 = (this.accentColor ?? Theme.rarity.Common).Lerp(preset.background, preset.badgeMix);
+				const petPreset = Theme.overlay.pet;
+				block.BackgroundColor3 = (this.accentColor ?? Theme.rarity.Common).Lerp(petPreset.background, petPreset.badgeMix);
 				block.BackgroundTransparency = 0;
-				create("UICorner")({ CornerRadius: new UDim(0, preset.badgeCorner) }).Parent = block;
+				create("UICorner")({ CornerRadius: new UDim(0, petPreset.badgeCorner) }).Parent = block;
 				create("UIPadding")({
-					PaddingLeft: new UDim(0, preset.badgePaddingX),
-					PaddingRight: new UDim(0, preset.badgePaddingX),
-					PaddingTop: new UDim(0, preset.badgePaddingY),
-					PaddingBottom: new UDim(0, preset.badgePaddingY),
+					PaddingLeft: new UDim(0, petPreset.badgePaddingX),
+					PaddingRight: new UDim(0, petPreset.badgePaddingX),
+					PaddingTop: new UDim(0, petPreset.badgePaddingY),
+					PaddingBottom: new UDim(0, petPreset.badgePaddingY),
 				}).Parent = block;
 			}
 			if (label?.IsA("TextLabel")) {
-				label.TextColor3 = name === "Status" ? preset.status : preset.text;
+				label.TextColor3 = name === "Status" ? Theme.overlay.pet.status : Theme.overlay.pet.text;
 				label.TextXAlignment = name === "Title" ? Enum.TextXAlignment.Left : Enum.TextXAlignment.Center;
 				if (name === "Title") {
 					label.Font = options?.font ?? Enum.Font.GothamBlack;
