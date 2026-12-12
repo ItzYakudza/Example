@@ -1,16 +1,17 @@
-import { create, values } from "@rbxts/vide";
+import { cleanup, create, effect, spring, values } from "@rbxts/vide";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { SimButton } from "client/ui/components/SimButton";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
-import { Window } from "client/ui/components/Window";
+import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { Theme } from "client/ui/theme/Theme";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
 	EggDefinition, PetDefinition, getPetChance,
 } from "shared/config/Pets";
 import { HATCH_BUTTON_COUNT, HatchOption as HatchOptionData } from "shared/config/EggOpening";
+import { addEggDecor } from "shared/utils/EggBuilder";
 
 const UserInputService = game.GetService("UserInputService");
 
@@ -60,14 +61,14 @@ function HatchButton(props: EggBillboardProps, choice: number) {
 	const disabled = () => !option().Enabled;
 	return SimButton({
 		name: "HatchChoice" + choice,
-		text: () => "OPEN x" + option().Count,
-		size: UDim2.fromOffset(142, 64),
-		position: UDim2.fromOffset(71, 72),
+		text: () => "Buy " + option().Count,
+		size: UDim2.fromOffset(156, 68),
+		position: UDim2.fromOffset(78, 68),
 		anchorPoint: new Vector2(0.5, 0.5),
 		color: Color3.fromRGB(70, 200, 100),
-		gradient: Theme.gradients.gloss,
+		gradient: Theme.gradients.green,
 		strokeColor: Theme.colors.outline,
-		textSize: 22,
+		textSize: 23,
 		disabled,
 		onClick: () => props.onHatch(choice),
 	});
@@ -77,7 +78,7 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 	const totalPrice = () => formatCompact(props.options()[choice - 1].Price);
 	return create("Frame")({
 		Name: "HatchOption" + choice,
-		Size: UDim2.fromOffset(142, 104),
+		Size: UDim2.fromOffset(156, 104),
 		BackgroundTransparency: 1,
 		[0]: Price({
 			name: "HatchPrice",
@@ -87,7 +88,7 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 			iconSize: 22,
 			textSize: 21,
 			fontFace: Theme.fonts.display,
-			color: Color3.fromRGB(255, 235, 135),
+			color: Color3.fromRGB(255, 255, 255),
 			strokeColor: Theme.colors.textOutline,
 			strokeThickness: 3,
 			position: UDim2.fromScale(0.5, 0.13),
@@ -191,54 +192,198 @@ function EggWorldBillboard(props: EggBillboardProps) {
 	});
 }
 
-/** The hatch options use the same animated Window component as the other game panels. */
+/** Renders the same decorated egg used in the world inside a small viewport preview. */
+function EggPreview(props: EggBillboardProps) {
+	const viewport = create("ViewportFrame")({
+		Name: "EggPreview",
+		Size: UDim2.fromOffset(144, 144),
+		Position: UDim2.fromOffset(270, 184),
+		AnchorPoint: new Vector2(0.5, 0.5),
+		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
+		Ambient: Color3.fromRGB(225, 230, 245),
+		LightColor: Color3.fromRGB(255, 255, 255),
+		LightDirection: new Vector3(-1, -1, -1),
+	});
+	const world = new Instance("WorldModel");
+	world.Parent = viewport;
+	const camera = new Instance("Camera");
+	camera.FieldOfView = 34;
+	camera.Parent = viewport;
+	viewport.CurrentCamera = camera;
+
+	let rotationConnection: RBXScriptConnection | undefined;
+	effect(() => {
+		rotationConnection?.Disconnect();
+		rotationConnection = undefined;
+		world.ClearAllChildren();
+
+		const egg = props.egg();
+		const sourcePart = props.adornee();
+		if (!egg || !sourcePart || !sourcePart.IsDescendantOf(game)) return;
+
+		const model = new Instance("Model");
+		model.Name = egg.Id + "Preview";
+		const body = sourcePart.Clone();
+		body.CFrame = CFrame.identity;
+		body.Anchored = true;
+		body.CanCollide = false;
+		body.CanTouch = false;
+		body.CanQuery = false;
+		body.Parent = model;
+		addEggDecor(body, egg, model, "Full");
+		model.PrimaryPart = body;
+		model.Parent = world;
+
+		const size = body.Size;
+		const focus = new Vector3(0, size.Y * 0.08, 0);
+		const distance = math.max(5, size.Magnitude * 1.65);
+		camera.CFrame = CFrame.lookAt(focus.add(new Vector3(distance * 0.18, size.Y * 0.08, distance)), focus);
+
+		rotationConnection = game.GetService("RunService").RenderStepped.Connect(() => {
+			if (!model.Parent) return;
+			const angle = math.sin(os.clock() * 1.15) * 0.12;
+			model.PivotTo(CFrame.Angles(0, angle, 0));
+		});
+	});
+	viewport.Destroying.Once(() => rotationConnection?.Disconnect());
+	return viewport;
+}
+
+/** Compact PS99-inspired modal: three equal purchase choices and a separate auto-hatch toggle. */
 function HatchControls(props: EggBillboardProps) {
+	const [springProgress] = spring(() => (props.panelOpen() ? 1 : 0), 0.11, 0.62);
+	const progress = () => math.clamp(springProgress(), 0, 1);
+	const modalScale = () => 0.9 + 0.1 * progress();
+	const modalOffset = () => (1 - progress()) * 18;
+	const token = {};
+	effect(() => setWindowOpen(token, props.panelOpen()));
+	cleanup(() => setWindowOpen(token, false));
+
 	const buttons = create("Frame")({
 		Name: "HatchOptions",
-		Size: UDim2.fromOffset(760, 108),
+		Size: new UDim2(1, -24, 0, 104),
+		Position: UDim2.fromOffset(12, 294),
 		BackgroundTransparency: 1,
+		ZIndex: 1,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
-			Padding: new UDim(0, 10),
+			Padding: new UDim(0, 12),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		...hatchOptionFrames(props),
-		// Index follows the HATCH_BUTTON_COUNT (3) option frames above.
-		[4]: create("Frame")({
-			Name: "AutoHatchOption",
-			Size: UDim2.fromOffset(142, 104),
-			BackgroundTransparency: 1,
-			[0]: create("TextLabel")({
-				Name: "AutoLabel",
-				Size: UDim2.fromOffset(142, 28),
-				Position: UDim2.fromOffset(0, 0),
+	});
+
+	const autoButton = SimButton({
+		name: "AutoHatch",
+		text: () => props.autoHatch() ? "AUTO ON" : "AUTO OFF",
+		size: UDim2.fromOffset(112, 42),
+		position: UDim2.fromOffset(16, 112),
+		color: () => props.autoHatch() ? Color3.fromRGB(90, 215, 105) : Color3.fromRGB(220, 75, 85),
+		gradient: () => props.autoHatch() ? Theme.gradients.green : Theme.gradients.red,
+		strokeColor: Theme.colors.outline,
+		textSize: 16,
+		onClick: props.onToggleAuto,
+	});
+
+	const closeAnimation = useButtonAnimation(1.06, 0.93);
+	const closeButton = create("Frame")({
+		Name: "CloseButton",
+		Size: UDim2.fromOffset(48, 48),
+		Position: new UDim2(1, 10, 0, -10),
+		AnchorPoint: new Vector2(1, 0),
+		BackgroundTransparency: 1,
+		ZIndex: 10,
+		[0]: create("UIScale")({ Scale: closeAnimation.scale }),
+		[1]: create("Frame")({
+			Name: "BottomFace",
+			ZIndex: 10,
+			Size: UDim2.fromScale(1, 1),
+			Position: UDim2.fromOffset(0, 5),
+			BackgroundColor3: Color3.fromRGB(145, 25, 50),
+			BorderSizePixel: 0,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 9) }),
+		}),
+		[2]: create("TextButton")({
+			Name: "Button",
+			ZIndex: 11,
+			Size: UDim2.fromScale(1, 1),
+			BackgroundColor3: Color3.fromRGB(235, 55, 85),
+			BorderSizePixel: 0,
+			Text: "",
+			AutoButtonColor: false,
+			Active: true,
+			Selectable: true,
+			Activated: props.onClosePanel,
+			MouseEnter: closeAnimation.hover,
+			MouseLeave: closeAnimation.idle,
+			MouseButton1Down: closeAnimation.press,
+			MouseButton1Up: closeAnimation.hover,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 9) }),
+			[1]: create("UIStroke")({
+				Color: Theme.colors.outline,
+				Thickness: 4,
+				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+			}),
+			[2]: create("TextLabel")({
+				Name: "X",
+				ZIndex: 12,
+				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
-				Text: "AUTO HATCH",
-				TextSize: 20,
+				Text: "X",
+				TextSize: 30,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				[0]: create("UIStroke")({
 					Color: Theme.colors.textOutline,
-					Thickness: 3,
+					Thickness: 2,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
-			[1]: SimButton({
-				name: "AutoHatch",
-				text: () => props.autoHatch() ? "ON" : "OFF",
-				size: UDim2.fromOffset(142, 64),
-				position: UDim2.fromOffset(71, 72),
-				anchorPoint: new Vector2(0.5, 0.5),
-				color: () => props.autoHatch() ? Color3.fromRGB(70, 200, 100) : Color3.fromRGB(225, 75, 75),
-				gradient: () => props.autoHatch() ? Theme.gradients.green : Theme.gradients.red,
-				strokeColor: Theme.colors.outline,
-				textSize: 24,
-				onClick: props.onToggleAuto,
-			}),
 		}),
 	});
+
+	const modal = create("Frame")({
+		Name: "EggHatchModal",
+		Size: UDim2.fromOffset(540, 410),
+		Position: () => new UDim2(0.5, 0, 0.5, modalOffset()),
+		AnchorPoint: new Vector2(0.5, 0.5),
+		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BorderSizePixel: 0,
+		Active: true,
+		Visible: () => props.panelOpen() || progress() > 0.01,
+		ZIndex: 110,
+		[0]: create("UIScale")({ Scale: modalScale }),
+		[1]: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
+		[2]: create("UIStroke")({
+			Color: Theme.colors.outline,
+			Thickness: 5,
+			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+		}),
+		[3]: create("TextLabel")({
+			Name: "Title",
+			Size: new UDim2(1, -100, 0, 78),
+			Position: UDim2.fromOffset(50, 14),
+			BackgroundTransparency: 1,
+			Text: () => "Would you like to buy a\n" + (props.egg()?.Name ?? "Egg") + "?",
+			TextColor3: Color3.fromRGB(35, 38, 48),
+			TextSize: 33,
+			TextWrapped: true,
+			FontFace: Theme.fonts.display,
+			TextXAlignment: Enum.TextXAlignment.Center,
+			TextYAlignment: Enum.TextYAlignment.Center,
+		}),
+		[4]: EggPreview(props),
+		[5]: autoButton,
+		[6]: buttons,
+		[7]: closeButton,
+	});
+
+	for (const descendant of modal.GetDescendants()) {
+		if (descendant.IsA("GuiObject")) descendant.ZIndex += 110;
+	}
 
 	return create("ScreenGui")({
 		Name: "EggHatchControls",
@@ -246,17 +391,19 @@ function HatchControls(props: EggBillboardProps) {
 		IgnoreGuiInset: true,
 		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
 		Enabled: true,
-		[0]: Window({
-			name: "EggHatchWindow",
-			title: "HATCH EGGS",
-			size: UDim2.fromOffset(820, 230),
-			visible: props.panelOpen,
-			onClose: props.onClosePanel,
-			children: [buttons],
+		[0]: create("Frame")({
+			Name: "ModalOverlay",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundColor3: Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency: () => 1 - progress() * 0.52,
+			BorderSizePixel: 0,
+			Active: false,
+			Visible: () => props.panelOpen() || progress() > 0.01,
+			ZIndex: 100,
+			[0]: modal,
 		}),
 	});
 }
-
 export function EggBillboard(props: EggBillboardProps) {
 	return create("Folder")({
 		Name: "EggInteractionUI",
