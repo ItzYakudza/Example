@@ -6,10 +6,8 @@ export type DeviceType = "Mobile" | "Desktop" | "Console";
 export function getDevice(): DeviceType {
 	if (GuiService.IsTenFootInterface()) return "Console";
 
-	// Use the runtime platform first: Android emulators may expose a keyboard as well as touch.
-	const platform = (UserInputService as unknown as { GetPlatform?: () => { Name: string } }).GetPlatform?.().Name;
-	if (platform === "Android" || platform === "IOS") return "Mobile";
-	if (UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled) return "Mobile";
+	// Touch capability is available on mobile devices, including Android emulators with keyboards.
+	if (UserInputService.TouchEnabled) return "Mobile";
 
 	return "Desktop";
 }
