@@ -1,5 +1,5 @@
 import { TweenService } from "@rbxts/services";
-import { cleanup } from "@rbxts/vide";
+import { cleanup, effect } from "@rbxts/vide";
 
 export interface RollingTextOptions {
 	textSize: number;
@@ -133,12 +133,10 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 	};
 
 	rebuild(getText());
-	task.spawn(() => {
-		while (alive) {
-			const value = normalize(getText());
-			if (value !== previous) update(value);
-			task.wait(1 / 30);
-		}
+	effect(() => {
+		if (!alive) return;
+		const value = normalize(getText());
+		if (value !== previous) update(value);
 	});
 
 	cleanup(() => {

@@ -14,10 +14,10 @@ export function useButtonAnimation(
 	const [pressProgress] = tween(pressTarget, Theme.motion.buttonPressDuration);
 	let hovered = false;
 	let pressed = false;
-	let mousePressed = false;
+	let activeInput: InputObject | undefined;
 
 	const update = () => {
-		if (pressed) {
+		if (pressed && hovered) {
 			target(pressScale);
 			pressTarget(1);
 		} else {
@@ -27,10 +27,10 @@ export function useButtonAnimation(
 	};
 
 	const inputEnded = UserInputService.InputEnded.Connect((input) => {
-		if (!pressed) return;
+		if (!pressed || activeInput !== input) return;
 		if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 		pressed = false;
-		mousePressed = false;
+		activeInput = undefined;
 		update();
 	});
 	cleanup(() => inputEnded.Disconnect());
@@ -38,7 +38,7 @@ export function useButtonAnimation(
 	return {
 		scale,
 		pressProgress,
-		idle: () => { hovered = false; pressed = false; mousePressed = false; target(1); pressTarget(0); },
+		idle: () => { hovered = false; pressed = false; activeInput = undefined; target(1); pressTarget(0); },
 		hover: () => { hovered = true; update(); },
 		press: () => { target(pressScale); pressTarget(1); },
 		mouseEnter: () => { hovered = true; update(); },
@@ -46,7 +46,7 @@ export function useButtonAnimation(
 		inputBegan: (input: InputObject) => {
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			pressed = true;
-			mousePressed = input.UserInputType === Enum.UserInputType.MouseButton1;
+			activeInput = input;
 			update();
 		},
 	};
