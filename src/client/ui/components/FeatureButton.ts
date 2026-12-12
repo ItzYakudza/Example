@@ -235,7 +235,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 		},
 		MouseEnter: () => {
 			isHovered = true;
-			buttonAnimation.mouseEnter();
+			if (isDisabled()) buttonAnimation.idle();
+			else buttonAnimation.mouseEnter();
 			updateVisualState();
 			props.onHoverChange?.(true);
 		},
