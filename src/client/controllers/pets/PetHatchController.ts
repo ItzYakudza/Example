@@ -88,7 +88,7 @@ function hatch(choice: number) {
 	ownedPetIds = new Set<string>();
 	for (const pet of PetInventory.pets()) ownedPetIds.add(pet.PetId);
 
-	UiStore.close("egg");
+	UiStore.close("egg", true);
 	busy(true);
 	setMessage("");
 	resultPets([]);
@@ -150,7 +150,7 @@ function openPanel() {
 }
 
 function closePanel() {
-	UiStore.close("egg");
+	UiStore.close("egg", true);
 }
 
 function openEgg(id: string, choice: number) {
@@ -218,7 +218,7 @@ function unregisterEgg(child: Instance) {
 		if (activeEggPart() === child) {
 			activeEggId(undefined);
 			activeEggPart(undefined);
-			UiStore.close("egg");
+			UiStore.close("egg", true);
 			stopAutoHatch();
 		}
 	}
@@ -234,7 +234,7 @@ function updateNearestEgg() {
 	if (!hasPetAccess()) {
 		activeEggId(undefined);
 		activeEggPart(undefined);
-		UiStore.close("egg");
+		UiStore.close("egg", true);
 		stopAutoHatch();
 		return;
 	}
@@ -266,7 +266,7 @@ function updateNearestEgg() {
 	if (nearestId === activeEggId() && nearestPart === activeEggPart()) return;
 	activeEggId(nearestId);
 	activeEggPart(nearestPart);
-	UiStore.close("egg");
+	UiStore.close("egg", true);
 	if (nearestId) selectedEgg(nearestId);
 	setMessage("");
 	if (autoHatch()) stopAutoHatch();

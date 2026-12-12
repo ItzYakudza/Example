@@ -1,6 +1,7 @@
 import { create } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Theme } from "client/ui/theme/Theme";
+import { UiStore } from "client/ui/stores/UiStore";
 
 export interface OopsProps {
 	message: () => string;
@@ -78,6 +79,7 @@ export function Oops(props: OopsProps) {
 			position: UDim2.fromOffset(210, 286),
 			anchorPoint: new Vector2(0.5, 0.5),
 			gradient: Theme.gradients.green,
+			disabled: UiStore.isTransitioning,
 			textSize: 25,
 			zIndex: 113,
 			onClick: props.onClose,

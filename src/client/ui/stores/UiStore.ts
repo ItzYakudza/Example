@@ -19,14 +19,19 @@ const instantClosing = {
     egg: source(false),
 };
 
+const transitioning = source(false);
 let transitionLocked = false;
 let transitionGeneration = 0;
 
 function lockTransition() {
     transitionLocked = true;
+    transitioning(true);
     const generation = ++transitionGeneration;
     task.delay(Theme.motion.windowTransitionDebounce, () => {
-        if (generation === transitionGeneration) transitionLocked = false;
+        if (generation === transitionGeneration) {
+            transitionLocked = false;
+            transitioning(false);
+        }
     });
 }
 
@@ -34,9 +39,11 @@ export const UiStore = {
     active,
     isOpen: (id: PanelId) => () => active() === id,
     isFullyOpen: () => fullyOpen(),
+    isTransitioning: () => transitioning(),
     setFullyOpen: (value: boolean) => fullyOpen(value),
     isInstantClosing: (id: PanelId) => () => instantClosing[id](),
     toggle: (id: PanelId, isFully = false) => {
+        if (transitionLocked) return false;
         if (active() === id) {
             lockTransition();
             instantClosing[id](false);
@@ -67,9 +74,10 @@ export const UiStore = {
         active(id);
         return true;
     },
-    close: (id?: PanelId) => {
+    close: (id?: PanelId, force = false) => {
         const current = active();
         if (!current || (id !== undefined && current !== id)) return;
+        if (transitionLocked && !force) return;
         lockTransition();
         instantClosing[current](false);
         fullyOpen(false);

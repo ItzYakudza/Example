@@ -8,6 +8,7 @@ import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { Theme } from "client/ui/theme/Theme";
+import { UiStore } from "client/ui/stores/UiStore";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
 	EggDefinition, PetDefinition, getPetChance,
@@ -101,6 +102,7 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 			position: UDim2.fromOffset(0, 68),
 			anchorPoint: new Vector2(0, 0.5),
 			gradient: Theme.gradients.green,
+			disabled: UiStore.isTransitioning,
 			textSize: 23,
 			zIndex: 113,
 			visible: isVisible,
@@ -251,6 +253,7 @@ function HatchControls(props: EggBillboardProps) {
 			text: "X",
 			textSize: 30,
 			gradient: new ColorSequence(Color3.fromRGB(255, 90, 110), Color3.fromRGB(205, 30, 65)),
+			disabled: UiStore.isTransitioning,
 			cornerRadius: 9,
 			lipHeight: 5,
 			outlineColor: Theme.colors.outline,

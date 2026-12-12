@@ -40,7 +40,7 @@ export function Window(props: WindowProps) {
 	// Окно остаётся видимым, пока не доиграет закрытие.
 	const [tweenProgress] = tween(() => (props.visible() ? 1 : 0), Theme.motion.windowAnimationSpeed, 0.62);
 	effect(() => {
-		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
+		if (props.isFully) UiStore.setFullyOpen(props.visible() || progress() > 0.01);
 	});
 	const instantClosed = source(false);
 	effect(() => {
@@ -117,6 +117,7 @@ export function Window(props: WindowProps) {
 			color: Color3.fromRGB(235, 70, 70),
 			strokeColor: Theme.colors.outline,
 			textSize: 30,
+			disabled: UiStore.isTransitioning,
 			onClick: () => props.onClose(),
 		}),
 
