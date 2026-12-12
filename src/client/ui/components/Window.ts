@@ -185,7 +185,7 @@ export function Window(props: WindowProps) {
 			Rotation: -1.5,
 			ZIndex: 3,
 			[0]: create("UIStroke")({
-				Color: Theme.colors.windowTitleOutline,
+				Color: Color3.fromRGB(0, 0, 0),
 				Thickness: Theme.sizes.textStrokeStrong + 0.5,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
