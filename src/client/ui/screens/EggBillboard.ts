@@ -364,7 +364,7 @@ function HatchControls(props: EggBillboardProps) {
 			Size: new UDim2(1, -100, 0, 78),
 			Position: UDim2.fromOffset(50, 14),
 			BackgroundTransparency: 1,
-			Text: () => "Would you like to buy a\\n" + (props.egg()?.Name ?? "Egg") + "?",
+			Text: () => "Would you like to buy a\n" + (props.egg()?.Name ?? "Egg") + "?",
 			TextColor3: Color3.fromRGB(35, 38, 48),
 			TextSize: 33,
 			TextWrapped: true,
