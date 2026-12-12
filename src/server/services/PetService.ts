@@ -2,6 +2,7 @@ import { HttpService, Players, Workspace } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
+import { PetExistService } from "./PetExistService";
 import {
 	EGGS, EggDefinition, EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, EGG_WORLD_LAYOUT,
 	equippedPetLimit, petInventoryLimit, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet,
@@ -125,7 +126,11 @@ function addRolledPets(player: Player, data: PlayerData, egg: EggDefinition, cou
 		inventory.push(record);
 		added.push(record);
 	}
-	return PlayerDataService.set(player, ["Pets"], inventory) ? added : undefined;
+	if (!PlayerDataService.set(player, ["Pets"], inventory)) return undefined;
+	for (const pet of added) {
+		if (!PetExistService.register(pet)) warn("[PetService] Pet Exist registration pending for " + pet.Id);
+	}
+	return added;
 }
 
 // ---------------------------------------------------------------------------
@@ -176,7 +181,7 @@ export const PetService: ServiceModule & {
 	unequipAll(player: Player): void;
 } = {
 	Id: "PetService",
-	DependsOn: ["PlayerDataService"],
+	DependsOn: ["PlayerDataService", "PetExistService"],
 
 	Init() {
 		createEggs();
@@ -201,6 +206,10 @@ export const PetService: ServiceModule & {
 	},
 
 	PlayerAdded(player: Player) {
+		const data = PlayerDataService.getData(player);
+		for (const pet of data?.Pets ?? []) {
+			if (!PetExistService.register(pet)) warn("[PetService] Failed to reconcile Pet Exist for " + pet.Id);
+		}
 		markVisualsDirty(player);
 	},
 
@@ -312,6 +321,7 @@ export const PetService: ServiceModule & {
 		for (const id of instanceIds) selected.add(id);
 
 		const kept: PetRecord[] = [];
+		const removedPets: PetRecord[] = [];
 		let removed = 0;
 		let protectedCount = 0;
 		for (const pet of copyInventory(data.Pets)) {
@@ -319,10 +329,16 @@ export const PetService: ServiceModule & {
 			else if (pet.Locked || pet.Equipped) {
 				protectedCount++;
 				kept.push(pet);
-			} else removed++;
+			} else {
+				removed++;
+				removedPets.push(pet);
+			}
 		}
 
 		if (removed > 0 && !PlayerDataService.set(player, ["Pets"], kept)) return;
+		for (const pet of removedPets) {
+			if (!PetExistService.unregister(pet)) warn("[PetService] Pet Exist removal pending for " + pet.Id);
+		}
 		if (removed === 0 && protectedCount === 0) return;
 		let message = removed > 0 ? "Deleted " + removed + (removed === 1 ? " pet." : " pets.") : "Nothing deleted.";
 		if (protectedCount > 0) message += " " + protectedCount + " locked or equipped " + (protectedCount === 1 ? "pet was" : "pets were") + " kept.";
@@ -334,16 +350,23 @@ export const PetService: ServiceModule & {
 		if (!data) return;
 
 		const kept: PetRecord[] = [];
+		const removedPets: PetRecord[] = [];
 		let removed = 0;
 		let locked = 0;
 		for (const pet of copyInventory(data.Pets)) {
 			if (pet.Equipped || pet.Locked) {
 				kept.push(pet);
 				if (pet.Locked && !pet.Equipped) locked++;
-			} else removed++;
+			} else {
+				removed++;
+				removedPets.push(pet);
+			}
 		}
 
 		if (removed > 0 && !PlayerDataService.set(player, ["Pets"], kept)) return;
+		for (const pet of removedPets) {
+			if (!PetExistService.unregister(pet)) warn("[PetService] Pet Exist removal pending for " + pet.Id);
+		}
 		let message = removed > 0
 			? "Deleted " + removed + (removed === 1 ? " unequipped pet." : " unequipped pets.")
 			: "No removable unequipped pets.";

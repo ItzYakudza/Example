@@ -1,4 +1,4 @@
-import { PlayerData, PetRecord } from "shared/data/PlayerData";
+import { PlayerData, PetRecord, PetVariant } from "shared/data/PlayerData";
 import { isRebirthOption } from "shared/config/Economy";
 import { isUpgradeCategoryId } from "shared/config/UpgradeTree";
 import { getEgg } from "shared/config/Pets";
@@ -52,6 +52,7 @@ export interface Functions {
 	RequestDataSnapshot: FunctionDef<[], boolean>;
 	GetPlayerData: FunctionDef<[userId: number], PlayerData | undefined>;
 	RequestPetVisuals: FunctionDef<[], PetVisualSnapshot[]>;
+	GetPetExist: FunctionDef<[petId: string, variant: PetVariant, shiny: boolean], number | undefined>;
 	RedeemCode: FunctionDef<[code: string], RedeemResult | undefined>;
 	Spin: FunctionDef<[], SpinResult | undefined>;
 	ClaimDaily: FunctionDef<[], DailyResult | undefined>;
@@ -67,7 +68,7 @@ export interface Functions {
 
 export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, Announce: true };
 export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoRebirth: true, SetAutoRebirthCount: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
-export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetPlayerData: true, RequestPetVisuals: true, RedeemCode: true, Spin: true, ClaimDaily: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
+export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
 
 type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
 
@@ -99,6 +100,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<Functions[K]["Args"]> } = {
 	RequestDataSnapshot: (a): a is [] => a.size() === 0,
 	RequestPetVisuals: (a): a is [] => a.size() === 0,
+	GetPetExist: (a): a is [string, PetVariant, boolean] => a.size() === 3 && typeIs(a[0], "string") && (a[0] as string).size() <= 64 && (a[1] === "Normal" || a[1] === "Gold" || a[1] === "Rainbow") && typeIs(a[2], "boolean"),
 	Spin: (a): a is [] => a.size() === 0,
 	ClaimDaily: (a): a is [] => a.size() === 0,
 	SearchAdminPlayers: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
@@ -137,6 +139,7 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	RequestDataSnapshot: { PerSecond: 1, Burst: 5 },
 	GetPlayerData: { PerSecond: 1, Burst: 4 },
 	RequestPetVisuals: { PerSecond: 1, Burst: 3 },
+	GetPetExist: { PerSecond: 2, Burst: 5 },
 	HatchPets: { PerSecond: 2, Burst: 4 },
 	BuyGemEgg: { PerSecond: 1, Burst: 2 },
 	SetPetEquipped: { PerSecond: 5, Burst: 10 },

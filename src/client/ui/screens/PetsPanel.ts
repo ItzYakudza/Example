@@ -1,5 +1,6 @@
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
+import { Network } from "shared/network/Network";
 import { OverlayController } from "client/controllers/OverlayController";
 import { PetViewport, fillViewport } from "client/controllers/pets/PetVisuals";
 import { Window } from "client/ui/components/Window";
@@ -257,6 +258,7 @@ export function PetsPanel() {
 			overlay.AddBlock("Variant", "", { textSize: 17 });
 			overlay.AddBlock("Multiplier", "", { textSize: 22, textColor: Color3.fromRGB(255, 225, 125), bold: true });
 			overlay.AddBlock("Status", "", { textSize: 16 });
+			overlay.AddBlock("Exist", "", { textSize: 18, bold: true, textColor: Color3.fromRGB(255, 220, 130) });
 			overlay.SetDynamicHolder("Title", () => {
 				const current = record();
 				const def = definition();
@@ -274,6 +276,11 @@ export function PetsPanel() {
 				const current = record();
 				return current ? "x" + string.format("%.2f", getPetMultiplier(current)) + " CLICK POWER" : "";
 			});
+			const currentPet = record();
+			const existCount = currentPet
+				? Network.invokeServer("GetPetExist", currentPet.PetId, currentPet.Variant ?? "Normal", currentPet.Shiny === true)
+				: undefined;
+			overlay.SetDynamicHolder("Exist", () => existCount !== undefined ? "EXIST: " + formatCompact(existCount) : "EXIST: —");
 			overlay.SetDynamicHolder("Status", () => {
 				const current = record();
 				if (!current) return "";
