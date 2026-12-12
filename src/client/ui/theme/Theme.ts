@@ -61,7 +61,7 @@ export const Theme = {
 	motion: {
 		buttonSpringSpeed: 0.1,
 		buttonSpringDamping: 0.6,
-		buttonAnimationDuration: 0.07,
+		buttonAnimationDuration: 0.5,
 		upgradeNodeRevealSpeed: 0.18,
 		upgradePurchaseEffectSpeed: 0.04,
 		buttonHoverScale: 1.07,
