@@ -39,6 +39,7 @@ export function AutoClickerSwitch() {
   AnchorPoint: new Vector2(0.5, 0.5),
   BackgroundTransparency: 1,
   BorderSizePixel: 0,
+  Visible: hasUpgrade,
   ZIndex: 12,
   [0]: FeatureButton({
    name: "IconButton",
