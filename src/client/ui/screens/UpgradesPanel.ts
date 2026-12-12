@@ -1346,49 +1346,66 @@ export function UpgradesPanel() {
 		lastPointer = pointer;
 	});
 
+	let lastWheelInput: InputObject | undefined;
+	const handleWheel = (input: InputObject) => {
+		if (!open() || input.UserInputType !== Enum.UserInputType.MouseWheel || lastWheelInput === input) return;
+		lastWheelInput = input;
+		task.defer(() => {
+			if (lastWheelInput === input) lastWheelInput = undefined;
+		});
+
+		// Some clients expose the wheel amount through Delta instead of Position.
+		const wheelDelta = input.Position.Z !== 0 ? input.Position.Z : input.Delta.Z;
+		if (wheelDelta === 0) return;
+
+		const mouse = UserInputService.GetMouseLocation();
+		const mouseInsideViewport = isInsideViewport(mouse);
+		// Some Android emulators send MouseWheel without a usable cursor position.
+		// Keep cursor-anchored zoom on desktop and fall back to the viewport center otherwise.
+		const zoomFocus = mouseInsideViewport
+			? mouse
+			: viewport.AbsolutePosition.add(viewport.AbsoluteSize.div(2));
+
+		const oldZoom = zoom();
+		const currentPanX = panX();
+		const currentPanY = panY();
+		const newZoom = math.clamp(oldZoom * math.pow(1.18, wheelDelta), MIN_ZOOM, MAX_ZOOM);
+		if (newZoom === oldZoom) return;
+
+		const viewportPosition = viewport.AbsolutePosition;
+		const uiScale = getUiScale();
+		const localMouse = zoomFocus.sub(viewportPosition).div(uiScale);
+		const viewportSize = getViewportSize();
+		const viewportCenter = viewportSize.div(2);
+		const canvasX = (localMouse.X - viewportCenter.X - currentPanX) / oldZoom;
+		const canvasY = (localMouse.Y - viewportCenter.Y - currentPanY) / oldZoom;
+
+		zoom(newZoom);
+		panX(
+			clampPan(
+				localMouse.X - viewportCenter.X - canvasX * newZoom,
+				newZoom,
+				canvasWidth,
+				viewportSize.X,
+			),
+		);
+		panY(
+			clampPan(
+				localMouse.Y - viewportCenter.Y - canvasY * newZoom,
+				newZoom,
+				canvasHeight,
+				viewportSize.Y,
+			),
+		);
+	};
+
+	// Listen globally and on the viewport: some emulator clients only route wheel input to the hovered GUI.
+	const viewportWheel = viewport.InputChanged.Connect(handleWheel);
 	const inputChanged = UserInputService.InputChanged.Connect((input) => {
 		if (!open()) return;
 
 		if (input.UserInputType === Enum.UserInputType.MouseWheel) {
-			const mouse = UserInputService.GetMouseLocation();
-			const mouseInsideViewport = isInsideViewport(mouse);
-			// Some Android emulators send MouseWheel without a usable cursor position.
-			// Keep cursor-anchored zoom on desktop and fall back to the viewport center otherwise.
-			const zoomFocus = mouseInsideViewport
-				? mouse
-				: viewport.AbsolutePosition.add(viewport.AbsoluteSize.div(2));
-
-			const oldZoom = zoom();
-			const currentPanX = panX();
-			const currentPanY = panY();
-			const newZoom = math.clamp(oldZoom * math.pow(1.18, input.Position.Z), MIN_ZOOM, MAX_ZOOM);
-			if (newZoom === oldZoom) return;
-
-			const viewportPosition = viewport.AbsolutePosition;
-			const uiScale = getUiScale();
-			const localMouse = zoomFocus.sub(viewportPosition).div(uiScale);
-			const viewportSize = getViewportSize();
-			const viewportCenter = viewportSize.div(2);
-			const canvasX = (localMouse.X - viewportCenter.X - currentPanX) / oldZoom;
-			const canvasY = (localMouse.Y - viewportCenter.Y - currentPanY) / oldZoom;
-
-			zoom(newZoom);
-			panX(
-				clampPan(
-					localMouse.X - viewportCenter.X - canvasX * newZoom,
-					newZoom,
-					canvasWidth,
-					viewportSize.X,
-				),
-			);
-			panY(
-				clampPan(
-					localMouse.Y - viewportCenter.Y - canvasY * newZoom,
-					newZoom,
-					canvasHeight,
-					viewportSize.Y,
-				),
-			);
+			handleWheel(input);
 			return;
 		}
 
@@ -1515,6 +1532,7 @@ export function UpgradesPanel() {
 	cleanup(() => {
 		inputBegan.Disconnect();
 		inputChanged.Disconnect();
+		viewportWheel.Disconnect();
 		inputEnded.Disconnect();
 		focusReleased.Disconnect();
 		pointerDown = false;
