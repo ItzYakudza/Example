@@ -346,7 +346,10 @@ export class OverlayObject {
 				block.Visible = false;
 				return;
 			}
-			block.Size = new UDim2(1, 0, 0, preset.dividerHeight);
+			block.Size =
+				theme === "pet"
+					? UDim2.fromOffset(0, preset.dividerHeight)
+					: new UDim2(1, 0, 0, preset.dividerHeight);
 			const divider = block.FindFirstChild("Frame");
 			if (divider?.IsA("Frame")) {
 				divider.Size = UDim2.fromScale(1, 1);
@@ -404,9 +407,32 @@ export class OverlayObject {
 
 	private applyTextOutline(label: TextLabel): void {
 		const textColor = label.TextColor3;
-		const isBlack = textColor.R === 0 && textColor.G === 0 && textColor.B === 0;
+		const isBlack =
+			textColor.R <= 0.2 &&
+			textColor.G <= 0.2 &&
+			textColor.B <= 0.2;
 		label.TextStrokeColor3 = this.theme === "pet" ? Theme.overlay.pet.outline : Theme.colors.textOutline;
 		label.TextStrokeTransparency = isBlack ? 1 : 0;
+	}
+
+	private updateDividerWidths(container: Frame): void {
+		if (this.theme !== "pet") return;
+
+		const scaleObject = this.Template?.FindFirstChildOfClass("UIScale");
+		const scale = scaleObject?.IsA("UIScale") ? math.max(scaleObject.Scale, 0.01) : 1;
+		let widestBlock = 0;
+
+		for (const child of container.GetChildren()) {
+			if (child.IsA("Frame") && child.Name !== "Div" && child.Visible) {
+				widestBlock = math.max(widestBlock, child.AbsoluteSize.X / scale);
+			}
+		}
+
+		for (const child of container.GetChildren()) {
+			if (child.IsA("Frame") && child.Name === "Div") {
+				child.Size = UDim2.fromOffset(widestBlock, Theme.overlay.pet.dividerHeight);
+			}
+		}
 	}
 
 	private configureContentSize(block: Frame): void {
@@ -434,6 +460,14 @@ export class OverlayObject {
 			const icon = block.FindFirstChild("Icon", true);
 			const iconWidth = icon?.IsA("ImageLabel") ? icon.AbsoluteSize.X + 9 : 0;
 			constraint.MaxSize = new Vector2(math.max(1, maxWidth - iconWidth), 10000);
+		}
+
+		const container = block.Parent;
+		if (container?.IsA("Frame")) {
+			this.updateDividerWidths(container);
+			this.visibleConnections.push(
+				block.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.updateDividerWidths(container)),
+			);
 		}
 	}
 
@@ -498,9 +532,9 @@ export class OverlayObject {
 
 		const block = makeBlock(name, text, resolvedOptions, this.blocks.size());
 		this.applyBlockTheme(block, name, resolvedOptions);
-		this.configureContentSize(block);
 		block.Parent = container;
 		this.blocks.set(name, block);
+		this.configureContentSize(block);
 		if (resolvedOptions?.textSize !== undefined) this.textSizes.set(name, resolvedOptions.textSize);
 		return block;
 	}
