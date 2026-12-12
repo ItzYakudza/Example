@@ -78,7 +78,7 @@ function hatch(choice: number) {
 	if (!getEgg(eggId)) return;
 
 	const option = currentOptions(eggId).find((entry) => entry.Choice === choice);
-		if (!option) return;
+	if (!option) return;
 	if (!option.Enabled) {
 		setMessage(option.Count > freeSlots() ? "Pet inventory is full." : "Not enough clicks.");
 		stopAutoHatch();
@@ -107,13 +107,14 @@ function hatch(choice: number) {
 function autoStep() {
 	if (!autoHatch() || busy() || revealing()) return;
 	const eggId = activeEggId();
-	const option = eggId ? currentOptions(eggId)[HATCH_BUTTON_COUNT - 1] : undefined;
-	if (!option || !option.Enabled) {
+	const options = eggId ? currentOptions(eggId) : [];
+	const option = options[options.size() - 1];
+	if (!option) {
 		stopAutoHatch();
 		setMessage(eggId ? "Auto hatch stopped: need clicks and free slots." : "Auto hatch stopped: you left the egg.");
 		return;
 	}
-	hatch(HATCH_BUTTON_COUNT);
+	hatch(option.Choice);
 }
 
 function startAutoHatch() {
