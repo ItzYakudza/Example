@@ -287,7 +287,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Name: props.name ?? "FeatureButton",
 		Size: props.size,
 		Position: props.position,
-		AnchorPoint: props.anchorPoint ?? new Vector2(0.5, 0.5),
+		AnchorPoint: props.anchorPoint,
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
 		ZIndex: zIndex,
