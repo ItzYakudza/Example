@@ -458,7 +458,7 @@ export function RebirthPanel() {
 						ZIndex: 15,
 					}),
 					onClick: () => descendingSource(!descending()),
-				}),,
+					}),
 			}),
 
 			create("ScrollingFrame")({
