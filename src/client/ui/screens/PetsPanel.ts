@@ -305,6 +305,16 @@ export function PetsPanel() {
 				if (current?.Variant === "Gold" || current?.Shiny) return Color3.fromRGB(245, 180, 55);
 				return def ? Theme.rarity[def.Rarity] : Color3.fromRGB(155, 165, 185);
 			})(),
+			accentGradient: record()?.Variant === "Rainbow"
+				? new ColorSequence([
+					new ColorSequenceKeypoint(0, Color3.fromRGB(255, 85, 110)),
+					new ColorSequenceKeypoint(0.2, Color3.fromRGB(255, 200, 80)),
+					new ColorSequenceKeypoint(0.4, Color3.fromRGB(130, 235, 115)),
+					new ColorSequenceKeypoint(0.6, Color3.fromRGB(75, 205, 255)),
+					new ColorSequenceKeypoint(0.8, Color3.fromRGB(145, 110, 255)),
+					new ColorSequenceKeypoint(1, Color3.fromRGB(255, 95, 205)),
+				])
+				: undefined,
 		});
 		return card;
 	}

@@ -22,6 +22,7 @@ export type OverlayTheme = "pet" | "upgrade" | "hint";
 export interface OverlayBindingOptions {
  theme?: OverlayTheme;
  accentColor?: Color3;
+ accentGradient?: ColorSequence;
 }
 export type OverlayBuilder = (overlay: OverlayObject) => void;
 export type DynamicTextUpdater = () => string;
@@ -179,7 +180,7 @@ function makeBlock(
 	return block;
 }
 
-function createHolder(theme: OverlayTheme, accentColor: Color3): Frame {
+function createHolder(theme: OverlayTheme, accentColor: Color3, accentGradient?: ColorSequence): Frame {
 	const isPet = theme === "pet";
 	const isHint = theme === "hint";
 	const width = isHint ? 238 : CONFIG.MaxWidth;
@@ -207,7 +208,7 @@ function createHolder(theme: OverlayTheme, accentColor: Color3): Frame {
 		Thickness: isPet ? 4 : isHint ? 1.5 : 3,
 		Color: isHint ? Color3.fromRGB(105, 125, 160) : accentColor, ZIndex: 0,
 		[0]: create("UIGradient")({
-			Color: new ColorSequence(
+			Color: accentGradient ?? new ColorSequence(
 				isHint ? Color3.fromRGB(105, 125, 160) : accentColor,
 				isHint ? Color3.fromRGB(105, 125, 160) : accentColor,
 			),
@@ -265,6 +266,7 @@ export class OverlayObject {
 	private animationConnection?: RBXScriptConnection;
 	private theme: OverlayTheme = "hint";
 	private accentColor = Color3.fromRGB(100, 190, 255);
+	private accentGradient?: ColorSequence;
 	private isHiding = false;
 	private destroyed = false;
 	private bound = false;
@@ -274,8 +276,9 @@ export class OverlayObject {
 		this.Data = data ?? {};
 	}
 
-	public SetTheme(theme: OverlayTheme, accentColor?: Color3): this {
+	public SetTheme(theme: OverlayTheme, accentColor?: Color3, accentGradient?: ColorSequence): this {
 		this.theme = theme;
+		this.accentGradient = accentGradient;
 		this.accentColor = accentColor ?? (
 			theme === "pet" ? Color3.fromRGB(155, 165, 185)
 				: theme === "upgrade" ? Color3.fromRGB(65, 190, 255) : Color3.fromRGB(105, 125, 160)
@@ -449,7 +452,7 @@ export class OverlayObject {
 		activeOverlay = this;
 		let template = this.Template;
 		if (!template) {
-			template = createHolder(this.theme, this.accentColor);
+			template = createHolder(this.theme, this.accentColor, this.accentGradient);
 			template.Name = "Overlay_" + this.Object.Name;
 			template.Visible = false;
 			template.Parent = getScreenGui();
@@ -647,7 +650,7 @@ export const OverlayController: ServiceModule & {
 
 	Bind(object, builder, options) {
 		const overlay = this.Create(object);
-		overlay.SetTheme(options?.theme ?? "hint", options?.accentColor);
+		overlay.SetTheme(options?.theme ?? "hint", options?.accentColor, options?.accentGradient);
 		if (builder) overlay.SetBuilder(builder);
 		overlay.Bind();
 		return overlay;
