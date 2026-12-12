@@ -95,6 +95,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	let isHovered = false;
 	let isPointerDown = false;
+	let activeInput: InputObject | undefined;
 	let bodyFrame: Frame;
 	let faceButton: TextButton;
 	let uiScale: UIScale;
@@ -136,13 +137,14 @@ export function FeatureButton(props: FeatureButtonProps) {
 	};
 
 	const releaseConnection = UserInputService.InputEnded.Connect((input) => {
-		if (!isPointerDown) return;
+		if (!isPointerDown || activeInput !== input) return;
 		if (
 			input.UserInputType !== Enum.UserInputType.MouseButton1 &&
 			input.UserInputType !== Enum.UserInputType.Touch
 		) return;
 
 		isPointerDown = false;
+		activeInput = undefined;
 		if (input.UserInputType === Enum.UserInputType.Touch) isHovered = false;
 		animateState();
 		props.onPressEnd?.(input);
@@ -251,6 +253,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			if (isDisabled()) return;
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			isPointerDown = true;
+			activeInput = input;
 			if (input.UserInputType === Enum.UserInputType.Touch) isHovered = true;
 			animateState();
 			props.onPressStart?.(input);
@@ -270,7 +273,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Position: UDim2.fromScale(0.5, 1),
 		AnchorPoint: new Vector2(0.5, 1),
 		BackgroundColor3: () => lastColor(faceGradient()).Lerp(BLACK, STYLE.LipDarken),
-		BackgroundTransparency: 0,
+		BackgroundTransparency: props.faceTransparency ?? 0,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
 		ZIndex: zIndex,
