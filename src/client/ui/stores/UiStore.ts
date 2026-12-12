@@ -23,7 +23,7 @@ const transitioning = source(false);
 let transitionLocked = false;
 let transitionGeneration = 0;
 
-function lockTransition() {
+function lockTransition(): number {
     transitionLocked = true;
     transitioning(true);
     const generation = ++transitionGeneration;
@@ -32,6 +32,13 @@ function lockTransition() {
             transitionLocked = false;
             transitioning(false);
         }
+    });
+    return generation;
+}
+
+function finishFullClose(generation: number) {
+    task.delay(Theme.motion.windowTransitionDebounce, () => {
+        if (generation === transitionGeneration && active() === undefined) fullyOpen(false);
     });
 }
 
@@ -45,13 +52,12 @@ export const UiStore = {
     toggle: (id: PanelId, isFully = false) => {
         if (transitionLocked) return false;
         if (active() === id) {
-            lockTransition();
+            const generation = lockTransition();
             instantClosing[id](false);
-            fullyOpen(false);
             active(undefined);
+            finishFullClose(generation);
             return true;
         }
-        if (transitionLocked) return false;
         lockTransition();
         const previous = active();
         if (previous) instantClosing[previous](true);
@@ -78,9 +84,9 @@ export const UiStore = {
         const current = active();
         if (!current || (id !== undefined && current !== id)) return;
         if (transitionLocked && !force) return;
-        lockTransition();
+        const generation = lockTransition();
         instantClosing[current](false);
-        fullyOpen(false);
         active(undefined);
+        finishFullClose(generation);
     },
 };

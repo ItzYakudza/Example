@@ -942,6 +942,7 @@ function buildMap(
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				TextStrokeColor3: Theme.colors.textOutline,
 				TextStrokeTransparency: 0,
+				Active: () => !UiStore.isTransitioning(),
 				ZIndex: 12,
 				Activated: onHubActivated,
 				MouseEnter: () => hubButtonAnimation.hover(),
@@ -1106,6 +1107,7 @@ export function UpgradesPanel() {
 		color: Color3.fromRGB(255, 255, 255),
 		gradient: Theme.gradients.red,
 		strokeColor: Theme.colors.outline,
+		disabled: UiStore.isTransitioning,
 		onClick: () => {
 			selectedCategory(undefined);
 			selectedNodeId(undefined);

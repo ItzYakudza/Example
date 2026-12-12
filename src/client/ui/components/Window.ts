@@ -46,7 +46,7 @@ export function Window(props: WindowProps) {
 	});
 	const progress = () => (instantClosed() ? 0 : tweenProgress());
 	effect(() => {
-		if (props.isFully) UiStore.setFullyOpen(props.visible() || progress() > 0.01);
+		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
 	});
 	const scale = () => 0.78 + 0.22 * progress();
 	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 36;
