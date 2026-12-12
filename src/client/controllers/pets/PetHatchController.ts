@@ -297,6 +297,9 @@ function init() {
 function start() {
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
+	// Remove the previous Folder-based UI when the client script is restarted.
+	playerGui.FindFirstChild("EggInteractionUI")?.Destroy();
+
 	// derive() must be created inside mount's reactive scope.
 	mount(
 		() => {
