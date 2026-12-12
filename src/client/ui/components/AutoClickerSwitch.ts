@@ -1,6 +1,6 @@
-import { tween } from "client/ui/utils/tween";
-import { cleanup, create, effect, source } from "@rbxts/vide";
+import { cleanup, create, effect } from "@rbxts/vide";
 import { RunService } from "@rbxts/services";
+import { FeatureButton } from "client/ui/components/FeatureButton";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -12,10 +12,9 @@ export function AutoClickerSwitch() {
  const level = PlayerDataStore.get<number>(["Upgrades", "AutoClicker"]);
  const enabled = PlayerDataStore.get<boolean>(["AutoClick"]);
  const hasUpgrade = () => (level() ?? 0) > 0;
- const scaleTarget = source(1);
- const [iconScale] = tween(scaleTarget, 0.12, 0.72);
+
  const isEnabled = () => enabled() === true;
- let icon: ImageButton;
+ let icon: ImageLabel;
  let spinConnection: RBXScriptConnection | undefined;
  let wasEnabled = false;
 
@@ -35,47 +34,38 @@ export function AutoClickerSwitch() {
   BackgroundTransparency: 1,
   BorderSizePixel: 0,
   ZIndex: 12,
-  [0]: (icon = create("ImageButton")({
-   Name: "Icon",
-   Size: UDim2.fromScale(1, 1),
-   Position: UDim2.fromScale(0.5, 0.5),
-   AnchorPoint: new Vector2(0.5, 0.5),
-   BackgroundTransparency: 1,
-   BorderSizePixel: 0,
-   Image: () => isEnabled() ? Assets.autoClickEnabled : Assets.autoClickDisabled,
-   ImageColor3: Color3.fromRGB(255, 255, 255),
-   ImageTransparency: 0,
-   ScaleType: Enum.ScaleType.Fit,
-   AutoButtonColor: false,
-   ZIndex: 12,
-   [0]: create("UIScale")({ Scale: iconScale }),
-   MouseEnter: () => scaleTarget(isEnabled() ? 1.16 : 1.1),
-   MouseLeave: () => scaleTarget(isEnabled() ? 1.1 : 1),
-   InputBegan: (input: InputObject) => {
-    if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
-     scaleTarget(0.92);
-    }
-   },
-   InputEnded: (input: InputObject) => {
-    if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
-     scaleTarget(isEnabled() ? 1.1 : 1);
-    }
-   },
-   Activated: () => {
+  [0]: FeatureButton({
+   name: "IconButton",
+   size: UDim2.fromOffset(105, 105),
+   position: UDim2.fromScale(0.5, 0.5),
+   anchorPoint: new Vector2(0.5, 0.5),
+   faceTransparency: 1,
+   lipHeight: 0,
+   outlineThickness: 0,
+   hoverScale: 1.1,
+   pressScale: 0.92,
+   content: (icon = create("ImageLabel")({
+    Name: "Icon",
+    Size: UDim2.fromScale(1, 1),
+    BackgroundTransparency: 1,
+    Image: () => isEnabled() ? Assets.autoClickEnabled : Assets.autoClickDisabled,
+    ScaleType: Enum.ScaleType.Fit,
+    ZIndex: 15,
+   })),
+   onClick: () => {
     if (!hasUpgrade()) {
      if (UiStore.active() !== "upgrades") UiStore.toggle("upgrades");
      return;
     }
     UpgradeController.setAuto(!isEnabled());
    },
-  })),
+  }),
 
  });
 
  effect(() => {
   const active = isEnabled();
-  scaleTarget(active ? 1.1 : 1);
-  spinConnection?.Disconnect();
+    spinConnection?.Disconnect();
   spinConnection = undefined;
 
   if (active) {

@@ -120,6 +120,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		) {
 			isPointerDown = false;
 			updateVisualState();
+			props.onPressEnd?.(input);
 		}
 	});
 	cleanup(() => {
@@ -205,6 +206,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Position: UDim2.fromScale(0.5, 0),
 		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundColor3: WHITE,
+		BackgroundTransparency: props.faceTransparency ?? 0,
 		BorderSizePixel: 0,
 		Text: "",
 		AutoButtonColor: false,
@@ -223,10 +225,12 @@ export function FeatureButton(props: FeatureButtonProps) {
 			isHovered = false;
 			updateVisualState();
 		},
-		MouseButton1Down: () => {
+		InputBegan: (input: InputObject) => {
 			if (isDisabled()) return;
+			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			isPointerDown = true;
 			updateVisualState();
+			props.onPressStart?.(input);
 		},
 		MouseButton1Up: () => {
 			isPointerDown = false;

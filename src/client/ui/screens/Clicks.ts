@@ -1,10 +1,10 @@
-import { tween } from "client/ui/utils/tween";
-import { cleanup, create, source } from "@rbxts/vide";
+import { cleanup, create } from "@rbxts/vide";
 import { UserInputService } from "@rbxts/services";
 import { ClicksController } from "client/controllers/ClicksController";
 import { Effects } from "client/ui/effects/Effects";
 import { setManualClickPosition } from "client/ui/effects/FeedbackEffects";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
+import { FeatureButton } from "client/ui/components/FeatureButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
@@ -14,11 +14,6 @@ import { formatNumber } from "shared/utils/FormatNumber";
 
 /** Нижняя часть интерфейса: кнопка ручного клика и переключатель автокликера. */
 export function Clicks() {
-	// Нажатие и наведение
-	const buttonTarget = source(1);
-	const [buttonScale] = tween(buttonTarget, 0.1, 0.6);
-	const pressDepthTarget = source(0);
-	const [pressDepth] = tween(pressDepthTarget, 0.1, 0.65);
 	let isPressingButton = false;
 
 	// Базовая сила клика и питомцы нужны для подписи над кнопкой.
@@ -38,10 +33,6 @@ export function Clicks() {
 		BackgroundTransparency: 1,
 		// ВАЖНО: здесь нельзя ставить Interactable: false — свойство каскадное
 		// и глушит ввод у всех потомков, включая саму кнопку клика.
-
-		[0]: create("UIScale")({
-			Scale: buttonScale,
-		}),
 
 		// Награда за обычный клик — все текущие множители, кроме критического удара.
 		[1]: create("TextLabel")({
@@ -63,82 +54,34 @@ export function Clicks() {
 			}),
 		}),
 
-		[3]: create("Frame")({
-			Name: "ClickButtonBase",
-			Size: () => UDim2.fromOffset(200, 214 - pressDepth()),
-			Position: new UDim2(0.5, 0, 0, 214),
-			AnchorPoint: new Vector2(0.5, 1),
-			BackgroundColor3: Color3.fromRGB(13, 55, 112),
-			BorderSizePixel: 0,
-			ZIndex: 2,
-
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
-			[1]: create("UIStroke")({
-				Color: Color3.fromRGB(5, 8, 18),
-				Thickness: 5,
-				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+		[3]: FeatureButton({
+			name: "ClickButton",
+			size: UDim2.fromOffset(200, 214),
+			position: new UDim2(0.5, 0, 1, -107),
+			anchorPoint: new Vector2(0.5, 0.5),
+			gradient: new ColorSequence(Color3.fromRGB(105, 229, 255), Color3.fromRGB(30, 160, 235)),
+			cornerRadius: 32,
+			lipHeight: 14,
+			outlineColor: Color3.fromRGB(5, 8, 18),
+			outlineThickness: 5,
+			hoverScale: 1.08,
+			pressScale: 0.9,
+			zIndex: 2,
+			content: create("ImageLabel")({
+				Name: "ClickIcon",
+				Size: UDim2.fromOffset(142, 142),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				Image: Assets.clickButton,
+				ScaleType: Enum.ScaleType.Fit,
+				ZIndex: 6,
 			}),
-
-			// Верхняя интерактивная поверхность опускается вместе с основанием.
-			[2]: create("ImageButton")({
-				Name: "ClickButton",
-				Size: UDim2.fromOffset(200, 200),
-				Position: UDim2.fromScale(0.5, 0),
-				AnchorPoint: new Vector2(0.5, 0),
-				BackgroundColor3: Color3.fromRGB(45, 195, 255),
-				BorderSizePixel: 0,
-				Image: "",
-				AutoButtonColor: false,
-				ZIndex: 3,
-
-				InputBegan: (input: InputObject) => {
-					if (
-						input.UserInputType === Enum.UserInputType.MouseButton1 ||
-						input.UserInputType === Enum.UserInputType.Touch
-					) {
-						isPressingButton = true;
-						buttonTarget(0.9);
-						pressDepthTarget(12);
-						const position = new Vector2(input.Position.X, input.Position.Y);
-						setManualClickPosition(position);
-					}
-				},
-				Activated: () => {
-					ClicksController.fireClick();
-				},
-				MouseEnter: () => {
-					if (!isPressingButton) buttonTarget(1.08);
-				},
-				MouseLeave: () => {
-					buttonTarget(1);
-					pressDepthTarget(0);
-				},
-
-				[0]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
-				[1]: create("UIStroke")({
-					Color: Color3.fromRGB(255, 255, 255),
-					Transparency: 0.75,
-					Thickness: 3,
-					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-				}),
-				[2]: create("UIGradient")({
-					Color: new ColorSequence(
-						Color3.fromRGB(105, 229, 255),
-						Color3.fromRGB(30, 160, 235),
-					),
-					Rotation: 90,
-				}),
-				[3]: create("ImageLabel")({
-					Name: "ClickIcon",
-					Size: UDim2.fromOffset(142, 142),
-					Position: UDim2.fromScale(0.5, 0.5),
-					AnchorPoint: new Vector2(0.5, 0.5),
-					BackgroundTransparency: 1,
-					Image: Assets.clickButton,
-					ScaleType: Enum.ScaleType.Fit,
-					ZIndex: 4,
-				}),
-			}),
+			onPressStart: (input) => {
+				isPressingButton = true;
+				setManualClickPosition(new Vector2(input.Position.X, input.Position.Y));
+			},
+			onClick: () => ClicksController.fireClick(),
 		}),
 	});
 
@@ -158,10 +101,9 @@ export function Clicks() {
 			input.UserInputType === Enum.UserInputType.Touch
 		) {
 			isPressingButton = false;
-			buttonTarget(1);
-			pressDepthTarget(0);
+			
 
-			const clickButton = clickAreaFrame.FindFirstChild("ClickButton", true);
+			const clickButton = clickAreaFrame.FindFirstChild("Button", true);
 			if (clickButton?.IsA("GuiObject")) {
 				const buttonPosition = clickButton.AbsolutePosition;
 				const buttonSize = clickButton.AbsoluteSize;
