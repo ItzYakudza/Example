@@ -7,7 +7,7 @@ let layer: Frame | undefined;
 
 const OUTLINE = Theme.colors.textOutline;
 
-function getMainUiScale(): number {
+function getResponsiveScale(): number {
 	let ancestor: Instance | undefined = layer;
 	while (ancestor !== undefined && !ancestor.IsA("ScreenGui")) {
 		ancestor = ancestor.Parent ?? undefined;
@@ -17,7 +17,7 @@ function getMainUiScale(): number {
 	return scale?.IsA("UIScale") ? math.max(scale.Scale, 0.01) : 1;
 }
 
-function track(instance: Instance, lifetime: number) {
+remove duplicate scale helperfunction track(instance: Instance, lifetime: number) {
 	task.delay(lifetime, () => instance.Destroy());
 }
 
@@ -92,7 +92,7 @@ export const Effects = {
 		return UDim2.fromScale(
 			math.clamp((position.X - origin.X) / math.max(size.X, 1), 0, 1),
 			math.clamp((position.Y - origin.Y) / math.max(size.Y, 1), 0, 1),
-		).add(new UDim2(0, 0, 0, offsetY / getMainUiScale()));
+		).add(new UDim2(0, 0, 0, offsetY));
 	},
 
 	/** Короткий белый полупрозрачный круг в точке клика. */
@@ -174,8 +174,9 @@ export const Effects = {
 	clickButtonRipple(parent: GuiObject, position: UDim2, buttonSize: Vector2) {
 		
 
-		const scale = getMainUiScale();
-		const designButtonSize = buttonSize.div(scale);
+		// AbsoluteSize is measured after ResponsiveUiScale; convert it back to
+		// design-space before creating children under the same scaled ScreenGui.
+		const designButtonSize = buttonSize.div(getResponsiveScale());
 		const overlay = create("Frame")({
 			Size: UDim2.fromOffset(designButtonSize.X + 80, designButtonSize.Y + 80),
 			Position: position,

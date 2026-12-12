@@ -118,25 +118,16 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const tierCount = def ? upgradeTierCount(def.MaxLevel, def.TierCount) : 1;
 	const dataKey = nodeDataKey(node);
 
-	const ownLevel = PlayerDataStore.pickFrom<number>(
-		["Upgrades", dataKey],
-		(data) => (data.Upgrades as Record<string, number | undefined>)[dataKey] ?? 0,
-	);
-
 	const parentNode = node.Parent ? getUpgradeNode(node.Parent) : undefined;
 	const parentKey = parentNode ? nodeDataKey(parentNode) : undefined;
 
-	const parentLevel = parentKey
-		? PlayerDataStore.pickFrom<number>(
-				["Upgrades", parentKey],
-				(data) => (data.Upgrades as Record<string, number | undefined>)[parentKey] ?? 0,
-			)
-		: undefined;
-
 	const gems = PlayerDataStore.get<number>(["Gems"]);
+	// Subscribe to the complete Upgrades branch. The server mutates individual
+	// children in-place, while this store reliably bumps the branch version.
 	const upgrades = PlayerDataStore.get<UpgradeProgress>(["Upgrades"]);
+	const upgradeLevels = () => (upgrades() ?? {}) as Record<string, number | undefined>;
 
-	const level = () => ownLevel() ?? 0;
+	const level = () => upgradeLevels()[dataKey] ?? 0;
 
 	const availableCount = () =>
 		categoryDef
@@ -146,7 +137,7 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const parentPurchased = () => {
 		if (!parentNode) return true;
 		return (
-			(parentLevel?.() ?? 0) >=
+			(upgradeLevels()[parentKey!] ?? 0) >=
 			(parentNode.Type === "Category" ? 1 : (parentNode.TargetLevel ?? parentNode.Level ?? 1))
 		);
 	};
