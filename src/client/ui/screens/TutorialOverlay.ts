@@ -271,8 +271,10 @@ export function TutorialOverlay() {
 	const appConnections: RBXScriptConnection[] = [];
 
 	const disconnectAll = (connections: RBXScriptConnection[]) => {
-		for (const connection of connections) connection.Disconnect();
-		connections.clear();
+		while (connections.size() > 0) {
+			const connection = connections.pop();
+			connection?.Disconnect();
+		}
 	};
 
 	const clearTargetWatch = () => {
