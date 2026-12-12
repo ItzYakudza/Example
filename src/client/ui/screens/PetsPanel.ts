@@ -1,6 +1,7 @@
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
+import { Assets } from "client/ui/theme/Assets";
 import { OverlayController } from "client/controllers/OverlayController";
 import { PetViewport, fillViewport } from "client/controllers/pets/PetVisuals";
 import { Window } from "client/ui/components/Window";
@@ -255,10 +256,16 @@ export function PetsPanel() {
 				font: Enum.Font.GothamBlack,
 			});
 			overlay.AddBlock("Rarity", "", { textSize: 18, bold: true });
-			overlay.AddBlock("Variant", "", { textSize: 17 });
-			overlay.AddBlock("Multiplier", "", { textSize: 22, textColor: Color3.fromRGB(255, 225, 125), bold: true });
-			overlay.AddBlock("Status", "", { textSize: 16 });
-			overlay.AddBlock("Exist", "", { textSize: 18, bold: true, textColor: Color3.fromRGB(255, 220, 130) });
+			overlay.AddBlock("Variant", "", { textSize: 16, bold: true });
+			overlay.AddBlock("Div");
+			overlay.AddIconTextBlock("Multiplier", "", Assets.clickButton, {
+				textSize: 21,
+				textColor: Color3.fromRGB(30, 34, 48),
+				font: Enum.Font.GothamBold,
+				iconSize: 24,
+			});
+			overlay.AddBlock("Exist", "", { textSize: 16, bold: true, textColor: Color3.fromRGB(80, 90, 110) });
+			overlay.AddBlock("Status", "", { textSize: 13 });
 			overlay.SetDynamicHolder("Title", () => {
 				const current = record();
 				const def = definition();
@@ -270,7 +277,10 @@ export function PetsPanel() {
 			overlay.SetDynamicHolder("Variant", () => {
 				const current = record();
 				if (!current) return "";
-				return current.Shiny ? "SHINY" : current.Variant === "Normal" ? "NORMAL" : string.upper(current.Variant);
+				const parts: string[] = [];
+				if (current.Variant !== "Normal") parts.push(string.upper(current.Variant ?? "NORMAL"));
+				if (current.Shiny) parts.push("SHINY");
+				return parts.size() > 0 ? parts.join(" ") : "NORMAL";
 			});
 			overlay.SetDynamicHolder("Multiplier", () => {
 				const current = record();
@@ -286,6 +296,15 @@ export function PetsPanel() {
 				if (!current) return "";
 				return (current.Equipped ? "EQUIPPED" : "NOT EQUIPPED") + "  •  " + (current.Locked ? "LOCKED" : "UNLOCKED");
 			});
+		}, {
+			theme: "pet",
+			accentColor: (() => {
+				const current = record();
+				const def = definition();
+				if (current?.Variant === "Rainbow") return Color3.fromRGB(178, 105, 245);
+				if (current?.Variant === "Gold" || current?.Shiny) return Color3.fromRGB(245, 180, 55);
+				return def ? Theme.rarity[def.Rarity] : Color3.fromRGB(155, 165, 185);
+			})(),
 		});
 		return card;
 	}
