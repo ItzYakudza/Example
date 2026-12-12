@@ -25,7 +25,7 @@ export const Theme = {
 	gradients: {
 		gloss: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 175, 190)),
 		red: new ColorSequence(Color3.fromRGB(255, 125, 125), Color3.fromRGB(205, 35, 45)),
-		windowClose: new ColorSequence(Color3.fromRGB(255, 155, 205), Color3.fromRGB(218, 35, 105)),
+		windowClose: new ColorSequence(Color3.fromRGB(255, 175, 175), Color3.fromRGB(255, 105, 115)),
 		green: new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45)),
 		blue: new ColorSequence(Color3.fromRGB(74, 214, 255), Color3.fromRGB(20, 153, 204)),
 	},
