@@ -30,6 +30,12 @@ export interface FeatureButtonProps {
 	size: UDim2;
 	position?: UDim2;
 	anchorPoint?: Vector2;
+	lipHeight?: number;
+	outlineColor?: Color3 | (() => Color3);
+	outlineThickness?: number;
+	hoverScale?: number;
+	pressScale?: number;
+	faceTransparency?: number;
 	gradient?: ColorSequence | (() => ColorSequence);
 	textSize?: number;
 	textScaled?: boolean;
@@ -40,6 +46,9 @@ export interface FeatureButtonProps {
 	visible?: () => boolean;
 	shine?: boolean;
 	content?: Instance;
+	onPressStart?: (input: InputObject) => void;
+	onPressEnd?: (input?: InputObject) => void;
+	onHoverChange?: (hovered: boolean) => void;
 	onClick: () => void;
 }
 
