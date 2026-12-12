@@ -49,8 +49,8 @@ export function tween(target: () => number, duration = 0.16, _damping = 0.7): [(
 			activeTween = undefined;
 			nextTween.Destroy();
 			if (state === Enum.PlaybackState.Completed) {
-				driver.Value = next;
-				value(next);
+				driver.Value = targetValue;
+				value(targetValue);
 			}
 		});
 		nextTween.Play();
