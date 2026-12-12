@@ -139,7 +139,7 @@ function EggOpenButton(props: EggBillboardProps) {
 				BorderSizePixel: 0,
 				AutoButtonColor: false,
 				Text: () => (getDevice() === "Mobile" ? "Open" : "E"),
-				TextSize: 38,
+				TextSize: () => (getDevice() === "Mobile" ? 25 : 36),
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				TextStrokeColor3: Theme.colors.textOutline,
