@@ -7,6 +7,16 @@ let layer: Frame | undefined;
 
 const OUTLINE = Theme.colors.textOutline;
 
+function getMainUiScale(): number {
+	let ancestor: Instance | undefined = layer;
+	while (ancestor !== undefined && !ancestor.IsA("ScreenGui")) {
+		ancestor = ancestor.Parent ?? undefined;
+	}
+	if (ancestor === undefined) return 1;
+	const scale = ancestor.FindFirstChild("ResponsiveUiScale");
+	return scale?.IsA("UIScale") ? math.max(scale.Scale, 0.01) : 1;
+}
+
 function track(instance: Instance, lifetime: number) {
 	task.delay(lifetime, () => instance.Destroy());
 }
@@ -82,7 +92,7 @@ export const Effects = {
 		return UDim2.fromScale(
 			math.clamp((position.X - origin.X) / math.max(size.X, 1), 0, 1),
 			math.clamp((position.Y - origin.Y) / math.max(size.Y, 1), 0, 1),
-		).add(new UDim2(0, 0, 0, offsetY));
+		).add(new UDim2(0, 0, 0, offsetY / getMainUiScale()));
 	},
 
 	/** Короткий белый полупрозрачный круг в точке клика. */
@@ -164,8 +174,10 @@ export const Effects = {
 	clickButtonRipple(parent: GuiObject, position: UDim2, buttonSize: Vector2) {
 		
 
+		const scale = getMainUiScale();
+		const designButtonSize = buttonSize.div(scale);
 		const overlay = create("Frame")({
-			Size: UDim2.fromOffset(buttonSize.X + 80, buttonSize.Y + 80),
+			Size: UDim2.fromOffset(designButtonSize.X + 80, designButtonSize.Y + 80),
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
@@ -180,7 +192,7 @@ export const Effects = {
 
 		const duration = 0.48;
 		TweenService.Create(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size: UDim2.fromOffset(buttonSize.X + 160, buttonSize.Y + 160),
+			Size: UDim2.fromOffset(designButtonSize.X + 160, designButtonSize.Y + 160),
 			BackgroundTransparency: 1,
 		}).Play();
 		track(overlay, duration + 0.05);

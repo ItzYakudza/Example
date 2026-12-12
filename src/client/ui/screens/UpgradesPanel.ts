@@ -1,6 +1,7 @@
 import { tween } from "client/ui/utils/tween";
+import { createCounter } from "client/ui/utils/animateNumber";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { TweenService, UserInputService } from "@rbxts/services";
+import { UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -703,22 +704,22 @@ function UpgradeNodeCard(
 				stroke.Thickness = 2;
 				stroke.Parent = particle;
 
-				TweenService.Create(
-					particle,
-					new TweenInfo(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{
-						Position: UDim2.fromOffset(
-							NODE_WIDTH / 2 + math.cos(angle) * distance,
-							NODE_HEIGHT / 2 + math.sin(angle) * distance,
-						),
-						Rotation: particle.Rotation + 150,
-						BackgroundTransparency: 1,
-						Size: UDim2.fromOffset(size * 0.3, size * 0.3),
-					},
-				).Play();
-
-				TweenService.Create(stroke, new TweenInfo(0.6), { Transparency: 1 }).Play();
-				task.delay(0.65, () => particle.Destroy());
+				const startRotation = particle.Rotation;
+				const animation = createCounter(0, (progress) => {
+					particle.Position = UDim2.fromOffset(
+						NODE_WIDTH / 2 + math.cos(angle) * distance * progress,
+						NODE_HEIGHT / 2 + math.sin(angle) * distance * progress,
+					);
+					particle.Rotation = startRotation + 150 * progress;
+					particle.BackgroundTransparency = progress;
+					particle.Size = UDim2.fromOffset(size * (1 - 0.7 * progress), size * (1 - 0.7 * progress));
+					stroke.Transparency = progress;
+				}, 1);
+				animation.set(1);
+				task.delay(0.72, () => {
+					animation.destroy();
+					particle.Destroy();
+				});
 			}
 
 			const floatingText = new Instance("TextLabel");
@@ -738,17 +739,19 @@ function UpgradeNodeCard(
 			floatingText.ZIndex = 21;
 			floatingText.Parent = nodeFrame;
 
-			TweenService.Create(
-				floatingText,
-				new TweenInfo(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				{
-					Position: UDim2.fromOffset(NODE_WIDTH / 2, 8),
-					TextTransparency: 1,
-					TextStrokeTransparency: 1,
-				},
-			).Play();
-
-			task.delay(0.95, () => floatingText.Destroy());
+			const textAnimation = createCounter(0, (progress) => {
+				floatingText.Position = UDim2.fromOffset(
+					NODE_WIDTH / 2,
+					NODE_HEIGHT / 2 - 8 + 16 * progress,
+				);
+				floatingText.TextTransparency = progress;
+				floatingText.TextStrokeTransparency = progress;
+			}, 0.7);
+			textAnimation.set(1);
+			task.delay(0.8, () => {
+				textAnimation.destroy();
+				floatingText.Destroy();
+			});
 		}
 		wasPurchased = purchased;
 	});
