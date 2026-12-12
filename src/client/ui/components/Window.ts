@@ -185,7 +185,7 @@ export function Window(props: WindowProps) {
 			Rotation: -1.5,
 			ZIndex: 3,
 			[0]: create("UIStroke")({
-				Color: Theme.colors.textOutline,
+				Color: Theme.colors.windowTitleOutline,
 				Thickness: Theme.sizes.textStrokeStrong,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
@@ -193,7 +193,7 @@ export function Window(props: WindowProps) {
 		[4]: FeatureButton({
 			name: "Close",
 			text: "X",
-			size: UDim2.fromOffset(64, 64),
+			size: UDim2.fromOffset(76, 76),
 			position: new UDim2(1, -18, 0, 18),
 			anchorPoint: new Vector2(0.5, 0.5),
 			gradient: Theme.gradients.windowClose,
@@ -203,7 +203,7 @@ export function Window(props: WindowProps) {
 			lipHeight: 6,
 			hoverScale: 1.06,
 			pressScale: 0.93,
-			textSize: 36,
+			textSize: 40,
 			zIndex: 10,
 			onClick: () => {
 				if (!UiStore.isTransitioning()) props.onClose();

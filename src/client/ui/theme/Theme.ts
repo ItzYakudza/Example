@@ -21,6 +21,7 @@ export const Theme = {
 	colors: {
 		outline: Color3.fromRGB(15, 16, 32),
 		textOutline: Color3.fromRGB(20, 20, 30),
+		windowTitleOutline: Color3.fromRGB(0, 0, 0),
 		windowTop: Color3.fromRGB(86, 74, 170),
 		windowBottom: Color3.fromRGB(36, 40, 86),
 	},

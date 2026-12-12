@@ -69,7 +69,7 @@ export function IconButton(props: IconButtonProps) {
    Position: UDim2.fromOffset(0, 100),
    BackgroundTransparency: 1,
    Text: props.label,
-   TextSize: 28,
+   TextSize: props.label.size() > 9 ? 20 : 28,
    FontFace: Theme.fonts.display,
    TextColor3: Color3.fromRGB(255, 255, 255),
    ZIndex: 5,
