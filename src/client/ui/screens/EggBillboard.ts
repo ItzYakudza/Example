@@ -1,4 +1,4 @@
-import { UserInputService } from "@rbxts/services";
+import { getDevice } from "shared/utils/GetDevice";
 import { create, effect, source, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Oops } from "client/ui/components/Oops";
@@ -138,7 +138,7 @@ function EggOpenButton(props: EggBillboardProps) {
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				AutoButtonColor: false,
-				Text: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? "Open" : "E",
+				Text: () => (getDevice() === "Mobile" ? "Open" : "E"),
 				TextSize: 38,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
