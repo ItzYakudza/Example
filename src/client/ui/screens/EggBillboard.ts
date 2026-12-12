@@ -62,7 +62,7 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 	const visibleCount = () => props.options().size();
 	const optionWidth = () => {
 		const count = visibleCount();
-		return count > 0 ? (492 - (count - 1) * 12) / count : 0;
+		return count > 0 ? (712 - (count - 1) * 12) / count : 0;
 	};
 	const optionPosition = () => {
 		const options = props.options();
@@ -82,13 +82,13 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 			name: "HatchPrice" + choice,
 			icon: Assets.baseCurrency,
 			value: () => formatCompact(option()?.Price ?? 0),
-			height: 28,
-			iconSize: 22,
-			textSize: 21,
+			height: 32,
+			iconSize: 26,
+			textSize: 25,
 			fontFace: Theme.fonts.display,
 			color: Color3.fromRGB(255, 255, 255),
 			strokeColor: Theme.colors.textOutline,
-			strokeThickness: 2.5,
+			strokeThickness: 3,
 			position: UDim2.fromScale(0.5, 0.13),
 			visible: isVisible,
 			zIndex: 6,
@@ -96,11 +96,11 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 		[1]: FeatureButton({
 			name: "HatchChoice" + choice,
 			text: () => "Buy " + (option()?.Count ?? 1),
-			size: new UDim2(1, 0, 0, 68),
-			position: UDim2.fromOffset(0, 68),
+			size: new UDim2(1, 0, 0, 76),
+			position: UDim2.fromOffset(0, 76),
 			anchorPoint: new Vector2(0, 0.5),
 			gradient: Theme.gradients.green,
-			textSize: 23,
+			textSize: 27,
 			zIndex: 113,
 			visible: isVisible,
 			onClick: () => props.onHatch(choice),
@@ -213,8 +213,8 @@ export function EggHatchWindow(props: EggBillboardProps) {
 
 	const buttons = create("Frame")({
 		Name: "HatchOptions",
-		Size: new UDim2(1, 0, 0, 104),
-		Position: UDim2.fromOffset(0, 194),
+		Size: new UDim2(1, 0, 0, 116),
+		Position: UDim2.fromOffset(0, 270),
 		BackgroundTransparency: 1,
 		ZIndex: 1,
 		[0]: HatchOption(props, 1),
@@ -228,8 +228,8 @@ export function EggHatchWindow(props: EggBillboardProps) {
 		BackgroundTransparency: 1,
 		[0]: create("ImageLabel")({
 			Name: "EggIcon",
-			Size: UDim2.fromOffset(144, 144),
-			Position: UDim2.fromOffset(246, 78),
+			Size: UDim2.fromOffset(180, 180),
+			Position: UDim2.fromOffset(356, 90),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Image: Assets.eggOpener,
@@ -241,11 +241,11 @@ export function EggHatchWindow(props: EggBillboardProps) {
 	return Window({
 		name: "EggHatchModal",
 		title: () => "Would you like to buy a\n" + (props.egg()?.Name ?? "Egg") + "?",
-		size: UDim2.fromOffset(540, 410),
+		size: UDim2.fromOffset(760, 560),
 		visible: () => props.panelOpen() && !hasError(),
 		instantClose: () => props.panelOpen() && hasError(),
 		onClose: props.onClosePanel,
-		titleTextSize: 34,
+		titleTextSize: 38,
 		children: [selectionContent],
 	});
 }
