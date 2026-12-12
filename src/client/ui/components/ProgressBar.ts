@@ -3,12 +3,9 @@ import { create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 
 export interface ProgressBarProps {
-	/** Заполнение 0..1. Плавно анимируется через TweenService. */
 	fraction: () => number;
-	/** Цвет заливки: верх и низ градиента. */
 	top: () => Color3;
 	bottom: () => Color3;
-	/** Текст поверх полоски (необязательно). */
 	text?: () => string;
 	textSize?: number;
 	size: UDim2;
@@ -18,75 +15,74 @@ export interface ProgressBarProps {
 	zIndex?: number;
 }
 
-/** Полоска прогресса в стиле Pet Simulator 99. */
+/** Progress fill with a rounded left cap and a square right edge, without CanvasGroup. */
 export function ProgressBar(props: ProgressBarProps) {
 	const [smooth] = tween(() => math.clamp(props.fraction(), 0, 1), 0.18, 0.9);
-
 	const fillSize = () => UDim2.fromScale(math.clamp(smooth(), 0, 1), 1);
 	const hasFill = () => smooth() > 0.004;
+	const baseZ = props.zIndex ?? 1;
+
+	const fill = create("Frame")({
+		Name: "Fill",
+		Size: fillSize,
+		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BorderSizePixel: 0,
+		Visible: hasFill,
+		ZIndex: baseZ + 1,
+		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+		[1]: create("UIGradient")({ Color: () => new ColorSequence(props.top(), props.bottom()), Rotation: 90 }),
+	}) as Frame;
+
+	const fillStroke = create("Frame")({
+		Name: "FillStroke",
+		Size: fillSize,
+		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
+		Visible: hasFill,
+		ZIndex: baseZ + 2,
+		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+		[1]: create("UIStroke")({
+			Color: Color3.fromRGB(0, 0, 0),
+			Thickness: 3,
+			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+		}),
+	}) as Frame;
+
+	const capWidth = () => math.min(14, fill.AbsoluteSize.X / 2);
+	const fillEnd = create("Frame")({
+		Name: "FillSquareEnd",
+		Size: () => UDim2.fromOffset(capWidth(), fill.AbsoluteSize.Y),
+		Position: () => UDim2.fromOffset(math.max(0, fill.AbsoluteSize.X - capWidth()), 0),
+		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BorderSizePixel: 0,
+		Visible: hasFill,
+		ZIndex: baseZ + 3,
+		[0]: create("UIGradient")({ Color: () => new ColorSequence(props.top(), props.bottom()), Rotation: 90 }),
+	});
 
 	return create("Frame")({
 		Name: "ProgressBar",
-		ZIndex: props.zIndex ?? 1,
+		ZIndex: baseZ,
 		Size: props.size,
 		Position: props.position,
 		AnchorPoint: props.anchorPoint,
 		LayoutOrder: props.layoutOrder,
-		BackgroundColor3: Color3.fromRGB(0, 0, 0),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		ClipsDescendants: false,
-
-		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		[1]: create("Frame")({
+		[0]: create("Frame")({
 			Name: "Track",
 			Size: UDim2.fromScale(1, 1),
 			BackgroundColor3: Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency: 0.38,
 			BorderSizePixel: 0,
-			ZIndex: props.zIndex ?? 1,
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		}),
-		[2]: create("CanvasGroup")({
-			Name: "FillClip",
-			Size: UDim2.fromScale(1, 1.3),
-			Position: new UDim2(0, 0, -0.15, 0),
-			BackgroundTransparency: 1,
-			BorderSizePixel: 0,
 			ClipsDescendants: true,
-			ZIndex: (props.zIndex ?? 1) + 1,
+			ZIndex: baseZ,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("Frame")({
-				Name: "Fill",
-				Size: fillSize,
-				Position: UDim2.fromScale(0, 0),
-				Visible: hasFill,
-				BackgroundColor3: Color3.fromRGB(255, 255, 255),
-				BorderSizePixel: 0,
-				ZIndex: (props.zIndex ?? 1) + 1,
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[1]: create("UIGradient")({
-					Color: () => new ColorSequence(props.top(), props.bottom()),
-					Rotation: 90,
-				}),
-			}),
+			[1]: fill,
+			[2]: fillStroke,
+			[3]: fillEnd,
 		}),
-		[3]: create("Frame")({
-			Name: "FillStroke",
-			Size: () => UDim2.fromScale(math.clamp(smooth(), 0, 1), 1.3),
-			Position: new UDim2(0, 0, -0.15, 0),
-			BackgroundTransparency: 1,
-			BorderSizePixel: 0,
-			Visible: hasFill,
-			ZIndex: (props.zIndex ?? 1) + 2,
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("UIStroke")({
-				Color: Color3.fromRGB(0, 0, 0),
-				Thickness: 3,
-				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-			}),
-		}),
-		[4]: create("TextLabel")({
+		[1]: create("TextLabel")({
 			Name: "Label",
 			Size: UDim2.fromScale(1, 1),
 			Position: UDim2.fromScale(0.5, 0.5),
@@ -96,8 +92,7 @@ export function ProgressBar(props: ProgressBarProps) {
 			TextSize: props.textSize ?? 20,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
-			ZIndex: (props.zIndex ?? 1) + 2,
-
+			ZIndex: baseZ + 4,
 			[0]: create("UIStroke")({
 				Color: Color3.fromRGB(20, 20, 30),
 				Thickness: 3,

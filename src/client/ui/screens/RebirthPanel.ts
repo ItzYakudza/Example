@@ -75,29 +75,17 @@ function RebirthCard(
 	const [insufficientShake] = tween(insufficientShakeTarget, 0.12, 0.65);
 	let insufficientPulseGeneration = 0;
 
-	// A single reveal driver controls both scale and position. Cancelling its
-	// tween prevents stale stagger callbacks from overriding a newer transition.
-	const revealDriver = new Instance("NumberValue");
-	revealDriver.Value = 0;
-	const reveal = source(0);
-	const revealChanged = revealDriver.GetPropertyChangedSignal("Value").Connect(() => reveal(revealDriver.Value));
-	let revealTween: Tween | undefined;
+	// One reveal state drives scale and position; generation guards stale stagger callbacks.
+	const revealTarget = source(0);
+	const [reveal] = tween(revealTarget, 0.09, 0.7);
 	const hoverTarget = source(1);
 	const [hoverScale] = tween(hoverTarget, 0.09, 0.58);
-
 	let wasOpen = false;
 	let wasSlotAvailable = false;
 	let previousDescending = descending();
+	let revealGeneration = 0;
 
-	const stopReveal = () => {
-		revealTween?.Cancel();
-		revealTween = undefined;
-	};
-	cleanup(() => {
-		stopReveal();
-		revealChanged.Disconnect();
-		revealDriver.Destroy();
-	});
+	cleanup(() => { revealGeneration++; });
 
 	effect(() => {
 		const isOpen = open();
@@ -112,25 +100,21 @@ function RebirthCard(
 		previousDescending = isDescending;
 
 		if (!isOpen || !slotAvailable) {
-			stopReveal();
-			revealDriver.Value = 0;
-			reveal(0);
+			revealGeneration++;
+			revealTarget(0);
 			hoverTarget(1);
 			return;
 		}
 
 		if (shouldAnimate) {
-			stopReveal();
-			revealDriver.Value = 0;
-			reveal(0);
+			const generation = ++revealGeneration;
+			revealTarget(0);
 			const visualIndex = isDescending ? slots() - 1 - optionIndex : optionIndex;
 			const stagger = math.min(visualIndex * 0.035, 0.28);
-			revealTween = TweenService.Create(
-				revealDriver,
-				new TweenInfo(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, 0, false, stagger),
-				{ Value: 1 },
-			);
-			revealTween.Play();
+			task.delay(stagger, () => {
+				if (generation !== revealGeneration || !open() || optionIndex >= slots()) return;
+				revealTarget(1);
+			});
 		}
 	});
 
@@ -304,16 +288,19 @@ function RebirthCard(
 /** Реберты: сетка кнопок на всё окно, со скроллом и отступами. */
 export function RebirthPanel() {
 	const orderButtonAnimation = useButtonAnimation(1.06, 0.94);
-	const arrowDriver = new Instance("NumberValue");
-	arrowDriver.Value = 0;
-	const arrowRotation = source(0);
-	const arrowChanged = arrowDriver.GetPropertyChangedSignal("Value").Connect(() => arrowRotation(arrowDriver.Value));
+	const arrowImage = create("ImageLabel")({
+		Name: "Arrow",
+		Size: UDim2.fromOffset(30, 30),
+		Position: UDim2.fromScale(0.5, 0.5),
+		AnchorPoint: new Vector2(0.5, 0.5),
+		BackgroundTransparency: 1,
+		Image: Assets.rebirthAscending,
+		Rotation: 0,
+		ScaleType: Enum.ScaleType.Fit,
+		ZIndex: 14,
+	}) as ImageLabel;
 	let arrowTween: Tween | undefined;
-	cleanup(() => {
-		arrowTween?.Cancel();
-		arrowChanged.Disconnect();
-		arrowDriver.Destroy();
-	});
+	cleanup(() => arrowTween?.Cancel());
 	const open = UiStore.isOpen("rebirth");
 	const clicksSource = PlayerDataStore.getWhen<number>(open, ["Clicks"]);
 	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
@@ -505,9 +492,9 @@ export function RebirthPanel() {
 						descendingSource(nextDescending);
 						arrowTween?.Cancel();
 						arrowTween = TweenService.Create(
-							arrowDriver,
+							arrowImage,
 							new TweenInfo(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-							{ Value: nextDescending ? 180 : 0 },
+							{ Rotation: nextDescending ? 180 : 0 },
 						);
 						arrowTween.Play();
 					},
@@ -526,17 +513,7 @@ export function RebirthPanel() {
 						Color: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
 						Rotation: 90,
 					}),
-					[4]: create("ImageLabel")({
-						Name: "Arrow",
-						Size: UDim2.fromOffset(30, 30),
-						Position: UDim2.fromScale(0.5, 0.5),
-						AnchorPoint: new Vector2(0.5, 0.5),
-						BackgroundTransparency: 1,
-						Image: Assets.rebirthAscending,
-						Rotation: arrowRotation,
-						ScaleType: Enum.ScaleType.Fit,
-						ZIndex: 14,
-					}),
+					[4]: arrowImage,
 				}),
 			}),
 

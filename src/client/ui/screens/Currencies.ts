@@ -12,7 +12,7 @@ type StatKey = "Rebirths" | "Clicks" | "Gems";
 /** Плавно догоняющий счётчик, синхронизированный с PlayerData. */
 function useAnimatedStat(key: StatKey) {
 	const display = source(0);
-	const counter = createCounter(0, (value) => display(value));
+	const counter = createCounter(0, (value) => display(value), 5);
 	const pulseTarget = source(1);
 	const [pulse] = tween(pulseTarget, 0.14, 0.5);
 
@@ -174,6 +174,7 @@ export function Currencies() {
 		[2]: (() => {
 			const rollingRate = createRollingText(() => "+" + formatCompact(cps()) + "/s", {
 				textSize: 32,
+				rollDuration: 0.32,
 				font: Theme.fonts.display,
 				color: Color3.fromRGB(190, 255, 205),
 				strokeColor: Color3.fromRGB(8, 35, 18),

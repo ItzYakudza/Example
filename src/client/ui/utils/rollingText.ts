@@ -31,7 +31,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center;
 	layout.Parent = frame;
 
-	const duration = options.rollDuration ?? 0.16;
+	const duration = options.rollDuration ?? 0.3;
 	const stroke = options.strokeThickness ?? 0;
 	const normalize = (value: string) =>
 		value + string.rep(" ", math.max(0, (options.minCharacters ?? 0) - value.size()));
@@ -117,7 +117,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 			const oldLabel = makeGlyph(cell, oldCharacter, 0);
 			const nextLabel = makeGlyph(cell, nextCharacter, -direction);
 
-			TweenService.Create(oldLabel, new TweenInfo(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			TweenService.Create(oldLabel, new TweenInfo(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 				Position: UDim2.fromScale(0, direction),
 			}).Play();
 
@@ -137,7 +137,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 		while (alive) {
 			const value = normalize(getText());
 			if (value !== previous) update(value);
-			task.wait(0.1);
+			task.wait(1 / 30);
 		}
 	});
 
