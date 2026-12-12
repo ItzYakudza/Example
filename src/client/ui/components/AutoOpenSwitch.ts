@@ -26,7 +26,7 @@ export function AutoOpenSwitch(props: AutoOpenSwitchProps) {
 
  const container = create("Frame")({
   Name: "AutoOpenSwitch",
-  Size: UDim2.fromOffset(88, 102),
+  Size: UDim2.fromOffset(64, 74),
   Position: new UDim2(0, 20, 1, -18),
   AnchorPoint: new Vector2(0, 1),
   BackgroundTransparency: 1,
@@ -35,8 +35,8 @@ export function AutoOpenSwitch(props: AutoOpenSwitchProps) {
   ZIndex: 200,
   [0]: FeatureButton({
    name: "IconButton",
-   size: UDim2.fromOffset(76, 76),
-   position: new UDim2(0.5, 0, 0, 38),
+   size: UDim2.fromOffset(50, 50),
+   position: new UDim2(0.5, 0, 0, 25),
    anchorPoint: new Vector2(0.5, 0.5),
    zIndex: 200,
    faceTransparency: 1,
@@ -49,17 +49,17 @@ export function AutoOpenSwitch(props: AutoOpenSwitchProps) {
   }),
   [1]: create("TextLabel")({
    Name: "Label",
-   Size: UDim2.fromOffset(88, 22),
-   Position: UDim2.fromOffset(0, 77),
+   Size: UDim2.fromOffset(64, 20),
+   Position: UDim2.fromOffset(0, 53),
    BackgroundTransparency: 1,
    Text: "Auto Open",
    TextColor3: Color3.fromRGB(255, 255, 255),
-   TextSize: 17,
+   TextSize: 14,
    FontFace: Theme.fonts.display,
    ZIndex: 201,
    [0]: create("UIStroke")({
     Color: Theme.colors.textOutline,
-    Thickness: 2,
+    Thickness: 1.5,
     LineJoinMode: Enum.LineJoinMode.Bevel,
    }),
   }),

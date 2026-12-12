@@ -50,7 +50,7 @@ export function createSwitchRotation(icon: GuiObject) {
   if (!active || destroyed) return;
   const nextTurn = (math.floor(icon.Rotation / 360) + 1) * 360;
   const remaining = nextTurn - icon.Rotation;
-  playTo(nextTurn, 1.5 * (remaining / 360), Enum.EasingStyle.Linear, () => {
+  playTo(nextTurn, 1.5 * (remaining / 360), Enum.EasingStyle.Quad, () => {
    if (!active) return;
    icon.Rotation = 0;
    spin();

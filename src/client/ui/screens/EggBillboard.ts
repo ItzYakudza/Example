@@ -1,6 +1,8 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
+import { Oops } from "client/ui/components/Oops";
+import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -87,7 +89,7 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 			fontFace: Theme.fonts.display,
 			color: Color3.fromRGB(255, 255, 255),
 			strokeColor: Theme.colors.textOutline,
-			strokeThickness: 3,
+			strokeThickness: 2.5,
 			position: UDim2.fromScale(0.5, 0.13),
 			visible: isVisible,
 			zIndex: 6,
@@ -103,6 +105,52 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 			zIndex: 113,
 			visible: isVisible,
 			onClick: () => props.onHatch(choice),
+		}),
+	});
+}
+
+function EggOpenButton(props: EggBillboardProps) {
+	const animation = useButtonAnimation(1.08, 0.9);
+	return create("Frame")({
+		Name: "OpenEgg",
+		Size: UDim2.fromOffset(76, 76),
+		Position: UDim2.fromOffset(205, 168),
+		AnchorPoint: new Vector2(0.5, 0.5),
+		BackgroundTransparency: 1,
+		[0]: create("UIScale")({ Scale: animation.scale }),
+		[1]: create("Frame")({
+			Name: "ButtonFace",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BorderSizePixel: 0,
+			ZIndex: 1,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 38) }),
+			[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 2 }),
+			[2]: create("UIGradient")({
+				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(225, 230, 245)),
+				Rotation: 90,
+			}),
+			[3]: create("TextButton")({
+				Name: "Action",
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				BorderSizePixel: 0,
+				AutoButtonColor: false,
+				Text: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? "Open" : "E",
+				TextSize: 38,
+				FontFace: Theme.fonts.display,
+				TextColor3: Color3.fromRGB(255, 255, 255),
+				TextStrokeColor3: Theme.colors.textOutline,
+				TextStrokeTransparency: 0,
+				ZIndex: 2,
+				Activated: props.onOpenPanel,
+				MouseEnter: () => animation.hover(),
+				MouseLeave: () => animation.idle(),
+				InputBegan: (input: InputObject) => {
+					if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) animation.press();
+				},
+				MouseButton1Up: () => animation.hover(),
+			}),
 		}),
 	});
 }
@@ -156,22 +204,7 @@ function EggWorldBillboard(props: EggBillboardProps) {
 				}),
 				[4]: cards,
 			}),
-			[1]: FeatureButton({
-				name: "OpenEgg",
-				size: UDim2.fromOffset(76, 76),
-				position: UDim2.fromOffset(205, 168),
-				anchorPoint: new Vector2(0.5, 0.5),
-				gradient: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(225, 230, 245)),
-				cornerRadius: 38,
-				lipHeight: 4,
-				outlineColor: Theme.colors.outline,
-				outlineThickness: 3,
-				text: () => UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled ? "Open" : "E",
-				textSize: 38,
-				hoverScale: 1.08,
-				pressScale: 0.9,
-				onClick: props.onOpenPanel,
-			}),
+			[1]: EggOpenButton(props),
 		}),
 	});
 }
@@ -216,7 +249,7 @@ function HatchControls(props: EggBillboardProps) {
 			cornerRadius: 9,
 			lipHeight: 5,
 			outlineColor: Theme.colors.outline,
-			outlineThickness: 4,
+			outlineThickness: 2.5,
 			hoverScale: 1.06,
 			pressScale: 0.93,
 			onClick: props.onClosePanel,
@@ -224,78 +257,10 @@ function HatchControls(props: EggBillboardProps) {
 	});
 
 
-	const errorModal = create("Frame")({
-		Name: "EggPurchaseError",
-		Size: UDim2.fromOffset(420, 330),
-		Position: UDim2.fromScale(0.5, 0.5),
-		AnchorPoint: new Vector2(0.5, 0.5),
-		BackgroundColor3: Color3.fromRGB(255, 255, 255),
-		BorderSizePixel: 0,
-		Visible: () => props.panelOpen() && props.errorMessage() !== "",
-		ZIndex: 110,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
-		[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 5 }),
-		[2]: create("Frame")({
-			Name: "Header",
-			Size: new UDim2(1, 0, 0, 68),
-			BackgroundColor3: Color3.fromRGB(55, 175, 235),
-			BorderSizePixel: 0,
-			ZIndex: 111,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
-			[1]: create("Frame")({
-				Name: "HeaderMask",
-				Size: new UDim2(1, 0, 0, 18),
-				Position: UDim2.fromScale(0, 1),
-				AnchorPoint: new Vector2(0, 1),
-				BackgroundColor3: Color3.fromRGB(55, 175, 235),
-				BorderSizePixel: 0,
-				ZIndex: 111,
-			}),
-			[2]: create("TextLabel")({
-				Name: "Title",
-				Size: UDim2.fromScale(1, 1),
-				BackgroundTransparency: 1,
-				Text: "Oops!",
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				TextSize: 34,
-				FontFace: Theme.fonts.display,
-				ZIndex: 112,
-				[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 3 }),
-			}),
-		}),
-		[3]: create("TextLabel")({
-			Name: "Message",
-			Size: new UDim2(1, -32, 0, 44),
-			Position: UDim2.fromOffset(16, 82),
-			BackgroundTransparency: 1,
-			Text: props.errorMessage,
-			TextColor3: Color3.fromRGB(40, 43, 52),
-			TextSize: 22,
-			TextWrapped: true,
-			FontFace: Theme.fonts.display,
-			ZIndex: 112,
-		}),
-		[4]: create("TextLabel")({
-			Name: "ConfusedFace",
-			Size: UDim2.fromOffset(144, 112),
-			Position: UDim2.fromOffset(138, 142),
-			BackgroundTransparency: 1,
-			Text: "😕",
-			TextSize: 88,
-			FontFace: Theme.fonts.display,
-			ZIndex: 113,
-		}),
-		[5]: FeatureButton({
-			name: "ErrorOk",
-			text: "Ok!",
-			size: UDim2.fromOffset(180, 58),
-			position: UDim2.fromOffset(210, 286),
-			anchorPoint: new Vector2(0.5, 0.5),
-			gradient: Theme.gradients.green,
-			textSize: 25,
-			zIndex: 113,
-			onClick: props.onClosePanel,
-		}),
+	const errorModal = Oops({
+		message: props.errorMessage,
+		visible: () => props.panelOpen() && props.errorMessage() !== "",
+		onClose: props.onClosePanel,
 	});
 
 	const modal = create("Frame")({
@@ -312,7 +277,7 @@ function HatchControls(props: EggBillboardProps) {
 		[1]: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
 		[2]: create("UIStroke")({
 			Color: Theme.colors.outline,
-			Thickness: 5,
+			Thickness: 3,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		[3]: create("TextLabel")({

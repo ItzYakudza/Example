@@ -5,7 +5,7 @@ import { Theme } from "client/ui/theme/Theme";
 const STYLE = {
 	LipHeight: 6,
 	LipDarken: 0.52,
-	OutlineThickness: 3.5,
+	OutlineThickness: 2.5,
 	DisabledGradient: new ColorSequence(Color3.fromRGB(145, 148, 165), Color3.fromRGB(115, 118, 135)),
 	ShineTransparency: 0.75,
 	ShineWidth: 0.26,
@@ -178,7 +178,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			ZIndex: zIndex + 4,
 			0: create("UIStroke")({
 				Color: BLACK,
-				Thickness: 3.5,
+				Thickness: 2.5,
 				LineJoinMode: Enum.LineJoinMode.Round,
 			}),
 		}),

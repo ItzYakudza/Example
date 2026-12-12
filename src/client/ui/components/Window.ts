@@ -97,7 +97,7 @@ export function Window(props: WindowProps) {
 
 			[0]: create("UIStroke")({
 				Color: Theme.colors.textOutline,
-				Thickness: 6,
+				Thickness: 3,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
