@@ -559,8 +559,6 @@ function UpgradeNodeCard(
 		zIndex: 15,
 	});
 
-	const textBoost = () => math.clamp(1 / math.sqrt(zoom()), 0.85, 1.5);
-
 	const nodeFrame = create("Frame")({
 		Name: node.Id,
 		Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
@@ -603,7 +601,7 @@ function UpgradeNodeCard(
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
 			ZIndex: 11,
-			0: create("UIScale")({ Scale: textBoost }),
+			0: create("UIScale")({ Scale: 1 }),
 			1: create("UIStroke")({ Color: () => colors.bottom.Lerp(Color3.fromRGB(0, 0, 0), 0.48), Thickness: 1.5 }),
 		}),
 		4:
@@ -978,7 +976,6 @@ function buildMap(
 			canSelect,
 			selectedCategoryForNode,
 			() => revealMystery.get(node.Id)?.(),
-			zoom,
 		);
 		nodeIndex++;
 
