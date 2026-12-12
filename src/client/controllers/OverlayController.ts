@@ -320,6 +320,7 @@ export class OverlayObject {
 	private accentColor?: Color3;
 	private accentGradient?: ColorSequence;
 	private rotationTween?: Tween;
+	private rotationTarget = 0;
 	private lastPointerPosition?: Vector2;
 	private destroyed = false;
 	private bound = false;
@@ -674,6 +675,7 @@ export class OverlayObject {
 		this.rotationTween?.Cancel();
 		this.moveTween = undefined;
 		this.rotationTween = undefined;
+		this.rotationTarget = 0;
 		this.Template?.Destroy();
 		this.Template = undefined;
 		this.blocks.clear();
@@ -749,10 +751,12 @@ export class OverlayObject {
 
 		if (pointerMoved && this.lastPointerPosition) {
 			const delta = pointer.X - this.lastPointerPosition.X;
-			if (math.abs(delta) > 0.25) {
+			const targetRotation = math.abs(delta) > 0.25 ? (delta > 0 ? 5 : -5) : 0;
+			if (targetRotation !== this.rotationTarget) {
+				this.rotationTarget = targetRotation;
 				this.rotationTween?.Cancel();
 				this.rotationTween = TweenService.Create(template, new TweenInfo(CONFIG.RotationDuration, Enum.EasingStyle.Quad), {
-					Rotation: delta > 0 ? 5 : -5,
+					Rotation: targetRotation,
 				});
 				this.rotationTween.Play();
 			}
