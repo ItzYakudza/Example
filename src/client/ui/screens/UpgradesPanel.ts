@@ -1,6 +1,6 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { Players, UserInputService } from "@rbxts/services";
+import { GuiService, Players, UserInputService } from "@rbxts/services";
 import { getDevice } from "shared/utils/GetDevice";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
@@ -1324,6 +1324,11 @@ export function UpgradesPanel() {
 				: UserInputService.GetMouseLocation();
 
 		if (!isInsideViewport(pointer)) return;
+
+		const pressedObjects = GuiService.GetGuiObjectsAtPosition(pointer.X, pointer.Y);
+		for (const object of pressedObjects) {
+			if (object.IsA("GuiButton") && object.IsDescendantOf(viewport)) return;
+		}
 
 		if (input.UserInputType === Enum.UserInputType.Touch) {
 			touchPositions.set(input, pointer);

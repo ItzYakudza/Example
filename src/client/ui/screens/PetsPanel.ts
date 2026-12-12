@@ -1,5 +1,6 @@
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
+import { OverlayController } from "client/controllers/OverlayController";
 import { PetViewport, fillViewport } from "client/controllers/pets/PetVisuals";
 import { Window } from "client/ui/components/Window";
 import { SimButton } from "client/ui/components/SimButton";
@@ -128,7 +129,7 @@ export function PetsPanel() {
 			const def = definition();
 			return def ? Theme.rarity[def.Rarity] : Color3.fromRGB(80, 90, 130);
 		};
-		return create("Frame")({
+		const card = create("Frame")({
 			Name: "Pet",
 			Size: CARD_SIZE,
 			LayoutOrder: index,
@@ -240,9 +241,46 @@ export function PetsPanel() {
 				hoverScale: 1,
 				pressScale: 1,
 				content: create("Frame")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }),
-				onClick: () => onCardClick(id),
+				onClick: () => {
+					onCardClick(id);
+					OverlayController.Create(card).Show();
+				},
 			}),
 		});
+
+		OverlayController.Bind(card, overlay => {
+			overlay.AddBlock("Title", "", {
+				textSize: 28,
+				font: Enum.Font.GothamBlack,
+			});
+			overlay.AddBlock("Rarity", "", { textSize: 18, bold: true });
+			overlay.AddBlock("Variant", "", { textSize: 17 });
+			overlay.AddBlock("Multiplier", "", { textSize: 22, textColor: Color3.fromRGB(255, 225, 125), bold: true });
+			overlay.AddBlock("Status", "", { textSize: 16 });
+			overlay.SetDynamicHolder("Title", () => {
+				const current = record();
+				const def = definition();
+				return current && def
+					? (current.Shiny ? "✨ " : "") + (current.Variant !== "Normal" ? current.Variant + " " : "") + def.Name
+					: "Unknown Pet";
+			});
+			overlay.SetDynamicHolder("Rarity", () => definition()?.Rarity.toUpperCase() ?? "UNKNOWN");
+			overlay.SetDynamicHolder("Variant", () => {
+				const current = record();
+				if (!current) return "";
+				return current.Shiny ? "SHINY" : current.Variant === "Normal" ? "NORMAL" : string.upper(current.Variant);
+			});
+			overlay.SetDynamicHolder("Multiplier", () => {
+				const current = record();
+				return current ? "x" + string.format("%.2f", getPetMultiplier(current)) + " CLICK POWER" : "";
+			});
+			overlay.SetDynamicHolder("Status", () => {
+				const current = record();
+				if (!current) return "";
+				return (current.Equipped ? "EQUIPPED" : "NOT EQUIPPED") + "  •  " + (current.Locked ? "LOCKED" : "UNLOCKED");
+			});
+		});
+		return card;
 	}
 
 	const cards = values(visibleIds, (id, index) => Card(id, index));

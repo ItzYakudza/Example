@@ -500,9 +500,6 @@ export class OverlayObject {
 			pointerPosition = new Vector2(input.Position.X, input.Position.Y);
 			this.Show();
 		}));
-		this.bindingConnections.push(this.Object.InputEnded.Connect((input) => {
-			if (input.UserInputType === Enum.UserInputType.Touch) this.Hide();
-		}));
 		this.bindingConnections.push(this.Object.Destroying.Connect(() => this.Destroy()));
 		return this;
 	}
@@ -592,6 +589,22 @@ export const OverlayController: ServiceModule & {
 			} else if (input.UserInputType === Enum.UserInputType.Touch) {
 				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
 			}
+		});
+		UserInputService.InputBegan.Connect((input) => {
+			if (input.UserInputType !== Enum.UserInputType.Touch) return;
+			const active = activeOverlay;
+			if (!active) return;
+
+			const point = new Vector2(input.Position.X, input.Position.Y);
+			const object = active.Object;
+			const position = object.AbsolutePosition;
+			const size = object.AbsoluteSize;
+			const inside =
+				point.X >= position.X &&
+				point.X <= position.X + size.X &&
+				point.Y >= position.Y &&
+				point.Y <= position.Y + size.Y;
+			if (!inside) active.Hide();
 		});
 		UserInputService.WindowFocusReleased.Connect(() => this.HideAll());
 	},
