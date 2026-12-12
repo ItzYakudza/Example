@@ -1,6 +1,6 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { UserInputService } from "@rbxts/services";
+import { Players, UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -1043,6 +1043,50 @@ function buildMap(
 
 export function UpgradesPanel() {
 	const open = UiStore.isOpen("upgrades");
+
+	// Hide Roblox's default movement and jump controls while the upgrade tree is open on phones.
+	if (UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled) {
+		const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
+		let touchGui: ScreenGui | undefined;
+		let previousTouchGuiEnabled: boolean | undefined;
+
+		const syncTouchGui = () => {
+			const child = playerGui.FindFirstChild("TouchGui");
+			if (!child || !child.IsA("ScreenGui")) return;
+
+			if (touchGui !== child) {
+				if (touchGui && previousTouchGuiEnabled !== undefined) {
+					touchGui.Enabled = previousTouchGuiEnabled;
+				}
+				touchGui = child;
+				previousTouchGuiEnabled = undefined;
+			}
+
+			if (open()) {
+				if (previousTouchGuiEnabled === undefined) previousTouchGuiEnabled = touchGui.Enabled;
+				touchGui.Enabled = false;
+			} else if (previousTouchGuiEnabled !== undefined) {
+				touchGui.Enabled = previousTouchGuiEnabled;
+				previousTouchGuiEnabled = undefined;
+			}
+		};
+
+		const touchGuiAdded = playerGui.ChildAdded.Connect((child) => {
+			if (child.Name === "TouchGui") syncTouchGui();
+		});
+
+		effect(() => {
+			open();
+			syncTouchGui();
+		});
+
+		cleanup(() => {
+			touchGuiAdded.Disconnect();
+			if (touchGui && previousTouchGuiEnabled !== undefined) {
+				touchGui.Enabled = previousTouchGuiEnabled;
+			}
+		});
+	}
 	const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
 	const selectedNodeId = source<string | undefined>(undefined);
 	const draggedThisPress = source(false);
