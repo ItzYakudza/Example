@@ -85,7 +85,7 @@ function outlinedText(
 		children[childIndex++] = create("UIScale")({ Scale: scale });
 	}
 	children[childIndex] = create("UIStroke")({
-		Color: Color3.fromRGB(8, 12, 24),
+		Color: Theme.colors.textOutline,
 		Thickness: Theme.sizes.textStrokeStrong,
 		LineJoinMode: Enum.LineJoinMode.Bevel,
 	});
@@ -200,7 +200,7 @@ export function Currencies() {
 				rollDuration: 0.32,
 				font: Theme.fonts.display,
 				color: Color3.fromRGB(190, 255, 205),
-				strokeColor: Color3.fromRGB(8, 35, 18),
+				strokeColor: Theme.colors.textOutline,
 				strokeThickness: 2.5,
 				minCharacters: 5,
 			});
