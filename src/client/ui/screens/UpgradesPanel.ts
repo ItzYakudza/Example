@@ -1161,7 +1161,13 @@ export function UpgradesPanel() {
 		canvasWidth = map.width;
 		canvasHeight = map.height;
 
-		const initialZoom = 0.78;
+		const availableWidth = math.max(width - 48, 320);
+		const availableHeight = math.max(height - 160, 240);
+		const initialZoom = math.clamp(
+			math.min(availableWidth / map.width, availableHeight / map.height),
+			MIN_ZOOM,
+			MAX_ZOOM,
+		);
 		const centeredPanX = -(map.rootX - map.width / 2) * initialZoom;
 		const centeredPanY = -(map.rootY - map.height / 2) * initialZoom;
 
