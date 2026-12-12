@@ -115,17 +115,11 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	const updateVisualState = () => {
 		if (isDisabled()) {
-			buttonAnimation.idle();
 			playState(0);
 			return;
 		}
 
-		// Hover scales the button without changing its lower lip.
-		// While the mouse is held, only the lip follows pointer enter/leave.
-		if (isPointerDown && (!isMousePointerDown || isHovered)) buttonAnimation.press();
-		else if (isHovered) buttonAnimation.hover();
-		else buttonAnimation.idle();
-
+		// The shared buttonAnimation owns hover/press scale; this only moves the lower lip.
 		if (isPointerDown && (!isMousePointerDown || isHovered)) {
 			playState(lip);
 		} else {
@@ -241,11 +235,13 @@ export function FeatureButton(props: FeatureButtonProps) {
 		},
 		MouseEnter: () => {
 			isHovered = true;
+			buttonAnimation.mouseEnter();
 			updateVisualState();
 			props.onHoverChange?.(true);
 		},
 		MouseLeave: () => {
 			isHovered = false;
+			buttonAnimation.mouseLeave();
 			updateVisualState();
 			props.onHoverChange?.(false);
 		},
@@ -254,6 +250,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			isPointerDown = true;
 			isMousePointerDown = input.UserInputType === Enum.UserInputType.MouseButton1;
+			buttonAnimation.inputBegan(input);
 			updateVisualState();
 			props.onPressStart?.(input);
 		},
