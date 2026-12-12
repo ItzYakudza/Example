@@ -189,7 +189,7 @@ export const Effects = {
 		const designButtonCenter = buttonCenter.sub(parentOrigin).div(scale);
 		const position = UDim2.fromOffset(designButtonCenter.X, designButtonCenter.Y);
 		const overlay = create("Frame")({
-			Size: UDim2.fromOffset(designButtonSize.X + 24, designButtonSize.Y + 24),
+			Size: UDim2.fromOffset(designButtonSize.X + 36, designButtonSize.Y + 36),
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
@@ -204,7 +204,7 @@ export const Effects = {
 
 		const duration = 0.48;
 		TweenService.Create(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size: UDim2.fromOffset(designButtonSize.X + 64, designButtonSize.Y + 64),
+			Size: UDim2.fromOffset(designButtonSize.X + 76, designButtonSize.Y + 76),
 			BackgroundTransparency: 1,
 		}).Play();
 		track(overlay, duration + 0.05);
