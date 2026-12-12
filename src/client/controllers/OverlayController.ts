@@ -201,7 +201,7 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		ZIndex: 99,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Vertical,
-			HorizontalAlignment: Enum.HorizontalAlignment.Left,
+			HorizontalAlignment: autoSize ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
 			VerticalAlignment: Enum.VerticalAlignment.Top,
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			Padding: new UDim(0, blockGap),
@@ -399,16 +399,18 @@ export class OverlayObject {
 			label.TextTruncate = Enum.TextTruncate.AtEnd;
 		}
 
-		if (label?.IsA("TextLabel")) {
-			const textColor = label.TextColor3;
-			const isBlack = textColor.R === 0 && textColor.G === 0 && textColor.B === 0;
-			label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
-			label.TextStrokeTransparency = isBlack ? 1 : 0;
-		}
+		if (label?.IsA("TextLabel")) this.applyTextOutline(label);
+	}
+
+	private applyTextOutline(label: TextLabel): void {
+		const textColor = label.TextColor3;
+		const isBlack = textColor.R === 0 && textColor.G === 0 && textColor.B === 0;
+		label.TextStrokeColor3 = this.theme === "pet" ? Theme.overlay.pet.outline : Theme.colors.textOutline;
+		label.TextStrokeTransparency = isBlack ? 1 : 0;
 	}
 
 	private configureContentSize(block: Frame): void {
-		if (this.theme !== "pet") return;
+		if (this.theme !== "pet" || block.Name === "Div") return;
 
 		const maxWidth = Theme.overlay.pet.width - Theme.overlay.pet.paddingX * 2;
 		block.Size = UDim2.fromOffset(0, 0);
@@ -463,12 +465,7 @@ export class OverlayObject {
 				if (resolvedOptions?.textSize !== undefined) label.TextSize = resolvedOptions.textSize;
 				if (resolvedOptions?.textColor !== undefined) label.TextColor3 = resolvedOptions.textColor;
 				if (resolvedOptions?.font !== undefined) label.Font = resolvedOptions.font;
-				if (this.theme) {
-					const textColor = label.TextColor3;
-					const isBlack = textColor.R === 0 && textColor.G === 0 && textColor.B === 0;
-					label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
-					label.TextStrokeTransparency = isBlack ? 1 : 0;
-				}
+				if (this.theme) this.applyTextOutline(label);
 			}
 			const icon = existing.FindFirstChild("Icon", true);
 			if (icon?.IsA("ImageLabel") && resolvedOptions?.icon !== undefined) {
