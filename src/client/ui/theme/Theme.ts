@@ -55,6 +55,7 @@ export const Theme = {
 		},
 		pet: {
 			background: Color3.fromRGB(255, 255, 255),
+			outline: Color3.fromRGB(0, 0, 0),
 			defaultAccent: Color3.fromRGB(155, 165, 185),
 			text: Color3.fromRGB(30, 34, 48),
 			textSize: 17,
