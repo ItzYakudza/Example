@@ -253,7 +253,7 @@ export function EggHatchWindow(props: EggBillboardProps) {
 	const buttons = create("Frame")({
 		Name: "HatchOptions",
 		Size: new UDim2(1, 0, 0, 116),
-		Position: UDim2.fromOffset(0, 270),
+		Position: UDim2.fromOffset(0, 300),
 		BackgroundTransparency: 1,
 		ZIndex: 1,
 		[0]: HatchOption(props, 1, displayedOptions[0], displayedIndices[0], displayedCount, selectionVisible),
