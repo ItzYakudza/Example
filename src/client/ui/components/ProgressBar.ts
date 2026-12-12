@@ -22,15 +22,28 @@ export function ProgressBar(props: ProgressBarProps) {
 	const hasFill = () => smooth() > 0.004;
 	const baseZ = props.zIndex ?? 1;
 
+	const fillSquareEnd = create("Frame")({
+		Name: "FillSquareEnd",
+		Size: () => (smooth() < 0.08 ? UDim2.fromScale(0.5, 1) : UDim2.fromOffset(14, 0)),
+		Position: () => (smooth() < 0.08 ? UDim2.fromScale(1, 0) : new UDim2(1, -14, 0, 0)),
+		AnchorPoint: new Vector2(1, 0),
+		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BorderSizePixel: 0,
+		ZIndex: baseZ + 3,
+		[0]: create("UIGradient")({ Color: () => new ColorSequence(props.top(), props.bottom()), Rotation: 90 }),
+	}) as Frame;
+
 	const fill = create("Frame")({
 		Name: "Fill",
 		Size: fillSize,
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BorderSizePixel: 0,
 		Visible: hasFill,
+		ClipsDescendants: true,
 		ZIndex: baseZ + 1,
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		[1]: create("UIGradient")({ Color: () => new ColorSequence(props.top(), props.bottom()), Rotation: 90 }),
+		[2]: fillSquareEnd,
 	}) as Frame;
 
 	const fillStroke = create("Frame")({
@@ -47,18 +60,6 @@ export function ProgressBar(props: ProgressBarProps) {
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 	}) as Frame;
-
-	const capWidth = () => math.min(14, fill.AbsoluteSize.X / 2);
-	const fillEnd = create("Frame")({
-		Name: "FillSquareEnd",
-		Size: () => UDim2.fromOffset(capWidth(), fill.AbsoluteSize.Y),
-		Position: () => UDim2.fromOffset(math.max(0, fill.AbsoluteSize.X - capWidth()), 0),
-		BackgroundColor3: Color3.fromRGB(255, 255, 255),
-		BorderSizePixel: 0,
-		Visible: hasFill,
-		ZIndex: baseZ + 3,
-		[0]: create("UIGradient")({ Color: () => new ColorSequence(props.top(), props.bottom()), Rotation: 90 }),
-	});
 
 	return create("Frame")({
 		Name: "ProgressBar",
@@ -80,7 +81,6 @@ export function ProgressBar(props: ProgressBarProps) {
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: fill,
 			[2]: fillStroke,
-			[3]: fillEnd,
 		}),
 		[1]: create("TextLabel")({
 			Name: "Label",
