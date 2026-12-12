@@ -123,8 +123,9 @@ function startAutoHatch() {
 		setMessage("Stand next to an egg to auto hatch.");
 		return;
 	}
-	// Enabling auto only arms it. The loop starts after the next successful manual hatch.
+	// Start the first hatch immediately; subsequent hatches continue after each reveal.
 	autoHatch(true);
+	autoStep();
 }
 
 function toggleAutoHatch() {
