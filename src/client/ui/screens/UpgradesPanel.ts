@@ -659,6 +659,71 @@ function UpgradeNodeCard(
 		8: availabilityBadge,
 	});
 
+	// Prepare purchase visuals once. Reactive scopes must never be created from the
+	// level-change effect below, because PlayerDataStore updates can run it synchronously.
+	const purchaseParticleTargets: Array<(value: number) => void> = [];
+	for (let i = 0; i < 14; i++) {
+		const size = 7 + (i % 3) * 3;
+		const angle = (i / 14) * math.pi * 2;
+		const distance = 58 + (i % 4) * 15;
+		const particleTarget = source(0);
+		const [particleProgress] = tween(particleTarget, Theme.motion.upgradePurchaseEffectSpeed);
+		const particle = create("Frame")({
+			Name: "UpgradeBurst",
+			Visible: () => particleProgress() > 0 && particleProgress() < 1,
+			Size: () => {
+				const progress = particleProgress();
+				const currentSize = size * (1 - 0.7 * progress);
+				return UDim2.fromOffset(currentSize, currentSize);
+			},
+			AnchorPoint: new Vector2(0.5, 0.5),
+			Position: () => {
+				const progress = particleProgress();
+				return UDim2.fromOffset(
+					NODE_WIDTH / 2 + math.cos(angle) * distance * progress,
+					NODE_HEIGHT / 2 + math.sin(angle) * distance * progress,
+				);
+			},
+			BackgroundColor3: i % 3 === 0 ? Color3.fromRGB(255, 255, 255) : colors.top,
+			BackgroundTransparency: particleProgress,
+			BorderSizePixel: 0,
+			Rotation: () => i * 19 + 150 * particleProgress(),
+			ZIndex: 20,
+		});
+		particle.Parent = nodeFrame;
+		create("UIStroke")({
+			Thickness: 2,
+			Transparency: particleProgress,
+		}).Parent = particle;
+		purchaseParticleTargets.push(particleTarget);
+	}
+
+	const textTarget = source(0);
+	const [textProgress] = tween(textTarget, Theme.motion.upgradePurchaseEffectSpeed);
+	const textVisible = source(false);
+	const purchaseText = source("");
+	const floatingText = create("TextLabel")({
+		Name: "UpgradeFloatText",
+		Visible: textVisible,
+		BackgroundTransparency: 1,
+		Size: UDim2.fromOffset(150, 34),
+		AnchorPoint: new Vector2(0.5, 0.5),
+		Position: () =>
+			UDim2.fromOffset(
+				NODE_WIDTH / 2,
+				NODE_HEIGHT / 2 - 8 + (8 - (NODE_HEIGHT / 2 - 8)) * textProgress(),
+			),
+		FontFace: UI_FONT,
+		Text: purchaseText,
+		TextColor3: node.Type === "Category" ? Color3.fromRGB(255, 226, 90) : Color3.fromRGB(255, 110, 110),
+		TextSize: 20,
+		TextTransparency: textProgress,
+		TextStrokeColor3: Color3.fromRGB(0, 0, 0),
+		TextStrokeTransparency: textProgress,
+		ZIndex: 21,
+	});
+	floatingText.Parent = nodeFrame;
+
 	let previousLevel = state.level();
 	let dataInitialized = PlayerDataStore.isReady();
 
@@ -678,73 +743,14 @@ function UpgradeNodeCard(
 				if (alive) appearTarget(1);
 			});
 
-			for (let i = 0; i < 14; i++) {
-				const size = 7 + (i % 3) * 3;
-				const angle = (i / 14) * math.pi * 2;
-				const distance = 58 + (i % 4) * 15;
-				const particleTarget = source(0);
-				const [particleProgress] = tween(particleTarget, Theme.motion.upgradePurchaseEffectSpeed);
-				const particle = create("Frame")({
-					Name: "UpgradeBurst",
-					Size: () => {
-						const progress = particleProgress();
-						const currentSize = size * (1 - 0.7 * progress);
-						return UDim2.fromOffset(currentSize, currentSize);
-					},
-					AnchorPoint: new Vector2(0.5, 0.5),
-					Position: () => {
-						const progress = particleProgress();
-						return UDim2.fromOffset(
-							NODE_WIDTH / 2 + math.cos(angle) * distance * progress,
-							NODE_HEIGHT / 2 + math.sin(angle) * distance * progress,
-						);
-					},
-					BackgroundColor3: i % 3 === 0 ? Color3.fromRGB(255, 255, 255) : colors.top,
-					BackgroundTransparency: particleProgress,
-					BorderSizePixel: 0,
-					Rotation: () => i * 19 + 150 * particleProgress(),
-					ZIndex: 20,
-				});
-				particle.Parent = nodeFrame;
-
-				create("UIStroke")({
-					Thickness: 2,
-					Transparency: particleProgress,
-				}).Parent = particle;
-
-				particleTarget(1);
-				task.delay(0.5, () => particle.Destroy());
-			}
-
-			const floatingText = new Instance("TextLabel");
-			floatingText.Name = "UpgradeFloatText";
-			floatingText.BackgroundTransparency = 1;
-			floatingText.Size = UDim2.fromOffset(150, 34);
-			floatingText.AnchorPoint = new Vector2(0.5, 0.5);
-			floatingText.Position = UDim2.fromOffset(NODE_WIDTH / 2, NODE_HEIGHT / 2 - 8);
-			floatingText.FontFace = UI_FONT;
-			floatingText.Text = "-" + formatGrouped(purchaseCost);
-			floatingText.TextColor3 =
-				node.Type === "Category" ? Color3.fromRGB(255, 226, 90) : Color3.fromRGB(255, 110, 110);
-			floatingText.TextSize = 20;
-			floatingText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
-			floatingText.TextStrokeTransparency = 0;
-			floatingText.ZIndex = 21;
-			floatingText.Parent = nodeFrame;
-
-			const textTarget = source(0);
-			const [textProgress] = tween(textTarget, Theme.motion.upgradePurchaseEffectSpeed);
-			effect(() => {
-				const progress = textProgress();
-				floatingText.Position = UDim2.fromOffset(
-					NODE_WIDTH / 2,
-					NODE_HEIGHT / 2 - 8 + (8 - (NODE_HEIGHT / 2 - 8)) * progress,
-				);
-				floatingText.TextTransparency = progress;
-				floatingText.TextStrokeTransparency = progress;
-			});
+			for (const particleTarget of purchaseParticleTargets) particleTarget(1);
+			purchaseText("-" + formatGrouped(purchaseCost));
+			textVisible(true);
 			textTarget(1);
-			task.delay(0.5, () => floatingText.Destroy());
+			task.delay(0.5, () => {
+				if (!alive) return;
+				textVisible(false);
+			});
 		}
 		previousLevel = currentLevel;
 	});
