@@ -133,7 +133,7 @@ export function Window(props: WindowProps) {
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		Active: props.active ?? true,
-		ZIndex: 110,
+		ZIndex: Theme.layers.window,
 		[0]: create("UIScale")({ Scale: scale }),
 		[1]: create("Frame")({
 			Name: "Background",
@@ -218,7 +218,7 @@ export function Window(props: WindowProps) {
 	});
 
 	for (const descendant of window.GetDescendants()) {
-		if (descendant.IsA("GuiObject")) descendant.ZIndex += 110;
+		if (descendant.IsA("GuiObject")) descendant.ZIndex += Theme.layers.window;
 	}
 
 	const shadow = new Instance("UIShadow") as Instance & {
@@ -251,7 +251,7 @@ export function Window(props: WindowProps) {
 			BackgroundTransparency: () => 1 - math.clamp(progress(), 0, 1) * 0.58,
 			BorderSizePixel: 0,
 			Active: false,
-			ZIndex: 100,
+			ZIndex: Theme.layers.modalOverlay,
 		}),
 		[1]: window,
 	});

@@ -20,6 +20,7 @@ import { ShopPanel } from "client/ui/screens/ShopPanel";
 import { AnnouncementOverlay } from "client/ui/screens/AnnouncementOverlay";
 import { UiStore } from "client/ui/stores/UiStore";
 import { TutorialOverlay } from "client/ui/screens/TutorialOverlay";
+import { Theme } from "client/ui/theme/Theme";
 
 export function App() {
 	PlayerDataStore.init();
@@ -47,21 +48,21 @@ export function App() {
 			[0]: child,
 		});
 
-	const clicks = hideOutsideWindows("ClicksLayer", Clicks(), 2);
-	const currencies = hideOutsideWindows("CurrenciesLayer", Currencies());
-	const hud = hideOutsideWindows("HudLayer", Hud());
-	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110);
-	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110);
+	const clicks = hideOutsideWindows("ClicksLayer", Clicks(), Theme.layers.gameplay);
+	const currencies = hideOutsideWindows("CurrenciesLayer", Currencies(), Theme.layers.hud);
+	const hud = hideOutsideWindows("HudLayer", Hud(), Theme.layers.hud);
+	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), Theme.layers.window);
+	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), Theme.layers.window);
 	const upgradesPanel = UpgradesPanel();
-	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel(), 110);
-	const effectsLayer = hideOutsideWindows("EffectsLayerWrapper", EffectsLayer(), 25);
-	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110);
-	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110);
-	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110);
-	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110);
-	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110);
-	const announcementOverlay = hideOutsideWindows("AnnouncementOverlayLayer", AnnouncementOverlay(), 120);
-	const tutorialOverlay = hideOutsideWindows("TutorialOverlayLayer", TutorialOverlay(), 120);
+	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel(), Theme.layers.window);
+	const effectsLayer = hideOutsideWindows("EffectsLayerWrapper", EffectsLayer(), Theme.layers.effectsWrapper);
+	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), Theme.layers.window);
+	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), Theme.layers.window);
+	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), Theme.layers.window);
+	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), Theme.layers.window);
+	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), Theme.layers.window);
+	const announcementOverlay = hideOutsideWindows("AnnouncementOverlayLayer", AnnouncementOverlay(), Theme.layers.overlays);
+	const tutorialOverlay = hideOutsideWindows("TutorialOverlayLayer", TutorialOverlay(), Theme.layers.overlays);
 
 	return create("ScreenGui")({
 		Name: "App",

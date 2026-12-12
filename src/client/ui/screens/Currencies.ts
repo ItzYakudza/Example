@@ -68,7 +68,7 @@ function outlinedText(
 	}
 	children[childIndex] = create("UIStroke")({
 		Color: Color3.fromRGB(8, 12, 24),
-		Thickness: 3,
+		Thickness: Theme.sizes.textStrokeStrong,
 		LineJoinMode: Enum.LineJoinMode.Bevel,
 	});
 
@@ -86,7 +86,7 @@ function outlinedText(
 		TextXAlignment: Enum.TextXAlignment.Left,
 		TextYAlignment: Enum.TextYAlignment.Center,
 		Rotation: -1,
-		ZIndex: 10,
+		ZIndex: Theme.layers.hud,
 		...children,
 	});
 }

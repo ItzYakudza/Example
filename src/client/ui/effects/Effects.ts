@@ -37,7 +37,7 @@ export function EffectsLayer() {
 		Name: "Effects",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
-		ZIndex: 50,
+		ZIndex: Theme.layers.effects,
 	});
 
 	layer = frame;

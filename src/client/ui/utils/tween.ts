@@ -2,7 +2,7 @@ import { TweenService } from "@rbxts/services";
 import { cleanup, effect, source } from "@rbxts/vide";
 
 /** Retargetable numeric UI transition backed by TweenService. */
-export function tween(target: () => number, speed = 0.16, _damping = 0.7): [() => number] {
+export function tween(target: () => number, duration = 0.16, _damping = 0.7): [() => number] {
 	const initial = target();
 	const value = source(initial);
 	const driver = new Instance("NumberValue");
@@ -34,10 +34,10 @@ export function tween(target: () => number, speed = 0.16, _damping = 0.7): [() =
 			return;
 		}
 
-		const duration = math.clamp(0.02 / math.max(speed, 0.001), 0.06, 0.45);
+		const transitionDuration = math.clamp(duration, 0.06, 0.45);
 		const nextTween = TweenService.Create(
 			driver,
-			new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			new TweenInfo(transitionDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ Value: next },
 		);
 		activeTween = nextTween;
