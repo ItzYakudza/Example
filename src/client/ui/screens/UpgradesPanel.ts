@@ -740,13 +740,15 @@ function UpgradeNodeCard(
 
 			const textTarget = source(0);
 			const [textProgress] = tween(textTarget, 0.04);
-			floatingText.Position = () =>
-				UDim2.fromOffset(
+			effect(() => {
+				const progress = textProgress();
+				floatingText.Position = UDim2.fromOffset(
 					NODE_WIDTH / 2,
-					NODE_HEIGHT / 2 - 8 + (8 - (NODE_HEIGHT / 2 - 8)) * textProgress(),
+					NODE_HEIGHT / 2 - 8 + (8 - (NODE_HEIGHT / 2 - 8)) * progress,
 				);
-			floatingText.TextTransparency = textProgress;
-			floatingText.TextStrokeTransparency = textProgress;
+				floatingText.TextTransparency = progress;
+				floatingText.TextStrokeTransparency = progress;
+			});
 			textTarget(1);
 			task.delay(0.5, () => floatingText.Destroy());
 		}
