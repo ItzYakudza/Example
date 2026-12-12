@@ -75,31 +75,28 @@ function RebirthCard(
 	const [insufficientShake] = tween(insufficientShakeTarget, 0.12, 0.65);
 	let insufficientPulseGeneration = 0;
 
-	// Индекс фактической позиции карточки сверху вниз — для каскадной анимации.
-	const animationIndex = () => (descending() ? slots() - 1 - optionIndex : optionIndex);
-
-	// появление при открытии окна
-	const appearTarget = source(0);
-	const [appearScale] = tween(appearTarget, 0.18, 0.7);
-
-	const offsetTarget = source(18);
-	const [offsetY] = tween(offsetTarget, 0.18, 0.7);
-
-	// hover / press
+	// A single reveal driver controls both scale and position. Cancelling its
+	// tween prevents stale stagger callbacks from overriding a newer transition.
+	const revealDriver = new Instance("NumberValue");
+	revealDriver.Value = 0;
+	const reveal = source(0);
+	const revealChanged = revealDriver.GetPropertyChangedSignal("Value").Connect(() => reveal(revealDriver.Value));
+	let revealTween: Tween | undefined;
 	const hoverTarget = source(1);
 	const [hoverScale] = tween(hoverTarget, 0.09, 0.58);
-
-	
 
 	let wasOpen = false;
 	let wasSlotAvailable = false;
 	let previousDescending = descending();
-	let appearGeneration = 0;
-	let alive = true;
 
+	const stopReveal = () => {
+		revealTween?.Cancel();
+		revealTween = undefined;
+	};
 	cleanup(() => {
-		alive = false;
-		appearGeneration++;
+		stopReveal();
+		revealChanged.Disconnect();
+		revealDriver.Destroy();
 	});
 
 	effect(() => {
@@ -115,23 +112,25 @@ function RebirthCard(
 		previousDescending = isDescending;
 
 		if (!isOpen || !slotAvailable) {
-			appearGeneration++;
-			appearTarget(0);
-			offsetTarget(18);
+			stopReveal();
+			revealDriver.Value = 0;
+			reveal(0);
 			hoverTarget(1);
 			return;
 		}
 
 		if (shouldAnimate) {
-			const generation = ++appearGeneration;
-			const delayIndex = animationIndex();
-			appearTarget(0);
-			offsetTarget(18);
-			task.delay(delayIndex * (0.5 / math.max(slots() - 1, 1)), () => {
-				if (!alive || !open() || generation !== appearGeneration || optionIndex >= slots()) return;
-				appearTarget(1);
-				offsetTarget(0);
-			});
+			stopReveal();
+			revealDriver.Value = 0;
+			reveal(0);
+			const visualIndex = isDescending ? slots() - 1 - optionIndex : optionIndex;
+			const stagger = math.min(visualIndex * 0.035, 0.28);
+			revealTween = TweenService.Create(
+				revealDriver,
+				new TweenInfo(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, 0, false, stagger),
+				{ Value: 1 },
+			);
+			revealTween.Play();
 		}
 	});
 
@@ -141,12 +140,12 @@ function RebirthCard(
 		Visible: () => optionIndex < slots(),
 		LayoutOrder: () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex) + 2,
 
-		[0]: create("UIScale")({ Scale: () => appearScale() * hoverScale() }),
+		[0]: create("UIScale")({ Scale: () => (0.9 + reveal() * 0.1) * hoverScale() }),
 
 		[1]: create("Frame")({
 			Name: "CardReveal",
 			Size: UDim2.fromScale(1, 1),
-			Position: () => UDim2.fromOffset(0, offsetY()),
+			Position: () => UDim2.fromOffset(0, (1 - reveal()) * 14),
 			BackgroundTransparency: 1,
 			[0]: create("Frame")({
 			Name: "Card",
@@ -305,6 +304,16 @@ function RebirthCard(
 /** Реберты: сетка кнопок на всё окно, со скроллом и отступами. */
 export function RebirthPanel() {
 	const orderButtonAnimation = useButtonAnimation(1.06, 0.94);
+	const arrowDriver = new Instance("NumberValue");
+	arrowDriver.Value = 0;
+	const arrowRotation = source(0);
+	const arrowChanged = arrowDriver.GetPropertyChangedSignal("Value").Connect(() => arrowRotation(arrowDriver.Value));
+	let arrowTween: Tween | undefined;
+	cleanup(() => {
+		arrowTween?.Cancel();
+		arrowChanged.Disconnect();
+		arrowDriver.Destroy();
+	});
 	const open = UiStore.isOpen("rebirth");
 	const clicksSource = PlayerDataStore.getWhen<number>(open, ["Clicks"]);
 	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
@@ -491,14 +500,28 @@ export function RebirthPanel() {
 					Text: "",
 					AutoButtonColor: false,
 					ZIndex: 12,
-					Activated: () => descendingSource(!descending()),
+					Activated: () => {
+						const nextDescending = !descending();
+						descendingSource(nextDescending);
+						arrowTween?.Cancel();
+						arrowTween = TweenService.Create(
+							arrowDriver,
+							new TweenInfo(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+							{ Value: nextDescending ? 180 : 0 },
+						);
+						arrowTween.Play();
+					},
 					MouseEnter: () => orderButtonAnimation.hover(),
 					MouseLeave: () => orderButtonAnimation.idle(),
 					MouseButton1Down: () => orderButtonAnimation.press(),
 					MouseButton1Up: () => orderButtonAnimation.hover(),
 					[0]: create("UIScale")({ Scale: orderButtonAnimation.scale }),
 					[1]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-					[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.stroke }),
+					[2]: create("UIStroke")({
+						Color: Theme.colors.outline,
+						Thickness: Theme.sizes.strokeStrong,
+						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+					}),
 					[3]: create("UIGradient")({
 						Color: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
 						Rotation: 90,
@@ -510,7 +533,7 @@ export function RebirthPanel() {
 						AnchorPoint: new Vector2(0.5, 0.5),
 						BackgroundTransparency: 1,
 						Image: Assets.rebirthAscending,
-						Rotation: () => (descending() ? 180 : 0),
+						Rotation: arrowRotation,
 						ScaleType: Enum.ScaleType.Fit,
 						ZIndex: 14,
 					}),
