@@ -57,21 +57,31 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 	});
 }
 
-function HatchOption(props: EggBillboardProps, option: () => HatchOptionData) {
+function HatchOption(props: EggBillboardProps, choice: number) {
+	const option = () => props.options().find((entry) => entry.Choice === choice);
+	const visibleCount = () => props.options().size();
 	const optionWidth = () => {
-		const count = props.options().size();
+		const count = visibleCount();
 		return count > 0 ? (516 - (count - 1) * 12) / count : 0;
 	};
-	const totalPrice = () => formatCompact(option().Price);
+	const optionPosition = () => {
+		const options = props.options();
+		const index = options.findIndex((entry) => entry.Choice === choice);
+		return index >= 0 ? index * (optionWidth() + 12) : 0;
+	};
+	const isVisible = () => option() !== undefined;
+
 	return create("Frame")({
-		Name: "HatchOption",
+		Name: "HatchOption" + choice,
 		Size: () => UDim2.fromOffset(optionWidth(), 104),
+		Position: () => UDim2.fromOffset(optionPosition(), 0),
 		BackgroundTransparency: 1,
-		LayoutOrder: () => option().Choice,
+		LayoutOrder: choice,
+		Visible: isVisible,
 		[0]: Price({
-			name: "HatchPrice",
+			name: "HatchPrice" + choice,
 			icon: Assets.baseCurrency,
-			value: totalPrice,
+			value: () => formatCompact(option()?.Price ?? 0),
 			height: 28,
 			iconSize: 22,
 			textSize: 21,
@@ -80,27 +90,32 @@ function HatchOption(props: EggBillboardProps, option: () => HatchOptionData) {
 			strokeColor: Theme.colors.textOutline,
 			strokeThickness: 3,
 			position: UDim2.fromScale(0.5, 0.13),
+			visible: isVisible,
 			zIndex: 6,
 		}),
 		[1]: FeatureButton({
-			name: "HatchChoice" + option().Choice,
-			text: () => "Buy " + option().Count,
+			name: "HatchChoice" + choice,
+			text: () => "Buy " + (option()?.Count ?? 1),
 			size: new UDim2(1, 0, 0, 68),
 			position: UDim2.fromOffset(0, 68),
 			anchorPoint: new Vector2(0, 0.5),
 			gradient: Theme.gradients.green,
 			textSize: 23,
 			zIndex: 113,
-			onClick: () => props.onHatch(option().Choice),
+			visible: isVisible,
+			onClick: () => props.onHatch(choice),
 		}),
 	});
 }
 
 function hatchOptionFrames(props: EggBillboardProps) {
-	return values(
-		props.options,
-		(option) => HatchOption(props, () => option),
-	);
+	// Create each choice once. Balance changes only update its text, visibility and layout.
+	return create("Folder")({
+		Name: "StableHatchOptions",
+		[0]: HatchOption(props, 1),
+		[1]: HatchOption(props, 2),
+		[2]: HatchOption(props, 3),
+	});
 }
 
 /** One world BillboardGui with a centered, evenly spaced pet grid and a large interaction prompt. */
@@ -265,14 +280,7 @@ function HatchControls(props: EggBillboardProps) {
 		Position: UDim2.fromOffset(12, 294),
 		BackgroundTransparency: 1,
 		ZIndex: 1,
-		[0]: create("UIListLayout")({
-			FillDirection: Enum.FillDirection.Horizontal,
-			HorizontalAlignment: Enum.HorizontalAlignment.Center,
-			VerticalAlignment: Enum.VerticalAlignment.Center,
-			Padding: new UDim(0, 12),
-			SortOrder: Enum.SortOrder.LayoutOrder,
-		}),
-		[1]: hatchOptionFrames(props),
+		[0]: hatchOptionFrames(props),
 	});
 
 	const autoButton = FeatureButton({
