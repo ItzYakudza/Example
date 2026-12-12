@@ -30,11 +30,6 @@ export interface FeatureButtonProps {
 	size: UDim2;
 	position?: UDim2;
 	anchorPoint?: Vector2;
-	lipHeight?: number;
-	outlineColor?: Color3;
-	outlineThickness?: number;
-	hoverScale?: number;
-	pressScale?: number;
 	gradient?: ColorSequence | (() => ColorSequence);
 	textSize?: number;
 	textScaled?: boolean;
@@ -77,7 +72,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 	const cornerPx = props.cornerRadius ?? math.min(12, Theme.sizes.cornerButton);
 	const radius = new UDim(0, cornerPx);
 	const innerRadius = new UDim(0, math.max(4, cornerPx - 1));
-	const lip = props.lipHeight ?? STYLE.LipHeight;
+	const lip = STYLE.LipHeight;
 	const iconSize = props.iconSize ?? STYLE.DefaultIconSize;
 	const hasIcon = props.icon !== undefined;
 	const textInset = hasIcon ? iconSize + STYLE.IconPadding * 2 : 0;
@@ -109,9 +104,9 @@ export function FeatureButton(props: FeatureButtonProps) {
 			return;
 		}
 		if (isHovered && isPointerDown) {
-			playState(props.pressScale ?? 0.95, lip);
+			playState(0.95, lip);
 		} else if (isHovered) {
-			playState(props.hoverScale ?? 1.05, 0);
+			playState(1.05, 0);
 		} else {
 			playState(1, 0);
 		}
@@ -207,8 +202,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 	const faceButton = create("TextButton")({
 		Name: "Button",
 		Size: new UDim2(1, 0, 1, -lip),
-		Position: UDim2.fromScale(0.5, 0.5),
-		AnchorPoint: new Vector2(0.5, 0.5),
+		Position: UDim2.fromScale(0.5, 0),
+		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundColor3: WHITE,
 		BorderSizePixel: 0,
 		Text: "",
@@ -257,8 +252,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 		ZIndex: zIndex,
 		0: create("UICorner")({ CornerRadius: radius }),
 		1: create("UIStroke")({
-			Color: props.outlineColor ?? BLACK,
-			Thickness: props.outlineThickness ?? STYLE.OutlineThickness,
+			Color: BLACK,
+			Thickness: STYLE.OutlineThickness,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		2: faceButton,
@@ -268,7 +263,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Name: props.name ?? "FeatureButton",
 		Size: props.size,
 		Position: props.position,
-		AnchorPoint: props.anchorPoint ?? new Vector2(0.5, 0.5),
+		AnchorPoint: props.anchorPoint,
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
 		ZIndex: zIndex,
