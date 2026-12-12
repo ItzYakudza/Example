@@ -129,7 +129,6 @@ export function FeatureButton(props: FeatureButtonProps) {
 		for (const activeTween of activeTweens) {
 			const connection = activeTween.Completed.Connect(() => {
 				connection.Disconnect();
-				activeTween.Destroy();
 			});
 			tweenConnections.push(connection);
 			activeTween.Play();
