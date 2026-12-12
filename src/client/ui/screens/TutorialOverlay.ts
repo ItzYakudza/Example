@@ -6,6 +6,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { TUTORIAL_STEPS } from "shared/config/Tutorial";
 import { Theme } from "client/ui/theme/Theme";
+import { FeatureButton } from "client/ui/components/FeatureButton";
 
 const MASK_COLOR = Color3.fromRGB(0, 0, 0);
 const TARGET_MARGIN = 4;
@@ -233,27 +234,32 @@ export function TutorialOverlay() {
 					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				}),
 			}),
-			[10]: create("TextButton")({
-				Name: "SkipTutorial",
+			[10]: create("Frame")({
+				Name: "SkipTutorialAnchor",
 				Size: UDim2.fromOffset(82, 26),
 				Position: new UDim2(1, -16, 0, 14),
 				AnchorPoint: new Vector2(1, 0),
-				BackgroundColor3: Color3.fromRGB(71, 76, 105),
-				BorderSizePixel: 0,
-				Text: "SKIP",
-				TextColor3: Color3.fromRGB(225, 230, 245),
-				TextSize: 14,
-				FontFace: Theme.fonts.display,
+				BackgroundTransparency: 1,
 				ZIndex: OVERLAY_Z + 5,
-				AutoButtonColor: false,
-				Activated: () => {
-					dismissed(true);
-					Network.fireServer("CompleteTutorial");
-					visible(false);
-				},
-				[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-				[1]: create("UIStroke")({ Color: Color3.fromRGB(20, 24, 43), Thickness: 2 }),
-				[2]: create("UIGradient")({ Color: new ColorSequence(Color3.fromRGB(105, 110, 142), Color3.fromRGB(58, 63, 91)), Rotation: 90 }),
+				[0]: FeatureButton({
+					name: "SkipTutorial",
+					size: UDim2.fromScale(1, 1),
+					position: UDim2.fromScale(0.5, 0.5),
+					anchorPoint: new Vector2(0.5, 0.5),
+					text: "SKIP",
+					textSize: 14,
+					gradient: new ColorSequence(Color3.fromRGB(105, 110, 142), Color3.fromRGB(58, 63, 91)),
+					cornerRadius: 10,
+					lipHeight: 2,
+					outlineColor: Color3.fromRGB(20, 24, 43),
+					outlineThickness: 2,
+					zIndex: OVERLAY_Z + 5,
+					onClick: () => {
+						dismissed(true);
+						Network.fireServer("CompleteTutorial");
+						visible(false);
+					},
+				}),
 			}),
 		}),
 	});

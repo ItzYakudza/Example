@@ -4,6 +4,7 @@ import { TweenService, UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
+import { FeatureButton } from "client/ui/components/FeatureButton";
 import { CounterDisplay } from "client/ui/components/CounterDisplay";
 import { Price } from "client/ui/components/Price";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -485,16 +486,18 @@ function UpgradeNodeCard(
 	const hexBottom = () => colors.bottom;
 	const nodeIcon = colors.icon;
 
-	const selectButton = create("TextButton")({
-		Name: "Select",
-		Size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
-		Position: new UDim2(0.5, 0, 0.5, 0),
-		AnchorPoint: new Vector2(0.5, 0.5),
-		BackgroundTransparency: 1,
-		Text: "",
-		AutoButtonColor: false,
-		ZIndex: 10,
-		Activated: () => {
+	const selectButton = FeatureButton({
+		name: "Select",
+		size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
+		position: new UDim2(0.5, 0, 0.5, 0),
+		anchorPoint: new Vector2(0.5, 0.5),
+		faceTransparency: 1,
+		lipHeight: 0,
+		outlineThickness: 0,
+		hoverScale: 1,
+		pressScale: 1,
+		zIndex: 10,
+		onClick: () => {
 			if (!canSelect()) return;
 			const touchInput = UserInputService.GetLastInputType() === Enum.UserInputType.Touch;
 			if (touchInput && getSelectedNode() !== node.Id) {
@@ -508,16 +511,13 @@ function UpgradeNodeCard(
 				UpgradeController.buy(node.Id);
 			}
 		},
-		MouseEnter: () => {
-			isHovered(true);
-			buttonAnimation.hover();
+		onHoverChange: (hovered) => {
+			isHovered(hovered);
+			if (hovered) buttonAnimation.hover();
+			else buttonAnimation.idle();
 		},
-		MouseLeave: () => {
-			isHovered(false);
-			buttonAnimation.idle();
-		},
-		MouseButton1Down: () => buttonAnimation.press(),
-		MouseButton1Up: () => buttonAnimation.hover(),
+		onPressStart: () => buttonAnimation.press(),
+		onPressEnd: () => buttonAnimation.hover(),
 	});
 
 	const upgradeOverlay = OverlayController.Bind(selectButton, (overlay) => {
@@ -928,25 +928,20 @@ function buildMap(
 				0,
 				6,
 			),
-			2: create("TextButton")({
-				Name: "HubAction",
-				Size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
-				Position: new UDim2(0.5, 0, 0.5, 0),
-				AnchorPoint: new Vector2(0.5, 0.5),
-				BackgroundTransparency: 1,
-				Text: isMainMap ? "X" : "Back",
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				TextSize: isMainMap ? 56 : 30,
-				FontFace: UI_FONT,
-				TextStrokeColor3: Color3.fromRGB(0, 0, 0),
-				TextStrokeTransparency: 0,
-				AutoButtonColor: false,
-				ZIndex: 12,
-				Activated: onHubActivated,
-				MouseEnter: () => hubButtonAnimation.hover(),
-				MouseLeave: () => hubButtonAnimation.idle(),
-				MouseButton1Down: () => hubButtonAnimation.press(),
-				MouseButton1Up: () => hubButtonAnimation.hover(),
+			2: FeatureButton({
+				name: "HubAction",
+				size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
+				position: new UDim2(0.5, 0, 0.5, 0),
+				anchorPoint: new Vector2(0.5, 0.5),
+				faceTransparency: 1,
+				lipHeight: 0,
+				outlineThickness: 0,
+				text: isMainMap ? "X" : "Back",
+				textSize: isMainMap ? 56 : 30,
+				zIndex: 12,
+				hoverScale: 1.08,
+				pressScale: 0.92,
+				onClick: onHubActivated,
 			}),
 		});
 	}
