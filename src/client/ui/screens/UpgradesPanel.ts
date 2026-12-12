@@ -1045,34 +1045,74 @@ function buildMap(
 export function UpgradesPanel() {
 	const open = UiStore.isOpen("upgrades");
 
-	// Disable the PlayerModule controls so both the thumbstick and jump button are hidden.
+	// Disable character controls and explicitly hide TouchGui while the upgrade tree is open.
 	if (getDevice() === "Mobile") {
-		const playerScripts = Players.LocalPlayer.WaitForChild("PlayerScripts");
+		const localPlayer = Players.LocalPlayer;
+		const playerScripts = localPlayer.WaitForChild("PlayerScripts");
+		const playerGui = localPlayer.WaitForChild("PlayerGui") as PlayerGui;
 		const playerModule = playerScripts.WaitForChild("PlayerModule") as ModuleScript;
 		type PlayerControls = {
-			enabled: boolean;
+			enabled?: boolean;
+			disabled?: boolean;
+			IsEnabled?: () => boolean;
 			Disable: () => void;
 			Enable: () => void;
 		};
 		const playerModuleApi = require(playerModule) as { GetControls: () => PlayerControls };
 		const controls = playerModuleApi.GetControls();
+		const areControlsEnabled = () =>
+			controls.IsEnabled
+				? controls.IsEnabled()
+				: controls.disabled !== undefined
+					? !controls.disabled
+					: controls.enabled !== false;
+
 		let previousControlsEnabled: boolean | undefined;
+		let touchGui: ScreenGui | undefined;
+		let previousTouchGuiEnabled: boolean | undefined;
+
+		const hideTouchGui = (candidate?: Instance) => {
+			const child = candidate ?? playerGui.FindFirstChild("TouchGui");
+			if (!child || !child.IsA("ScreenGui")) return;
+
+			if (touchGui !== child) {
+				touchGui = child;
+				previousTouchGuiEnabled = child.Enabled;
+			}
+			child.Enabled = false;
+		};
+
+		const restoreTouchGui = () => {
+			if (touchGui && previousTouchGuiEnabled !== undefined) {
+				touchGui.Enabled = previousTouchGuiEnabled;
+			}
+			touchGui = undefined;
+			previousTouchGuiEnabled = undefined;
+		};
+
+		const touchGuiAdded = playerGui.ChildAdded.Connect((child) => {
+			if (open() && child.Name === "TouchGui") hideTouchGui(child);
+		});
 
 		effect(() => {
 			if (open()) {
-				if (previousControlsEnabled === undefined) previousControlsEnabled = controls.enabled;
+				if (previousControlsEnabled === undefined) previousControlsEnabled = areControlsEnabled();
 				controls.Disable();
+				hideTouchGui();
 			} else if (previousControlsEnabled !== undefined) {
 				if (previousControlsEnabled) controls.Enable();
 				else controls.Disable();
+				restoreTouchGui();
 				previousControlsEnabled = undefined;
 			}
 		});
 
 		cleanup(() => {
+			touchGuiAdded.Disconnect();
 			if (previousControlsEnabled === undefined) return;
 			if (previousControlsEnabled) controls.Enable();
 			else controls.Disable();
+			restoreTouchGui();
 		});
 	}
 	const selectedCategory = source<UpgradeCategoryId | undefined>(undefined);
