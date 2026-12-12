@@ -299,6 +299,7 @@ function HatchControls(props: EggBillboardProps) {
 		[0]: create("UIScale")({ Scale: closeAnimation.scale }),
 		[1]: create("Frame")({
 			Name: "BottomFace",
+			ZIndex: 10,
 			Size: UDim2.fromScale(1, 1),
 			Position: UDim2.fromOffset(0, 5),
 			BackgroundColor3: Color3.fromRGB(145, 25, 50),
@@ -307,6 +308,7 @@ function HatchControls(props: EggBillboardProps) {
 		}),
 		[2]: create("TextButton")({
 			Name: "Button",
+			ZIndex: 11,
 			Size: UDim2.fromScale(1, 1),
 			BackgroundColor3: Color3.fromRGB(235, 55, 85),
 			BorderSizePixel: 0,
@@ -327,6 +329,7 @@ function HatchControls(props: EggBillboardProps) {
 			}),
 			[2]: create("TextLabel")({
 				Name: "X",
+				ZIndex: 12,
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
 				Text: "X",
