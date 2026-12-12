@@ -189,12 +189,13 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 	const paddingX = preset?.paddingX ?? 16;
 	const paddingY = preset?.paddingY ?? 6;
 	const blockGap = preset?.blockGap ?? 3;
-	const minimumHeight = preset?.minHeight ?? 0;
+	const autoSize = theme === "pet";
+	const minimumHeight = preset?.minHeight ?? 150;
 	const resolvedAccent = accentColor ?? preset?.defaultAccent ?? Theme.colors.outline;
 	const blocks = create("Frame")({
 		Name: "Blocks",
-		Size: new UDim2(1, 0, 0, 0),
-		AutomaticSize: Enum.AutomaticSize.Y,
+		Size: autoSize ? UDim2.fromOffset(0, 0) : new UDim2(1, 0, 0, 0),
+		AutomaticSize: autoSize ? Enum.AutomaticSize.XY : Enum.AutomaticSize.Y,
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 99,
@@ -219,16 +220,19 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		LineJoinMode: Enum.LineJoinMode.Round,
 		Transparency: 0,
 		Thickness: preset?.strokeThickness ?? 6,
-		Color: resolvedAccent,
+		Color: autoSize ? Theme.overlay.pet.outline : resolvedAccent,
 		ZIndex: 0,
 		[0]: create("UIGradient")({
-			Color: accentGradient ?? new ColorSequence(resolvedAccent, resolvedAccent),
+			Color: autoSize
+				? new ColorSequence(Theme.overlay.pet.outline, Theme.overlay.pet.outline)
+				: accentGradient ?? new ColorSequence(resolvedAccent, resolvedAccent),
 		}),
 	});
 
 	const surface = create("Frame")({
 		Name: "Frame",
-		Size: UDim2.fromScale(1, 1),
+		Size: autoSize ? UDim2.fromOffset(0, 0) : UDim2.fromScale(1, 1),
+		AutomaticSize: autoSize ? Enum.AutomaticSize.XY : Enum.AutomaticSize.None,
 		BackgroundColor3: preset?.background ?? Color3.fromRGB(25, 28, 38),
 		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
@@ -252,6 +256,7 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 
 	const shadow = create("ImageLabel")({
 		Name: "Shadow",
+		Visible: !autoSize,
 		AnchorPoint: new Vector2(0.5, 0.5),
 		Position: UDim2.fromScale(0.5, 0.5),
 		Size: new UDim2(1, 35, 1, 35),
@@ -270,10 +275,11 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		Name: "Holder",
 		AnchorPoint: new Vector2(0, 0),
 		Position: new UDim2(0.0651380941, 0, 0.4490740597, 0),
-		Size: UDim2.fromOffset(width, minimumHeight),
+		Size: autoSize ? UDim2.fromOffset(0, 0) : UDim2.fromOffset(width, minimumHeight),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		Visible: true,
+		AutomaticSize: autoSize ? Enum.AutomaticSize.XY : Enum.AutomaticSize.None,
 		ZIndex: 1,
 		[0]: create("UIScale")({ Scale: 1 }),
 		[1]: shadow,
@@ -281,7 +287,7 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 	});
 
 	const layout = blocks.FindFirstChildOfClass("UIListLayout");
-	if (layout) {
+	if (layout && !autoSize) {
 		const updateHolderHeight = () => {
 			holder.Size = new UDim2(0, width, 0, math.max(minimumHeight, layout.AbsoluteContentSize.Y + paddingY * 2));
 		};
@@ -392,6 +398,41 @@ export class OverlayObject {
 			label.TextWrapped = false;
 			label.TextTruncate = Enum.TextTruncate.AtEnd;
 		}
+
+		if (label?.IsA("TextLabel")) {
+			const textColor = label.TextColor3;
+			const isBlack = textColor.R === 0 && textColor.G === 0 && textColor.B === 0;
+			label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
+			label.TextStrokeTransparency = isBlack ? 1 : 0;
+		}
+	}
+
+	private configureContentSize(block: Frame): void {
+		if (this.theme !== "pet") return;
+
+		const maxWidth = Theme.overlay.pet.width - Theme.overlay.pet.paddingX * 2;
+		block.Size = UDim2.fromOffset(0, 0);
+		block.AutomaticSize = Enum.AutomaticSize.XY;
+
+		const row = block.FindFirstChild("Content");
+		if (row?.IsA("Frame")) {
+			row.Size = UDim2.fromOffset(0, 0);
+			row.AutomaticSize = Enum.AutomaticSize.XY;
+		}
+		const label = block.FindFirstChild("Title", true);
+		if (label?.IsA("TextLabel")) {
+			label.Size = UDim2.fromOffset(0, label.AbsoluteSize.Y);
+			label.AutomaticSize = Enum.AutomaticSize.XY;
+			label.TextWrapped = true;
+			let constraint = label.FindFirstChildOfClass("UISizeConstraint");
+			if (!constraint) {
+				constraint = create("UISizeConstraint")({});
+				constraint.Parent = label;
+			}
+			const icon = block.FindFirstChild("Icon", true);
+			const iconWidth = icon?.IsA("ImageLabel") ? icon.AbsoluteSize.X + 9 : 0;
+			constraint.MaxSize = new Vector2(math.max(1, maxWidth - iconWidth), 10000);
+		}
 	}
 
 	public SetData(data: Record<string, unknown>): this {
@@ -422,6 +463,12 @@ export class OverlayObject {
 				if (resolvedOptions?.textSize !== undefined) label.TextSize = resolvedOptions.textSize;
 				if (resolvedOptions?.textColor !== undefined) label.TextColor3 = resolvedOptions.textColor;
 				if (resolvedOptions?.font !== undefined) label.Font = resolvedOptions.font;
+				if (this.theme) {
+					const textColor = label.TextColor3;
+					const isBlack = textColor.R === 0 && textColor.G === 0 && textColor.B === 0;
+					label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
+					label.TextStrokeTransparency = isBlack ? 1 : 0;
+				}
 			}
 			const icon = existing.FindFirstChild("Icon", true);
 			if (icon?.IsA("ImageLabel") && resolvedOptions?.icon !== undefined) {
@@ -440,6 +487,7 @@ export class OverlayObject {
 		if (!this.Template) {
 			const block = makeBlock(name, text, resolvedOptions);
 			this.applyBlockTheme(block, name, resolvedOptions);
+			this.configureContentSize(block);
 			return block;
 		}
 
@@ -447,11 +495,13 @@ export class OverlayObject {
 		if (!container?.IsA("Frame")) {
 			const block = makeBlock(name, text, resolvedOptions);
 			this.applyBlockTheme(block, name, resolvedOptions);
+			this.configureContentSize(block);
 			return block;
 		}
 
 		const block = makeBlock(name, text, resolvedOptions, this.blocks.size());
 		this.applyBlockTheme(block, name, resolvedOptions);
+		this.configureContentSize(block);
 		block.Parent = container;
 		this.blocks.set(name, block);
 		if (resolvedOptions?.textSize !== undefined) this.textSizes.set(name, resolvedOptions.textSize);
@@ -658,7 +708,7 @@ export class OverlayObject {
 			const delta = pointer.X - this.lastPointerPosition.X;
 			this.rotationTween?.Cancel();
 			this.rotationTween = TweenService.Create(template, new TweenInfo(CONFIG.RotationDuration, Enum.EasingStyle.Quad), {
-				Rotation: delta > 0 ? 2 : delta < 0 ? -2 : 0,
+				Rotation: delta > 0 ? 5 : delta < 0 ? -5 : 0,
 			});
 			this.rotationTween.Play();
 		}
