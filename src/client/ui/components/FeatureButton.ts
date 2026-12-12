@@ -68,6 +68,10 @@ export function FeatureButton(props: FeatureButtonProps) {
 		return new ColorSequence(top, bottom);
 	};
 
+	const outlineColor = (): Color3 => {
+		const color = props.outlineColor;
+		return typeIs(color, "function") ? color() : color ?? BLACK;
+	};
 	const zIndex = props.zIndex ?? 1;
 	const cornerPx = props.cornerRadius ?? math.min(12, Theme.sizes.cornerButton);
 	const radius = new UDim(0, cornerPx);
@@ -237,8 +241,10 @@ export function FeatureButton(props: FeatureButtonProps) {
 			props.onPressStart?.(input);
 		},
 		MouseButton1Up: () => {
+			if (!isPointerDown) return;
 			isPointerDown = false;
 			updateVisualState();
+			props.onPressEnd?.();
 		},
 		0: create("UICorner")({ CornerRadius: innerRadius }),
 		1: create("UIGradient")({
@@ -261,7 +267,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		ZIndex: zIndex,
 		0: create("UICorner")({ CornerRadius: radius }),
 		1: create("UIStroke")({
-			Color: props.outlineColor ?? BLACK,
+			Color: outlineColor,
 			Thickness: props.outlineThickness ?? STYLE.OutlineThickness,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
