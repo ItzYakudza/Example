@@ -10,7 +10,7 @@ import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
 	EggDefinition, PetDefinition, getPetChance,
 } from "shared/config/Pets";
-import { HATCH_BUTTON_COUNT, HatchOption as HatchOptionData } from "shared/config/EggOpening";
+import { HatchOption as HatchOptionData } from "shared/config/EggOpening";
 import { addEggDecor } from "shared/utils/EggBuilder";
 
 const UserInputService = game.GetService("UserInputService");
@@ -20,7 +20,7 @@ export interface EggBillboardProps {
 	adornee: () => BasePart | undefined;
 	visible: () => boolean;
 	panelOpen: () => boolean;
-	/** One entry per hatch button: how many eggs it opens, what that costs and whether the player can afford it. */
+	/** Affordable, unique hatch choices with their original server choice and price. */
 	options: () => HatchOptionData[];
 	errorMessage: () => string;
 	autoHatch: () => boolean;

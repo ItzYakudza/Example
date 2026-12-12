@@ -16,7 +16,7 @@ export interface HatchOption {
 	Choice: number;
 	Count: number;
 	Price: number;
-	/** False when the player has too few free pet slots or clicks for this button. */
+	/** True only when the player has enough free slots and clicks for this button. */
 	Enabled: boolean;
 }
 
