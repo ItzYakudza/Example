@@ -51,7 +51,7 @@ export function ProgressBar(props: ProgressBarProps) {
 					Rotation: 90,
 				}),
 				[2]: create("UIStroke")({
-					Color: Color3.fromRGB(0, 0, 0),
+					Color: Theme.colors.outline,
 					Thickness: 3,
 					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 				}),
@@ -69,7 +69,7 @@ export function ProgressBar(props: ProgressBarProps) {
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			ZIndex: baseZ + 3,
 			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(20, 20, 30),
+				Color: Theme.colors.textOutline,
 				Thickness: 3,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),

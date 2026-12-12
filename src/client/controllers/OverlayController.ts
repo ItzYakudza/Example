@@ -1,6 +1,7 @@
 import { GuiService, Players, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
+import { Theme } from "client/ui/theme/Theme";
 
 export interface OverlayBlockOptions {
 	text?: string;
@@ -209,10 +210,10 @@ function createHolder(): Frame {
 		LineJoinMode: Enum.LineJoinMode.Round,
 		Transparency: 0,
 		Thickness: 6,
-		Color: Color3.fromRGB(0, 0, 0),
+		Color: Theme.colors.outline,
 		ZIndex: 0,
 		[0]: create("UIGradient")({
-			Color: new ColorSequence(Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)),
+			Color: new ColorSequence(Theme.colors.outline, Theme.colors.outline),
 		}),
 	});
 

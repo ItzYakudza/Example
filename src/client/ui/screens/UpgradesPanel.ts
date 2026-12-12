@@ -599,7 +599,7 @@ function UpgradeNodeCard(
 			TextYAlignment: Enum.TextYAlignment.Center,
 			ZIndex: 11,
 			0: create("UIScale")({ Scale: 1 }),
-			1: create("UIStroke")({ Color: () => colors.bottom.Lerp(Color3.fromRGB(0, 0, 0), 0.48), Thickness: 1.5 }),
+			1: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
 		}),
 		4:
 			node.Type === "Category"
@@ -628,7 +628,7 @@ function UpgradeNodeCard(
 						iconSize: 20,
 						textSize: 16,
 						color: () => (state.gems() ?? 0) >= state.cost() ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 155, 155),
-						strokeColor: colors.bottom.Lerp(Color3.fromRGB(0, 0, 0), 0.48),
+						strokeColor: Theme.colors.outline,
 						visible: () => !state.purchased(),
 					}),
 		5: createSolidHexLayer(
@@ -713,7 +713,7 @@ function UpgradeNodeCard(
 		TextColor3: node.Type === "Category" ? Color3.fromRGB(255, 226, 90) : Color3.fromRGB(255, 110, 110),
 		TextSize: 20,
 		TextTransparency: textProgress,
-		TextStrokeColor3: Color3.fromRGB(0, 0, 0),
+		TextStrokeColor3: Theme.colors.textOutline,
 		TextStrokeTransparency: textProgress,
 		ZIndex: 21,
 	});
@@ -818,7 +818,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
 			ZIndex: 4,
-			0: create("UIStroke")({ Color: Color3.fromRGB(0, 0, 0), Thickness: 2 }),
+			0: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
 		}),
 	});
 }
