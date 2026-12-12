@@ -4,6 +4,16 @@ import { bestPetIds } from "shared/config/Pets";
 
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+ [13]: (data) => {
+  let order = 0;
+  for (const pet of data.Pets ?? []) {
+   if (!pet.Equipped) {
+    pet.EquippedAt = undefined;
+    continue;
+   }
+   pet.EquippedAt = ++order;
+  }
+ },
  [12]: (data) => {
   const upgrades = data.Upgrades ?? {};
   // Existing profiles had the full 200-slot inventory before storage upgrades existed.

@@ -79,6 +79,7 @@ function copyRecord(pet: PetRecord): PetRecord {
 		PetId: pet.PetId,
 		AcquiredAt: pet.AcquiredAt,
 		Equipped: pet.Equipped === true,
+		EquippedAt: pet.EquippedAt,
 		Variant: pet.Variant ?? "Normal",
 		Shiny: pet.Shiny === true,
 		Locked: pet.Locked === true,
@@ -138,6 +139,7 @@ function getVisualSnapshot(player: Player): PetVisualSnapshot {
 	for (const pet of data.Pets ?? []) {
 		if (pet.Equipped && pets.size() < equippedLimit) pets.push(copyRecord(pet));
 	}
+	pets.sort((a, b) => (a.EquippedAt ?? 0) < (b.EquippedAt ?? 0));
 	return { UserId: player.UserId, Username: player.Name, Pets: pets };
 }
 
@@ -285,6 +287,11 @@ export const PetService: ServiceModule & {
 			return;
 		}
 		target.Equipped = equipped;
+		if (equipped) {
+			let nextOrder = 0;
+			for (const pet of inventory) nextOrder = math.max(nextOrder, pet.EquippedAt ?? 0);
+			target.EquippedAt = nextOrder + 1;
+		} else target.EquippedAt = undefined;
 		PlayerDataService.set(player, ["Pets"], inventory);
 	},
 
@@ -352,10 +359,16 @@ export const PetService: ServiceModule & {
 		for (const id of bestPetIds(inventory, equippedPetLimit(getUpgradeLevel(data, "EquipPets")))) best.add(id);
 
 		let changed = false;
+		let order = 0;
 		for (const pet of inventory) {
 			const shouldEquip = best.has(pet.Id);
 			if (pet.Equipped !== shouldEquip) {
 				pet.Equipped = shouldEquip;
+				changed = true;
+			}
+			const equippedAt = shouldEquip ? ++order : undefined;
+			if (pet.EquippedAt !== equippedAt) {
+				pet.EquippedAt = equippedAt;
 				changed = true;
 			}
 		}

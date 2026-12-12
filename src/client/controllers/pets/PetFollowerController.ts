@@ -18,6 +18,8 @@ interface Follower {
 	Width: number;
 	Depth: number;
 	WalkBlend: number;
+	Phase: number;
+	AnimationSpeed: number;
 	Model: Model;
 	Parts: BasePart[];
 	/** True until the pet has been placed ordered to its owner for the first time. */
@@ -103,6 +105,8 @@ function acquireFollower(record: PetRecord, folder: Folder): Follower {
 		Width: getExtents(model).X,
 		Depth: getExtents(model).Z,
 		WalkBlend: 0,
+		Phase: math.random() * math.pi * 2,
+		AnimationSpeed: 2.4 + math.random() * 1.2,
 		Model: model,
 		Parts: parts,
 		Fresh: true,
@@ -129,6 +133,7 @@ function syncOwner(player: Player, records: PetRecord[]) {
 	const state = ensureOwner(player);
 	const wanted: PetRecord[] = [];
 	for (const record of records) if (record.Equipped && wanted.size() < MAX_EQUIPPED_PETS) wanted.push(record);
+	wanted.sort((a, b) => (a.EquippedAt ?? 0) < (b.EquippedAt ?? 0));
 
 	const ordered: Follower[] = [];
 	const reused = new Set<string>();
@@ -180,7 +185,7 @@ function updateFollowers(deltaTime: number) {
 		if (!near && state.Accumulator < 0.2) continue;
 		const step = state.Accumulator;
 		state.Accumulator = 0;
-		const alpha = 1 - math.exp(-(near ? 12 : 5) * step);
+		const alpha = 1 - math.exp(-(near ? 4.5 : 2.8) * step);
 
 		const velocity = root.AssemblyLinearVelocity;
 		const horizontalSpeed = new Vector3(velocity.X, 0, velocity.Z).Magnitude;
@@ -189,14 +194,7 @@ function updateFollowers(deltaTime: number) {
 		const flatLook = new Vector3(look.X, 0, look.Z);
 		const forward = flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
 
-		// PS99-style formation: flying pets occupy the front rows, walking pets the rows behind them.
-		// Every row is centered independently and bends toward the owner at its outer edges.
-		const flyingPets = state.Followers.filter(follower => follower.Movement === "Flying");
-		const walkingPets = state.Followers.filter(follower => follower.Movement !== "Flying");
-		// Keep smaller pets toward the front of each movement group; larger models get rear rows.
-		const bySize = (a: Follower, b: Follower) => a.Width * a.Depth < b.Width * b.Depth;
-		flyingPets.sort(bySize);
-		walkingPets.sort(bySize);
+		// Formation follows the exact equip order. Walk/Flying only changes movement animation.
 		const right = forward.Cross(new Vector3(0, 1, 0)).Unit;
 		const rowWidth = math.max(1, PET_FOLLOW.PerRow);
 		const rowGap = 0.65;
@@ -240,10 +238,10 @@ function updateFollowers(deltaTime: number) {
 					follower.WalkBlend += (walkTarget - follower.WalkBlend) * blendAlpha;
 
 					const verticalOffset = flying
-						? rootHalfHeight + follower.Height * 0.25 + PET_FOLLOW.HoverHeight * 0.5 + math.sin(animationTime * 3) * PET_FOLLOW.BobHeight
+						? rootHalfHeight + follower.Height * 0.25 + PET_FOLLOW.HoverHeight * 0.5 + math.sin(animationTime * follower.AnimationSpeed + follower.Phase) * PET_FOLLOW.BobHeight
 						: rootHalfHeight;
 					const position = new Vector3(flat.X, follower.GroundY + verticalOffset, flat.Z);
-					const gait = animationTime * 8 + (i % 2) * math.pi;
+					const gait = animationTime * 8 + follower.Phase;
 					const roll = flying ? 0 : math.sin(gait) * 0.16 * follower.WalkBlend;
 					const target = CFrame.lookAt(position, position.add(forward)).mul(CFrame.Angles(0, 0, roll));
 
@@ -258,9 +256,7 @@ function updateFollowers(deltaTime: number) {
 			}
 		};
 
-		// Flying group is placed first (closest to the character); walking group starts behind it.
-		updateFormation(flyingPets);
-		updateFormation(walkingPets);
+updateFormation(state.Followers);
 	}
 }
 

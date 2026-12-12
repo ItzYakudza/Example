@@ -1,7 +1,6 @@
 import { cleanup, create, effect, spring, values } from "@rbxts/vide";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { FeatureButton } from "client/ui/components/FeatureButton";
-import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -415,7 +414,6 @@ function HatchControls(props: EggBillboardProps) {
 			[0]: modal,
 			[1]: errorModal,
 		}),
-		[1]: AutoOpenSwitch({ enabled: props.autoHatch, onToggle: props.onToggleAuto, visible: () => props.adornee() !== undefined }),
 	});
 }
 export function EggBillboard(props: EggBillboardProps) {

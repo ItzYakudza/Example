@@ -1,7 +1,7 @@
 // shared/data/PlayerData.ts
 
 /** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 13;
+export const DATA_VERSION = 14;
 
 export interface PassRecord {
 	Owned: boolean;
@@ -17,6 +17,8 @@ export interface PetRecord {
 	PetId: string;
 	AcquiredAt: number;
 	Equipped: boolean;
+	/** Monotonic equip order; absent for legacy records until migration. */
+	EquippedAt?: number;
 	Variant: PetVariant;
 	Shiny: boolean;
 	Locked: boolean;
