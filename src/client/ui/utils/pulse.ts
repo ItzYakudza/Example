@@ -1,18 +1,32 @@
-import { RunService } from "@rbxts/services";
+import { TweenService } from "@rbxts/services";
 import { cleanup, source } from "@rbxts/vide";
 
 /**
- * Плавное «дыхание» значения вокруг 1: 1 + sin(t * speed) * amplitude.
- * Вызывать внутри компонента (Vide-scope): соединение отключится при размонтировании.
+ * Smooth breathing value driven by a repeating TweenService phase tween.
+ * The phase is mapped to a sine wave, preserving the original 1 ± amplitude range.
  */
 export function usePulse(speed: number, amplitude: number): () => number {
-	const value = source(1);
-	const start = os.clock();
+    const value = source(1);
+    const phase = new Instance("NumberValue");
+    phase.Value = 0;
 
-	const conn = RunService.Heartbeat.Connect(() => {
-		value(1 + math.sin((os.clock() - start) * speed) * amplitude);
-	});
-	cleanup(() => conn.Disconnect());
+    const changed = phase.GetPropertyChangedSignal("Value").Connect(() => {
+        value(1 + math.sin(phase.Value) * amplitude);
+    });
 
-	return value;
+    const duration = (2 * math.pi) / math.max(speed, 0.001);
+    const pulseTween = TweenService.Create(
+        phase,
+        new TweenInfo(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+        { Value: 2 * math.pi },
+    );
+    pulseTween.Play();
+
+    cleanup(() => {
+        pulseTween.Cancel();
+        changed.Disconnect();
+        phase.Destroy();
+    });
+
+    return value;
 }

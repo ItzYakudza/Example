@@ -1,100 +1,86 @@
-import { RunService } from "@rbxts/services";
+import { TweenService } from "@rbxts/services";
 
-
-/** Скорость сходимости: больше значение → быстрее. 9 ≈ 95% пути за ~0.45с. */
+/** Speed factor used to scale the duration for large and small number changes. */
 const DEFAULT_OMEGA = 9;
-/** Защита от больших dt (сворачивание окна, лаг): иначе пружина "перелетает". */
-const MAX_DT = 0.1;
+const MIN_DURATION = 0.08;
+const MAX_DURATION = 0.45;
 
 export interface NumberCounter {
-	/** Новая цель. instant=true: показать сразу без анимации (снимок данных, первая загрузка). */
-	set(target: number, instant?: boolean): void;
-	/** Текущее показываемое значение (до округления). */
-	get(): number;
-	/** Остановить анимацию и отписаться. */
-	destroy(): void;
+    /** Set a new target. instant=true skips the animation. */
+    set(target: number, instant?: boolean): void;
+    /** Current displayed value before rounding. */
+    get(): number;
+    /** Stop the active tween and release resources. */
+    destroy(): void;
 }
 
 /**
- * Счётчик на критически затухающей пружине.
- *
- * В отличие от tween "из старого в новое за N секунд":
- *  - новая цель во время анимации НЕ перезапускает её: значение и скорость сохраняются,
- *    число не дёргается назад при частых кликах и плавно догоняет движущуюся цель;
- *  - время анимации не нужно подбирать: большие и малые скачки сходятся за одно и то же время;
- *  - Heartbeat подключён только пока число движется.
+ * TweenService-backed counter.
+ * When the target changes, the active tween is retargeted from its current value,
+ * so frequent click updates don't snap the displayed number back to the old value.
  */
 export function createCounter(
-	initial: number,
-	onUpdate: (value: number) => void,
-	omega: number = DEFAULT_OMEGA,
+    initial: number,
+    onUpdate: (value: number) => void,
+    omega: number = DEFAULT_OMEGA,
 ): NumberCounter {
-	let value = initial;
-	let velocity = 0;
-    let epsilon = 0.5;
-	let target = initial;
-	let lastShown = initial;
-	let conn: RBXScriptConnection | undefined;
+    const driver = new Instance("NumberValue");
+    driver.Value = initial;
 
-	const show = () => {
-		const rounded = math.floor(value + 0.5);
-		if (rounded !== lastShown) {
-			lastShown = rounded;
-			onUpdate(rounded);
-		}
-	};
+    let value = initial;
+    let target = initial;
+    let lastShown = initial;
+    let activeTween: Tween | undefined;
+    let destroyed = false;
 
-	const stop = () => {
-		conn?.Disconnect();
-		conn = undefined;
-	};
+    const show = () => {
+        value = driver.Value;
+        const rounded = math.floor(value + 0.5);
+        if (rounded !== lastShown) {
+            lastShown = rounded;
+            onUpdate(rounded);
+        }
+    };
 
-	const step = (rawDt: number) => {
-		const dt = math.min(rawDt, MAX_DT);
-		const offset = value - target;
+    const changed = driver.GetPropertyChangedSignal("Value").Connect(show);
 
-		// Точное решение для критического затухания: устойчиво при любом dt
-		const decay = math.exp(-omega * dt);
-		const carry = velocity + omega * offset;
-		value = target + (offset + carry * dt) * decay;
-		velocity = (velocity - omega * carry * dt) * decay;
+    const stop = () => {
+        activeTween?.Cancel();
+        activeTween = undefined;
+    };
 
-		if (math.abs(value - target) < epsilon && math.abs(velocity) < epsilon * 5) {
-			value = target;
-			velocity = 0;
-			show();
-			stop();
-			return;
-		}
+    const set = (newTarget: number, instant?: boolean) => {
+        if (destroyed) return;
+        target = newTarget;
+        stop();
 
-		show();
-	};
+        if (instant === true || value === target) {
+            driver.Value = target;
+            value = target;
+            lastShown = math.floor(value + 0.5) - 1;
+            show();
+            return;
+        }
 
-	return {
-		set(newTarget, instant) {
-            epsilon = math.max(0.5, math.max(math.abs(value), math.abs(newTarget)) * 1e-5,);
-            target = newTarget;
+        const distance = math.abs(target - value);
+        const duration = math.clamp(math.log(1 + distance) / math.max(omega, 1), MIN_DURATION, MAX_DURATION);
+        activeTween = TweenService.Create(
+            driver,
+            new TweenInfo(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+            { Value: target },
+        );
+        activeTween.Play();
+    };
 
-			if (instant === true || value === target) {
-				value = target;
-				velocity = 0;
-				stop();
-				lastShown = math.floor(value + 0.5) - 1; // гарантируем onUpdate с актуальным значением
-				show();
-				return;
-			}
-
-			if (conn === undefined) {
-				conn = RunService.Heartbeat.Connect(step);
-			}
-		},
-
-		get() {
-			return value;
-		},
-
-		destroy() {
-			stop();
-		},
-	};
+    return {
+        set,
+        get: () => value,
+        destroy: () => {
+            if (destroyed) return;
+            destroyed = true;
+            stop();
+            changed.Disconnect();
+            driver.Destroy();
+        },
+    };
 }
