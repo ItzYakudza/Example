@@ -18,7 +18,7 @@ export interface WindowProps {
 	instantClose?: () => boolean;
 }
 
-/** Модальное окно в стиле симулятора: пружина с отскоком, подъём, проявление и затемнение фона; заголовок по центру, красная кнопка закрытия. */
+/** Модальное окно в стиле симулятора: плавное TweenService-появление, подъём и затемнение фона; заголовок по центру, красная кнопка закрытия. */
 export function Window(props: WindowProps) {
 	const contentKids: Record<number, Instance> = {
 		[0]: create("UIListLayout")({

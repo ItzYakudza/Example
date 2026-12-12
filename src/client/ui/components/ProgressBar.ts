@@ -3,7 +3,7 @@ import { create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 
 export interface ProgressBarProps {
-	/** Заполнение 0..1. Меняется плавно (пружина). */
+	/** Заполнение 0..1. Плавно анимируется через TweenService. */
 	fraction: () => number;
 	/** Цвет заливки: верх и низ градиента. */
 	top: () => Color3;
