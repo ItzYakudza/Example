@@ -142,13 +142,13 @@ function EggOpenButton(props: EggBillboardProps) {
 				TextSize: () => (getDevice() === "Mobile" ? 25 : 36),
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
-				TextStrokeColor3: Theme.colors.textOutline,
-				TextStrokeTransparency: 0,
 				ZIndex: 2,
 				Activated: props.onOpenPanel,
 				MouseEnter: animation.mouseEnter,
 				MouseLeave: animation.mouseLeave,
 				InputBegan: animation.inputBegan,
+
+				[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 2 }),
 			}),
 		}),
 	});
