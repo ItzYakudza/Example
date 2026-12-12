@@ -276,6 +276,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		2: faceButton,
 	}) as Frame;
 
+	uiScale = create("UIScale")({ Scale: 1 }) as UIScale;
 	const root = create("Frame")({
 		Name: props.name ?? "FeatureButton",
 		Size: props.size,
@@ -287,8 +288,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		ZIndex: zIndex,
 		Visible: props.visible,
 		0: bodyFrame,
-		1: create("UIScale")({ Scale: 1 }),
+		1: uiScale,
 	}) as Frame;
-	uiScale = root.FindFirstChildOfClass("UIScale") as UIScale;
 	return root;
 }
