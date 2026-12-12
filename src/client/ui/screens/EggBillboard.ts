@@ -260,7 +260,7 @@ function HatchControls(props: EggBillboardProps) {
 
 	const selectionWindow = Window({
 		name: "EggHatchModal",
-		title: () => "Would you like to buy a\\n" + (props.egg()?.Name ?? "Egg") + "?",
+		title: () => "Would you like to buy a\n" + (props.egg()?.Name ?? "Egg") + "?",
 		size: UDim2.fromOffset(540, 410),
 		visible: () => props.panelOpen() && !hasError(),
 		instantClose: () => props.panelOpen() && hasError(),
