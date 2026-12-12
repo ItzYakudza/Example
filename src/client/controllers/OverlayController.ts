@@ -29,8 +29,8 @@ const CONFIG = {
 	MaxWidth: 302,
 	MousePadding: 16,
 	ScreenPadding: 10,
-	OpenScale: Theme.overlay.motion.openScale,
-	OpenDuration: Theme.overlay.motion.openDuration,
+	OpenScale: 0.85,
+	OpenDuration: 0.18,
 	MoveDuration: 0.12,
 	RotationDuration: 0.16,
 };
@@ -235,9 +235,8 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		[0]: create("UIStroke")({
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			LineJoinMode: Enum.LineJoinMode.Round,
-			Transparency: 0,
-			Thickness: 3,
 			Transparency: preset?.innerStrokeTransparency ?? 0,
+			Thickness: 3,
 			Color: Color3.fromRGB(255, 255, 255),
 			ZIndex: 1,
 			[0]: create("UIGradient")({
@@ -534,11 +533,19 @@ export class OverlayObject {
 
 		const scale = template.FindFirstChildOfClass("UIScale");
 		if (scale?.IsA("UIScale")) {
-			scale.Scale = CONFIG.OpenScale;
+			const openScale = this.theme ? Theme.overlay.motion.openScale : CONFIG.OpenScale;
+			const openDuration = this.theme ? Theme.overlay.motion.openDuration : CONFIG.OpenDuration;
+			scale.Scale = openScale;
 			this.openTween?.Cancel();
-			this.openTween = TweenService.Create(scale, new TweenInfo(CONFIG.OpenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Scale: getViewportScale(),
-			});
+			this.openTween = TweenService.Create(
+				scale,
+				new TweenInfo(
+					openDuration,
+					this.theme ? Enum.EasingStyle.Quad : Enum.EasingStyle.Back,
+					Enum.EasingDirection.Out,
+				),
+				{ Scale: getViewportScale() },
+			);
 			this.openTween.Play();
 		}
 
