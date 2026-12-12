@@ -3,6 +3,7 @@ import { PetController } from "client/controllers/PetController";
 import { PetViewport, fillViewport } from "client/controllers/pets/PetVisuals";
 import { Window } from "client/ui/components/Window";
 import { SimButton } from "client/ui/components/SimButton";
+import { FeatureButton } from "client/ui/components/FeatureButton";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import {
@@ -127,18 +128,15 @@ export function PetsPanel() {
 			const def = definition();
 			return def ? Theme.rarity[def.Rarity] : Color3.fromRGB(80, 90, 130);
 		};
-		return create("TextButton")({
+		return create("Frame")({
 			Name: "Pet",
 			Size: CARD_SIZE,
 			LayoutOrder: index,
-			AutoButtonColor: false,
 			BorderSizePixel: 0,
-			Text: "",
 			BackgroundColor3: () => {
 				if (isSelected(id)) return Color3.fromRGB(92, 100, 165);
 				return record()?.Equipped ? Color3.fromRGB(48, 91, 77) : Color3.fromRGB(37, 45, 70);
 			},
-			Activated: () => onCardClick(id),
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
 			[1]: create("UIStroke")({
 				Color: () => {
@@ -231,6 +229,19 @@ export function PetsPanel() {
 				FontFace: Theme.fonts.bold,
 				TextColor3: () => (record()?.Equipped ? Color3.fromRGB(145, 255, 175) : Color3.fromRGB(205, 215, 245)),
 			}),
+			[9]: FeatureButton({
+				name: "PetCardAction",
+				size: UDim2.fromScale(1, 1),
+				position: UDim2.fromScale(0.5, 0.5),
+				anchorPoint: new Vector2(0.5, 0.5),
+				faceTransparency: 1,
+				lipHeight: 0,
+				outlineThickness: 0,
+				hoverScale: 1,
+				pressScale: 1,
+				content: create("Frame")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }),
+				onClick: () => onCardClick(id),
+			}),
 		});
 	}
 
@@ -275,27 +286,23 @@ export function PetsPanel() {
 			const slots: Record<number, Instance> = {};
 			for (let i = 0; i < MAX_EQUIPPED_PETS; i++) {
 				const slotIndex = i;
-				slots[i + 1] = create("TextButton")({
-					Name: "TeamSlot" + i,
-					Size: UDim2.fromOffset(48, 48),
-					LayoutOrder: i,
-					Visible: () => slotIndex < equippedLimit(),
-					AutoButtonColor: false,
-					BorderSizePixel: 0,
-					BackgroundColor3: () => (equipped()[slotIndex] ? Color3.fromRGB(48, 91, 77) : Color3.fromRGB(37, 45, 70)),
-					Text: () => (equipped()[slotIndex] ? getPet(equipped()[slotIndex].PetId)?.Emoji ?? "?" : "+"),
-					TextSize: 28,
-					FontFace: Theme.fonts.display,
-					TextColor3: Color3.fromRGB(205, 215, 245),
-					Activated: () => {
+				slots[i + 1] = FeatureButton({
+					name: "TeamSlot" + i,
+					size: UDim2.fromOffset(48, 48),
+					layoutOrder: i,
+					visible: () => slotIndex < equippedLimit(),
+					text: () => (equipped()[slotIndex] ? getPet(equipped()[slotIndex].PetId)?.Emoji ?? "?" : "+"),
+					textSize: 28,
+					gradient: () => equipped()[slotIndex]
+						? new ColorSequence(Color3.fromRGB(70, 145, 105), Color3.fromRGB(35, 90, 65))
+						: new ColorSequence(Color3.fromRGB(75, 90, 130), Color3.fromRGB(37, 45, 70)),
+					cornerRadius: 12,
+					outlineColor: () => equipped()[slotIndex] ? COLOR_EQUIPPED : Color3.fromRGB(25, 30, 55),
+					outlineThickness: 3,
+					onClick: () => {
 						const record = equipped()[slotIndex];
 						if (record) PetController.setEquipped(record.Id, false);
 					},
-					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-					[1]: create("UIStroke")({
-						Color: () => (equipped()[slotIndex] ? COLOR_EQUIPPED : Color3.fromRGB(25, 30, 55)),
-						Thickness: 3,
-					}),
 				});
 			}
 			return slots;
