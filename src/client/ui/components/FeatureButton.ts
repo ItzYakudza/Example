@@ -244,9 +244,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		2: faceButton,
-		3: create("UIScale")({
-			Scale: 1,
-		}),
+		3: create("UIScale")({ Scale: buttonAnimation.scale }),
 	}) as Frame;
 
 	return create("Frame")({
