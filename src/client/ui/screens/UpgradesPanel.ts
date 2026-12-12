@@ -1,6 +1,6 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { RunService, UserInputService } from "@rbxts/services";
+import { UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -457,9 +457,9 @@ function UpgradeNodeCard(
 		},
 		Pets: {
 			icon: Assets.equipPets,
-			top: Color3.fromRGB(90, 225, 155),
-			bottom: Color3.fromRGB(25, 145, 90),
-			glow: Color3.fromRGB(150, 255, 195),
+			top: Color3.fromRGB(255, 190, 55),
+			bottom: Color3.fromRGB(245, 112, 0),
+			glow: Color3.fromRGB(255, 225, 125),
 		},
 	};
 
@@ -1037,18 +1037,7 @@ export function UpgradesPanel() {
 	const zoom = source(1);
 	const panX = source(0);
 	const panY = source(0);
-	const renderedZoom = source(1);
-	const renderedPanX = source(0);
-	const renderedPanY = source(0);
-	const renderConnection = RunService.RenderStepped.Connect((deltaTime) => {
-		const alpha = 1 - math.exp(-deltaTime * 18);
-		const nextZoom = renderedZoom() + (zoom() - renderedZoom()) * alpha;
-		const nextPanX = renderedPanX() + (panX() - renderedPanX()) * alpha;
-		const nextPanY = renderedPanY() + (panY() - renderedPanY()) * alpha;
-		renderedZoom(math.abs(nextZoom - zoom()) < 0.0005 ? zoom() : nextZoom);
-		renderedPanX(math.abs(nextPanX - panX()) < 0.05 ? panX() : nextPanX);
-		renderedPanY(math.abs(nextPanY - panY()) < 0.05 ? panY() : nextPanY);
-	});
+
 
 	let canvasWidth = 0;
 	let canvasHeight = 0;
@@ -1165,9 +1154,9 @@ export function UpgradesPanel() {
 						UiStore.close();
 					}
 				},
-				renderedZoom,
-				renderedPanX,
-				renderedPanY,
+				zoom,
+				panX,
+				panY,
 			);
 			cleanup(() => built.canvas.Destroy());
 			return built;
@@ -1197,18 +1186,11 @@ export function UpgradesPanel() {
 		zoom(initialZoom);
 		panX(clampPan(centeredPanX, initialZoom, canvasWidth, width));
 		panY(clampPan(centeredPanY, initialZoom, canvasHeight, height));
-		renderedZoom(initialZoom);
-		renderedPanX(panX());
-		renderedPanY(panY());
-
 		task.delay(0.03, () => {
 			if (!open() || generation !== mapGeneration) return;
 			zoom(initialZoom);
 			panX(clampPan(centeredPanX, initialZoom, canvasWidth, width));
 			panY(clampPan(centeredPanY, initialZoom, canvasHeight, height));
-			renderedZoom(initialZoom);
-			renderedPanX(panX());
-			renderedPanY(panY());
 		});
 	});
 
@@ -1438,7 +1420,6 @@ export function UpgradesPanel() {
 	cleanup(() => {
 		inputBegan.Disconnect();
 		inputChanged.Disconnect();
-		renderConnection.Disconnect();
 		inputEnded.Disconnect();
 		focusReleased.Disconnect();
 		pointerDown = false;
