@@ -186,7 +186,7 @@ export function Window(props: WindowProps) {
 			ZIndex: 3,
 			[0]: create("UIStroke")({
 				Color: Theme.colors.windowTitleOutline,
-				Thickness: Theme.sizes.textStrokeStrong,
+				Thickness: Theme.sizes.textStrokeStrong + 0.5,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
@@ -200,9 +200,9 @@ export function Window(props: WindowProps) {
 			outlineColor: Theme.colors.outline,
 			outlineThickness: 3,
 			cornerRadius: 12,
-			lipHeight: 6,
-			hoverScale: 1.06,
-			pressScale: 0.93,
+			lipHeight: 8,
+			hoverScale: 1.12,
+			pressScale: 0.86,
 			textSize: 40,
 			zIndex: 10,
 			onClick: () => {

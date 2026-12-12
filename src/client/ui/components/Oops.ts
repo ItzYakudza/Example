@@ -43,7 +43,7 @@ export function Oops(props: OopsProps) {
 			name: "ErrorOk",
 			text: "Ok!",
 			size: UDim2.fromOffset(274, 94),
-			position: UDim2.fromScale(0.5, 0.92),
+			position: UDim2.fromScale(0.5, 0.88),
 			anchorPoint: new Vector2(0.5, 0.5),
 			gradient: Theme.gradients.green,
 			textSize: 29,

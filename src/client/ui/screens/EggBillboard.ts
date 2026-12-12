@@ -77,7 +77,7 @@ function HatchOption(
 
 	return create("Frame")({
 		Name: "HatchOption" + choice,
-		Size: () => UDim2.fromOffset(optionWidth(), 104),
+		Size: () => UDim2.fromOffset(optionWidth(), 116),
 		Position: () => UDim2.fromOffset(optionPosition(), 0),
 		BackgroundTransparency: 1,
 		LayoutOrder: choice,
@@ -93,7 +93,7 @@ function HatchOption(
 			color: Color3.fromRGB(255, 255, 255),
 			strokeColor: Theme.colors.textOutline,
 			strokeThickness: 3,
-			position: UDim2.fromScale(0.5, 0.13),
+			position: UDim2.fromScale(0.5, 0.16),
 			visible: isVisible,
 			zIndex: 6,
 		}),
