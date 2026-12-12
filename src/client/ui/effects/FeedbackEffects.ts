@@ -2,7 +2,7 @@ import { cleanup } from "@rbxts/vide";
 import { EventsController } from "client/controllers/EventsController";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Effects } from "client/ui/effects/Effects";
-import { TOP_BAR_ANCHORS } from "client/ui/screens/TopBar";
+import { CURRENCIES_ANCHORS } from "client/ui/screens/Currencies";
 import { Assets } from "client/ui/theme/Assets";
 import { clickAreaPosition } from "client/ui/utils/ClickAreaPosition";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -33,7 +33,7 @@ export function connectFeedback() {
 		if (key === "Gems") {
 			Effects.floatText(
 				`+${formatCompact(delta)}`,
-				TOP_BAR_ANCHORS.gems,
+				CURRENCIES_ANCHORS.gems,
 				Color3.fromRGB(130, 240, 255),
 				36,
 			);
