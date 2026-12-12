@@ -886,9 +886,7 @@ function buildMap(
 	}
 
 	const rootPosition = Vector2.zero;
-	const visibleInRevealOrder = [...nodes];
-
-	visibleInRevealOrder.sort((a, b) => {
+	const compareByPosition = (a: UpgradeTreeNode, b: UpgradeTreeNode): boolean => {
 		const aDelta = (positions.get(a.Id) ?? Vector2.zero).sub(rootPosition);
 		const bDelta = (positions.get(b.Id) ?? Vector2.zero).sub(rootPosition);
 		if (math.abs(aDelta.Magnitude - bDelta.Magnitude) > 0.001) {
@@ -896,16 +894,32 @@ function buildMap(
 		}
 		const aAngle = (math.atan2(aDelta.Y, aDelta.X) + math.pi * 2) % (math.pi * 2);
 		const bAngle = (math.atan2(bDelta.Y, bDelta.X) + math.pi * 2) % (math.pi * 2);
-		return aAngle < bAngle;
-	});
+		if (math.abs(aAngle - bAngle) > 0.001) return aAngle < bAngle;
+		return a.Id < b.Id;
+	};
+
+	// Stagger siblings together. Radial sorting of the whole map can put a child
+	// or category before its prerequisite when the layout bends back toward the hub.
+	const revealGroups = new Map<string, UpgradeTreeNode[]>();
+	for (const node of nodes) {
+		const groupKey = node.Parent ?? "";
+		let siblings = revealGroups.get(groupKey);
+		if (!siblings) {
+			siblings = [];
+			revealGroups.set(groupKey, siblings);
+		}
+		siblings.push(node);
+	}
 
 	const revealDelays = new Map<string, number>();
-	visibleInRevealOrder.forEach((node, index) =>
-		revealDelays.set(
-			node.Id,
-			visibleInRevealOrder.size() <= 1 ? 0 : (index / (visibleInRevealOrder.size() - 1)) * 0.5,
-		),
-	);
+	revealGroups.forEach((siblings) => {
+		const orderedSiblings = [...siblings];
+		orderedSiblings.sort(compareByPosition);
+		orderedSiblings.forEach((node, index) => {
+			const stagger = orderedSiblings.size() <= 1 ? 0 : index / (orderedSiblings.size() - 1);
+			revealDelays.set(node.Id, stagger * Theme.motion.upgradeNodeRevealSpeed);
+		});
+	});
 
 	let nodeIndex = 100;
 
