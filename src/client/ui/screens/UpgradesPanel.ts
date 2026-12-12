@@ -106,7 +106,12 @@ function nodeTitle(node: UpgradeTreeNode): string {
 	return string.upper(`${def.Name} ${toRomanNumeral(nodeLevel)}`);
 }
 
-function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
+function getNodeState(
+	node: UpgradeTreeNode,
+	active: () => boolean,
+	gems: () => number | undefined,
+	upgrades: () => UpgradeProgress | undefined,
+) {
 	const def: UpgradeDef | undefined =
 		node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
 	const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
@@ -120,10 +125,6 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 	const parentNode = node.Parent ? getUpgradeNode(node.Parent) : undefined;
 	const parentKey = parentNode ? nodeDataKey(parentNode) : undefined;
 
-	const gems = PlayerDataStore.get<number>(["Gems"]);
-	// Subscribe to the complete Upgrades branch. The server mutates individual
-	// children in-place, while this store reliably bumps the branch version.
-	const upgrades = PlayerDataStore.get<UpgradeProgress>(["Upgrades"]);
 	const upgradeLevels = () => (upgrades() ?? {}) as Record<string, number | undefined>;
 
 	const level = () => upgradeLevels()[dataKey] ?? 0;
@@ -854,9 +855,18 @@ function buildMap(
 		0: create("UIScale")({ Scale: zoom }),
 	};
 
+	// Keep one reactive snapshot for the whole map instead of deep-copying player data
+	// independently for every node.
+	const readGems = PlayerDataStore.get<number>(["Gems"]);
+	const gems = source<number | undefined>(readGems());
+	effect(() => gems(readGems()));
+	const readUpgrades = PlayerDataStore.get<UpgradeProgress>(["Upgrades"]);
+	const upgrades = source<UpgradeProgress | undefined>(readUpgrades());
+	effect(() => upgrades(readUpgrades()));
+
 	const nodeStates = new Map<string, ReturnType<typeof getNodeState>>();
 	for (const node of nodes) {
-		nodeStates.set(node.Id, getNodeState(node, active));
+		nodeStates.set(node.Id, getNodeState(node, active, gems, upgrades));
 	}
 
 	const mysteryVisible = new Map<string, () => boolean>();
