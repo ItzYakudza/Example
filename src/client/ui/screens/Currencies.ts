@@ -115,7 +115,7 @@ function currencyRow(name: string, icon: string, height: number, layoutOrder: nu
 }
 
 /** Компактные счётчики валют в левом нижнем углу. */
-export function TopBar() {
+export function Currencies() {
 	const rebirths = useAnimatedStat("Rebirths");
 	const clicks = useAnimatedStat("Clicks");
 	const gems = useAnimatedStat("Gems");
@@ -192,7 +192,7 @@ export function TopBar() {
 	]);
 
 	return create("Frame")({
-		Name: "CurrencyHud",
+		Name: "CurrenciesHud",
 		Size: UDim2.fromOffset(600, 316),
 		Position: new UDim2(0, 36, 1, -36),
 		AnchorPoint: new Vector2(0, 1),
@@ -212,7 +212,7 @@ export function TopBar() {
 }
 
 /** Экранные позиции счётчиков для всплывающих эффектов валюты. */
-export const TOP_BAR_ANCHORS = {
+export const CURRENCIES_ANCHORS = {
 	clicks: new UDim2(0, 340, 1, -252),
 	gems: new UDim2(0, 340, 1, -140),
 } as const;

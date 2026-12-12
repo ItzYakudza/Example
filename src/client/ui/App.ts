@@ -9,7 +9,7 @@ import { RebirthPanel } from "client/ui/screens/RebirthPanel";
 import { DailyPanel } from "client/ui/screens/DailyPanel";
 import { SpinPanel } from "client/ui/screens/SpinPanel";
 import { StatsPanel } from "client/ui/screens/StatsPanel";
-import { TopBar } from "client/ui/screens/TopBar";
+import { Currencies } from "client/ui/screens/Currencies";
 import { UpgradesPanel } from "client/ui/screens/UpgradesPanel";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
@@ -48,7 +48,7 @@ export function App() {
 		});
 
 	const clicks = hideOutsideWindows("ClicksLayer", Clicks(), 2);
-	const topBar = hideOutsideWindows("TopBarLayer", TopBar());
+	const currencies = hideOutsideWindows("CurrenciesLayer", Currencies());
 	const hud = hideOutsideWindows("HudLayer", Hud());
 	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110);
 	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110);
@@ -70,7 +70,7 @@ export function App() {
 		IgnoreGuiInset: true,
 		[0]: createUiScale({ mode: "contain" }),
 		[1]: clicks,
-		[2]: topBar,
+		[2]: currencies,
 		[5]: hud,
 		[3]: rebirthPanel,
 		[4]: statsPanel,
