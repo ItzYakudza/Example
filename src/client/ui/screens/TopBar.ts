@@ -1,4 +1,5 @@
-import { cleanup, create, source, spring } from "@rbxts/vide";
+import { tween } from "client/ui/utils/tween";
+import { cleanup, create, source } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
@@ -13,7 +14,7 @@ function useAnimatedStat(key: StatKey) {
 	const display = source(0);
 	const counter = createCounter(0, (value) => display(value));
 	const pulseTarget = source(1);
-	const [pulse] = spring(pulseTarget, 0.14, 0.5);
+	const [pulse] = tween(pulseTarget, 0.14, 0.5);
 
 	const disconnect = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") {

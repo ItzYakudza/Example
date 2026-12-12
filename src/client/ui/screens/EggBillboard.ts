@@ -1,4 +1,5 @@
-import { cleanup, create, effect, spring, values } from "@rbxts/vide";
+import { tween } from "client/ui/utils/tween";
+import { cleanup, create, effect, values } from "@rbxts/vide";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Price } from "client/ui/components/Price";
@@ -197,7 +198,7 @@ function EggWorldBillboard(props: EggBillboardProps) {
 
 /** Compact PS99-inspired modal: three equal purchase choices. */
 function HatchControls(props: EggBillboardProps) {
-	const [springProgress] = spring(() => (props.panelOpen() ? 1 : 0), 0.11, 0.62);
+	const [springProgress] = tween(() => (props.panelOpen() ? 1 : 0), 0.11, 0.62);
 	const progress = () => math.clamp(springProgress(), 0, 1);
 	const modalScale = () => 0.9 + 0.1 * progress();
 	const modalOffset = () => (1 - progress()) * 18;

@@ -1,4 +1,5 @@
-import { cleanup, create, source, spring } from "@rbxts/vide";
+import { tween } from "client/ui/utils/tween";
+import { cleanup, create, source } from "@rbxts/vide";
 import { UserInputService } from "@rbxts/services";
 import { ClicksController } from "client/controllers/ClicksController";
 import { Effects } from "client/ui/effects/Effects";
@@ -15,9 +16,9 @@ import { formatNumber } from "shared/utils/FormatNumber";
 export function Clicks() {
 	// Нажатие и наведение
 	const buttonTarget = source(1);
-	const [buttonScale] = spring(buttonTarget, 0.1, 0.6);
+	const [buttonScale] = tween(buttonTarget, 0.1, 0.6);
 	const pressDepthTarget = source(0);
-	const [pressDepth] = spring(pressDepthTarget, 0.1, 0.65);
+	const [pressDepth] = tween(pressDepthTarget, 0.1, 0.65);
 	let isPressingButton = false;
 
 	// Базовая сила клика и питомцы нужны для подписи над кнопкой.

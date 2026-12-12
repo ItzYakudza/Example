@@ -1,4 +1,5 @@
-import { cleanup, create, source, spring } from "@rbxts/vide";
+import { tween } from "client/ui/utils/tween";
+import { cleanup, create, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { Theme } from "client/ui/theme/Theme";
 
@@ -24,7 +25,7 @@ export function AnnouncementOverlay() {
 		const admin = source<string | undefined>("");
 		const message = source<string | undefined>("");
 		const visible = source<boolean | undefined>(false);
-		const [animatedScale] = spring(() => visible() === true ? 1 : 0, 0.13, 0.72);
+		const [animatedScale] = tween(() => visible() === true ? 1 : 0, 0.13, 0.72);
 		const slot: AnnouncementSlot = {
 			admin,
 			message,
