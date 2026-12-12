@@ -118,7 +118,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			playState(1, 0);
 			return;
 		}
-		if (isHovered && isPointerDown) {
+		if (isPointerDown) {
 			playState(props.pressScale ?? 0.95, lip);
 		} else if (isHovered) {
 			playState(props.hoverScale ?? 1.05, 0);
