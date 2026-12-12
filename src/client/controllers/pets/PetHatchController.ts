@@ -297,6 +297,9 @@ function init() {
 function start() {
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
+	// Remove the previous Folder-based UI when the client script is restarted.
+	playerGui.FindFirstChild("EggInteractionUI")?.Destroy();
+
 	// derive() must be created inside mount's reactive scope.
 	mount(
 		() => {
@@ -306,20 +309,23 @@ function start() {
 			});
 			const options = derive(() => currentOptions(activeEggId()));
 
-			return EggBillboard({
-				egg: activeEgg,
-				adornee: activeEggPart,
-				// Keep the proximity prompt independent from profile replication; actions still validate access.
-				visible: () => activeEggPart() !== undefined && !busy() && !revealing(),
-				panelOpen,
-				options,
-				errorMessage: panelErrorMessage,
-				autoHatch,
-				onHatch: hatch,
-				onToggleAuto: toggleAutoHatch,
-				onOpenPanel: openPanel,
-				onClosePanel: closePanel,
-			});
+			return EggBillboard(
+				{
+					egg: activeEgg,
+					adornee: activeEggPart,
+					// Keep the proximity prompt independent from profile replication; actions still validate access.
+					visible: () => activeEggPart() !== undefined && !busy() && !revealing(),
+					panelOpen,
+					options,
+					errorMessage: panelErrorMessage,
+					autoHatch,
+					onHatch: hatch,
+					onToggleAuto: toggleAutoHatch,
+					onOpenPanel: openPanel,
+					onClosePanel: closePanel,
+				},
+				playerGui,
+			);
 		},
 		playerGui,
 	);

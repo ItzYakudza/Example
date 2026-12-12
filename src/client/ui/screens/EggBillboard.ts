@@ -1,5 +1,5 @@
 import { UserInputService } from "@rbxts/services";
-import { create, values } from "@rbxts/vide";
+import { cleanup, create, mount, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Oops } from "client/ui/components/Oops";
 import { Window } from "client/ui/components/Window";
@@ -268,10 +268,12 @@ function HatchControls(props: EggBillboardProps) {
 		[2]: errorWindow,
 	});
 }
-export function EggBillboard(props: EggBillboardProps) {
-	return create("Folder")({
-		Name: "EggInteractionUI",
-		[0]: EggWorldBillboard(props),
-		[1]: HatchControls(props),
-	});
+/**
+ * Mounts the world billboard and modal as separate PlayerGui roots.
+ * Both GUI instances are owned by Vide; no Folder sits between them and PlayerGui.
+ */
+export function EggBillboard(props: EggBillboardProps, playerGui: PlayerGui) {
+	const destroyControls = mount(() => HatchControls(props), playerGui);
+	cleanup(() => destroyControls());
+	return EggWorldBillboard(props);
 }
