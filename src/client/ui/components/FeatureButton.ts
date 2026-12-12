@@ -99,6 +99,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 	let faceButton: TextButton;
 	let uiScale: UIScale;
 	let activeTweens: Tween[] = [];
+	let tweenConnections: RBXScriptConnection[] = [];
 
 	const animateState = () => {
 		const pressedInside = isHovered && isPointerDown && !isDisabled();
@@ -114,13 +115,25 @@ export function FeatureButton(props: FeatureButtonProps) {
 			Enum.EasingDirection.Out,
 		);
 
-		for (const activeTween of activeTweens) activeTween.Cancel();
+		for (const connection of tweenConnections) connection.Disconnect();
+		tweenConnections = [];
+		for (const activeTween of activeTweens) {
+			activeTween.Cancel();
+			activeTween.Destroy();
+		}
 		activeTweens = [
 			TweenService.Create(uiScale, info, { Scale: scale }),
 			TweenService.Create(bodyFrame, info, { Size: new UDim2(1, 0, 1, -offset) }),
 			TweenService.Create(faceButton, info, { Size: new UDim2(1, 0, 1, -(lip - offset)) }),
 		];
-		for (const activeTween of activeTweens) activeTween.Play();
+		for (const activeTween of activeTweens) {
+			const connection = activeTween.Completed.Connect(() => {
+				connection.Disconnect();
+				activeTween.Destroy();
+			});
+			tweenConnections.push(connection);
+			activeTween.Play();
+		}
 	};
 
 	const releaseConnection = UserInputService.InputEnded.Connect((input) => {
@@ -137,7 +150,12 @@ export function FeatureButton(props: FeatureButtonProps) {
 	});
 	cleanup(() => {
 		releaseConnection.Disconnect();
-		for (const activeTween of activeTweens) activeTween.Cancel();
+		for (const connection of tweenConnections) connection.Disconnect();
+		tweenConnections = [];
+		for (const activeTween of activeTweens) {
+			activeTween.Cancel();
+			activeTween.Destroy();
+		}
 		activeTweens = [];
 	});
 

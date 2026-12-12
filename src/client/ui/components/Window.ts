@@ -1,4 +1,4 @@
-import { RunService } from "@rbxts/services";
+import { TweenService } from "@rbxts/services";
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -36,52 +36,92 @@ export function Window(props: WindowProps) {
 	}
 
 	const progress = source(0);
-	let progressValue = 0;
-	let animationConnection: RBXScriptConnection | undefined;
-	const cancelTween = () => {
-		animationConnection?.Disconnect();
-		animationConnection = undefined;
+	const driver = new Instance("NumberValue");
+	driver.Value = 0;
+	let activeTween: Tween | undefined;
+	let completedConnection: RBXScriptConnection | undefined;
+	let animationGeneration = 0;
+
+	const stopTween = () => {
+		completedConnection?.Disconnect();
+		completedConnection = undefined;
+		if (activeTween) {
+			activeTween.Cancel();
+			activeTween.Destroy();
+			activeTween = undefined;
+		}
 	};
-	const playTween = (target: number, info: TweenInfo, onComplete?: () => void) => {
-		cancelTween();
-		const from = progressValue;
-		const duration = math.max(info.Time, 0.001);
-		const startedAt = os.clock();
-		animationConnection = RunService.RenderStepped.Connect(() => {
-			const alpha = math.clamp((os.clock() - startedAt) / duration, 0, 1);
-			let eased = alpha;
-			if (info.EasingStyle === Enum.EasingStyle.Quart && info.EasingDirection === Enum.EasingDirection.Out) {
-				eased = 1 - math.pow(1 - alpha, 4);
-			} else if (info.EasingStyle === Enum.EasingStyle.Exponential && info.EasingDirection === Enum.EasingDirection.Out) {
-				eased = alpha >= 1 ? 1 : 1 - math.pow(2, -10 * alpha);
-			}
-			progressValue = from + (target - from) * eased;
-			progress(progressValue);
-			if (alpha >= 1) {
-				cancelTween();
-				onComplete?.();
-			}
+
+	const playTween = (
+		target: number,
+		duration: number,
+		style: Enum.EasingStyle,
+		direction: Enum.EasingDirection,
+		onComplete?: () => void,
+	) => {
+		stopTween();
+		const generation = animationGeneration;
+		const nextTween = TweenService.Create(
+			driver,
+			new TweenInfo(duration, style, direction),
+			{ Value: target },
+		);
+		activeTween = nextTween;
+		completedConnection = nextTween.Completed.Connect((state) => {
+			if (activeTween !== nextTween) return;
+			completedConnection?.Disconnect();
+			completedConnection = undefined;
+			activeTween = undefined;
+			nextTween.Destroy();
+			if (state !== Enum.PlaybackState.Completed || generation !== animationGeneration) return;
+			driver.Value = target;
+			onComplete?.();
 		});
+		nextTween.Play();
 	};
+
+	const driverConnection = driver.Changed.Connect((value) => progress(value));
 
 	effect(() => {
 		const isVisible = props.visible();
 		const shouldCloseImmediately = props.instantClose?.() ?? false;
+		animationGeneration++;
+
 		if (shouldCloseImmediately) {
-			cancelTween();
-			progressValue = 0;
+			stopTween();
+			driver.Value = 0;
 			progress(0);
 			return;
 		}
+
 		if (isVisible) {
-			playTween(1.12, new TweenInfo(Theme.motion.windowOpenDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), () => {
-				playTween(1, new TweenInfo(Theme.motion.windowBounceSettleDuration, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out));
+			playTween(1.12, Theme.motion.windowOpenDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, () => {
+				playTween(1, Theme.motion.windowBounceSettleDuration, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out);
 			});
 		} else {
-			cancelTween();
-			progressValue = 0;
-			progress(0);
+			playTween(0, Theme.motion.windowCloseDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		}
+	});
+
+	const instantClosed = () => props.instantClose?.() ?? false;
+	const layerVisible = () => !instantClosed() && (props.visible() || progress() > 0.01);
+	const scale = () => 0.76 + 0.24 * progress();
+	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 18;
+
+	effect(() => {
+		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
+	});
+	const token = {};
+	effect(() => {
+		if (props.visible()) setWindowOpen(token, true);
+		else if (progress() <= 0.01) setWindowOpen(token, false);
+	});
+	cleanup(() => {
+		animationGeneration++;
+		stopTween();
+		driverConnection.Disconnect();
+		driver.Destroy();
+		setWindowOpen(token, false);
 	});
 
 	const instantClosed = () => props.instantClose?.() ?? false;

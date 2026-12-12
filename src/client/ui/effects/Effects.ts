@@ -18,7 +18,17 @@ function getResponsiveScale(): number {
 }
 
 function track(instance: Instance, lifetime: number) {
-	task.delay(lifetime, () => instance.Destroy());
+	let finished = false;
+	let thread: thread;
+	const destroying = instance.Destroying.Connect(() => {
+		if (!finished) task.cancel(thread);
+		destroying.Disconnect();
+	});
+	thread = task.delay(lifetime, () => {
+		finished = true;
+		destroying.Disconnect();
+		instance.Destroy();
+	});
 }
 
 /** Слой поверх интерфейса, куда эффекты кладут временные элементы. */
@@ -240,6 +250,7 @@ export const Effects = {
 		const info = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		TweenService.Create(scale, new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1.12 }).Play();
 		task.delay(0.12, () => {
+			if (scale.Parent === undefined) return;
 			TweenService.Create(scale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale: 1 }).Play();
 		});
 		TweenService.Create(container, info, {
@@ -365,6 +376,7 @@ export const Effects = {
 			Scale: 1,
 		}).Play();
 		task.delay(1.6, () => {
+			if (scale.Parent === undefined) return;
 			TweenService.Create(scale, new TweenInfo(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 				Scale: 0,
 			}).Play();

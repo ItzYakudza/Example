@@ -72,7 +72,7 @@ export const Theme = {
 		windowAnimationSpeed: 0.24,
 		windowOpenDuration: 0.14,
 		windowBounceSettleDuration: 0.055,
-		windowCloseDuration: 0,
+		windowCloseDuration: 0.12,
 		windowCameraDuration: 0.16,
 	},
 } as const;
