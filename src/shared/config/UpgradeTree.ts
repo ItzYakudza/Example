@@ -13,9 +13,9 @@ export interface MysterySlotDef {
 export const MYSTERY_SLOTS: Record<"Main" | UpgradeCategoryId, readonly MysterySlotDef[]> = {
 	Main: [
 		{ q: -1, r: -3, unlockAfter: "ClickPower_III" },
-		{ q: 3, r: 0, unlockAfter: "GemBoost_II" },
+		{ q: 3, r: -1, unlockAfter: "GemBoost_II" },
 		{ q: -3, r: 3, unlockAfter: "RebirthSlots_II" },
-		{ q: 0, r: 4, unlockAfter: "Pets" },
+		{ q: -2, r: 0, unlockAfter: "Pets" },
 	],
 	Precision: [
 		{ q: 0, r: 1 },
@@ -115,15 +115,15 @@ const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
 	AutoClicker_II: { q: 2, r: -2 },
 	AutoClicker_III: { q: 2, r: -3 },
 	Precision: { q: 1, r: -3 },
-	GemBoost_I: { q: 1, r: 0 },
-	GemBoost_II: { q: 2, r: 0 },
-	GemBoost_III: { q: 2, r: 1 },
+	GemBoost_I: { q: 1, r: -1 },
+	GemBoost_II: { q: 2, r: -1 },
+	GemBoost_III: { q: 2, r: 0 },
 	RebirthSlots_I: { q: -1, r: 1 },
 	RebirthSlots_II: { q: -2, r: 2 },
 	RebirthSlots_III: { q: -3, r: 2 },
 	Fortune: { q: -1, r: 2 },
 	// Pets: three branches, with eight visible egg-opening tiers.
-	Pets: { q: 0, r: 1 },
+	Pets: { q: -1, r: 0 },
 	EggOpenAmount_I: { q: 0, r: -1 },
 	EggOpenAmount_II: { q: 0, r: -2 },
 	EggOpenAmount_III: { q: 0, r: -3 },
@@ -132,10 +132,10 @@ const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
 	EggOpenAmount_VI: { q: 0, r: -6 },
 	EggOpenAmount_VII: { q: 0, r: -7 },
 	EggOpenAmount_VIII: { q: 0, r: -8 },
-	EquipPets_I: { q: 2, r: -1 },
-	EquipPets_II: { q: 3, r: -1 },
-	PetStorage_I: { q: -2, r: -1 },
-	PetStorage_II: { q: -3, r: -1 },
+	EquipPets_I: { q: 1, r: 0 },
+	EquipPets_II: { q: 2, r: 0 },
+	PetStorage_I: { q: -1, r: 0 },
+	PetStorage_II: { q: -2, r: 0 },
 
 	// Precision: two compact three-tier branches.
 	CritChance_I: { q: -1, r: 0 },
@@ -393,6 +393,11 @@ export function validateUpgradeTree(): string[] {
 		entries: readonly UpgradeTreeNode[],
 	) => {
 		const occupied = new Map<string, string>();
+		const hexDistance = (a: HexCoord, b: HexCoord) => {
+			const q = a.q - b.q;
+			const r = a.r - b.r;
+			return math.max(math.abs(q), math.abs(r), math.abs(q + r));
+		};
 		const reserve = (q: number, r: number, label: string) => {
 			const key = `${q},${r}`;
 			const previous = occupied.get(key);
@@ -407,13 +412,21 @@ errors.push("Missing coordinates: " + map + "/" + node.Id);
 continue;
 }
 reserve(node.Coord.q, node.Coord.r, node.Id);
+const parentCoord = node.Parent ? entries.find((entry) => entry.Id === node.Parent)?.Coord : { q: 0, r: 0 };
+if (parentCoord && hexDistance(node.Coord, parentCoord) !== 1) {
+errors.push("Non-adjacent tree edge on " + map + ": " + (node.Parent ?? "Hub") + " -> " + node.Id);
+}
 }
 for (let index = 0; index < MYSTERY_SLOTS[map].size(); index++) {
 const slot = MYSTERY_SLOTS[map][index];
 reserve(slot.q, slot.r, "Mystery_" + index);
 if (slot.unlockAfter) {
 const trigger = entries.find((node) => node.Id === slot.unlockAfter);
-if (!trigger) errors.push("Unknown mystery unlock node on " + map + ": " + slot.unlockAfter);
+if (!trigger) {
+errors.push("Unknown mystery unlock node on " + map + ": " + slot.unlockAfter);
+} else if (trigger.Coord && hexDistance(slot, trigger.Coord) !== 1) {
+errors.push("Non-adjacent mystery slot on " + map + ": " + slot.unlockAfter);
+}
 }
 }
 };
