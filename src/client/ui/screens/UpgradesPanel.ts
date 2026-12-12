@@ -1,3 +1,4 @@
+import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
 import { UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
