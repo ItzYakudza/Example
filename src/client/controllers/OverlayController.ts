@@ -189,11 +189,12 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 	const paddingX = preset?.paddingX ?? 16;
 	const paddingY = preset?.paddingY ?? 6;
 	const blockGap = preset?.blockGap ?? 3;
-	const minimumHeight = preset?.minHeight ?? 150;
+	const minimumHeight = preset?.minHeight ?? 0;
 	const resolvedAccent = accentColor ?? preset?.defaultAccent ?? Theme.colors.outline;
 	const blocks = create("Frame")({
 		Name: "Blocks",
-		Size: UDim2.fromScale(1, 1),
+		Size: new UDim2(1, 0, 0, 0),
+		AutomaticSize: Enum.AutomaticSize.Y,
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 99,
@@ -351,21 +352,18 @@ export class OverlayObject {
 		}
 
 		if (theme === "pet") {
-			if (name === "Rarity" || name === "Variant") {
-				const petPreset = Theme.overlay.pet;
-				block.BackgroundColor3 = (this.accentColor ?? petPreset.defaultAccent).Lerp(petPreset.background, petPreset.badgeMix);
-				block.BackgroundTransparency = 0;
-				create("UICorner")({ CornerRadius: new UDim(0, petPreset.badgeCorner) }).Parent = block;
-				create("UIPadding")({
-					PaddingLeft: new UDim(0, petPreset.badgePaddingX),
-					PaddingRight: new UDim(0, petPreset.badgePaddingX),
-					PaddingTop: new UDim(0, petPreset.badgePaddingY),
-					PaddingBottom: new UDim(0, petPreset.badgePaddingY),
-				}).Parent = block;
-			}
 			if (label?.IsA("TextLabel")) {
-				label.TextColor3 = name === "Status" ? Theme.overlay.pet.status : Theme.overlay.pet.text;
-				label.TextXAlignment = name === "Title" ? Enum.TextXAlignment.Left : Enum.TextXAlignment.Center;
+				label.TextColor3 =
+					options?.textColor ??
+					(name === "Status"
+						? Theme.overlay.pet.status
+						: name === "Rarity"
+							? this.accentColor ?? Theme.overlay.pet.defaultAccent
+							: name === "Multiplier"
+								? Theme.overlay.pet.statIcon
+								: Theme.overlay.pet.text);
+				label.TextXAlignment = Enum.TextXAlignment.Center;
+				label.TextYAlignment = Enum.TextYAlignment.Center;
 				if (name === "Title") {
 					label.Font = options?.font ?? Enum.Font.GothamBlack;
 					label.FindFirstChildOfClass("UIGradient")?.Destroy();
