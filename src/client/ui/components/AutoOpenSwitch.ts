@@ -27,7 +27,7 @@ export function AutoOpenSwitch(props: AutoOpenSwitchProps) {
  const container = create("Frame")({
   Name: "AutoOpenSwitch",
   Size: UDim2.fromOffset(88, 102),
-  Position: UDim2.new(0, 20, 1, -18),
+  Position: new UDim2(0, 20, 1, -18),
   AnchorPoint: new Vector2(0, 1),
   BackgroundTransparency: 1,
   BorderSizePixel: 0,

@@ -273,7 +273,6 @@ export function RebirthPanel() {
 	const descending = () => descendingSource() === true;
 	const selectedRebirth = () => selectedRebirthSource() ?? 0;
 	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
-	const orderAnimation = useButtonAnimation(1.12, 0.9);
 	const orderRotationTarget = source(0);
 	const [orderRotation] = tween(orderRotationTarget, 0.14, 0.55);
 	effect(() => orderRotationTarget(descending() ? 180 : 0));

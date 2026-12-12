@@ -12,9 +12,9 @@ export function tween(target: () => number, speed = 0.16, _damping = 0.7): [() =
  let activeTween: Tween | undefined;
  const changed = driver.GetPropertyChangedSignal("Value").Connect(() => value(driver.Value));
  effect(() => {
-  const next = target();
+  const targetValue = target();
   activeTween?.Cancel();
-  activeTween = TweenService.Create(driver, info, { Value: next });
+  activeTween = TweenService.Create(driver, info, { Value: targetValue });
   activeTween.Play();
  });
  cleanup(() => { activeTween?.Cancel(); changed.Disconnect(); driver.Destroy(); });
