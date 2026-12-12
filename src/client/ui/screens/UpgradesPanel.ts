@@ -833,7 +833,6 @@ function buildMap(
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	canSelect: () => boolean,
 	onHubActivated: () => void,
-	zoom: () => number,
 ) {
 	const positions = calculateRadialPositions(nodes);
 	let mapKey: "Main" | UpgradeCategoryId = "Main";
@@ -854,7 +853,7 @@ function buildMap(
 	});
 
 	const metrics = measureRadialTree(positions, hasHub);
-	const canvasScale = create("UIScale")({ Scale: zoom });
+	const canvasScale = create("UIScale")({ Scale: 1 });
 	const children: Record<number, Instance> = {
 		0: canvasScale,
 	};
@@ -1180,7 +1179,6 @@ export function UpgradesPanel() {
 						UiStore.close();
 					}
 				},
-				zoom,
 			);
 			cleanup(() => built.canvas.Destroy());
 			return built;
