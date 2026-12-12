@@ -213,11 +213,6 @@ export function FeatureButton(props: FeatureButtonProps) {
 			buttonAnimation.inputBegan(input);
 			props.onPressStart?.(input);
 		},
-		MouseButton1Up: () => {
-			if (!isPointerDown) return;
-			isPointerDown = false;
-			props.onPressEnd?.();
-		},
 		0: create("UICorner")({ CornerRadius: innerRadius }),
 		1: create("UIGradient")({
 			Color: faceGradient,
@@ -229,7 +224,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	const bodyFrame = create("Frame")({
 		Name: "Body",
-		Size: () => new UDim2(1, 0, 1, -lip * buttonAnimation.pressProgress()),
+		Size: UDim2.fromScale(1, 1),
 		Position: UDim2.fromScale(0.5, 1),
 		AnchorPoint: new Vector2(0.5, 1),
 		BackgroundColor3: () => lastColor(faceGradient()).Lerp(BLACK, STYLE.LipDarken),

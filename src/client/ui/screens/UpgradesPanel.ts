@@ -1,4 +1,3 @@
-import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
 import { UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
@@ -1038,9 +1037,6 @@ export function UpgradesPanel() {
 	const zoom = source(1);
 	const panX = source(0);
 	const panY = source(0);
-	const [displayZoom] = tween(zoom, Theme.motion.upgradeNodeRevealSpeed, 0.7);
-	const [displayPanX] = tween(panX, Theme.motion.upgradeNodeRevealSpeed, 0.7);
-	const [displayPanY] = tween(panY, Theme.motion.upgradeNodeRevealSpeed, 0.7);
 
 	let canvasWidth = 0;
 	let canvasHeight = 0;
@@ -1157,9 +1153,9 @@ export function UpgradesPanel() {
 						UiStore.close();
 					}
 				},
-				displayZoom,
-				displayPanX,
-				displayPanY,
+				zoom,
+				panX,
+				panY,
 			);
 			cleanup(() => built.canvas.Destroy());
 			return built;
