@@ -1,8 +1,21 @@
 import { RunService } from "@rbxts/services";
 import { DATA_VERSION, PetRecord, PlayerData } from "./PlayerData";
+import { bestPetIds } from "shared/config/Pets";
 
 /** migrations[n] переводит данные версии n в версию n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+ [12]: (data) => {
+  const upgrades = data.Upgrades ?? {};
+  // Existing profiles had the full 200-slot inventory before storage upgrades existed.
+  if (upgrades.PetStorage === undefined) upgrades.PetStorage = 2;
+  data.Upgrades = upgrades;
+
+  const previouslyEquipped = (data.Pets ?? []).filter(pet => pet.Equipped);
+  const keepEquipped = new Set(bestPetIds(previouslyEquipped, 3));
+  for (const pet of data.Pets ?? []) {
+   if (pet.Equipped && !keepEquipped.has(pet.Id)) pet.Equipped = false;
+  }
+ },
  [11]: (data) => {
   const record = data as unknown as Record<string, unknown>;
   const oldAutoClick = record.AutoClick;

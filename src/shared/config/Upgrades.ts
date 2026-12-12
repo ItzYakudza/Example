@@ -9,6 +9,7 @@ import {
 } from "shared/config/ClickBonuses";
 import { BASE_REBIRTH_SLOTS, REBIRTH_OPTIONS } from "shared/config/RebirthOptions";
 import { EGG_OPEN_AMOUNTS, eggOpenAmount } from "shared/config/EggOpening";
+import { equippedPetLimit, petInventoryLimit } from "shared/config/Pets";
 
 export type UpgradeId =
 	| "ClickPower"
@@ -30,6 +31,8 @@ export interface UpgradeDef {
 	CostGrowth: number;
 	/** Текст эффекта на данном уровне (0 = не куплено). */
 	Describe: (level: number) => string;
+	/** Visible upgrade nodes in the tree; omitted upgrades keep the compact three-tier layout. */
+	TierCount?: number;
 }
 
 /** Множитель ценности клика: x1.00, x1.15, x1.32, … (каждый уровень умножает на 1.15). */
@@ -125,9 +128,28 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		Id: "EggOpenAmount",
 		Name: "Egg Amount",
 		MaxLevel: EGG_OPEN_AMOUNTS.size() - 1,
+		TierCount: 8,
 		BaseCost: 10,
 		CostGrowth: 1.6,
 		Describe: (level) => `Open up to ${eggOpenAmount(level)} eggs at once`,
+	},
+	{
+		Id: "EquipPets",
+		Name: "Equip Pets",
+		MaxLevel: 2,
+		TierCount: 2,
+		BaseCost: 250,
+		CostGrowth: 2.4,
+		Describe: (level) => `Equip up to ${equippedPetLimit(level)} pets`,
+	},
+	{
+		Id: "PetStorage",
+		Name: "Pet Storage",
+		MaxLevel: 2,
+		TierCount: 2,
+		BaseCost: 200,
+		CostGrowth: 2.5,
+		Describe: (level) => `${petInventoryLimit(level)} pet storage slots`,
 	},
 ];
 

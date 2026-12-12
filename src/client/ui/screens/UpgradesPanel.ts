@@ -13,6 +13,7 @@ import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { getUpgrade, UpgradeDef } from "shared/config/Upgrades";
 import {
 	CATEGORY_UPGRADE_TREES,
+	UPGRADE_CATEGORIES,
 	categoryUpgradeKey,
 	getUpgradeCategory,
 	getUpgradeNode,
@@ -109,10 +110,10 @@ function getNodeState(node: UpgradeTreeNode, active: () => boolean) {
 		node.Type === "Upgrade" && node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
 	const categoryDef = node.Type === "Category" ? getUpgradeCategory(node.Id) : undefined;
 	const nodeLevel = node.Level ?? 1;
-	const tierTargets = def ? upgradeTierTargets(def.MaxLevel) : [];
+	const tierTargets = def ? upgradeTierTargets(def.MaxLevel, def.TierCount) : [];
 	const targetLevel = def ? (tierTargets[nodeLevel - 1] ?? node.TargetLevel ?? nodeLevel) : 1;
 	const previousTargetLevel = nodeLevel === 1 ? 0 : (tierTargets[nodeLevel - 2] ?? targetLevel - 1);
-	const tierCount = def ? upgradeTierCount(def.MaxLevel) : 1;
+	const tierCount = def ? upgradeTierCount(def.MaxLevel, def.TierCount) : 1;
 	const dataKey = nodeDataKey(node);
 
 	const ownLevel = PlayerDataStore.pickFrom<number>(
@@ -436,6 +437,18 @@ function UpgradeNodeCard(
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
 		},
+		EquipPets: {
+			icon: Assets.equipPets,
+			top: Color3.fromRGB(70, 220, 145),
+			bottom: Color3.fromRGB(20, 145, 85),
+			glow: Color3.fromRGB(135, 255, 190),
+		},
+		PetStorage: {
+			icon: Assets.petStorage,
+			top: Color3.fromRGB(70, 220, 145),
+			bottom: Color3.fromRGB(20, 145, 85),
+			glow: Color3.fromRGB(135, 255, 190),
+		},
 	};
 
 	const categoryPalette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
@@ -450,6 +463,12 @@ function UpgradeNodeCard(
 			top: Color3.fromRGB(255, 190, 55),
 			bottom: Color3.fromRGB(245, 112, 0),
 			glow: Color3.fromRGB(255, 225, 125),
+		},
+		Pets: {
+			icon: Assets.equipPets,
+			top: Color3.fromRGB(90, 225, 155),
+			bottom: Color3.fromRGB(25, 145, 90),
+			glow: Color3.fromRGB(150, 255, 195),
 		},
 	};
 
@@ -820,12 +839,15 @@ function buildMap(
 	panY: () => number,
 ) {
 	const positions = calculateRadialPositions(nodes);
-	const mapKey: "Main" | UpgradeCategoryId =
-		nodes === MAIN_UPGRADE_TREE
-			? "Main"
-			: nodes === CATEGORY_UPGRADE_TREES.Precision
-				? "Precision"
-					: "Fortune";
+	let mapKey: "Main" | UpgradeCategoryId = "Main";
+	if (nodes !== MAIN_UPGRADE_TREE) {
+		for (const category of UPGRADE_CATEGORIES) {
+			if (nodes === CATEGORY_UPGRADE_TREES[category.Id]) {
+				mapKey = category.Id;
+				break;
+			}
+		}
+	}
 	const mysterySlots = MYSTERY_SLOTS[mapKey];
 	const isMainMap = mapKey === "Main";
 	const hasHub = true;

@@ -7,6 +7,8 @@ import { PetInventory } from "client/controllers/pets/PetInventory";
 export const PetController: ServiceModule & {
 	pets: typeof PetInventory.pets;
 	clicks: typeof PetInventory.clicks;
+	equippedLimit: typeof PetInventory.equippedLimit;
+	storageLimit: typeof PetInventory.storageLimit;
 	selectedEgg: typeof PetHatchController.selectedEgg;
 	busy: typeof PetHatchController.busy;
 	revealing: typeof PetHatchController.revealing;
@@ -31,6 +33,8 @@ export const PetController: ServiceModule & {
 	DependsOn: ["PlayerDataController"],
 	pets: PetInventory.pets,
 	clicks: PetInventory.clicks,
+	equippedLimit: PetInventory.equippedLimit,
+	storageLimit: PetInventory.storageLimit,
 	selectedEgg: PetHatchController.selectedEgg,
 	busy: PetHatchController.busy,
 	revealing: PetHatchController.revealing,

@@ -4,7 +4,7 @@ import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
 import {
 	EGGS, EggDefinition, EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, EGG_WORLD_LAYOUT,
-	MAX_EQUIPPED_PETS, MAX_PET_INVENTORY, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet,
+	equippedPetLimit, petInventoryLimit, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet,
 	rollPet, rollShiny, rollVariant,
 } from "shared/config/Pets";
 import { PlayerData, PetRecord } from "shared/data/PlayerData";
@@ -134,8 +134,9 @@ function getVisualSnapshot(player: Player): PetVisualSnapshot {
 	const data = PlayerDataService.getData(player);
 	const pets: PetRecord[] = [];
 	if (!data) return { UserId: player.UserId, Username: player.Name, Pets: pets };
+	const equippedLimit = equippedPetLimit(getUpgradeLevel(data, "EquipPets"));
 	for (const pet of data.Pets ?? []) {
-		if (pet.Equipped && pets.size() < MAX_EQUIPPED_PETS) pets.push(copyRecord(pet));
+		if (pet.Equipped && pets.size() < equippedLimit) pets.push(copyRecord(pet));
 	}
 	return { UserId: player.UserId, Username: player.Name, Pets: pets };
 }
@@ -220,7 +221,7 @@ export const PetService: ServiceModule & {
 
 		// The client only names a button. How many eggs it means is decided here from the player's own data.
 		const maxOpen = eggOpenAmount(getUpgradeLevel(data, "EggOpenAmount"));
-		const freeSlots = MAX_PET_INVENTORY - (data.Pets?.size() ?? 0);
+		const freeSlots = petInventoryLimit(getUpgradeLevel(data, "PetStorage")) - (data.Pets?.size() ?? 0);
 		const count = hatchCount(choice, maxOpen, freeSlots, data.Clicks, egg.Price);
 		if (count > freeSlots || freeSlots <= 0) {
 			sendHatchResult(player, false, "Pet inventory is full.", eggId);
@@ -249,7 +250,7 @@ export const PetService: ServiceModule & {
 			Network.fireClient("ShopPurchaseResult", player, false, "This offer is unavailable.");
 			return;
 		}
-		if ((data.Pets?.size() ?? 0) >= MAX_PET_INVENTORY) {
+		if ((data.Pets?.size() ?? 0) >= petInventoryLimit(getUpgradeLevel(data, "PetStorage"))) {
 			Network.fireClient("ShopPurchaseResult", player, false, "Pet inventory is full.");
 			return;
 		}
@@ -278,8 +279,9 @@ export const PetService: ServiceModule & {
 			if (pet.Id === instanceId) target = pet;
 		}
 		if (!target || target.Equipped === equipped) return;
-		if (equipped && equippedCount >= MAX_EQUIPPED_PETS) {
-			notice(player, "Your team is full (" + MAX_EQUIPPED_PETS + "/" + MAX_EQUIPPED_PETS + "). Unequip a pet first.");
+		const equippedLimit = equippedPetLimit(getUpgradeLevel(data, "EquipPets"));
+		if (equipped && equippedCount >= equippedLimit) {
+			notice(player, "Your team is full (" + equippedLimit + "/" + equippedLimit + "). Unequip a pet first.");
 			return;
 		}
 		target.Equipped = equipped;
@@ -347,7 +349,7 @@ export const PetService: ServiceModule & {
 		if (!data) return;
 		const inventory = copyInventory(data.Pets);
 		const best = new Set<string>();
-		for (const id of bestPetIds(inventory)) best.add(id);
+		for (const id of bestPetIds(inventory, equippedPetLimit(getUpgradeLevel(data, "EquipPets")))) best.add(id);
 
 		let changed = false;
 		for (const pet of inventory) {

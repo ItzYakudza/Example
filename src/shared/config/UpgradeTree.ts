@@ -1,7 +1,7 @@
 import { PlayerData } from "shared/data/PlayerData";
 import { UPGRADES, getUpgrade, getUpgradeLevel, upgradeCost, UpgradeId } from "shared/config/Upgrades";
 
-export type UpgradeCategoryId = "Precision" | "Fortune";
+export type UpgradeCategoryId = "Precision" | "Fortune" | "Pets";
 
 export interface MysterySlotDef {
 	q: number;
@@ -15,7 +15,7 @@ export const MYSTERY_SLOTS: Record<"Main" | UpgradeCategoryId, readonly MysteryS
 		{ q: -1, r: -3, unlockAfter: "ClickPower_III" },
 		{ q: 3, r: 0, unlockAfter: "GemBoost_II" },
 		{ q: -3, r: 3, unlockAfter: "RebirthSlots_II" },
-		{ q: 0, r: 4, unlockAfter: "EggOpenAmount_III" },
+		{ q: 0, r: 4, unlockAfter: "Pets" },
 	],
 	Precision: [
 		{ q: 0, r: 1 },
@@ -26,6 +26,7 @@ export const MYSTERY_SLOTS: Record<"Main" | UpgradeCategoryId, readonly MysteryS
 		{ q: 0, r: 1 },
 		{ q: 1, r: 0 },
 	],
+	Pets: [],
 };
 
 export interface UpgradeCategoryDef {
@@ -74,9 +75,9 @@ function upgradeNodeId(id: UpgradeId, level: number): string {
 	return `${id}_${toRomanNumeral(level)}`;
 }
 
-/** Keeps short upgrades intact and compresses longer ones into at most three compact tiers. */
-export function upgradeTierTargets(maxLevel: number): number[] {
-	const tierCount = math.min(maxLevel, 3);
+/** Distributes upgrade levels across the requested number of visible tree nodes. */
+export function upgradeTierTargets(maxLevel: number, requestedTiers = 3): number[] {
+	const tierCount = math.min(maxLevel, requestedTiers);
 	if (tierCount <= 0) return [];
 
 	const remainingLevels = maxLevel - 1;
@@ -90,12 +91,12 @@ export function upgradeTierTargets(maxLevel: number): number[] {
 	return targets;
 }
 
-export function upgradeTierCount(maxLevel: number): number {
-	return upgradeTierTargets(maxLevel).size();
+export function upgradeTierCount(maxLevel: number, requestedTiers = 3): number {
+	return upgradeTierTargets(maxLevel, requestedTiers).size();
 }
 
 export function upgradeTierCost(def: (typeof UPGRADES)[number], tier: number, currentLevel?: number): number {
-	const targets = upgradeTierTargets(def.MaxLevel);
+	const targets = upgradeTierTargets(def.MaxLevel, def.TierCount);
 	if (tier < 1 || tier > targets.size()) return math.huge;
 	const previousTarget = tier === 1 ? 0 : targets[tier - 2];
 	const target = targets[tier - 1];
@@ -121,9 +122,20 @@ const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
 	RebirthSlots_II: { q: -2, r: 2 },
 	RebirthSlots_III: { q: -3, r: 2 },
 	Fortune: { q: -1, r: 2 },
-	EggOpenAmount_I: { q: 0, r: 1 },
-	EggOpenAmount_II: { q: 0, r: 2 },
-	EggOpenAmount_III: { q: 0, r: 3 },
+	// Pets: three branches, with eight visible egg-opening tiers.
+	Pets: { q: 0, r: 1 },
+	EggOpenAmount_I: { q: 0, r: -1 },
+	EggOpenAmount_II: { q: 0, r: -2 },
+	EggOpenAmount_III: { q: 0, r: -3 },
+	EggOpenAmount_IV: { q: 0, r: -4 },
+	EggOpenAmount_V: { q: 0, r: -5 },
+	EggOpenAmount_VI: { q: 0, r: -6 },
+	EggOpenAmount_VII: { q: 0, r: -7 },
+	EggOpenAmount_VIII: { q: 0, r: -8 },
+	EquipPets_I: { q: 2, r: -1 },
+	EquipPets_II: { q: 3, r: -1 },
+	PetStorage_I: { q: -2, r: -1 },
+	PetStorage_II: { q: -3, r: -1 },
 
 	// Precision: two compact three-tier branches.
 	CritChance_I: { q: -1, r: 0 },
@@ -143,7 +155,7 @@ function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
 	const def = UPGRADES.find((upgrade) => upgrade.Id === id);
 	if (!def) return [];
 	const nodes: UpgradeTreeNode[] = [];
-	const targets = upgradeTierTargets(def.MaxLevel);
+	const targets = upgradeTierTargets(def.MaxLevel, def.TierCount);
 	for (let tier = 1; tier <= targets.size(); tier++) {
 		const targetLevel = targets[tier - 1];
 		nodes.push({
@@ -162,6 +174,7 @@ function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
 export const UPGRADE_CATEGORIES: readonly UpgradeCategoryDef[] = [
 	{ Id: "Precision", Name: "PRECISION", Description: "Critical hit upgrades", Parent: "AutoClicker_I" },
 	{ Id: "Fortune", Name: "FORTUNE", Description: "Find extra gems while clicking", Parent: "RebirthSlots_I" },
+	{ Id: "Pets", Name: "PETS", Description: "Expand your pet team, storage and egg hatching", Parent: "ClickPower_I" },
 ];
 
 export function getUpgradeCategory(id: string): UpgradeCategoryDef | undefined {
@@ -180,9 +193,9 @@ export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
 	...upgradeChain("AutoClicker", "ClickPower_I"),
 	...upgradeChain("GemBoost", "ClickPower_I"),
 	...upgradeChain("RebirthSlots"),
-	...upgradeChain("EggOpenAmount"),
 	categoryNode("Precision"),
 	categoryNode("Fortune"),
+	categoryNode("Pets"),
 ];
 
 export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeTreeNode[]> = {
@@ -192,6 +205,11 @@ export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeT
 	],
 	Fortune: [
 		...upgradeChain("GemFinder"),
+	],
+	Pets: [
+		...upgradeChain("EggOpenAmount"),
+		...upgradeChain("EquipPets"),
+		...upgradeChain("PetStorage"),
 	],
 };
 
@@ -269,7 +287,7 @@ export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
 		const parent = getUpgradeNode(node.Parent);
 		if (!parent || !isUpgradeNodePurchased(data, parent)) return false;
 	}
-	const targets = upgradeTierTargets(getUpgrade(node.UpgradeId)!.MaxLevel);
+	const targets = upgradeTierTargets(getUpgrade(node.UpgradeId)!.MaxLevel, getUpgrade(node.UpgradeId)!.TierCount);
 	const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
 	const currentLevel = getUpgradeLevel(data, node.UpgradeId);
 	const targetLevel = node.TargetLevel ?? targets[node.Level - 1];
@@ -303,7 +321,7 @@ if (node.Type === "Category") return false;
 if (!node.UpgradeId || !node.Level) return false;
 const def = getUpgrade(node.UpgradeId);
 if (!def) return false;
-const targets = upgradeTierTargets(def.MaxLevel);
+const targets = upgradeTierTargets(def.MaxLevel, def.TierCount);
 const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
 const currentLevel = (upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0;
 const targetLevel = node.TargetLevel;
@@ -411,11 +429,11 @@ if (
 !node.Level ||
 node.Level < 1 ||
 node.Level % 1 !== 0 ||
-(def && node.Level > upgradeTierCount(def.MaxLevel))
+(def && node.Level > upgradeTierCount(def.MaxLevel, def.TierCount))
 ) {
 errors.push("Invalid level: " + node.Id);
 }
-if (def && node.Level && node.TargetLevel !== upgradeTierTargets(def.MaxLevel)[node.Level - 1]) {
+if (def && node.Level && node.TargetLevel !== upgradeTierTargets(def.MaxLevel, def.TierCount)[node.Level - 1]) {
 errors.push("Invalid target level: " + node.Id);
 }
 if (def && node.Level) {
@@ -449,7 +467,7 @@ errors.push("Cross-map edge: " + parent.Id + " -> " + node.Id);
 }
 for (const def of UPGRADES) {
 const set = coverage.get(def.Id);
-const expectedTiers = upgradeTierCount(def.MaxLevel);
+const expectedTiers = upgradeTierCount(def.MaxLevel, def.TierCount);
 if (!set || set.size() !== expectedTiers) {
 errors.push("Incomplete tier coverage: " + def.Id);
 } else {

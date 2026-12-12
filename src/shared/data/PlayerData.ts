@@ -1,7 +1,7 @@
 // shared/data/PlayerData.ts
 
 /** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 12;
+export const DATA_VERSION = 13;
 
 export interface PassRecord {
 	Owned: boolean;
@@ -31,8 +31,11 @@ export type UpgradeStorageKey =
 	| "CritPower"
 	| "GemFinder"
 	| "EggOpenAmount"
+	| "EquipPets"
+	| "PetStorage"
 	| "Category_Precision"
-	| "Category_Fortune";
+	| "Category_Fortune"
+	| "Category_Pets";
 export type UpgradeProgress = Partial<Record<UpgradeStorageKey, number>>;
 
 export interface PlayerData {

@@ -6,7 +6,7 @@ import { SimButton } from "client/ui/components/SimButton";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import {
-	MAX_EQUIPPED_PETS, MAX_PET_INVENTORY, equippedPetMultiplier, getPet, getPetMultiplier, rarityRank,
+	MAX_EQUIPPED_PETS, equippedPetMultiplier, getPet, getPetMultiplier, rarityRank,
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -54,6 +54,8 @@ export function PetsPanel() {
 	// Inventory is only copied while the window is open; a closed panel costs nothing.
 	const shown = source<PetRecord[]>([]);
 	const clicks = source(0);
+	const equippedLimit = PetController.equippedLimit;
+	const storageLimit = PetController.storageLimit;
 	effect(() => {
 		if (!open()) return;
 		shown(PetController.pets());
@@ -277,6 +279,7 @@ export function PetsPanel() {
 					Name: "TeamSlot" + i,
 					Size: UDim2.fromOffset(48, 48),
 					LayoutOrder: i,
+					Visible: () => slotIndex < equippedLimit(),
 					AutoButtonColor: false,
 					BorderSizePixel: 0,
 					BackgroundColor3: () => (equipped()[slotIndex] ? Color3.fromRGB(48, 91, 77) : Color3.fromRGB(37, 45, 70)),
@@ -308,7 +311,7 @@ export function PetsPanel() {
 			Name: "TeamCount",
 			Size: UDim2.fromOffset(290, 54),
 			BackgroundTransparency: 1,
-			Text: () => "YOUR TEAM  " + equipped().size() + "/" + MAX_EQUIPPED_PETS,
+			Text: () => "YOUR TEAM  " + equipped().size() + "/" + equippedLimit(),
 			TextXAlignment: Enum.TextXAlignment.Left,
 			TextSize: 28,
 			FontFace: Theme.fonts.display,
@@ -329,7 +332,7 @@ export function PetsPanel() {
 			for (const record of shown()) if (record.Locked) locked++;
 			const message = PetController.resultMessage();
 			return (
-				"PETS  " + shown().size() + "/" + MAX_PET_INVENTORY + "   •   LOCKED " + locked +
+				"PETS  " + shown().size() + "/" + storageLimit() + "   •   LOCKED " + locked +
 				"   •   CLICK BONUS x" + string.format("%.2f", equippedPetMultiplier(shown())) +
 				"   •   " + formatCompact(clicks()) + " CLICKS" + (message !== "" ? "   •   " + message : "")
 			);
