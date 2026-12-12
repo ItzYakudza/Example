@@ -455,7 +455,7 @@ export function TutorialOverlay() {
 		alive = false;
 		playerGuiAdded.Disconnect();
 		playerGuiRemoving.Disconnect();
-		dataConnection.Disconnect();
+		dataConnection();
 		overlaySizeConnection.Disconnect();
 		disconnectAll(appConnections);
 		clearTargetWatch();
