@@ -25,7 +25,7 @@ export function AnnouncementOverlay() {
 		const admin = source<string | undefined>("");
 		const message = source<string | undefined>("");
 		const visible = source<boolean | undefined>(false);
-		const [animatedScale] = tween(() => visible() === true ? 1 : 0, 0.13, 0.72);
+		const [animatedScale] = tween(() => visible() === true ? 1 : 0, 0.16);
 		const slot: AnnouncementSlot = {
 			admin,
 			message,
@@ -40,7 +40,7 @@ export function AnnouncementOverlay() {
 			ZIndex: 501,
 			Size: UDim2.fromOffset(650, 82),
 			BackgroundColor3: Color3.fromRGB(25, 28, 48),
-			BackgroundTransparency: () => 1 - slot.scale() * 0.08,
+			BackgroundTransparency: () => 1 - slot.scale() * 0.92,
 			BorderSizePixel: 0,
 			Visible: () => slot.scale() > 0.01,
 			LayoutOrder: index,

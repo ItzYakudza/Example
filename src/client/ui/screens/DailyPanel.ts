@@ -46,7 +46,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cardCorner) }),
 		[1]: create("UIStroke")({
-			Color: () => (isToday() && claimable() ? Color3.fromRGB(255, 245, 160) : Color3.fromRGB(15, 16, 32)),
+			Color: () => (isToday() && claimable() ? Color3.fromRGB(255, 245, 160) : Theme.colors.outline),
 			Thickness: () => (isToday() && claimable() ? 5 : 4),
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
@@ -65,7 +65,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
 			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(20, 20, 30),
+				Color: Theme.colors.textOutline,
 				Thickness: 3,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),

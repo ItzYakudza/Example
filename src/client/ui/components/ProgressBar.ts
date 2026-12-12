@@ -17,7 +17,7 @@ export interface ProgressBarProps {
 
 /** Rounded progress bar without CanvasGroup or custom end-cap geometry. */
 export function ProgressBar(props: ProgressBarProps) {
-	const [smooth] = tween(() => math.clamp(props.fraction(), 0, 1), 0.18, 0.9);
+	const [smooth] = tween(() => math.clamp(props.fraction(), 0, 1), 0.22);
 	const baseZ = props.zIndex ?? 1;
 
 	return create("Frame")({

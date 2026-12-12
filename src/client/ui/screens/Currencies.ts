@@ -32,7 +32,7 @@ function useAnimatedStat(key: StatKey) {
 	const display = source(0);
 	const counter = createCounter(0, (value) => display(value), 5);
 	const pulseTarget = source(1);
-	const [pulse] = tween(pulseTarget, 0.14, 0.5);
+	const [pulse] = tween(pulseTarget, 0.1);
 	let pulseGeneration = 0;
 
 	const disconnect = PlayerDataController.onChanged.connect((data, action) => {

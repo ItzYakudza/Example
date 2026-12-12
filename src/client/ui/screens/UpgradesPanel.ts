@@ -332,7 +332,7 @@ function UpgradeNodeCard(
 	onAppearComplete: () => void,
 ) {
 	const revealProgressTarget = source(0);
-	const [revealProgress] = tween(revealProgressTarget, Theme.motion.upgradeNodeRevealSpeed, 0.7);
+	const [revealProgress] = tween(revealProgressTarget, Theme.motion.upgradeNodeRevealDuration);
 	const buttonAnimation = useButtonAnimation();
 	const isHovered = source(false);
 
@@ -664,7 +664,7 @@ function UpgradeNodeCard(
 		const angle = (i / 14) * math.pi * 2;
 		const distance = 58 + (i % 4) * 15;
 		const particleTarget = source(0);
-		const [particleProgress] = tween(particleTarget, Theme.motion.upgradePurchaseEffectSpeed);
+		const [particleProgress] = tween(particleTarget, Theme.motion.upgradePurchaseEffectDuration);
 		const particle = create("Frame")({
 			Name: "UpgradeBurst",
 			Visible: () => particleProgress() > 0 && particleProgress() < 1,
@@ -696,7 +696,7 @@ function UpgradeNodeCard(
 	}
 
 	const textTarget = source(0);
-	const [textProgress] = tween(textTarget, Theme.motion.upgradePurchaseEffectSpeed);
+	const [textProgress] = tween(textTarget, Theme.motion.upgradePurchaseEffectDuration);
 	const textVisible = source(false);
 	const purchaseText = source("");
 	const floatingText = create("TextLabel")({
@@ -757,7 +757,7 @@ function UpgradeNodeCard(
 
 function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay = 0) {
 	const revealProgressTarget = source(0);
-	const [revealProgress] = tween(revealProgressTarget, 0.18, 0.7);
+	const [revealProgress] = tween(revealProgressTarget, 0.2);
 
 	let alive = true;
 	let wasVisible = false;
@@ -919,7 +919,7 @@ function buildMap(
 		orderedSiblings.sort(compareByPosition);
 		orderedSiblings.forEach((node, index) => {
 			const stagger = orderedSiblings.size() <= 1 ? 0 : index / (orderedSiblings.size() - 1);
-			revealDelays.set(node.Id, stagger * Theme.motion.upgradeNodeRevealSpeed);
+			revealDelays.set(node.Id, stagger * Theme.motion.upgradeNodeRevealDuration);
 		});
 	});
 

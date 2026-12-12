@@ -34,7 +34,7 @@ export function CodesPanel() {
 
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.inputCorner) }),
 		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(15, 16, 32),
+			Color: Theme.colors.outline,
 			Thickness: 4,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),

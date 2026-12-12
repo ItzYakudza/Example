@@ -1,66 +1,44 @@
-import { TweenService } from "@rbxts/services";
 import { cleanup, effect, source } from "@rbxts/vide";
+import { onFrame } from "client/ui/utils/frameLoop";
 
-/** Retargetable numeric UI transition backed by TweenService. */
-export function tween(target: () => number, duration = 0.16, _damping = 0.7): [() => number] {
-	const initial = target();
-	const value = source(initial);
-	const driver = new Instance("NumberValue");
-	driver.Value = initial;
-
-	let activeTween: Tween | undefined;
-	let completedConnection: RBXScriptConnection | undefined;
+/**
+ * Reactive numeric animation. Duration is measured in seconds and retargeting continues
+ * from the current value. The optional damping argument remains for backwards compatibility.
+ */
+export function tween(target: () => number, duration = 0.16, _damping?: number): [() => number] {
+	let current = target();
+	const value = source(current);
+	let stopFrame: (() => void) | undefined;
 
 	const stop = () => {
-		completedConnection?.Disconnect();
-		completedConnection = undefined;
-		if (activeTween) {
-			activeTween.Cancel();
-			activeTween.Destroy();
-			activeTween = undefined;
-		}
+		stopFrame?.();
+		stopFrame = undefined;
 	};
-
-	const changedConnection = driver.Changed.Connect((nextValue) => {
-		value(nextValue);
-	});
 
 	effect(() => {
 		const targetValue = target();
 		stop();
-		const from = driver.Value;
-		if (math.abs(targetValue - from) < 0.0001) {
-			driver.Value = targetValue;
-			value(targetValue);
+		const from = current;
+		if (duration <= 0 || math.abs(targetValue - from) < 0.0001) {
+			current = targetValue;
+			value(current);
 			return;
 		}
 
-		const transitionDuration = math.clamp(duration, 0.06, 0.45);
-		const nextTween = TweenService.Create(
-			driver,
-			new TweenInfo(transitionDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Value: targetValue },
-		);
-		activeTween = nextTween;
-		completedConnection = nextTween.Completed.Connect((state) => {
-			if (activeTween !== nextTween) return;
-			completedConnection?.Disconnect();
-			completedConnection = undefined;
-			activeTween = undefined;
-			nextTween.Destroy();
-			if (state === Enum.PlaybackState.Completed) {
-				driver.Value = targetValue;
-				value(targetValue);
+		const startedAt = os.clock();
+		stopFrame = onFrame(() => {
+			const alpha = math.clamp((os.clock() - startedAt) / duration, 0, 1);
+			const eased = 1 - math.pow(1 - alpha, 2);
+			current = from + (targetValue - from) * eased;
+			value(current);
+			if (alpha >= 1) {
+				current = targetValue;
+				value(current);
+				stop();
 			}
 		});
-		nextTween.Play();
 	});
 
-	cleanup(() => {
-		stop();
-		changedConnection.Disconnect();
-		driver.Destroy();
-	});
-
+	cleanup(stop);
 	return [value];
 }

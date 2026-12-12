@@ -1,7 +1,8 @@
-import { TweenService, UserInputService } from "@rbxts/services";
+import { TweenService } from "@rbxts/services";
 import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 import { centeredAnchorPosition } from "client/ui/utils/buttonAnimation";
+import { onPointerRelease } from "client/ui/utils/pointer";
 
 const STYLE = {
 	LipHeight: 6,
@@ -136,13 +137,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 		}
 	};
 
-	const releaseConnection = UserInputService.InputEnded.Connect((input) => {
+	const stopListening = onPointerRelease((input) => {
 		if (!isPointerDown || activeInput !== input) return;
-		if (
-			input.UserInputType !== Enum.UserInputType.MouseButton1 &&
-			input.UserInputType !== Enum.UserInputType.Touch
-		) return;
-
 		isPointerDown = false;
 		activeInput = undefined;
 		if (input.UserInputType === Enum.UserInputType.Touch) isHovered = false;
@@ -150,7 +146,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		props.onPressEnd?.(input);
 	});
 	cleanup(() => {
-		releaseConnection.Disconnect();
+		stopListening();
 		for (const connection of tweenConnections) connection.Disconnect();
 		tweenConnections = [];
 		for (const activeTween of activeTweens) {

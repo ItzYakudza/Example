@@ -6,6 +6,8 @@ import { setManualClickPosition } from "client/ui/effects/FeedbackEffects";
 import { AutoClickerSwitch } from "client/ui/components/AutoClickerSwitch";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
+import { UiStore } from "client/ui/stores/UiStore";
+import { onPointerRelease } from "client/ui/utils/pointer";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import { CLICK_AREA_WIDTH, clickAreaPosition } from "client/ui/utils/ClickAreaPosition";
@@ -94,30 +96,21 @@ export function Clicks() {
 		[1]: AutoClickerSwitch(),
 	});
 
-	const buttonReleaseConnection = UserInputService.InputEnded.Connect((input) => {
+	cleanup(onPointerRelease(() => {
 		if (!isPressingButton) return;
-		if (
-			input.UserInputType === Enum.UserInputType.MouseButton1 ||
-			input.UserInputType === Enum.UserInputType.Touch
-		) {
-			isPressingButton = false;
-			
+		isPressingButton = false;
 
-			const clickButton = clickAreaFrame.FindFirstChild("ClickButton", true);
-			if (clickButton?.IsA("GuiObject")) {
-				const buttonPosition = clickButton.AbsolutePosition;
-				const buttonSize = clickButton.AbsoluteSize;
-				const center = buttonPosition.add(buttonSize.div(2));
-				Effects.clickButtonRipple(clickAreaFrame, center, buttonSize);
-			}
-		}
-	});
-	cleanup(buttonReleaseConnection);
+		const clickButton = clickAreaFrame.FindFirstChild("ClickButton", true);
+		if (!clickButton || !clickButton.IsA("GuiObject")) return;
+		const center = clickButton.AbsolutePosition.add(clickButton.AbsoluteSize.div(2));
+		Effects.clickButtonRipple(clickAreaFrame, center, clickButton.AbsoluteSize);
+	}));
 
 	// Клик по свободной области обрабатывается глобально, не перекрывая стандартный ввод камеры.
 	// Если Roblox уже передал ввод GUI-кнопке/окну, не засчитываем второй клик.
 	const freeAreaClickConnection = UserInputService.InputBegan.Connect((input, gameProcessedEvent) => {
 		if (gameProcessedEvent) return;
+		if (UiStore.active() !== undefined) return;
 		if (
 			input.UserInputType === Enum.UserInputType.MouseButton1 ||
 			input.UserInputType === Enum.UserInputType.Touch

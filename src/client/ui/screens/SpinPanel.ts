@@ -48,7 +48,7 @@ function makeCard(prize: SpinPrize, order: number): Frame {
 
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
 		[1]: create("UIStroke")({
-			Color: Color3.fromRGB(15, 16, 32),
+			Color: Theme.colors.outline,
 			Thickness: Theme.sizes.strokeStrong,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
@@ -74,7 +74,7 @@ function makeCard(prize: SpinPrize, order: number): Frame {
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
 			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(20, 20, 30),
+				Color: Theme.colors.textOutline,
 				Thickness: Theme.sizes.strokeStrong,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
@@ -89,7 +89,7 @@ function makeCard(prize: SpinPrize, order: number): Frame {
 			TextColor3: Color3.fromRGB(255, 255, 255),
 
 			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(20, 20, 30),
+				Color: Theme.colors.textOutline,
 				Thickness: 3,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
@@ -234,7 +234,7 @@ export function SpinPanel() {
 				TextColor3: () => (freeReady() ? Color3.fromRGB(110, 235, 130) : Color3.fromRGB(215, 220, 245)),
 
 				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(20, 20, 30),
+					Color: Theme.colors.textOutline,
 					Thickness: 3,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
@@ -257,7 +257,7 @@ export function SpinPanel() {
 				size: new UDim2(1, 0, 0, 72),
 				layoutOrder: 4,
 				color: () => (freeReady() ? Color3.fromRGB(70, 200, 100) : Color3.fromRGB(70, 130, 230)),
-				strokeColor: Color3.fromRGB(15, 16, 32),
+				strokeColor: Theme.colors.outline,
 				textSize: 36,
 				disabled: () => busy() || (!freeReady() && !canAfford()),
 				onClick: run,

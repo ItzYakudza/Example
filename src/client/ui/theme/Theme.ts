@@ -146,8 +146,11 @@ export const Theme = {
 		windowTitleText: 50,
 	},
 	motion: {
-		buttonAnimationDuration: 0.08,
+		buttonAnimationDuration: 0.1,
 		buttonPressDuration: 0.08,
+		upgradeNodeRevealDuration: 0.2,
+		upgradePurchaseEffectDuration: 0.45,
+		// Legacy aliases retained for any older UI callers.
 		upgradeNodeRevealSpeed: 0.18,
 		upgradePurchaseEffectSpeed: 0.04,
 		buttonHoverScale: 1.07,

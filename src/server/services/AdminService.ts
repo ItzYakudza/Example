@@ -8,9 +8,8 @@ import { rebirthBatchGems } from "shared/config/Economy";
 import { grantPass, GamePassId, isGamePassId } from "shared/config/Monetization";
 import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
 import { deepCopy } from "shared/utils/DeepCopy";
+import { isAdminUser, isOwnerUser } from "shared/config/Admins";
 
-const OWNER_USER_ID = 3057186705;
-const ADMIN_USER_IDS: Record<number, true> = { [2578040827]: true };
 const BUS_TOPIC = "AdminPanelBus_v1";
 const ANNOUNCE_TOPIC = "AdminAnnounceBus_v1";
 const BAN_STORE = DataStoreService.GetDataStore("AdminBans_v1");
@@ -60,8 +59,8 @@ const targetLocks = new Set<number>();
 let busReady = false;
 
 function getRole(userId: number): AdminRole {
-	if (userId === OWNER_USER_ID) return "Owner";
-	if (ADMIN_USER_IDS[userId] === true) return "Admin";
+	if (isOwnerUser(userId)) return "Owner";
+	if (isAdminUser(userId)) return "Admin";
 	return "Player";
 }
 
@@ -665,7 +664,7 @@ export const AdminService: ServiceModule = {
 
 			// The owner is a protected account. Clean up any legacy or accidental ban
 			// and never enforce it, even if it was written before moderation guards existed.
-			if (userId === OWNER_USER_ID) {
+			if (isOwnerUser(userId)) {
 				const [removed, removeError] = pcall(() => BAN_STORE.RemoveAsync(key));
 				if (removed) {
 					warn(`[AdminService] Removed an existing ban from the owner account on join.`);

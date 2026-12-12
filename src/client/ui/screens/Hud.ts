@@ -10,6 +10,7 @@ import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
 import { Players } from "@rbxts/services";
+import { isPrivilegedUser } from "shared/config/Admins";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[], horizontal = false) {
 	const kids: Record<number, Instance> = {
@@ -51,15 +52,15 @@ export function Hud() {
 	const dailyStreak = PlayerDataStore.get<number>(["DailyStreak"]);
 	const lastDaily = PlayerDataStore.get<number>(["LastDaily"]);
 	const clock = useClock();
-	const dailyReady = () => dailyState(dailyStreak() ?? 0, lastDaily() ?? 0, clock()).Claimable;
-	const freeSpinReady = () => clock() >= (nextFreeSpin() ?? 0);
+	const dailyReady = () => PlayerDataStore.isReady() && dailyState(dailyStreak() ?? 0, lastDaily() ?? 0, clock()).Claimable;
+	const freeSpinReady = () => PlayerDataStore.isReady() && clock() >= (nextFreeSpin() ?? 0);
 
 	const canRebirth = () => {
 		const done = rebirths() ?? 0;
 		return (clicks() ?? 0) >= rebirthCost(done);
 	};
 	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0);
-	const isAdmin = Players.LocalPlayer.UserId === 3057186705 || Players.LocalPlayer.UserId === 2578040827;
+	const isAdmin = isPrivilegedUser(Players.LocalPlayer.UserId);
 
 	return create("Frame")({
 		Name: "Hud",

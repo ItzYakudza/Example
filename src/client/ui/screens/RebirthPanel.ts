@@ -49,16 +49,16 @@ function RebirthCard(
 	const selectedAnimation = useButtonAnimation(1.12, 0.86);
 	const selectedScale = create("UIScale")({ Scale: selectedAnimation.scale });
 	const insufficientPulseTarget = source(0);
-	const [insufficientPulse] = tween(insufficientPulseTarget, 0.12, 0.65);
+	const [insufficientPulse] = tween(insufficientPulseTarget, 0.1);
 	const insufficientShakeTarget = source(0);
-	const [insufficientShake] = tween(insufficientShakeTarget, 0.12, 0.65);
+	const [insufficientShake] = tween(insufficientShakeTarget, 0.1);
 	let insufficientPulseGeneration = 0;
 
 	// One reveal state drives scale and position; generation guards stale stagger callbacks.
 	const revealTarget = source(0);
-	const [revealProgress] = tween(revealTarget, 0.18, 0.7);
+	const [revealProgress] = tween(revealTarget, 0.2);
 	const hoverTarget = source(1);
-	const [hoverScale] = tween(hoverTarget, 0.09, 0.58);
+	const [hoverScale] = tween(hoverTarget, 0.08);
 	let wasOpen = false;
 	let wasSlotAvailable = false;
 	let previousDescending = descending();
@@ -123,7 +123,7 @@ function RebirthCard(
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
 			[1]: create("UIStroke")({
-				Color: () => Color3.fromRGB(15, 16, 32),
+				Color: () => Theme.colors.outline,
 				Thickness: 4,
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
@@ -143,7 +143,7 @@ function RebirthCard(
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
 				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(20, 20, 30),
+					Color: Theme.colors.textOutline,
 					Thickness: 4,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
@@ -296,7 +296,7 @@ export function RebirthPanel() {
 	});
 
 	const lockedHintRevealTarget = source(0);
-	const [lockedHintReveal] = tween(lockedHintRevealTarget, 0.18, 0.7);
+	const [lockedHintReveal] = tween(lockedHintRevealTarget, 0.2);
 	let lockedHintGeneration = 0;
 	let lockedHintAlive = true;
 	cleanup(() => {
@@ -392,7 +392,7 @@ export function RebirthPanel() {
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
 				[0]: create("UIStroke")({
-					Color: Color3.fromRGB(20, 20, 30),
+					Color: Theme.colors.textOutline,
 					Thickness: 4,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),

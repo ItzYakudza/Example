@@ -1,4 +1,4 @@
-import { create } from "@rbxts/vide";
+import { create, derive } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 import { attachBadgePulse } from "client/ui/utils/badgePulse";
 
@@ -18,14 +18,15 @@ export function Badge(props: BadgeProps) {
 	const zIndex = props.zIndex ?? 3;
 	const textSize = props.textSize ?? 24;
 	const font = props.font ?? Theme.fonts.display;
+	const current = derive(props.value);
 
 	const visible = () => {
-		const value = props.value();
+		const value = current();
 		return typeIs(value, "boolean") ? value : value > 0;
 	};
 
 	const text = () => {
-		const value = props.value();
+		const value = current();
 		if (typeIs(value, "boolean")) return value ? "!" : "";
 		return value > 999 ? "999+" : tostring(math.floor(value));
 	};

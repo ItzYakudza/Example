@@ -1,7 +1,11 @@
 import { cleanup, source } from "@rbxts/vide";
-import { UserInputService } from "@rbxts/services";
 import { tween } from "client/ui/utils/tween";
+import { onPointerRelease } from "client/ui/utils/pointer";
 import { Theme } from "client/ui/theme/Theme";
+
+function isPrimaryPointer(input: InputObject): boolean {
+	return input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch;
+}
 
 /** Shared hover/press animation with consistent mouse and touch release handling. */
 export function useButtonAnimation(
@@ -26,14 +30,12 @@ export function useButtonAnimation(
 		}
 	};
 
-	const inputEnded = UserInputService.InputEnded.Connect((input) => {
+	cleanup(onPointerRelease((input) => {
 		if (!pressed || activeInput !== input) return;
-		if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 		pressed = false;
 		activeInput = undefined;
 		update();
-	});
-	cleanup(() => inputEnded.Disconnect());
+	}));
 
 	return {
 		scale,
@@ -44,7 +46,7 @@ export function useButtonAnimation(
 		mouseEnter: () => { hovered = true; update(); },
 		mouseLeave: () => { hovered = false; update(); },
 		inputBegan: (input: InputObject) => {
-			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
+			if (!isPrimaryPointer(input)) return;
 			pressed = true;
 			activeInput = input;
 			update();
@@ -54,14 +56,14 @@ export function useButtonAnimation(
 
 /** Converts an existing anchored position to a centered pivot without moving the control. */
 export function centeredAnchorPosition(size: UDim2, position: UDim2 | undefined, anchorPoint?: Vector2): UDim2 | undefined {
- if (position === undefined) return undefined;
- const previous = anchorPoint ?? new Vector2(0, 0);
- const x = 0.5 - previous.X;
- const y = 0.5 - previous.Y;
- return new UDim2(
-  position.X.Scale + size.X.Scale * x,
-  position.X.Offset + size.X.Offset * x,
-  position.Y.Scale + size.Y.Scale * y,
-  position.Y.Offset + size.Y.Offset * y,
- );
+	if (position === undefined) return undefined;
+	const previous = anchorPoint ?? new Vector2(0, 0);
+	const x = 0.5 - previous.X;
+	const y = 0.5 - previous.Y;
+	return new UDim2(
+		position.X.Scale + size.X.Scale * x,
+		position.X.Offset + size.X.Offset * x,
+		position.Y.Scale + size.Y.Scale * y,
+		position.Y.Offset + size.Y.Offset * y,
+	);
 }
