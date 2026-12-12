@@ -1,4 +1,5 @@
-import { source } from "@rbxts/vide";
+import { cleanup, source } from "@rbxts/vide";
+import { UserInputService } from "@rbxts/services";
 import { tween } from "client/ui/utils/tween";
 import { Theme } from "client/ui/theme/Theme";
 
@@ -37,7 +38,7 @@ export function useButtonAnimation(
 	return {
 		scale,
 		pressProgress,
-		idle: () => { hovered = false; pressed = false; mousePressed = false; target(1); },
+		idle: () => { hovered = false; pressed = false; mousePressed = false; target(1); pressTarget(0); },
 		hover: () => { hovered = true; update(); },
 		press: () => { target(pressScale); pressTarget(1); },
 		mouseEnter: () => { hovered = true; update(); },
