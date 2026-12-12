@@ -39,7 +39,10 @@ export function useViewportSize() {
 		viewportConnection?.Disconnect();
 		viewportConnection = undefined;
 		const camera = Workspace.CurrentCamera;
-		if (!camera) return;
+		if (!camera) {
+			size(new Vector2(DESIGN_WIDTH, DESIGN_HEIGHT));
+			return;
+		}
 		size(camera.ViewportSize);
 		viewportConnection = camera.GetPropertyChangedSignal("ViewportSize").Connect(() => {
 			size(camera.ViewportSize);
