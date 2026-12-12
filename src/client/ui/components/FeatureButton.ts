@@ -1,6 +1,7 @@
 import { TweenService, UserInputService } from "@rbxts/services";
 import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
+import { centeredAnchorPosition } from "client/ui/utils/buttonAnimation";
 
 const STYLE = {
 	LipHeight: 6,
@@ -15,7 +16,7 @@ const STYLE = {
 	IconPadding: 10,
 	DefaultIconSize: 30,
 	DefaultTextSize: 30,
-	TweenDuration: 0.08,
+	TweenDuration: Theme.motion.buttonAnimationDuration,
 } as const;
 
 const WHITE = Color3.fromRGB(255, 255, 255);
@@ -286,8 +287,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 	return create("Frame")({
 		Name: props.name ?? "FeatureButton",
 		Size: props.size,
-		Position: props.position,
-		AnchorPoint: props.anchorPoint,
+		Position: centeredAnchorPosition(props.size, props.position, props.anchorPoint),
+		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
 		LayoutOrder: props.layoutOrder,
 		ZIndex: zIndex,

@@ -27,6 +27,16 @@ export function App() {
 	connectFeedback();
 
 	const upgradesOpen = UiStore.isOpen("upgrades");
+	const fullyOpen = UiStore.isFullyOpen;
+	const hideOutsideWindows = (name: string, child: Instance, zIndex = 1) =>
+		create("Frame")({
+			Name: name,
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			Visible: () => !upgradesOpen() && !fullyOpen(),
+			ZIndex: zIndex,
+			[0]: child,
+		});
 	const hideDuringUpgradeTree = (name: string, child: Instance, zIndex = 1) =>
 		create("Frame")({
 			Name: name,
@@ -37,20 +47,21 @@ export function App() {
 			[0]: child,
 		});
 
-	const clicks = hideDuringUpgradeTree("ClicksLayer", Clicks(), 2);
-	const topBar = TopBar();
-	const hud = hideDuringUpgradeTree("HudLayer", Hud());
+	const clicks = hideOutsideWindows("ClicksLayer", Clicks(), 2);
+	const topBar = hideOutsideWindows("TopBarLayer", TopBar());
+	const hud = hideOutsideWindows("HudLayer", Hud());
 	const rebirthPanel = hideDuringUpgradeTree("RebirthPanelLayer", RebirthPanel(), 110);
 	const statsPanel = hideDuringUpgradeTree("StatsPanelLayer", StatsPanel(), 110);
 	const upgradesPanel = UpgradesPanel();
 	const codesPanel = hideDuringUpgradeTree("CodesPanelLayer", CodesPanel(), 110);
-	const effectsLayer = hideDuringUpgradeTree("EffectsLayerWrapper", EffectsLayer(), 25);
+	const effectsLayer = hideOutsideWindows("EffectsLayerWrapper", EffectsLayer(), 25);
 	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), 110);
 	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), 110);
 	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), 110);
 	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), 110);
 	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), 110);
-	const announcementOverlay = hideDuringUpgradeTree("AnnouncementOverlayLayer", AnnouncementOverlay(), 120);
+	const announcementOverlay = hideOutsideWindows("AnnouncementOverlayLayer", AnnouncementOverlay(), 120);
+	const tutorialOverlay = hideOutsideWindows("TutorialOverlayLayer", TutorialOverlay(), 120);
 
 	return create("ScreenGui")({
 		Name: "App",
@@ -72,7 +83,7 @@ export function App() {
 		[15]: petsPanel,
 		[16]: shopPanel,
 		[17]: announcementOverlay,
-		[18]: TutorialOverlay(),
+		[18]: tutorialOverlay,
 	});
 }
 

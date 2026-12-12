@@ -1,4 +1,5 @@
 import { TweenService, Workspace } from "@rbxts/services";
+import { Theme } from "client/ui/theme/Theme";
 
 const activeWindows = new Map<object, true>();
 const originalFov = new Map<Camera, number>();
@@ -10,7 +11,7 @@ function tweenFov(camera: Camera, target: number, onComplete?: () => void) {
 
 	const tween = TweenService.Create(
 		camera,
-		new TweenInfo(0.38, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+		new TweenInfo(Theme.motion.windowCameraDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
 		{ FieldOfView: target },
 	);
 	activeTweens.set(camera, tween);

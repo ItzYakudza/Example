@@ -1,11 +1,11 @@
 import { source } from "@rbxts/vide";
+import { Theme } from "client/ui/theme/Theme";
 
-export type PanelId = "rebirth" | "stats" | "upgrades" | "codes" | "spin" | "daily" | "pets" | "shop" | "admin";
+export type PanelId = "rebirth" | "stats" | "upgrades" | "codes" | "spin" | "daily" | "pets" | "shop" | "admin" | "egg";
 
 const active = source<PanelId | undefined>(undefined);
+const fullyOpen = source(false);
 
-// Keep a separate close signal for each panel so rapid A -> B -> C switches
-// cannot overwrite A's instant-close request before its Window reacts.
 const instantClosing = {
     rebirth: source(false),
     stats: source(false),
@@ -16,33 +16,63 @@ const instantClosing = {
     pets: source(false),
     shop: source(false),
     admin: source(false),
+    egg: source(false),
 };
+
+let transitionLocked = false;
+let transitionGeneration = 0;
+
+function lockTransition() {
+    transitionLocked = true;
+    const generation = ++transitionGeneration;
+    task.delay(Theme.motion.windowTransitionDebounce, () => {
+        if (generation === transitionGeneration) transitionLocked = false;
+    });
+}
 
 export const UiStore = {
     active,
     isOpen: (id: PanelId) => () => active() === id,
+    isFullyOpen: () => fullyOpen(),
+    setFullyOpen: (value: boolean) => fullyOpen(value),
     isInstantClosing: (id: PanelId) => () => instantClosing[id](),
-    toggle: (id: PanelId) => {
+    toggle: (id: PanelId, isFully = false) => {
         if (active() === id) {
+            lockTransition();
             instantClosing[id](false);
+            fullyOpen(false);
             active(undefined);
-            return;
+            return true;
         }
-
+        if (transitionLocked) return false;
+        lockTransition();
         const previous = active();
         if (previous) instantClosing[previous](true);
         instantClosing[id](false);
+        fullyOpen(isFully);
         active(id);
+        return true;
     },
-    open: (id: PanelId) => {
+    open: (id: PanelId, isFully = false) => {
+        if (active() === id) {
+            fullyOpen(isFully);
+            return true;
+        }
+        if (transitionLocked) return false;
+        lockTransition();
         const previous = active();
-        if (previous && previous !== id) instantClosing[previous](true);
+        if (previous) instantClosing[previous](true);
         instantClosing[id](false);
+        fullyOpen(isFully);
         active(id);
+        return true;
     },
-    close: () => {
+    close: (id?: PanelId) => {
         const current = active();
-        if (current) instantClosing[current](false);
+        if (!current || (id !== undefined && current !== id)) return;
+        lockTransition();
+        instantClosing[current](false);
+        fullyOpen(false);
         active(undefined);
     },
 };

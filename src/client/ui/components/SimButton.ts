@@ -1,6 +1,7 @@
 import { create } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Theme } from "client/ui/theme/Theme";
+import { centeredAnchorPosition } from "client/ui/utils/buttonAnimation";
 
 export interface SimButtonProps {
  name?: string;
@@ -31,8 +32,8 @@ export function SimButton(props: SimButtonProps) {
  return create("Frame")({
   Name: props.name ?? "SimButtonAnchor",
   Size: props.size,
-  Position: props.position,
-  AnchorPoint: props.anchorPoint,
+  Position: centeredAnchorPosition(props.size, props.position, props.anchorPoint),
+  AnchorPoint: new Vector2(0.5, 0.5),
   BackgroundTransparency: 1,
   LayoutOrder: props.layoutOrder,
   ZIndex: props.zIndex,

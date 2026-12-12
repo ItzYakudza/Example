@@ -3,6 +3,7 @@ import { cleanup, create, effect, source } from "@rbxts/vide";
 import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { SimButton } from "client/ui/components/SimButton";
 import { Theme } from "client/ui/theme/Theme";
+import { UiStore } from "client/ui/stores/UiStore";
 
 export interface WindowProps {
 	name: string;
@@ -16,6 +17,8 @@ export interface WindowProps {
 	active?: boolean;
 	backgroundActive?: boolean;
 	instantClose?: () => boolean;
+	/** Hides the surrounding HUD and non-window UI while this window is active. */
+	isFully?: boolean;
 }
 
 /** Модальное окно в стиле симулятора: плавное TweenService-появление, подъём и затемнение фона; заголовок по центру, красная кнопка закрытия. */
@@ -35,7 +38,10 @@ export function Window(props: WindowProps) {
 
 	// Прогресс открытия 0..1 с пружиной (при открытии слегка перелетает за 1 = отскок).
 	// Окно остаётся видимым, пока не доиграет закрытие.
-	const [tweenProgress] = tween(() => (props.visible() ? 1 : 0), 0.11, 0.62);
+	const [tweenProgress] = tween(() => (props.visible() ? 1 : 0), Theme.motion.windowAnimationSpeed, 0.62);
+	effect(() => {
+		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
+	});
 	const instantClosed = source(false);
 	effect(() => {
 		if (props.visible()) instantClosed(false);

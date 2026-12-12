@@ -133,6 +133,8 @@ function EggOpenButton(props: EggBillboardProps) {
 			[3]: create("TextButton")({
 				Name: "Action",
 				Size: UDim2.fromScale(1, 1),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				AutoButtonColor: false,
@@ -177,7 +179,7 @@ function EggWorldBillboard(props: EggBillboardProps) {
 		LightInfluence: 0,
 		MaxDistance: 1000,
 		Adornee: props.adornee,
-		Enabled: props.visible,
+		Enabled: () => props.visible() && !props.panelOpen(),
 		[0]: create("Frame")({
 			Name: "EggBillboardContent",
 			Size: UDim2.fromScale(1, 1),
@@ -214,7 +216,7 @@ function EggWorldBillboard(props: EggBillboardProps) {
 
 /** Compact PS99-inspired modal: three equal purchase choices. */
 function HatchControls(props: EggBillboardProps) {
-	const [tweenProgress] = tween(() => (props.panelOpen() ? 1 : 0), 0.11, 0.62);
+	const [tweenProgress] = tween(() => (props.panelOpen() ? 1 : 0), Theme.motion.windowAnimationSpeed, 0.62);
 	const progress = () => math.clamp(tweenProgress(), 0, 1);
 	const modalScale = () => 0.9 + 0.1 * progress();
 	const modalOffset = () => (1 - progress()) * 18;

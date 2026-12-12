@@ -57,9 +57,13 @@ export const Theme = {
 	motion: {
 		buttonSpringSpeed: 0.1,
 		buttonSpringDamping: 0.6,
+		buttonAnimationDuration: 0.07,
 		buttonHoverScale: 1.07,
 		buttonPressScale: 0.92,
 		iconHoverScale: 1.1,
 		iconPressScale: 0.9,
+		windowAnimationSpeed: 0.24,
+		windowCameraDuration: 0.16,
+		windowTransitionDebounce: 0.18,
 	},
 } as const;

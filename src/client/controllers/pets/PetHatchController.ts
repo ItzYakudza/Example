@@ -11,13 +11,14 @@ import { HATCH_PANEL_KEY } from "shared/config/Hatching";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetInventory } from "./PetInventory";
 import { revealPets } from "./PetReveal";
+import { UiStore } from "client/ui/stores/UiStore";
 
 const REQUEST_TIMEOUT = 6;
 const MESSAGE_LIFETIME = 6;
 const PROXIMITY_INTERVAL = 0.2;
 const selectedEgg = source("Forest");
 const activeEggId = source<string | undefined>(undefined);
-const panelOpen = source(false);
+const panelOpen = UiStore.isOpen("egg");
 const activeEggPart = source<BasePart | undefined>(undefined);
 const busy = source(false);
 const revealing = source(false);
@@ -87,7 +88,7 @@ function hatch(choice: number) {
 	ownedPetIds = new Set<string>();
 	for (const pet of PetInventory.pets()) ownedPetIds.add(pet.PetId);
 
-	panelOpen(false);
+	UiStore.close("egg");
 	busy(true);
 	setMessage("");
 	resultPets([]);
@@ -145,11 +146,11 @@ function panelErrorMessage(): string {
 function openPanel() {
 	if (!hasPetAccess()) return;
 	if (!activeEggId() || busy() || revealing()) return;
-	panelOpen(true);
+	UiStore.open("egg", true);
 }
 
 function closePanel() {
-	panelOpen(false);
+	UiStore.close("egg");
 }
 
 function openEgg(id: string, choice: number) {
@@ -217,7 +218,7 @@ function unregisterEgg(child: Instance) {
 		if (activeEggPart() === child) {
 			activeEggId(undefined);
 			activeEggPart(undefined);
-			panelOpen(false);
+			UiStore.close("egg");
 			stopAutoHatch();
 		}
 	}
@@ -233,7 +234,7 @@ function updateNearestEgg() {
 	if (!hasPetAccess()) {
 		activeEggId(undefined);
 		activeEggPart(undefined);
-		panelOpen(false);
+		UiStore.close("egg");
 		stopAutoHatch();
 		return;
 	}
@@ -265,7 +266,7 @@ function updateNearestEgg() {
 	if (nearestId === activeEggId() && nearestPart === activeEggPart()) return;
 	activeEggId(nearestId);
 	activeEggPart(nearestPart);
-	panelOpen(false);
+	UiStore.close("egg");
 	if (nearestId) selectedEgg(nearestId);
 	setMessage("");
 	if (autoHatch()) stopAutoHatch();
