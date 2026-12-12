@@ -537,10 +537,8 @@ function UpgradeNodeCard(
 		overlay.SetDynamicHolder("Requirement", () =>
 			!state.purchased() && !state.canBuy() ? state.status() : "",
 		);
-	}, {
-		theme: "upgrade",
-		accentColor: node.Type === "Category" ? Color3.fromRGB(255, 195, 72) : colors.glow,
 	});
+	upgradeOverlay.SetTheme("upgrade", colors.glow);
 
 	cleanup(() => upgradeOverlay.Destroy());
 

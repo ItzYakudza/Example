@@ -250,22 +250,21 @@ export function PetsPanel() {
 			}),
 		});
 
-		OverlayController.Bind(card, overlay => {
+		const petOverlay = OverlayController.Bind(card, overlay => {
 			overlay.AddBlock("Title", "", {
 				textSize: 28,
 				font: Enum.Font.GothamBlack,
 			});
 			overlay.AddBlock("Rarity", "", { textSize: 18, bold: true });
-			overlay.AddBlock("Variant", "", { textSize: 16, bold: true });
+			overlay.AddBlock("Variant", "", { textSize: 17 });
 			overlay.AddBlock("Div");
 			overlay.AddIconTextBlock("Multiplier", "", Assets.clickButton, {
-				textSize: 21,
-				textColor: Color3.fromRGB(30, 34, 48),
-				font: Enum.Font.GothamBold,
+				textSize: 22,
+				bold: true,
 				iconSize: 24,
 			});
-			overlay.AddBlock("Exist", "", { textSize: 16, bold: true, textColor: Color3.fromRGB(80, 90, 110) });
-			overlay.AddBlock("Status", "", { textSize: 13 });
+			overlay.AddBlock("Status", "", { textSize: 16 });
+			overlay.AddBlock("Exist", "", { textSize: 18, bold: true, textColor: Color3.fromRGB(255, 220, 130) });
 			overlay.SetDynamicHolder("Title", () => {
 				const current = record();
 				const def = definition();
@@ -296,26 +295,18 @@ export function PetsPanel() {
 				if (!current) return "";
 				return (current.Equipped ? "EQUIPPED" : "NOT EQUIPPED") + "  •  " + (current.Locked ? "LOCKED" : "UNLOCKED");
 			});
-		}, {
-			theme: "pet",
-			accentColor: (() => {
+		});
+		petOverlay.SetTheme(
+			"pet",
+			(() => {
 				const current = record();
 				const def = definition();
-				if (current?.Variant === "Rainbow") return Color3.fromRGB(178, 105, 245);
-				if (current?.Variant === "Gold" || current?.Shiny) return Color3.fromRGB(245, 180, 55);
-				return def ? Theme.rarity[def.Rarity] : Color3.fromRGB(155, 165, 185);
+				if (current?.Variant === "Rainbow") return Theme.petVariants.rainbow;
+				if (current?.Variant === "Gold" || current?.Shiny) return Theme.petVariants.gold;
+				return def ? Theme.rarity[def.Rarity] : Theme.rarity.Common;
 			})(),
-			accentGradient: record()?.Variant === "Rainbow"
-				? new ColorSequence([
-					new ColorSequenceKeypoint(0, Color3.fromRGB(255, 85, 110)),
-					new ColorSequenceKeypoint(0.2, Color3.fromRGB(255, 200, 80)),
-					new ColorSequenceKeypoint(0.4, Color3.fromRGB(130, 235, 115)),
-					new ColorSequenceKeypoint(0.6, Color3.fromRGB(75, 205, 255)),
-					new ColorSequenceKeypoint(0.8, Color3.fromRGB(145, 110, 255)),
-					new ColorSequenceKeypoint(1, Color3.fromRGB(255, 95, 205)),
-				])
-				: undefined,
-		});
+			record()?.Variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
+		);
 		return card;
 	}
 
