@@ -19,6 +19,7 @@ export interface WindowProps {
 	isFully?: boolean;
 	headerColor?: Color3;
 	titleTextSize?: number;
+	backgroundColor?: Color3;
 }
 
 export function Window(props: WindowProps) {
@@ -138,7 +139,7 @@ export function Window(props: WindowProps) {
 		[1]: create("Frame")({
 			Name: "Background",
 			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: Color3.fromRGB(255, 255, 255),
+			BackgroundColor3: props.backgroundColor ?? Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: props.backgroundTransparency ?? 0,
 			BorderSizePixel: 0,
 			Active: props.backgroundActive ?? true,

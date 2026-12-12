@@ -14,9 +14,10 @@ export interface OopsProps {
 /** Purchase-error dialog built on the same shared Window as every other modal. */
 export function Oops(props: OopsProps) {
 	const content = create("Frame")({
-		Name: "OopsContent",
+		Name: "Content",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
+		
 		[0]: create("TextLabel")({
 			Name: "Message",
 			Size: new UDim2(1, -24, 0, 58),
@@ -31,9 +32,9 @@ export function Oops(props: OopsProps) {
 		[1]: create("TextLabel")({
 			Name: "ConfusedFace",
 			Size: UDim2.fromOffset(144, 124),
-			Position: UDim2.fromOffset(228, 60),
+			Position: UDim2.fromOffset(12, 60),
 			BackgroundTransparency: 1,
-			Text: "😕",
+			Text: "😓",
 			TextSize: 96,
 			FontFace: Theme.fonts.display,
 		}),
@@ -61,6 +62,7 @@ export function Oops(props: OopsProps) {
 		onClose: props.onClose,
 		headerColor: Color3.fromRGB(55, 175, 235),
 		titleTextSize: 40,
+		backgroundColor: Color3.fromRGB(255, 255, 255),
 		children: [content],
 	});
 }
