@@ -259,6 +259,11 @@ export function PetsPanel() {
 			const variantColor =
 				variant === "Gold" ? Theme.petVariants.gold : variant === "Rainbow" ? Theme.petVariants.rainbow : Theme.overlay.pet.text;
 			overlay.AddBlock("Variant", "", { textSize: 17, bold: true, textColor: variantColor });
+			overlay.AddBlock("Shiny", "", {
+				textSize: 16,
+				bold: true,
+				textColor: Theme.overlay.pet.status,
+			});
 			overlay.AddBlock("Div");
 			overlay.AddBlock("Multiplier", "", {
 				textSize: 22,
@@ -269,16 +274,15 @@ export function PetsPanel() {
 			overlay.AddBlock("Div");
 			overlay.AddBlock("Exist", "", { textSize: 18, bold: true });
 			overlay.SetDynamicHolder("Title", () => definition()?.Name ?? "Unknown Pet");
-			overlay.SetDynamicHolder("Rarity", () => definition() ? string.upper(definition()!.Rarity) + " ★" : "UNKNOWN");
+			overlay.SetDynamicHolder("Rarity", () => definition() ? string.upper(definition()!.Rarity) : "UNKNOWN");
 			overlay.SetDynamicHolder("Variant", () => {
 				const current = record();
 				if (!current) return "";
-				const parts: string[] = [];
-				if (current.Variant === "Gold") parts.push("GOLDEN");
-				else if (current.Variant === "Rainbow") parts.push("RAINBOW");
-				if (current.Shiny) parts.push("SHINY");
-				return parts.size() > 0 ? parts.join("\n") : "NORMAL";
+				if (current.Variant === "Gold") return "GOLDEN";
+				if (current.Variant === "Rainbow") return "RAINBOW";
+				return current.Shiny ? "" : "NORMAL";
 			});
+			overlay.SetDynamicHolder("Shiny", () => record()?.Shiny ? "SHINY" : "");
 			overlay.SetDynamicHolder("Multiplier", () => {
 				const current = record();
 				if (!current) return "";
@@ -299,12 +303,9 @@ export function PetsPanel() {
 		petOverlay.SetTheme(
 			"pet",
 			(() => {
-				const current = record();
 				const def = definition();
-				if (current?.Variant === "Rainbow") return Theme.petVariants.rainbow;
 				return def ? Theme.rarity[def.Rarity] : Theme.rarity.Common;
 			})(),
-			record()?.Variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
 		);
 		return card;
 	}
