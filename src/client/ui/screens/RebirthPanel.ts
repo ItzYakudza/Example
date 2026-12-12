@@ -76,8 +76,10 @@ function RebirthCard(
 	let insufficientPulseGeneration = 0;
 
 	// One reveal state drives scale and position; generation guards stale stagger callbacks.
-	const revealTarget = source(0);
-	const [reveal] = tween(revealTarget, 0.09, 0.7);
+	const revealScaleTarget = source(0);
+	const [revealScale] = tween(revealScaleTarget, 0.18, 0.7);
+	const revealOffsetTarget = source(18);
+	const [revealOffset] = tween(revealOffsetTarget, 0.18, 0.7);
 	const hoverTarget = source(1);
 	const [hoverScale] = tween(hoverTarget, 0.09, 0.58);
 	let wasOpen = false;
@@ -101,19 +103,22 @@ function RebirthCard(
 
 		if (!isOpen || !slotAvailable) {
 			revealGeneration++;
-			revealTarget(0);
+			revealScaleTarget(0);
+			revealOffsetTarget(18);
 			hoverTarget(1);
 			return;
 		}
 
 		if (shouldAnimate) {
 			const generation = ++revealGeneration;
-			revealTarget(0);
+			revealScaleTarget(0);
+			revealOffsetTarget(18);
 			const visualIndex = isDescending ? slots() - 1 - optionIndex : optionIndex;
 			const stagger = math.min(visualIndex * 0.035, 0.28);
 			task.delay(stagger, () => {
 				if (generation !== revealGeneration || !open() || optionIndex >= slots()) return;
-				revealTarget(1);
+				revealScaleTarget(1);
+				revealOffsetTarget(0);
 			});
 		}
 	});
@@ -124,12 +129,12 @@ function RebirthCard(
 		Visible: () => optionIndex < slots(),
 		LayoutOrder: () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex) + 2,
 
-		[0]: create("UIScale")({ Scale: () => (0.9 + reveal() * 0.1) * hoverScale() }),
+		[0]: create("UIScale")({ Scale: () => revealScale() * hoverScale() }),
 
 		[1]: create("Frame")({
 			Name: "CardReveal",
 			Size: UDim2.fromScale(1, 1),
-			Position: () => UDim2.fromOffset(0, (1 - reveal()) * 14),
+			Position: () => UDim2.fromOffset(0, revealOffset()),
 			BackgroundTransparency: 1,
 			[0]: create("Frame")({
 			Name: "Card",
