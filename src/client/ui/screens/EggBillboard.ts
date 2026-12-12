@@ -178,8 +178,8 @@ function EggWorldBillboard(props: EggBillboardProps) {
 
 /** Compact PS99-inspired modal: three equal purchase choices. */
 function HatchControls(props: EggBillboardProps) {
-	const [springProgress] = tween(() => (props.panelOpen() ? 1 : 0), 0.11, 0.62);
-	const progress = () => math.clamp(springProgress(), 0, 1);
+	const [tweenProgress] = tween(() => (props.panelOpen() ? 1 : 0), 0.11, 0.62);
+	const progress = () => math.clamp(tweenProgress(), 0, 1);
 	const modalScale = () => 0.9 + 0.1 * progress();
 	const modalOffset = () => (1 - progress()) * 18;
 	const token = {};
