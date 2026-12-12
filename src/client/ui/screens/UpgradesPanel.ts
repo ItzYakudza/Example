@@ -1343,7 +1343,12 @@ export function UpgradesPanel() {
 
 		if (input.UserInputType === Enum.UserInputType.MouseWheel) {
 			const mouse = UserInputService.GetMouseLocation();
-			if (!isInsideViewport(mouse)) return;
+			const mouseInsideViewport = isInsideViewport(mouse);
+			// Some Android emulators send MouseWheel without a usable cursor position.
+			// Keep cursor-anchored zoom on desktop and fall back to the viewport center otherwise.
+			const zoomFocus = mouseInsideViewport
+				? mouse
+				: viewport.AbsolutePosition.add(viewport.AbsoluteSize.div(2));
 
 			const oldZoom = zoom();
 			const currentPanX = panX();
@@ -1353,7 +1358,7 @@ export function UpgradesPanel() {
 
 			const viewportPosition = viewport.AbsolutePosition;
 			const uiScale = getUiScale();
-			const localMouse = mouse.sub(viewportPosition).div(uiScale);
+			const localMouse = zoomFocus.sub(viewportPosition).div(uiScale);
 			const viewportSize = getViewportSize();
 			const viewportCenter = viewportSize.div(2);
 			const canvasX = (localMouse.X - viewportCenter.X - currentPanX) / oldZoom;
