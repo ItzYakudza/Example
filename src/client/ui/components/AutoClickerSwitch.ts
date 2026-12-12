@@ -1,4 +1,5 @@
-import { cleanup, create, effect, source, spring } from "@rbxts/vide";
+import { tween } from "client/ui/utils/tween";
+import { cleanup, create, effect, source } from "@rbxts/vide";
 import { RunService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -12,7 +13,7 @@ export function AutoClickerSwitch() {
  const enabled = PlayerDataStore.get<boolean>(["AutoClick"]);
  const hasUpgrade = () => (level() ?? 0) > 0;
  const scaleTarget = source(1);
- const [iconScale] = spring(scaleTarget, 0.12, 0.72);
+ const [iconScale] = tween(scaleTarget, 0.12, 0.72);
  const isEnabled = () => enabled() === true;
  let icon: ImageButton;
  let spinConnection: RBXScriptConnection | undefined;

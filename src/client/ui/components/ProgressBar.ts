@@ -1,4 +1,5 @@
-import { create, spring } from "@rbxts/vide";
+import { tween } from "client/ui/utils/tween";
+import { create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 
 export interface ProgressBarProps {
@@ -21,7 +22,7 @@ export interface ProgressBarProps {
 
 /** Полоска прогресса в стиле Pet Simulator 99. */
 export function ProgressBar(props: ProgressBarProps) {
-	const [smooth] = spring(() => math.clamp(props.fraction(), 0, 1), 0.18, 0.9);
+	const [smooth] = tween(() => math.clamp(props.fraction(), 0, 1), 0.18, 0.9);
 
 	const fillSize = () => UDim2.fromScale(math.clamp(smooth(), 0, 1), 1.3);
 	const fillPosition = new UDim2(0, 0, -0.15, 0);
