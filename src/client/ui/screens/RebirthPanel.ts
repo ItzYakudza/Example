@@ -1,4 +1,5 @@
-import { cleanup, create, source, spring, effect } from "@rbxts/vide";
+import { tween } from "client/ui/utils/tween";
+import { cleanup, create, source, effect } from "@rbxts/vide";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { RebirthController } from "client/controllers/RebirthController";
 import { PurchaseController } from "client/controllers/PurchaseController";
@@ -46,9 +47,9 @@ function RebirthCard(
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
 	const selectionAnimation = useButtonAnimation(1.12, 0.86);
 	const insufficientPulseTarget = source(0);
-	const [insufficientPulse] = spring(insufficientPulseTarget, 0.12, 0.65);
+	const [insufficientPulse] = tween(insufficientPulseTarget, 0.12, 0.65);
 	const insufficientShakeTarget = source(0);
-	const [insufficientShake] = spring(insufficientShakeTarget, 0.12, 0.65);
+	const [insufficientShake] = tween(insufficientShakeTarget, 0.12, 0.65);
 	let insufficientPulseGeneration = 0;
 
 	// Индекс фактической позиции карточки сверху вниз — для каскадной анимации.
@@ -56,14 +57,14 @@ function RebirthCard(
 
 	// появление при открытии окна
 	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 0.7);
+	const [appearScale] = tween(appearTarget, 0.18, 0.7);
 
 	const offsetTarget = source(18);
-	const [offsetY] = spring(offsetTarget, 0.18, 0.7);
+	const [offsetY] = tween(offsetTarget, 0.18, 0.7);
 
 	// hover / press
 	const hoverTarget = source(1);
-	const [hoverScale] = spring(hoverTarget, 0.09, 0.58);
+	const [hoverScale] = tween(hoverTarget, 0.09, 0.58);
 
 	
 
@@ -276,7 +277,7 @@ export function RebirthPanel() {
 	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
 	const orderAnimation = useButtonAnimation(1.12, 0.9);
 	const orderRotationTarget = source(0);
-	const [orderRotation] = spring(orderRotationTarget, 0.14, 0.55);
+	const [orderRotation] = tween(orderRotationTarget, 0.14, 0.55);
 	effect(() => orderRotationTarget(descending() ? 180 : 0));
 	effect(() => {
 		if (open() && autoRebirthPriceSource() === undefined) {
@@ -285,9 +286,9 @@ export function RebirthPanel() {
 	});
 
 	const lockedHintAppearTarget = source(0);
-	const [lockedHintScale] = spring(lockedHintAppearTarget, 0.18, 0.7);
+	const [lockedHintScale] = tween(lockedHintAppearTarget, 0.18, 0.7);
 	const lockedHintOffsetTarget = source(18);
-	const [lockedHintOffset] = spring(lockedHintOffsetTarget, 0.18, 0.7);
+	const [lockedHintOffset] = tween(lockedHintOffsetTarget, 0.18, 0.7);
 	let lockedHintGeneration = 0;
 	let lockedHintAlive = true;
 	cleanup(() => {

@@ -1,4 +1,5 @@
-import { cleanup, create, effect, root, source, spring } from "@rbxts/vide";
+import { tween } from "client/ui/utils/tween";
+import { cleanup, create, effect, root, source } from "@rbxts/vide";
 import { TweenService, UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
@@ -339,9 +340,9 @@ function UpgradeNodeCard(
 	zoom: () => number,
 ) {
 	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 0.7);
+	const [appearScale] = tween(appearTarget, 0.18, 0.7);
 	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 0.7);
+	const [revealY] = tween(revealTarget, 0.18, 0.7);
 	const buttonAnimation = useButtonAnimation();
 	const isHovered = source(false);
 
@@ -757,9 +758,9 @@ function UpgradeNodeCard(
 
 function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay = 0) {
 	const appearTarget = source(0);
-	const [appearScale] = spring(appearTarget, 0.18, 0.7);
+	const [appearScale] = tween(appearTarget, 0.18, 0.7);
 	const revealTarget = source(18);
-	const [revealY] = spring(revealTarget, 0.18, 0.7);
+	const [revealY] = tween(revealTarget, 0.18, 0.7);
 
 	let alive = true;
 	let wasVisible = false;
@@ -1031,9 +1032,9 @@ export function UpgradesPanel() {
 	const panX = source(0);
 	const panY = source(0);
 
-	const [smoothZoom] = spring(zoom, 0.18, 0.7);
-	const [smoothPanX] = spring(panX, 0.18, 0.7);
-	const [smoothPanY] = spring(panY, 0.18, 0.7);
+	const [smoothZoom] = tween(zoom, 0.18, 0.7);
+	const [smoothPanX] = tween(panX, 0.18, 0.7);
+	const [smoothPanY] = tween(panY, 0.18, 0.7);
 	const renderedZoom = () => math.round(smoothZoom() * 1000) / 1000;
 	const renderedPanX = () => math.round(smoothPanX());
 	const renderedPanY = () => math.round(smoothPanY());
