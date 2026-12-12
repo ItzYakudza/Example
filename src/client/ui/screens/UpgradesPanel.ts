@@ -1,5 +1,4 @@
 import { tween } from "client/ui/utils/tween";
-import { createCounter } from "client/ui/utils/animateNumber";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
 import { UserInputService } from "@rbxts/services";
 import { UpgradeController } from "client/controllers/UpgradeController";
@@ -685,41 +684,41 @@ function UpgradeNodeCard(
 			});
 
 			for (let i = 0; i < 14; i++) {
-				const particle = new Instance("Frame");
 				const size = 7 + (i % 3) * 3;
 				const angle = (i / 14) * math.pi * 2;
 				const distance = 58 + (i % 4) * 15;
-
-				particle.Name = "UpgradeBurst";
-				particle.Size = UDim2.fromOffset(size, size);
-				particle.AnchorPoint = new Vector2(0.5, 0.5);
-				particle.Position = UDim2.fromOffset(NODE_WIDTH / 2, NODE_HEIGHT / 2);
-				particle.BackgroundColor3 = i % 3 === 0 ? Color3.fromRGB(255, 255, 255) : colors.top;
-				particle.BorderSizePixel = 0;
-				particle.Rotation = i * 19;
-				particle.ZIndex = 20;
+				const particleTarget = source(0);
+				const [particleProgress] = tween(particleTarget, 0.04);
+				const particle = create("Frame")({
+					Name: "UpgradeBurst",
+					Size: () => {
+						const progress = particleProgress();
+						const currentSize = size * (1 - 0.7 * progress);
+						return UDim2.fromOffset(currentSize, currentSize);
+					},
+					AnchorPoint: new Vector2(0.5, 0.5),
+					Position: () => {
+						const progress = particleProgress();
+						return UDim2.fromOffset(
+							NODE_WIDTH / 2 + math.cos(angle) * distance * progress,
+							NODE_HEIGHT / 2 + math.sin(angle) * distance * progress,
+						);
+					},
+					BackgroundColor3: i % 3 === 0 ? Color3.fromRGB(255, 255, 255) : colors.top,
+					BackgroundTransparency: particleProgress,
+					BorderSizePixel: 0,
+					Rotation: () => i * 19 + 150 * particleProgress(),
+					ZIndex: 20,
+				});
 				particle.Parent = nodeFrame;
 
-				const stroke = new Instance("UIStroke");
-				stroke.Thickness = 2;
-				stroke.Parent = particle;
+				create("UIStroke")({
+					Thickness: 2,
+					Transparency: particleProgress,
+				}).Parent = particle;
 
-				const startRotation = particle.Rotation;
-				const animation = createCounter(0, (progress) => {
-					particle.Position = UDim2.fromOffset(
-						NODE_WIDTH / 2 + math.cos(angle) * distance * progress,
-						NODE_HEIGHT / 2 + math.sin(angle) * distance * progress,
-					);
-					particle.Rotation = startRotation + 150 * progress;
-					particle.BackgroundTransparency = progress;
-					particle.Size = UDim2.fromOffset(size * (1 - 0.7 * progress), size * (1 - 0.7 * progress));
-					stroke.Transparency = progress;
-				}, 1);
-				animation.set(1);
-				task.delay(0.72, () => {
-					animation.destroy();
-					particle.Destroy();
-				});
+				particleTarget(1);
+				task.delay(0.5, () => particle.Destroy());
 			}
 
 			const floatingText = new Instance("TextLabel");
@@ -739,19 +738,17 @@ function UpgradeNodeCard(
 			floatingText.ZIndex = 21;
 			floatingText.Parent = nodeFrame;
 
-			const textAnimation = createCounter(0, (progress) => {
-				floatingText.Position = UDim2.fromOffset(
+			const textTarget = source(0);
+			const [textProgress] = tween(textTarget, 0.04);
+			floatingText.Position = () =>
+				UDim2.fromOffset(
 					NODE_WIDTH / 2,
-					NODE_HEIGHT / 2 - 8 + (8 - (NODE_HEIGHT / 2 - 8)) * progress,
+					NODE_HEIGHT / 2 - 8 + (8 - (NODE_HEIGHT / 2 - 8)) * textProgress(),
 				);
-				floatingText.TextTransparency = progress;
-				floatingText.TextStrokeTransparency = progress;
-			}, 0.7);
-			textAnimation.set(1);
-			task.delay(0.8, () => {
-				textAnimation.destroy();
-				floatingText.Destroy();
-			});
+			floatingText.TextTransparency = textProgress;
+			floatingText.TextStrokeTransparency = textProgress;
+			textTarget(1);
+			task.delay(0.5, () => floatingText.Destroy());
 		}
 		wasPurchased = purchased;
 	});
