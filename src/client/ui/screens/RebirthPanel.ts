@@ -3,6 +3,7 @@ import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { RebirthController } from "client/controllers/RebirthController";
 import { PurchaseController } from "client/controllers/PurchaseController";
 import { ProgressBar } from "client/ui/components/ProgressBar";
+import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Price } from "client/ui/components/Price";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
@@ -273,7 +274,6 @@ export function RebirthPanel() {
 	const descending = () => descendingSource() === true;
 	const selectedRebirth = () => selectedRebirthSource() ?? 0;
 	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
-	const autoRebirthAnimation = useButtonAnimation(1.06, 0.94);
 	const orderAnimation = useButtonAnimation(1.12, 0.9);
 	const orderRotationTarget = source(0);
 	const [orderRotation] = spring(orderRotationTarget, 0.14, 0.55);
@@ -414,71 +414,25 @@ export function RebirthPanel() {
 						LineJoinMode: Enum.LineJoinMode.Bevel,
 					}),
 				}),
-				[1]: create("TextButton")({
-					Name: "AutoRebirthButton",
-					Size: UDim2.fromOffset(95, 40),
-					Position: UDim2.fromOffset(170, 22),
-					AnchorPoint: new Vector2(0, 0.5),
-					BackgroundColor3: Color3.fromRGB(255, 255, 255),
-					BorderSizePixel: 0,
-					AutoButtonColor: false,
-					Text: "",
-					Activated: () => {
+				[1]: FeatureButton({
+					name: "AutoRebirthButton",
+					size: UDim2.fromOffset(100, 44),
+					position: UDim2.fromOffset(170, 22),
+					anchorPoint: new Vector2(0, 0.5),
+					textSize: 24,
+					// Blue = not bought yet (shows the Robux price), green = running, red = paused.
+					gradient: () => !ownsAutoRebirth()
+						? Theme.gradients.blue
+						: autoRebirth() ? Theme.gradients.green : Theme.gradients.red,
+					text: () => {
+						if (ownsAutoRebirth()) return autoRebirth() ? "ON" : "OFF";
+						const price = autoRebirthPriceSource();
+						return `${Theme.symbols.robux} ${price !== undefined ? formatGrouped(price) : "-"}`;
+					},
+					onClick: () => {
 						if (!ownsAutoRebirth()) PurchaseController.promptGamePass("AutoRebirth");
 						else RebirthController.setAutoRebirth(!autoRebirth());
 					},
-					MouseEnter: autoRebirthAnimation.hover,
-					MouseLeave: autoRebirthAnimation.idle,
-					MouseButton1Down: autoRebirthAnimation.press,
-					MouseButton1Up: autoRebirthAnimation.hover,
-					[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-					[1]: create("UIStroke")({
-						Color: Theme.colors.outline,
-						Thickness: 3,
-						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-					}),
-					[2]: create("UIGradient")({
-						Color: () => ownsAutoRebirth()
-							? autoRebirth() ? Theme.gradients.green : Theme.gradients.red
-							: Theme.gradients.green,
-						Rotation: 90,
-					}),
-					[3]: create("TextLabel")({
-						Name: "State",
-						Size: UDim2.fromScale(1, 1),
-						BackgroundTransparency: 1,
-						Text: () => autoRebirth() ? "ON" : "OFF",
-						Visible: ownsAutoRebirth,
-						TextSize: 25,
-						FontFace: Theme.fonts.display,
-						TextColor3: Color3.fromRGB(255, 255, 255),
-						ZIndex: 2,
-						[0]: create("UIStroke")({
-							Color: Theme.colors.textOutline,
-							Thickness: 3,
-							LineJoinMode: Enum.LineJoinMode.Bevel,
-						}),
-					}),
-					[5]: create("TextLabel")({
-						Name: "PriceValue",
-						Size: UDim2.fromScale(1, 1),
-						BackgroundTransparency: 1,
-						Text: () => {
-							const price = autoRebirthPriceSource();
-							return `${Theme.symbols.robux} ${price !== undefined ? formatGrouped(price) : "-"}`;
-						},
-						Visible: () => !ownsAutoRebirth(),
-						TextSize: 25,
-						FontFace: Theme.fonts.display,
-						TextColor3: Color3.fromRGB(255, 255, 255),
-						ZIndex: 2,
-						[0]: create("UIStroke")({
-							Color: Theme.colors.textOutline,
-							Thickness: 3,
-							LineJoinMode: Enum.LineJoinMode.Bevel,
-						}),
-					}),
-					[7]: create("UIScale")({ Scale: autoRebirthAnimation.scale }),
 				}),
 
 				[2]: create("ImageButton")({
