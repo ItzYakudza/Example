@@ -1,6 +1,5 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, source, effect } from "@rbxts/vide";
-import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { RebirthController } from "client/controllers/RebirthController";
 import { PurchaseController } from "client/controllers/PurchaseController";
 import { ProgressBar } from "client/ui/components/ProgressBar";
@@ -45,7 +44,6 @@ function RebirthCard(
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
-	const selectionAnimation = useButtonAnimation(1.12, 0.86);
 	const insufficientPulseTarget = source(0);
 	const [insufficientPulse] = tween(insufficientPulseTarget, 0.12, 0.65);
 	const insufficientShakeTarget = source(0);
@@ -125,41 +123,16 @@ function RebirthCard(
 			Size: UDim2.fromScale(1, 1),
 			Position: () => UDim2.fromOffset(0, offsetY()),
 			BackgroundTransparency: 1,
-			[0]: create("TextButton")({
+			[0]: create("Frame")({
 			Name: "Card",
 			Size: UDim2.fromScale(1, 1),
 			BackgroundColor3: () =>
 				affordable()
 					? COLOR_READY
 					: COLOR_WAIT.Lerp(Color3.fromRGB(255, 143, 143), insufficientPulse()),
-			Text: "",
-			AutoButtonColor: false,
 			Rotation: insufficientShake,
 
-			Activated: () => {
-				if (affordable()) {
-					RebirthController.fireRebirth(count);
-				} else {
-					insufficientPulseGeneration++;
-					const generation = insufficientPulseGeneration;
-					insufficientPulseTarget(1);
-					task.delay(0.38, () => {
-						if (generation === insufficientPulseGeneration) insufficientPulseTarget(0);
-					});
-					task.spawn(() => {
-						for (const angle of [-5, 5, -4, 4, -2, 2, 0]) {
-							if (generation !== insufficientPulseGeneration) return;
-							insufficientShakeTarget(angle);
-							task.wait(0.055);
-						}
-						if (generation === insufficientPulseGeneration) insufficientShakeTarget(0);
-					});
-				}
-			},
-			MouseEnter: () => hoverTarget(1.06),
-			MouseLeave: () => hoverTarget(1),
-			MouseButton1Down: () => hoverTarget(0.93),
-			MouseButton1Up: () => hoverTarget(1.06),
+
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
 			[1]: create("UIStroke")({
@@ -224,31 +197,56 @@ function RebirthCard(
 				textSize: 22,
 				active: open,
 			}),
+				[8]: FeatureButton({
+					name: "RebirthCardAction",
+					size: UDim2.fromScale(1, 1),
+					position: UDim2.fromScale(0.5, 0.5),
+					anchorPoint: new Vector2(0.5, 0.5),
+					faceTransparency: 1,
+					lipHeight: 0,
+					outlineThickness: 0,
+					hoverScale: 1,
+					pressScale: 1,
+					onHoverChange: (hovered) => hoverTarget(hovered ? 1.06 : 1),
+					onPressStart: () => hoverTarget(0.93),
+					onPressEnd: () => hoverTarget(1.06),
+					content: create("Frame")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }),
+					onClick: () => {
+				if (affordable()) {
+					RebirthController.fireRebirth(count);
+				} else {
+					insufficientPulseGeneration++;
+					const generation = insufficientPulseGeneration;
+					insufficientPulseTarget(1);
+					task.delay(0.38, () => {
+						if (generation === insufficientPulseGeneration) insufficientPulseTarget(0);
+					});
+					task.spawn(() => {
+						for (const angle of [-5, 5, -4, 4, -2, 2, 0]) {
+							if (generation !== insufficientPulseGeneration) return;
+							insufficientShakeTarget(angle);
+							task.wait(0.055);
+						}
+						if (generation === insufficientPulseGeneration) insufficientShakeTarget(0);
+					});
+				}
+					},
+				}),
 			}),
-			[1]: create("ImageButton")({
-			Name: "AutoRebirthSelected",
-			Size: UDim2.fromOffset(30, 30),
-			Position: new UDim2(1, -5, 0, 5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BorderSizePixel: 0,
-			AutoButtonColor: false,
-			Image: "",
-			ZIndex: 20,
-			Activated: () => RebirthController.setAutoRebirthCount(count),
-			MouseEnter: selectionAnimation.hover,
-			MouseLeave: selectionAnimation.idle,
-			MouseButton1Down: selectionAnimation.press,
-			MouseButton1Up: selectionAnimation.hover,
-			[0]: create("UIScale")({ Scale: selectionAnimation.scale }),
-			[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[2]: create("UIStroke")({ Color: Color3.fromRGB(20, 20, 30), Thickness: 3 }),
-			[3]: create("UIGradient")({
-				Color: () => selectedCount() === count
-					? Theme.gradients.green
-					: Theme.gradients.red,
-				Rotation: 90,
-			}),
+			[1]: FeatureButton({
+				name: "AutoRebirthSelected",
+				size: UDim2.fromOffset(30, 30),
+				position: new UDim2(1, -5, 0, 5),
+				anchorPoint: new Vector2(0.5, 0.5),
+				gradient: () => selectedCount() === count ? Theme.gradients.green : Theme.gradients.red,
+				cornerRadius: 15,
+				lipHeight: 3,
+				outlineColor: Color3.fromRGB(20, 20, 30),
+				outlineThickness: 3,
+				zIndex: 20,
+				hoverScale: 1.12,
+				pressScale: 0.86,
+				onClick: () => RebirthController.setAutoRebirthCount(count),
 			}),
 		}),
 	});
@@ -436,25 +434,31 @@ export function RebirthPanel() {
 					},
 				}),
 
-				[2]: create("ImageButton")({
-					Name: "RebirthOrder",
-					Size: UDim2.fromOffset(40, 40),
-					Position: new UDim2(1, -8, 0, 2),
-					AnchorPoint: new Vector2(1, 0),
-					BackgroundColor3: Color3.fromRGB(45, 52, 88),
-					BorderSizePixel: 0,
-					AutoButtonColor: false,
-					Image: Assets.rebirthAscending,
-					Rotation: orderRotation,
-					ScaleType: Enum.ScaleType.Fit,
-					Activated: () => descendingSource(!descending()),
-					MouseEnter: orderAnimation.hover,
-					MouseLeave: orderAnimation.idle,
-					MouseButton1Down: orderAnimation.press,
-					MouseButton1Up: orderAnimation.hover,
-					[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-					[1]: create("UIScale")({ Scale: orderAnimation.scale }),
-				}),
+				[2]: FeatureButton({
+					name: "RebirthOrder",
+					size: UDim2.fromOffset(40, 40),
+					position: new UDim2(1, -28, 0, 22),
+					anchorPoint: new Vector2(0.5, 0.5),
+					gradient: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
+					cornerRadius: 12,
+					lipHeight: 3,
+					outlineColor: Theme.colors.outline,
+					outlineThickness: 2,
+					hoverScale: 1.08,
+					pressScale: 0.92,
+					content: create("ImageLabel")({
+						Name: "Arrow",
+						Size: UDim2.fromOffset(30, 30),
+						Position: UDim2.fromScale(0.5, 0.5),
+						AnchorPoint: new Vector2(0.5, 0.5),
+						BackgroundTransparency: 1,
+						Image: Assets.rebirthAscending,
+						Rotation: orderRotation,
+						ScaleType: Enum.ScaleType.Fit,
+						ZIndex: 15,
+					}),
+					onClick: () => descendingSource(!descending()),
+				}),,
 			}),
 
 			create("ScrollingFrame")({
