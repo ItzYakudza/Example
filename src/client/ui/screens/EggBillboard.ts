@@ -281,7 +281,6 @@ function HatchControls(props: EggBillboardProps) {
 		size: UDim2.fromOffset(112, 42),
 		position: UDim2.fromOffset(16, 112),
 		gradient: () => props.autoHatch() ? Theme.gradients.green : Theme.gradients.red,
-		strokeColor: Theme.colors.outline,
 		textSize: 16,
 		onClick: props.onToggleAuto,
 	});
