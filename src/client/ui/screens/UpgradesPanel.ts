@@ -1050,7 +1050,6 @@ export function UpgradesPanel() {
 		const localPlayer = Players.LocalPlayer;
 		const playerScripts = localPlayer.WaitForChild("PlayerScripts");
 		const playerGui = localPlayer.WaitForChild("PlayerGui") as PlayerGui;
-		const playerModule = playerScripts.WaitForChild("PlayerModule") as ModuleScript;
 		type PlayerControls = {
 			enabled?: boolean;
 			disabled?: boolean;
@@ -1058,14 +1057,20 @@ export function UpgradesPanel() {
 			Disable: () => void;
 			Enable: () => void;
 		};
-		const playerModuleApi = require(playerModule) as { GetControls: () => PlayerControls };
-		const controls = playerModuleApi.GetControls();
+		// PlayerModule may be absent in some emulator/client environments.
+		// Keep TouchGui handling independent from the default controls module.
+		const playerModule = playerScripts.FindFirstChild("PlayerModule");
+		const controls = playerModule?.IsA("ModuleScript")
+			? (require(playerModule) as { GetControls: () => PlayerControls }).GetControls()
+			: undefined;
 		const areControlsEnabled = () =>
-			controls.IsEnabled
-				? controls.IsEnabled()
-				: controls.disabled !== undefined
-					? !controls.disabled
-					: controls.enabled !== false;
+			controls
+				? controls.IsEnabled
+					? controls.IsEnabled()
+					: controls.disabled !== undefined
+						? !controls.disabled
+						: controls.enabled !== false
+				: undefined;
 
 		let previousControlsEnabled: boolean | undefined;
 		let touchGui: ScreenGui | undefined;
@@ -1096,22 +1101,27 @@ export function UpgradesPanel() {
 
 		effect(() => {
 			if (open()) {
-				if (previousControlsEnabled === undefined) previousControlsEnabled = areControlsEnabled();
-				controls.Disable();
+				if (controls) {
+					if (previousControlsEnabled === undefined) previousControlsEnabled = areControlsEnabled();
+					controls.Disable();
+				}
 				hideTouchGui();
-			} else if (previousControlsEnabled !== undefined) {
-				if (previousControlsEnabled) controls.Enable();
-				else controls.Disable();
+			} else {
+				if (controls && previousControlsEnabled !== undefined) {
+					if (previousControlsEnabled) controls.Enable();
+					else controls.Disable();
+					previousControlsEnabled = undefined;
+				}
 				restoreTouchGui();
-				previousControlsEnabled = undefined;
 			}
 		});
 
 		cleanup(() => {
 			touchGuiAdded.Disconnect();
-			if (previousControlsEnabled === undefined) return;
-			if (previousControlsEnabled) controls.Enable();
-			else controls.Disable();
+			if (controls && previousControlsEnabled !== undefined) {
+				if (previousControlsEnabled) controls.Enable();
+				else controls.Disable();
+			}
 			restoreTouchGui();
 		});
 	}
