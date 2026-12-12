@@ -21,7 +21,7 @@ import { AnnouncementOverlay } from "client/ui/screens/AnnouncementOverlay";
 import { UiStore } from "client/ui/stores/UiStore";
 import { TutorialOverlay } from "client/ui/screens/TutorialOverlay";
 import { Theme } from "client/ui/theme/Theme";
-import { EggWorldBillboard, HatchControls } from "client/ui/screens/EggBillboard";
+import { EggWorldBillboard, EggHatchWindow, EggHatchOops } from "client/ui/screens/EggBillboard";
 import { PetHatchController } from "client/controllers/pets/PetHatchController";
 
 export function App() {
@@ -31,7 +31,8 @@ export function App() {
 
 	const eggProps = PetHatchController.createUiProps();
 	const eggBillboard = EggWorldBillboard(eggProps);
-	const hatchControls = HatchControls(eggProps);
+	const eggHatchWindow = EggHatchWindow(eggProps);
+	const eggOopsWindow = EggHatchOops(eggProps);
 
 	const upgradesOpen = UiStore.isOpen("upgrades");
 	const fullyOpen = UiStore.isFullyOpen;
@@ -69,6 +70,8 @@ export function App() {
 	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), Theme.layers.window);
 	const announcementOverlay = hideOutsideWindows("AnnouncementOverlayLayer", AnnouncementOverlay(), Theme.layers.overlays);
 	const tutorialOverlay = hideOutsideWindows("TutorialOverlayLayer", TutorialOverlay(), Theme.layers.overlays);
+	const eggHatchPanel = hideDuringUpgradeTree("EggHatchPanelLayer", eggHatchWindow, Theme.layers.window);
+	const eggOopsPanel = hideDuringUpgradeTree("EggOopsPanelLayer", eggOopsWindow, Theme.layers.window);
 
 	return create("ScreenGui")({
 		Name: "App",
@@ -92,7 +95,8 @@ export function App() {
 		[17]: announcementOverlay,
 		[18]: tutorialOverlay,
 		[19]: eggBillboard,
-		[20]: hatchControls,
+		[20]: eggHatchPanel,
+		[21]: eggOopsPanel,
 	});
 }
 

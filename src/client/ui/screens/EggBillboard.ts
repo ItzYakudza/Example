@@ -8,7 +8,6 @@ import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { Theme } from "client/ui/theme/Theme";
-import { createUiScale } from "client/ui/utils/UiScale";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
 	EggDefinition, PetDefinition, getPetChance,
@@ -208,8 +207,8 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 	});
 }
 
-/** Compact PS99-inspired modal: three equal purchase choices. */
-export function HatchControls(props: EggBillboardProps) {
+/** Purchase window: one normal Frame returned by the shared Window component. */
+export function EggHatchWindow(props: EggBillboardProps) {
 	const hasError = () => props.errorMessage() !== "";
 
 	const buttons = create("Frame")({
@@ -239,9 +238,9 @@ export function HatchControls(props: EggBillboardProps) {
 		[1]: buttons,
 	});
 
-	const selectionWindow = Window({
+	return Window({
 		name: "EggHatchModal",
-		title: () => "Would you like to buy a\n" + (props.egg()?.Name ?? "Egg") + "?",
+		title: () => "Would you like to buy a\\n" + (props.egg()?.Name ?? "Egg") + "?",
 		size: UDim2.fromOffset(540, 410),
 		visible: () => props.panelOpen() && !hasError(),
 		instantClose: () => props.panelOpen() && hasError(),
@@ -249,22 +248,16 @@ export function HatchControls(props: EggBillboardProps) {
 		titleTextSize: 34,
 		children: [selectionContent],
 	});
+}
 
-	const errorWindow = Oops({
+/** Error dialog: a second normal Frame, separate from the purchase window. */
+export function EggHatchOops(props: EggBillboardProps) {
+	const hasError = () => props.errorMessage() !== "";
+
+	return Oops({
 		message: props.errorMessage,
 		visible: () => props.panelOpen() && hasError(),
 		instantClose: () => props.panelOpen() && !hasError(),
 		onClose: props.onClosePanel,
-	});
-
-	return create("ScreenGui")({
-		Name: "EggHatchControls",
-		ResetOnSpawn: false,
-		IgnoreGuiInset: true,
-		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
-		Enabled: true,
-		[0]: createUiScale({ mode: "contain" }),
-		[1]: selectionWindow,
-		[2]: errorWindow,
 	});
 }
