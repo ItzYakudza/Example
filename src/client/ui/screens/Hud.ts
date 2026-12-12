@@ -3,6 +3,7 @@ import { IconButton } from "client/ui/components/IconButton";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
+import { Theme } from "client/ui/theme/Theme";
 import { rebirthCost } from "shared/config/Economy";
 import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 import { UpgradeProgress } from "shared/data/PlayerData";
