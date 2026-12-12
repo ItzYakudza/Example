@@ -14,7 +14,7 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 	const kids: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
 			FillDirection: horizontal ? Enum.FillDirection.Horizontal : Enum.FillDirection.Vertical,
-			Padding: new UDim(0, 16),
+			Padding: new UDim(0, Theme.sizes.hudGap),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,

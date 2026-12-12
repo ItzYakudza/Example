@@ -38,7 +38,7 @@ export function StatRow(props: StatRowProps) {
 
 			[0]: create("UIStroke")({
 				Color: Color3.fromRGB(40, 25, 0),
-				Thickness: 3,
+				Thickness: Theme.sizes.stroke,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),

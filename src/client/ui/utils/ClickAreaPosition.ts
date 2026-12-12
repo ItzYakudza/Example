@@ -13,8 +13,10 @@ export const CLICK_AREA_BASE = new UDim2(0.5, 0, 1, -48);
 export const CLICK_AREA_WIDTH = 220;
 
 /** Куда можно утащить кнопку, чтобы она не улетела под HUD или за край экрана. */
+const MIN_SHIFT_X = -200;
 const MAX_SHIFT_X = 300;
-const MAX_SHIFT_Y = 140;
+const MIN_SHIFT_Y = -140;
+const MAX_SHIFT_Y = 0;
 
 let dragStart: { readonly x: number; readonly y: number; readonly shift: Vector2 } | undefined;
 
@@ -42,8 +44,8 @@ export function updateClickAreaDrag(input: InputObject, uiScale: number) {
 
 	clickAreaShift(
 		new Vector2(
-			math.clamp(dragStart.shift.X + dx, -MAX_SHIFT_X, MAX_SHIFT_X),
-			math.clamp(dragStart.shift.Y + dy, -MAX_SHIFT_Y, MAX_SHIFT_Y),
+			math.clamp(dragStart.shift.X + dx, MIN_SHIFT_X, MAX_SHIFT_X),
+			math.clamp(dragStart.shift.Y + dy, MIN_SHIFT_Y, MAX_SHIFT_Y),
 		),
 	);
 }

@@ -193,7 +193,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			ZIndex: zIndex + 4,
 			0: create("UIStroke")({
 				Color: Theme.colors.textOutline,
-				Thickness: 3,
+				Thickness: Theme.sizes.textStrokeStrong,
 				LineJoinMode: Enum.LineJoinMode.Round,
 			}),
 		}),

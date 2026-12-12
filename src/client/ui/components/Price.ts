@@ -37,7 +37,7 @@ export function Price(props: PriceProps) {
 
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
-			Padding: new UDim(0, 5),
+			Padding: new UDim(0, Theme.sizes.priceGap),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
@@ -72,7 +72,7 @@ export function Price(props: PriceProps) {
 			ZIndex: (props.zIndex ?? 1) + 1,
 			[0]: create("UIStroke")({
 				Color: props.strokeColor ?? Theme.colors.textOutline,
-				Thickness: props.strokeThickness ?? 1.5,
+				Thickness: props.strokeThickness ?? Theme.sizes.priceStroke,
 			}),
 		}),
 	});

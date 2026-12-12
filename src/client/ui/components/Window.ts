@@ -24,7 +24,7 @@ export interface WindowProps {
 export function Window(props: WindowProps) {
 	const contentKids: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
-			Padding: new UDim(0, 12),
+			Padding: new UDim(0, Theme.sizes.padding),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 		}),
@@ -184,7 +184,7 @@ export function Window(props: WindowProps) {
 			ZIndex: 3,
 			[0]: create("UIStroke")({
 				Color: Theme.colors.textOutline,
-				Thickness: 3,
+				Thickness: Theme.sizes.textStrokeStrong,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),

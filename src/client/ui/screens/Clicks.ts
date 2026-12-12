@@ -49,7 +49,7 @@ export function Clicks() {
 
 			[0]: create("UIStroke")({
 				Color: Color3.fromRGB(35, 25, 55),
-				Thickness: 4,
+				Thickness: Theme.sizes.strokeStrong,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
