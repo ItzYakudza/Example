@@ -80,7 +80,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	const outlineColor = (): Color3 => {
 		const color = props.outlineColor;
-		return typeIs(color, "function") ? color() : color ?? BLACK;
+		return typeIs(color, "function") ? color() : color ?? Theme.colors.outline;
 	};
 	const zIndex = props.zIndex ?? 1;
 	const cornerPx = props.cornerRadius ?? math.min(12, Theme.sizes.cornerButton);
@@ -196,8 +196,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 			TextColor3: WHITE,
 			ZIndex: zIndex + 4,
 			0: create("UIStroke")({
-				Color: BLACK,
-				Thickness: 2.5,
+				Color: Theme.colors.textOutline,
+				Thickness: 3,
 				LineJoinMode: Enum.LineJoinMode.Round,
 			}),
 		}),
