@@ -26,12 +26,12 @@ export function tween(target: () => number, duration = 0.16, _damping = 0.7): [(
 	});
 
 	effect(() => {
-		const next = target();
+		const targetValue = target();
 		stop();
 		const from = driver.Value;
-		if (math.abs(next - from) < 0.0001) {
-			driver.Value = next;
-			value(next);
+		if (math.abs(targetValue - from) < 0.0001) {
+			driver.Value = targetValue;
+			value(targetValue);
 			return;
 		}
 
@@ -39,7 +39,7 @@ export function tween(target: () => number, duration = 0.16, _damping = 0.7): [(
 		const nextTween = TweenService.Create(
 			driver,
 			new TweenInfo(transitionDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Value: next },
+			{ Value: targetValue },
 		);
 		activeTween = nextTween;
 		completedConnection = nextTween.Completed.Connect((state) => {
