@@ -1,6 +1,6 @@
 import { cleanup, create, effect, spring, values } from "@rbxts/vide";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
-import { SimButton } from "client/ui/components/SimButton";
+import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -22,6 +22,7 @@ export interface EggBillboardProps {
 	panelOpen: () => boolean;
 	/** One entry per hatch button: how many eggs it opens, what that costs and whether the player can afford it. */
 	options: () => HatchOptionData[];
+	errorMessage: () => string;
 	autoHatch: () => boolean;
 	/** `choice` is the 1-based button number; the server decides the egg count. */
 	onHatch: (choice: number) => void;
@@ -56,30 +57,17 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 	});
 }
 
-function HatchButton(props: EggBillboardProps, choice: number) {
-	const option = () => props.options()[choice - 1];
-	const disabled = () => !option().Enabled;
-	return SimButton({
-		name: "HatchChoice" + choice,
-		text: () => "Buy " + option().Count,
-		size: UDim2.fromOffset(156, 68),
-		position: UDim2.fromOffset(78, 68),
-		anchorPoint: new Vector2(0.5, 0.5),
-		color: Color3.fromRGB(70, 200, 100),
-		gradient: Theme.gradients.green,
-		strokeColor: Theme.colors.outline,
-		textSize: 23,
-		disabled,
-		onClick: () => props.onHatch(choice),
-	});
-}
-
-function HatchOption(props: EggBillboardProps, choice: number) {
-	const totalPrice = () => formatCompact(props.options()[choice - 1].Price);
+function HatchOption(props: EggBillboardProps, option: () => HatchOptionData) {
+	const optionWidth = () => {
+		const count = props.options().size();
+		return count > 0 ? (516 - (count - 1) * 12) / count : 0;
+	};
+	const totalPrice = () => formatCompact(option().Price);
 	return create("Frame")({
-		Name: "HatchOption" + choice,
-		Size: UDim2.fromOffset(156, 104),
+		Name: () => "HatchOption" + option().Choice,
+		Size: () => UDim2.fromOffset(optionWidth(), 104),
 		BackgroundTransparency: 1,
+		LayoutOrder: () => option().Choice,
 		[0]: Price({
 			name: "HatchPrice",
 			icon: Assets.baseCurrency,
@@ -94,14 +82,23 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 			position: UDim2.fromScale(0.5, 0.13),
 			zIndex: 6,
 		}),
-		[1]: HatchButton(props, choice),
+		[1]: FeatureButton({
+			name: "HatchChoice" + option().Choice,
+			text: () => "Buy " + option().Count,
+			size: () => UDim2.fromOffset(optionWidth(), 68),
+			position: UDim2.fromOffset(0, 68),
+			gradient: Theme.gradients.green,
+			textSize: 23,
+			onClick: () => props.onHatch(option().Choice),
+		}),
 	});
 }
 
-function hatchOptionFrames(props: EggBillboardProps): Record<number, Instance> {
-	const frames: Record<number, Instance> = {};
-	for (let choice = 1; choice <= HATCH_BUTTON_COUNT; choice++) frames[choice] = HatchOption(props, choice);
-	return frames;
+function hatchOptionFrames(props: EggBillboardProps) {
+	return values(
+		props.options,
+		(option) => HatchOption(props, () => option),
+	);
 }
 
 /** One world BillboardGui with a centered, evenly spaced pet grid and a large interaction prompt. */
@@ -273,15 +270,14 @@ function HatchControls(props: EggBillboardProps) {
 			Padding: new UDim(0, 12),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
-		...hatchOptionFrames(props),
+		[1]: hatchOptionFrames(props),
 	});
 
-	const autoButton = SimButton({
+	const autoButton = FeatureButton({
 		name: "AutoHatch",
 		text: () => props.autoHatch() ? "AUTO ON" : "AUTO OFF",
 		size: UDim2.fromOffset(112, 42),
 		position: UDim2.fromOffset(16, 112),
-		color: () => props.autoHatch() ? Color3.fromRGB(90, 215, 105) : Color3.fromRGB(220, 75, 85),
 		gradient: () => props.autoHatch() ? Theme.gradients.green : Theme.gradients.red,
 		strokeColor: Theme.colors.outline,
 		textSize: 16,
@@ -345,6 +341,87 @@ function HatchControls(props: EggBillboardProps) {
 		}),
 	});
 
+	const errorModal = create("Frame")({
+		Name: "EggPurchaseError",
+		Size: UDim2.fromOffset(420, 330),
+		Position: UDim2.fromScale(0.5, 0.5),
+		AnchorPoint: new Vector2(0.5, 0.5),
+		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BorderSizePixel: 0,
+		Visible: () => props.panelOpen() && props.errorMessage() !== "",
+		ZIndex: 110,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
+		[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 5 }),
+		[2]: create("Frame")({
+			Name: "Header",
+			Size: new UDim2(1, 0, 0, 68),
+			BackgroundColor3: Color3.fromRGB(55, 175, 235),
+			BorderSizePixel: 0,
+			ZIndex: 111,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
+			[1]: create("Frame")({
+				Name: "HeaderMask",
+				Size: new UDim2(1, 0, 0, 18),
+				Position: UDim2.fromScale(0, 1),
+				AnchorPoint: new Vector2(0, 1),
+				BackgroundColor3: Color3.fromRGB(55, 175, 235),
+				BorderSizePixel: 0,
+				ZIndex: 111,
+			}),
+			[2]: create("TextLabel")({
+				Name: "Title",
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: "Oops!",
+				TextColor3: Color3.fromRGB(255, 255, 255),
+				TextSize: 34,
+				FontFace: Theme.fonts.display,
+				ZIndex: 112,
+				[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 3 }),
+			}),
+		}),
+		[3]: create("TextLabel")({
+			Name: "Message",
+			Size: new UDim2(1, -32, 0, 44),
+			Position: UDim2.fromOffset(16, 82),
+			BackgroundTransparency: 1,
+			Text: props.errorMessage,
+			TextColor3: Color3.fromRGB(40, 43, 52),
+			TextSize: 22,
+			TextWrapped: true,
+			FontFace: Theme.fonts.display,
+			ZIndex: 112,
+		}),
+		[4]: PetViewport({
+			name: "SadPet",
+			size: UDim2.fromOffset(112, 112),
+			position: UDim2.fromOffset(210, 192),
+			backgroundColor: Color3.fromRGB(255, 255, 255),
+			cornerRadius: 12,
+		}, props.egg()?.Pets[0]?.Id ?? "Bunny"),
+		[5]: create("TextLabel")({
+			Name: "ConfusedFace",
+			Size: UDim2.fromOffset(38, 38),
+			Position: UDim2.fromOffset(274, 266),
+			BackgroundTransparency: 1,
+			Text: "☹",
+			TextColor3: Color3.fromRGB(70, 70, 80),
+			TextSize: 34,
+			FontFace: Theme.fonts.display,
+			ZIndex: 114,
+		}),
+		[6]: FeatureButton({
+			name: "ErrorOk",
+			text: "Ok!",
+			size: UDim2.fromOffset(180, 58),
+			position: UDim2.fromOffset(210, 286),
+			anchorPoint: new Vector2(0.5, 0.5),
+			gradient: Theme.gradients.green,
+			textSize: 25,
+			onClick: props.onClosePanel,
+		}),
+	});
+
 	const modal = create("Frame")({
 		Name: "EggHatchModal",
 		Size: UDim2.fromOffset(540, 410),
@@ -353,7 +430,7 @@ function HatchControls(props: EggBillboardProps) {
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BorderSizePixel: 0,
 		Active: true,
-		Visible: () => props.panelOpen() || progress() > 0.01,
+		Visible: () => props.panelOpen() && props.errorMessage() === "" || progress() > 0.01 && props.errorMessage() === "",
 		ZIndex: 110,
 		[0]: create("UIScale")({ Scale: modalScale }),
 		[1]: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
@@ -401,6 +478,7 @@ function HatchControls(props: EggBillboardProps) {
 			Visible: () => props.panelOpen() || progress() > 0.01,
 			ZIndex: 100,
 			[0]: modal,
+			[1]: errorModal,
 		}),
 	});
 }

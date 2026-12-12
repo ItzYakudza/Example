@@ -12,6 +12,8 @@ export const EGG_OPEN_MIDDLE_DIVISOR = 3;
 export const EGG_OPEN_MIDDLE_MINIMUM = 2;
 
 export interface HatchOption {
+	/** Original 1-based server choice; filtered UI entries must keep this mapping. */
+	Choice: number;
 	Count: number;
 	Price: number;
 	/** False when the player has too few free pet slots or clicks for this button. */
@@ -45,12 +47,16 @@ export function canHatch(count: number, maxOpen: number, freeSlots: number, clic
 	return count >= 1 && count <= maxOpen && count <= freeSlots && count * eggPrice <= clicks;
 }
 
-/** All buttons for the current state: used by the UI for labels and by nothing that the server trusts. */
+/** Only affordable choices are exposed to the UI; duplicate counts keep their first original choice. */
 export function hatchOptions(maxOpen: number, freeSlots: number, clicks: number, eggPrice: number): HatchOption[] {
 	const options: HatchOption[] = [];
+	const seenCounts = new Set<number>();
 	for (let choice = 1; choice <= HATCH_BUTTON_COUNT; choice++) {
 		const count = hatchCount(choice, maxOpen, freeSlots, clicks, eggPrice);
-		options.push({ Count: count, Price: count * eggPrice, Enabled: canHatch(count, maxOpen, freeSlots, clicks, eggPrice) });
+		const enabled = canHatch(count, maxOpen, freeSlots, clicks, eggPrice);
+		if (!enabled || seenCounts.has(count)) continue;
+		seenCounts.add(count);
+		options.push({ Choice: choice, Count: count, Price: count * eggPrice, Enabled: true });
 	}
 	return options;
 }

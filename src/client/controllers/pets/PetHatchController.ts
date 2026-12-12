@@ -18,6 +18,7 @@ const PROXIMITY_INTERVAL = 0.2;
 const selectedEgg = source("Forest");
 const activeEggId = source<string | undefined>(undefined);
 const panelOpen = source(false);
+const panelError = source("");
 const activeEggPart = source<BasePart | undefined>(undefined);
 const busy = source(false);
 const revealing = source(false);
@@ -76,7 +77,8 @@ function hatch(choice: number) {
 	const eggId = selectedEgg();
 	if (!getEgg(eggId)) return;
 
-	const option = currentOptions(eggId)[choice - 1];
+	const option = currentOptions(eggId).find((entry) => entry.Choice === choice);
+		if (!option) return;
 	if (!option.Enabled) {
 		setMessage(option.Count > freeSlots() ? "Pet inventory is full." : "Not enough clicks.");
 		stopAutoHatch();
@@ -132,12 +134,20 @@ function toggleAutoHatch() {
 
 function openPanel() {
 	if (!hasPetAccess()) return;
-	if (!activeEggId() || busy() || revealing()) return;
+	const eggId = activeEggId();
+	if (!eggId || busy() || revealing()) return;
+	const egg = getEgg(eggId);
+	if (!egg) return;
+
+	panelError("");
+	if (freeSlots() <= 0) panelError("Your pet inventory is full!");
+	else if (PetInventory.clicks() < egg.Price) panelError("You cannot afford that egg!");
 	panelOpen(true);
 }
 
 function closePanel() {
 	panelOpen(false);
+	panelError("");
 }
 
 function openEgg(id: string, choice: number) {
@@ -299,6 +309,7 @@ function start() {
 				visible: () => activeEggPart() !== undefined && !busy() && !revealing(),
 				panelOpen,
 				options,
+				errorMessage: panelError,
 				autoHatch,
 				onHatch: hatch,
 				onToggleAuto: toggleAutoHatch,
