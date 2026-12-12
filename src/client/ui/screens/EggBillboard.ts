@@ -8,6 +8,7 @@ import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { Theme } from "client/ui/theme/Theme";
+import { createUiScale } from "client/ui/utils/UiScale";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
 	EggDefinition, PetDefinition, getPetChance,
@@ -262,8 +263,9 @@ function HatchControls(props: EggBillboardProps) {
 		IgnoreGuiInset: true,
 		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
 		Enabled: true,
-		[0]: selectionWindow,
-		[1]: errorWindow,
+		[0]: createUiScale({ mode: "contain" }),
+		[1]: selectionWindow,
+		[2]: errorWindow,
 	});
 }
 export function EggBillboard(props: EggBillboardProps) {
