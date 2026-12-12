@@ -1,5 +1,6 @@
 import { TweenService, UserInputService } from "@rbxts/services";
-import { cleanup, create } from "@rbxts/vide";
+import { cleanup, create, source } from "@rbxts/vide";
+import { tween } from "client/ui/utils/tween";
 import { Theme } from "client/ui/theme/Theme";
 import { centeredAnchorPosition, useButtonAnimation } from "client/ui/utils/buttonAnimation";
 
@@ -91,6 +92,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 	const textInset = hasIcon ? iconSize + STYLE.IconPadding * 2 : 0;
 
 	let isPointerDown = false;
+	const lipTarget = source(0);
+	const [lipProgress] = tween(lipTarget, Theme.motion.buttonPressDuration);
 	const buttonAnimation = useButtonAnimation(props.hoverScale ?? Theme.motion.buttonHoverScale, props.pressScale ?? Theme.motion.buttonPressScale);
 
 
@@ -101,6 +104,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			input.UserInputType === Enum.UserInputType.Touch
 		) {
 			isPointerDown = false;
+			lipTarget(0);
 			props.onPressEnd?.(input);
 		}
 	});
@@ -182,8 +186,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	const faceButton = create("TextButton")({
 		Name: "Button",
-		Size: () => new UDim2(1, 0, 1, -lip * (1 - buttonAnimation.pressProgress())),
-		Position: () => new UDim2(0.5, 0, 0.5, -lip * (1 - buttonAnimation.pressProgress()) / 2),
+		Size: () => new UDim2(1, 0, 1, -lip * (1 - lipProgress())),
+		Position: () => new UDim2(0.5, 0, 0.5, -lip * (1 - lipProgress()) / 2),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundColor3: WHITE,
 		BackgroundTransparency: props.faceTransparency ?? 0,
@@ -210,6 +214,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			if (isDisabled()) return;
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			isPointerDown = true;
+			lipTarget(1);
 			buttonAnimation.inputBegan(input);
 			props.onPressStart?.(input);
 		},
