@@ -307,7 +307,7 @@ function createUiProps(): EggBillboardProps {
 		const id = activeEggId();
 		return id ? getEgg(id) : undefined;
 	});
-	const options = derive(() => currentOptions(activeEggId()));
+	
 
 	return {
 		egg: activeEgg,
@@ -315,7 +315,7 @@ function createUiProps(): EggBillboardProps {
 		// Keep the proximity prompt independent from profile replication; actions still validate access.
 		visible: () => activeEggPart() !== undefined && !busy() && !revealing(),
 		panelOpen,
-		options,
+		options: () => currentOptions(activeEggId()),
 		errorMessage: panelErrorMessage,
 		autoHatch,
 		onHatch: hatch,
