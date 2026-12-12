@@ -11,13 +11,13 @@ export function useButtonAnimation(
 	const target = source(1);
 	const [scale] = tween(target, Theme.motion.buttonAnimationDuration);
 	const pressTarget = source(0);
-	const [pressProgress] = tween(pressTarget, Theme.motion.buttonAnimationDuration);
+	const [pressProgress] = tween(pressTarget, Theme.motion.buttonPressDuration);
 	let hovered = false;
 	let pressed = false;
 	let mousePressed = false;
 
 	const update = () => {
-		if (pressed && (!mousePressed || hovered)) {
+		if (pressed) {
 			target(pressScale);
 			pressTarget(1);
 		} else {
