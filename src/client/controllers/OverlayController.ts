@@ -372,7 +372,7 @@ export class OverlayObject {
 			}
 			const icon = block.FindFirstChild("Icon", true);
 			if (icon?.IsA("ImageLabel") && options?.iconColor === undefined) {
-				icon.ImageColor3 = this.accentColor ?? Theme.rarity.Common;
+				icon.ImageColor3 = name === "Multiplier" ? Theme.overlay.pet.statIcon : this.accentColor ?? Theme.rarity.Common;
 			}
 		} else if (theme === "upgrade") {
 			if (label?.IsA("TextLabel") && name === "Title") {

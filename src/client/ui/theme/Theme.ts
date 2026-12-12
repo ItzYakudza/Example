@@ -58,6 +58,7 @@ export const Theme = {
 			background: Color3.fromRGB(255, 255, 255),
 			text: Color3.fromRGB(30, 34, 48),
 			status: Color3.fromRGB(125, 133, 148),
+			statIcon: Color3.fromRGB(245, 180, 55),
 			divider: Color3.fromRGB(225, 230, 240),
 			strokeThickness: 4,
 			innerStrokeTransparency: 1,
