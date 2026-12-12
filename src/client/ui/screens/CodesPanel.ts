@@ -32,7 +32,7 @@ export function CodesPanel() {
 			if (enterPressed) submit();
 		},
 
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.inputCorner) }),
 		[1]: create("UIStroke")({
 			Color: Color3.fromRGB(15, 16, 32),
 			Thickness: 4,

@@ -73,8 +73,8 @@ export function AdminPanel() {
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), BorderSizePixel: 0, Text: "",
 		PlaceholderText: "Search username or UserId...", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
 		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 19, FontFace: Theme.fonts.bold, ClearTextOnFocus: false,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.inputCorner) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: Theme.sizes.inputStroke }),
 	});
 	let loading = false;
 	let resettingUserId: number | undefined;
@@ -85,24 +85,24 @@ export function AdminPanel() {
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
 		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
 		TextSize: 22, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.inputCorner) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: Theme.sizes.inputStroke }),
 	});
 	const rebirthsBox = create("TextBox")({
 		Name: "RebirthsInput", Size: UDim2.fromOffset(170, 42), Position: UDim2.fromOffset(0, 48),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
 		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
 		TextSize: 24, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.inputCorner) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: Theme.sizes.inputStroke }),
 	});
 	const gemsBox = create("TextBox")({
 		Name: "GemsInput", Size: UDim2.fromOffset(170, 42), Position: UDim2.fromOffset(0, 48),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
 		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
 		TextSize: 24, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.inputCorner) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: Theme.sizes.inputStroke }),
 	});
 
 	const unbanUserIdBox = create("TextBox")({
@@ -111,8 +111,8 @@ export function AdminPanel() {
 		PlaceholderText: "UserId to unban", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
 		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 17, FontFace: Theme.fonts.bold,
 		ClearTextOnFocus: false,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.inputCorner) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: Theme.sizes.inputStroke }),
 	});
 	const reasonBox = create("TextBox")({
 		Name: "ModerationReason", Size: new UDim2(1, -190, 0, 40), Position: UDim2.fromOffset(190, 544),
@@ -120,8 +120,8 @@ export function AdminPanel() {
 		PlaceholderText: "Reason (optional, max 160 chars)", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
 		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 18, FontFace: Theme.fonts.bold,
 		ClearTextOnFocus: false,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.inputCorner) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: Theme.sizes.inputStroke }),
 	});
 	const announcementBox = create("TextBox")({
 		Name: "AnnouncementInput", Size: new UDim2(1, -170, 0, 42), Position: UDim2.fromOffset(0, 592),
@@ -129,8 +129,8 @@ export function AdminPanel() {
 		PlaceholderText: "Global announcement (max 180 chars)", PlaceholderColor3: Color3.fromRGB(130, 135, 165),
 		TextColor3: Color3.fromRGB(255, 255, 255), TextSize: 18, FontFace: Theme.fonts.bold,
 		ClearTextOnFocus: false,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: 3 }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.inputCorner) }),
+		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: Theme.sizes.inputStroke }),
 	});
 
 	const setStatus = (message: string, success: boolean) => {

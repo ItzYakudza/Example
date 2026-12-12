@@ -13,7 +13,7 @@ export function StatRow(props: StatRowProps) {
 	const labelX = props.icon !== undefined ? 68 : 20;
 
 	const kids: Record<number, Instance> = {
-		[0]: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cardCorner) }),
 		[1]: create("TextLabel")({
 			Name: "Label",
 			Size: new UDim2(0.5, -labelX, 1, 0),

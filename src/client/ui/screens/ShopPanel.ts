@@ -16,7 +16,7 @@ import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 type ShopTab = "Gems" | "Passes" | "Products";
 
 const CARD_BG = Color3.fromRGB(34, 39, 76);
-const CARD_STROKE = Color3.fromRGB(17, 20, 43);
+const CARD_STROKE = Theme.colors.outline;
 
 function offerCard(
  name: string,
@@ -36,8 +36,8 @@ function offerCard(
   BackgroundColor3: CARD_BG,
   BorderSizePixel: 0,
   LayoutOrder: order,
-  [0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
-  [1]: create("UIStroke")({ Color: CARD_STROKE, Thickness: 4 }),
+  [0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cardCorner) }),
+  [1]: create("UIStroke")({ Color: CARD_STROKE, Thickness: Theme.sizes.strokeStrong }),
   [2]: create("TextLabel")({
    Name: "Title",
    Size: new UDim2(1, -20, 0, 42),
