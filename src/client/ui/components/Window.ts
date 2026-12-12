@@ -194,7 +194,7 @@ export function Window(props: WindowProps) {
 			name: "Close",
 			text: "X",
 			size: UDim2.fromOffset(64, 64),
-			position: UDim2.fromScale(1, 0),
+			position: new UDim2(1, -18, 0, 18),
 			anchorPoint: new Vector2(0.5, 0.5),
 			gradient: Theme.gradients.windowClose,
 			outlineColor: Theme.colors.outline,
