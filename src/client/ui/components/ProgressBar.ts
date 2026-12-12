@@ -76,7 +76,7 @@ export function ProgressBar(props: ProgressBarProps) {
 				}),
 			}),
 		}),
-		[2]: create("TextLabel")({
+		[3]: create("TextLabel")({
 			Name: "Label",
 			Size: UDim2.fromScale(1, 1),
 			Position: UDim2.fromScale(0.5, 0.5),
