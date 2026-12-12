@@ -171,7 +171,7 @@ function EggWorldBillboard(props: EggBillboardProps) {
 				hoverScale: 1.08,
 				pressScale: 0.9,
 				onClick: props.onOpenPanel,
-			}),,
+			}),
 		}),
 	});
 }
