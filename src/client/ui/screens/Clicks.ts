@@ -108,7 +108,7 @@ export function Clicks() {
 				const buttonPosition = clickButton.AbsolutePosition;
 				const buttonSize = clickButton.AbsoluteSize;
 				const center = buttonPosition.add(buttonSize.div(2));
-				Effects.clickButtonRipple(clicksFrame, center, buttonSize);
+				Effects.clickButtonRipple(clickAreaFrame, center, buttonSize);
 			}
 		}
 	});
