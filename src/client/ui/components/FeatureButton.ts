@@ -16,7 +16,6 @@ const STYLE = {
 	IconPadding: 10,
 	DefaultIconSize: 30,
 	DefaultTextSize: 30,
-	TweenDuration: Theme.motion.buttonAnimationDuration,
 } as const;
 
 const WHITE = Color3.fromRGB(255, 255, 255);
@@ -91,41 +90,9 @@ export function FeatureButton(props: FeatureButtonProps) {
 	const hasIcon = props.icon !== undefined;
 	const textInset = hasIcon ? iconSize + STYLE.IconPadding * 2 : 0;
 
-	let isHovered = false;
 	let isPointerDown = false;
-	let isMousePointerDown = false;
-	let activeTweens: Tween[] = [];
 	const buttonAnimation = useButtonAnimation(props.hoverScale ?? Theme.motion.buttonHoverScale, props.pressScale ?? Theme.motion.buttonPressScale);
 
-
-	const playState = (offset: number) => {
-		for (const tween of activeTweens) tween.Cancel();
-		activeTweens = [];
-
-		const info = new TweenInfo(STYLE.TweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
-		const bodyTween = TweenService.Create(bodyFrame, info, { Size: new UDim2(1, 0, 1, -offset) });
-		const buttonTween = TweenService.Create(faceButton, info, { Size: new UDim2(1, 0, 1, -(lip - offset)) });
-		const buttonPositionTween = TweenService.Create(faceButton, info, { Position: new UDim2(0.5, 0, 0.5, -(lip - offset) / 2) });
-
-		activeTweens.push(bodyTween, buttonTween, buttonPositionTween);
-		bodyTween.Play();
-		buttonTween.Play();
-		buttonPositionTween.Play();
-	};
-
-	const updateVisualState = () => {
-		if (isDisabled()) {
-			playState(0);
-			return;
-		}
-
-		// The shared buttonAnimation owns hover/press scale; this only moves the lower lip.
-		if (isPointerDown && (!isMousePointerDown || isHovered)) {
-			playState(lip);
-		} else {
-			playState(0);
-		}
-	};
 
 	const releaseConnection = UserInputService.InputEnded.Connect((input) => {
 		if (!isPointerDown) return;
@@ -134,14 +101,11 @@ export function FeatureButton(props: FeatureButtonProps) {
 			input.UserInputType === Enum.UserInputType.Touch
 		) {
 			isPointerDown = false;
-			isMousePointerDown = false;
-			updateVisualState();
 			props.onPressEnd?.(input);
 		}
 	});
 	cleanup(() => {
 		releaseConnection.Disconnect();
-		for (const tween of activeTweens) tween.Cancel();
 	});
 
 	const content = props.content ?? create("Frame")({
@@ -218,8 +182,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	const faceButton = create("TextButton")({
 		Name: "Button",
-		Size: new UDim2(1, 0, 1, -lip),
-		Position: new UDim2(0.5, 0, 0.5, -lip / 2),
+		Size: () => new UDim2(1, 0, 1, -lip * (1 - buttonAnimation.pressProgress())),
+		Position: () => new UDim2(0.5, 0, 0.5, -lip * (1 - buttonAnimation.pressProgress()) / 2),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundColor3: WHITE,
 		BackgroundTransparency: props.faceTransparency ?? 0,
@@ -234,32 +198,24 @@ export function FeatureButton(props: FeatureButtonProps) {
 			if (!isDisabled()) props.onClick();
 		},
 		MouseEnter: () => {
-			isHovered = true;
 			if (isDisabled()) buttonAnimation.idle();
 			else buttonAnimation.mouseEnter();
-			updateVisualState();
 			props.onHoverChange?.(true);
 		},
 		MouseLeave: () => {
-			isHovered = false;
 			buttonAnimation.mouseLeave();
-			updateVisualState();
 			props.onHoverChange?.(false);
 		},
 		InputBegan: (input: InputObject) => {
 			if (isDisabled()) return;
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			isPointerDown = true;
-			isMousePointerDown = input.UserInputType === Enum.UserInputType.MouseButton1;
 			buttonAnimation.inputBegan(input);
-			updateVisualState();
 			props.onPressStart?.(input);
 		},
 		MouseButton1Up: () => {
 			if (!isPointerDown) return;
 			isPointerDown = false;
-			isMousePointerDown = false;
-			updateVisualState();
 			props.onPressEnd?.();
 		},
 		0: create("UICorner")({ CornerRadius: innerRadius }),
@@ -273,7 +229,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	const bodyFrame = create("Frame")({
 		Name: "Body",
-		Size: UDim2.fromScale(1, 1),
+		Size: () => new UDim2(1, 0, 1, -lip * buttonAnimation.pressProgress()),
 		Position: UDim2.fromScale(0.5, 1),
 		AnchorPoint: new Vector2(0.5, 1),
 		BackgroundColor3: () => lastColor(faceGradient()).Lerp(BLACK, STYLE.LipDarken),

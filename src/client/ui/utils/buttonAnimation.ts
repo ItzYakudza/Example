@@ -9,14 +9,20 @@ export function useButtonAnimation(
 ) {
 	const target = source(1);
 	const [scale] = tween(target, Theme.motion.buttonAnimationDuration);
+	const pressTarget = source(0);
+	const [pressProgress] = tween(pressTarget, Theme.motion.buttonAnimationDuration);
 	let hovered = false;
 	let pressed = false;
 	let mousePressed = false;
 
 	const update = () => {
-		if (pressed && (!mousePressed || hovered)) target(pressScale);
-		else if (hovered) target(hoverScale);
-		else target(1);
+		if (pressed && (!mousePressed || hovered)) {
+			target(pressScale);
+			pressTarget(1);
+		} else {
+			target(hovered ? hoverScale : 1);
+			pressTarget(0);
+		}
 	};
 
 	const inputEnded = UserInputService.InputEnded.Connect((input) => {
@@ -30,9 +36,10 @@ export function useButtonAnimation(
 
 	return {
 		scale,
+		pressProgress,
 		idle: () => { hovered = false; pressed = false; mousePressed = false; target(1); },
 		hover: () => { hovered = true; update(); },
-		press: () => target(pressScale),
+		press: () => { target(pressScale); pressTarget(1); },
 		mouseEnter: () => { hovered = true; update(); },
 		mouseLeave: () => { hovered = false; update(); },
 		inputBegan: (input: InputObject) => {
