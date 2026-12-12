@@ -1,4 +1,4 @@
-import { TweenService, UserInputService } from "@rbxts/services";
+import { TweenService } from "@rbxts/services";
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, source, effect } from "@rbxts/vide";
 import { RebirthController } from "client/controllers/RebirthController";
@@ -46,29 +46,8 @@ function RebirthCard(
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
-	const selectedScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	let selectedTween: Tween | undefined;
-	let selectedHovered = false;
-	let selectedPressed = false;
-	const animateSelected = (scale: number) => {
-		selectedTween?.Cancel();
-		selectedTween = TweenService.Create(
-			selectedScale,
-			new TweenInfo(Theme.motion.buttonAnimationDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Scale: scale },
-		);
-		selectedTween.Play();
-	};
-	const selectedInputEnded = UserInputService.InputEnded.Connect((input) => {
-		if (!selectedPressed) return;
-		if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
-		selectedPressed = false;
-		animateSelected(selectedHovered ? 1.12 : 1);
-	});
-	cleanup(() => {
-		selectedInputEnded.Disconnect();
-		selectedTween?.Cancel();
-	});
+	const selectedAnimation = useButtonAnimation(1.12, 0.86);
+	const selectedScale = create("UIScale")({ Scale: selectedAnimation.scale });
 	const insufficientPulseTarget = source(0);
 	const [insufficientPulse] = tween(insufficientPulseTarget, 0.12, 0.65);
 	const insufficientShakeTarget = source(0);
@@ -266,19 +245,9 @@ function RebirthCard(
 					Text: "",
 					ZIndex: 20,
 					Activated: () => RebirthController.setAutoRebirthCount(count),
-					MouseEnter: () => {
-						selectedHovered = true;
-						animateSelected(1.12);
-					},
-					MouseLeave: () => {
-						selectedHovered = false;
-						animateSelected(1);
-					},
-					InputBegan: (input: InputObject) => {
-						if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
-						selectedPressed = true;
-						animateSelected(0.86);
-					},
+					MouseEnter: selectedAnimation.mouseEnter,
+					MouseLeave: selectedAnimation.mouseLeave,
+					InputBegan: selectedAnimation.inputBegan,
 					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 					[1]: create("UIGradient")({
 						Color: () => selectedCount() === count ? Theme.gradients.green : Theme.gradients.red,
@@ -503,10 +472,9 @@ export function RebirthPanel() {
 						);
 						arrowTween.Play();
 					},
-					MouseEnter: () => orderButtonAnimation.hover(),
-					MouseLeave: () => orderButtonAnimation.idle(),
-					MouseButton1Down: () => orderButtonAnimation.press(),
-					MouseButton1Up: () => orderButtonAnimation.hover(),
+					MouseEnter: orderButtonAnimation.mouseEnter,
+					MouseLeave: orderButtonAnimation.mouseLeave,
+					InputBegan: orderButtonAnimation.inputBegan,
 					[0]: create("UIScale")({ Scale: orderButtonAnimation.scale }),
 					[1]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
 					[2]: create("UIStroke")({

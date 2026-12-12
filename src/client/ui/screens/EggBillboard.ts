@@ -1,4 +1,4 @@
-import { cleanup, create, values } from "@rbxts/vide";
+import { create, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Oops } from "client/ui/components/Oops";
 import { Window } from "client/ui/components/Window";
@@ -13,7 +13,6 @@ import {
 } from "shared/config/Pets";
 import { HatchOption as HatchOptionData } from "shared/config/EggOpening";
 
-const UserInputService = game.GetService("UserInputService");
 
 export interface EggBillboardProps {
 	egg: () => EggDefinition | undefined;
@@ -110,21 +109,6 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 
 function EggOpenButton(props: EggBillboardProps) {
 	const animation = useButtonAnimation(1.08, 0.9);
-	let pointerDown = false;
-	let mousePointerDown = false;
-	let hovered = false;
-	const updateAnimation = () => {
-		if (pointerDown && (!mousePointerDown || hovered)) animation.press();
-		else if (hovered) animation.hover();
-		else animation.idle();
-	};
-	const inputEnded = UserInputService.InputEnded.Connect((input) => {
-		if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
-		pointerDown = false;
-		mousePointerDown = false;
-		updateAnimation();
-	});
-	cleanup(() => inputEnded.Disconnect());
 
 	return create("Frame")({
 		Name: "OpenEgg",
@@ -161,14 +145,9 @@ function EggOpenButton(props: EggBillboardProps) {
 				TextStrokeTransparency: 0,
 				ZIndex: 2,
 				Activated: props.onOpenPanel,
-				MouseEnter: () => { hovered = true; updateAnimation(); },
-				MouseLeave: () => { hovered = false; updateAnimation(); },
-				InputBegan: (input: InputObject) => {
-					if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
-					pointerDown = true;
-					mousePointerDown = input.UserInputType === Enum.UserInputType.MouseButton1;
-					updateAnimation();
-				},
+				MouseEnter: animation.mouseEnter,
+				MouseLeave: animation.mouseLeave,
+				InputBegan: animation.inputBegan,
 			}),
 		}),
 	});

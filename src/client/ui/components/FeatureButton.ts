@@ -1,7 +1,7 @@
 import { TweenService, UserInputService } from "@rbxts/services";
 import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
-import { centeredAnchorPosition } from "client/ui/utils/buttonAnimation";
+import { centeredAnchorPosition, useButtonAnimation } from "client/ui/utils/buttonAnimation";
 
 const STYLE = {
 	LipHeight: 6,
@@ -95,21 +95,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 	let isPointerDown = false;
 	let isMousePointerDown = false;
 	let activeTweens: Tween[] = [];
-	let bodyScale: UIScale;
-	let scaleTween: Tween | undefined;
-	let scaleTarget = 1;
+	const buttonAnimation = useButtonAnimation(props.hoverScale ?? Theme.motion.buttonHoverScale, props.pressScale ?? Theme.motion.buttonPressScale);
 
-	const playHoverScale = (target: number) => {
-		if (scaleTarget === target) return;
-		scaleTarget = target;
-		scaleTween?.Cancel();
-		scaleTween = TweenService.Create(
-			bodyScale,
-			new TweenInfo(STYLE.TweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Scale: target },
-		);
-		scaleTween.Play();
-	};
 
 	const playState = (offset: number) => {
 		for (const tween of activeTweens) tween.Cancel();
@@ -128,14 +115,16 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	const updateVisualState = () => {
 		if (isDisabled()) {
-			playHoverScale(1);
+			buttonAnimation.idle();
 			playState(0);
 			return;
 		}
 
 		// Hover scales the button without changing its lower lip.
 		// While the mouse is held, only the lip follows pointer enter/leave.
-		playHoverScale(!isPointerDown && isHovered ? (props.hoverScale ?? 1.04) : 1);
+		if (isPointerDown && (!isMousePointerDown || isHovered)) buttonAnimation.press();
+		else if (isHovered) buttonAnimation.hover();
+		else buttonAnimation.idle();
 
 		if (isPointerDown && (!isMousePointerDown || isHovered)) {
 			playState(lip);
@@ -159,7 +148,6 @@ export function FeatureButton(props: FeatureButtonProps) {
 	cleanup(() => {
 		releaseConnection.Disconnect();
 		for (const tween of activeTweens) tween.Cancel();
-		scaleTween?.Cancel();
 	});
 
 	const content = props.content ?? create("Frame")({
@@ -306,7 +294,6 @@ export function FeatureButton(props: FeatureButtonProps) {
 			Scale: 1,
 		}),
 	}) as Frame;
-	bodyScale = bodyFrame.FindFirstChildOfClass("UIScale") as UIScale;
 
 	return create("Frame")({
 		Name: props.name ?? "FeatureButton",

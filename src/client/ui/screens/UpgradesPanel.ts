@@ -945,15 +945,9 @@ function buildMap(
 				Active: () => !UiStore.isTransitioning(),
 				ZIndex: 12,
 				Activated: onHubActivated,
-				MouseEnter: () => hubButtonAnimation.hover(),
-				MouseLeave: () => hubButtonAnimation.idle(),
-				InputBegan: (input: InputObject) => {
-					if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) hubButtonAnimation.press();
-				},
-				InputEnded: (input: InputObject) => {
-					if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) hubButtonAnimation.hover();
-				},
-				MouseButton1Up: () => hubButtonAnimation.hover(),
+				MouseEnter: hubButtonAnimation.mouseEnter,
+				MouseLeave: hubButtonAnimation.mouseLeave,
+				InputBegan: hubButtonAnimation.inputBegan,
 			}),
 		});
 	}
