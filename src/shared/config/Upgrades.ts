@@ -19,7 +19,9 @@ export type UpgradeId =
 	| "CritChance"
 	| "CritPower"
 	| "GemFinder"
-	| "EggOpenAmount";
+	| "EggOpenAmount"
+	| "EquipPets"
+	| "PetStorage";
 
 export interface UpgradeDef {
 	Id: UpgradeId;
