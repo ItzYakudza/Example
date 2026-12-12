@@ -14,7 +14,7 @@ interface PetExistShard {
 const cache = new Map<string, { Count: number; ExpiresAt: number }>();
 
 function variantKey(pet: Pick<PetRecord, "Variant" | "Shiny">): string {
- return (pet.Shiny ? "Shiny" : "") + (pet.Variant ?? "Normal");
+ return pet.PetId + ":" + (pet.Shiny ? "Shiny" : "") + (pet.Variant ?? "Normal");
 }
 function shardIndex(id: string): number {
  let hash = 0;
@@ -76,8 +76,8 @@ export const PetExistService: ServiceModule & {
   }
   return false;
  },
- getCount(_petId, variant, shiny) {
-  const key = (shiny ? "Shiny" : "") + variant;
+ getCount(petId, variant, shiny) {
+  const key = petId + ":" + (shiny ? "Shiny" : "") + variant;
   const cached = cache.get(key);
   if (cached && cached.ExpiresAt > os.clock()) return cached.Count;
   let total = 0;
