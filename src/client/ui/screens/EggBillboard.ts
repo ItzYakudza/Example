@@ -1,14 +1,12 @@
-import { tween } from "client/ui/utils/tween";
-import { cleanup, create, effect, values } from "@rbxts/vide";
+import { cleanup, create, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Oops } from "client/ui/components/Oops";
+import { Window } from "client/ui/components/Window";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
-import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { Theme } from "client/ui/theme/Theme";
-import { UiStore } from "client/ui/stores/UiStore";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
 	EggDefinition, PetDefinition, getPetChance,
@@ -64,7 +62,7 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 	const visibleCount = () => props.options().size();
 	const optionWidth = () => {
 		const count = visibleCount();
-		return count > 0 ? (516 - (count - 1) * 12) / count : 0;
+		return count > 0 ? (492 - (count - 1) * 12) / count : 0;
 	};
 	const optionPosition = () => {
 		const options = props.options();
@@ -102,7 +100,6 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 			position: UDim2.fromOffset(0, 68),
 			anchorPoint: new Vector2(0, 0.5),
 			gradient: Theme.gradients.green,
-			disabled: UiStore.isTransitioning,
 			textSize: 23,
 			zIndex: 113,
 			visible: isVisible,
@@ -113,6 +110,22 @@ function HatchOption(props: EggBillboardProps, choice: number) {
 
 function EggOpenButton(props: EggBillboardProps) {
 	const animation = useButtonAnimation(1.08, 0.9);
+	let pointerDown = false;
+	let mousePointerDown = false;
+	let hovered = false;
+	const updateAnimation = () => {
+		if (pointerDown && (!mousePointerDown || hovered)) animation.press();
+		else if (hovered) animation.hover();
+		else animation.idle();
+	};
+	const inputEnded = UserInputService.InputEnded.Connect((input) => {
+		if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
+		pointerDown = false;
+		mousePointerDown = false;
+		updateAnimation();
+	});
+	cleanup(() => inputEnded.Disconnect());
+
 	return create("Frame")({
 		Name: "OpenEgg",
 		Size: UDim2.fromOffset(76, 76),
@@ -148,20 +161,18 @@ function EggOpenButton(props: EggBillboardProps) {
 				TextStrokeTransparency: 0,
 				ZIndex: 2,
 				Activated: props.onOpenPanel,
-				MouseEnter: () => animation.hover(),
-				MouseLeave: () => animation.idle(),
+				MouseEnter: () => { hovered = true; updateAnimation(); },
+				MouseLeave: () => { hovered = false; updateAnimation(); },
 				InputBegan: (input: InputObject) => {
-					if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) animation.press();
+					if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
+					pointerDown = true;
+					mousePointerDown = input.UserInputType === Enum.UserInputType.MouseButton1;
+					updateAnimation();
 				},
-				InputEnded: (input: InputObject) => {
-					if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) animation.hover();
-				},
-				MouseButton1Up: () => animation.hover(),
 			}),
 		}),
 	});
 }
-
 /** One world BillboardGui with a centered, evenly spaced pet grid and a large interaction prompt. */
 function EggWorldBillboard(props: EggBillboardProps) {
 	const cards = values(
@@ -218,18 +229,12 @@ function EggWorldBillboard(props: EggBillboardProps) {
 
 /** Compact PS99-inspired modal: three equal purchase choices. */
 function HatchControls(props: EggBillboardProps) {
-	const [tweenProgress] = tween(() => (props.panelOpen() ? 1 : 0), Theme.motion.windowAnimationSpeed, 0.62);
-	const progress = () => math.clamp(tweenProgress(), 0, 1);
-	const modalScale = () => 0.9 + 0.1 * progress();
-	const modalOffset = () => (1 - progress()) * 18;
-	const token = {};
-	effect(() => setWindowOpen(token, props.panelOpen()));
-	cleanup(() => setWindowOpen(token, false));
+	const hasError = () => props.errorMessage() !== "";
 
 	const buttons = create("Frame")({
 		Name: "HatchOptions",
-		Size: new UDim2(1, -24, 0, 104),
-		Position: UDim2.fromOffset(12, 294),
+		Size: new UDim2(1, 0, 0, 104),
+		Position: UDim2.fromOffset(0, 194),
 		BackgroundTransparency: 1,
 		ZIndex: 1,
 		[0]: HatchOption(props, 1),
@@ -237,86 +242,39 @@ function HatchControls(props: EggBillboardProps) {
 		[2]: HatchOption(props, 3),
 	});
 
-	const closeButton = create("Frame")({
-		Name: "CloseButton",
-		Size: UDim2.fromOffset(48, 48),
-		Position: new UDim2(1, 10, 0, -10),
-		AnchorPoint: new Vector2(1, 0),
+	const selectionContent = create("Frame")({
+		Name: "HatchSelectionContent",
+		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
-		ZIndex: 10,
-		[0]: FeatureButton({
-			name: "CloseAction",
-			size: UDim2.fromScale(1, 1),
-			position: UDim2.fromScale(0.5, 0.5),
-			anchorPoint: new Vector2(0.5, 0.5),
-			zIndex: 10,
-			text: "X",
-			textSize: 30,
-			gradient: new ColorSequence(Color3.fromRGB(255, 90, 110), Color3.fromRGB(205, 30, 65)),
-			disabled: UiStore.isTransitioning,
-			cornerRadius: 9,
-			lipHeight: 5,
-			outlineColor: Theme.colors.outline,
-			outlineThickness: 2.5,
-			hoverScale: 1.06,
-			pressScale: 0.93,
-			onClick: props.onClosePanel,
-		}),
-	});
-
-
-	const errorModal = Oops({
-		message: props.errorMessage,
-		visible: () => props.panelOpen() && props.errorMessage() !== "",
-		onClose: props.onClosePanel,
-	});
-
-	const modal = create("Frame")({
-		Name: "EggHatchModal",
-		Size: UDim2.fromOffset(540, 410),
-		Position: () => new UDim2(0.5, 0, 0.5, modalOffset()),
-		AnchorPoint: new Vector2(0.5, 0.5),
-		BackgroundColor3: Color3.fromRGB(255, 255, 255),
-		BorderSizePixel: 0,
-		Active: true,
-		Visible: () => props.panelOpen() && props.errorMessage() === "" || progress() > 0.01 && props.errorMessage() === "",
-		ZIndex: 110,
-		[0]: create("UIScale")({ Scale: modalScale }),
-		[1]: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
-		[2]: create("UIStroke")({
-			Color: Theme.colors.outline,
-			Thickness: 3,
-			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-		}),
-		[3]: create("TextLabel")({
-			Name: "Title",
-			Size: new UDim2(1, -100, 0, 78),
-			Position: UDim2.fromOffset(50, 14),
-			BackgroundTransparency: 1,
-			Text: () => "Would you like to buy a\n" + (props.egg()?.Name ?? "Egg") + "?",
-			TextColor3: Color3.fromRGB(35, 38, 48),
-			TextSize: 33,
-			TextWrapped: true,
-			FontFace: Theme.fonts.display,
-			TextXAlignment: Enum.TextXAlignment.Center,
-			TextYAlignment: Enum.TextYAlignment.Center,
-		}),
-		[4]: create("ImageLabel")({
+		[0]: create("ImageLabel")({
 			Name: "EggIcon",
 			Size: UDim2.fromOffset(144, 144),
-			Position: UDim2.fromOffset(270, 184),
+			Position: UDim2.fromOffset(246, 78),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Image: Assets.eggOpener,
 			ScaleType: Enum.ScaleType.Fit,
 		}),
-		[5]: buttons,
-		[6]: closeButton,
+		[1]: buttons,
 	});
 
-	for (const descendant of modal.GetDescendants()) {
-		if (descendant.IsA("GuiObject")) descendant.ZIndex += 110;
-	}
+	const selectionWindow = Window({
+		name: "EggHatchModal",
+		title: () => "Would you like to buy a\\n" + (props.egg()?.Name ?? "Egg") + "?",
+		size: UDim2.fromOffset(540, 410),
+		visible: () => props.panelOpen() && !hasError(),
+		instantClose: () => props.panelOpen() && hasError(),
+		onClose: props.onClosePanel,
+		titleTextSize: 34,
+		children: [selectionContent],
+	});
+
+	const errorWindow = Oops({
+		message: props.errorMessage,
+		visible: () => props.panelOpen() && hasError(),
+		instantClose: () => props.panelOpen() && !hasError(),
+		onClose: props.onClosePanel,
+	});
 
 	return create("ScreenGui")({
 		Name: "EggHatchControls",
@@ -324,18 +282,8 @@ function HatchControls(props: EggBillboardProps) {
 		IgnoreGuiInset: true,
 		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
 		Enabled: true,
-		[0]: create("Frame")({
-			Name: "ModalOverlay",
-			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency: () => 1 - progress() * 0.52,
-			BorderSizePixel: 0,
-			Active: false,
-			Visible: () => props.panelOpen() || progress() > 0.01,
-			ZIndex: 100,
-			[0]: modal,
-			[1]: errorModal,
-		}),
+		[0]: selectionWindow,
+		[1]: errorWindow,
 	});
 }
 export function EggBillboard(props: EggBillboardProps) {

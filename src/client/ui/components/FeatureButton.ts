@@ -95,6 +95,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	let isHovered = false;
 	let isPointerDown = false;
+	let isMousePointerDown = false;
 	let activeTweens: Tween[] = [];
 
 	const playState = (scaleValue: number, offset: number) => {
@@ -119,7 +120,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			playState(1, 0);
 			return;
 		}
-		if (isPointerDown) {
+		if (isPointerDown && (!isMousePointerDown || isHovered)) {
 			playState(props.pressScale ?? 0.95, lip);
 		} else if (isHovered) {
 			playState(props.hoverScale ?? 1.05, 0);
@@ -135,6 +136,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			input.UserInputType === Enum.UserInputType.Touch
 		) {
 			isPointerDown = false;
+			isMousePointerDown = false;
 			updateVisualState();
 			props.onPressEnd?.(input);
 		}
@@ -247,12 +249,14 @@ export function FeatureButton(props: FeatureButtonProps) {
 			if (isDisabled()) return;
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			isPointerDown = true;
+			isMousePointerDown = input.UserInputType === Enum.UserInputType.MouseButton1;
 			updateVisualState();
 			props.onPressStart?.(input);
 		},
 		MouseButton1Up: () => {
 			if (!isPointerDown) return;
 			isPointerDown = false;
+			isMousePointerDown = false;
 			updateVisualState();
 			props.onPressEnd?.();
 		},

@@ -63,7 +63,10 @@ export const Theme = {
 		iconHoverScale: 1.1,
 		iconPressScale: 0.9,
 		windowAnimationSpeed: 0.24,
+		windowOpenDuration: 0.3,
+		windowBounceSettleDuration: 0.12,
+		windowCloseDuration: 0.18,
 		windowCameraDuration: 0.16,
-		windowTransitionDebounce: 0.18,
+		windowTransitionDebounce: 0.42,
 	},
 } as const;

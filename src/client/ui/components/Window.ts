@@ -1,4 +1,4 @@
-import { tween } from "client/ui/utils/tween";
+import { TweenService } from "@rbxts/services";
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { SimButton } from "client/ui/components/SimButton";
@@ -7,21 +7,20 @@ import { UiStore } from "client/ui/stores/UiStore";
 
 export interface WindowProps {
 	name: string;
-	title: string;
+	title: string | (() => string);
 	size: UDim2;
 	visible: () => boolean;
 	onClose: () => void;
-	/** Содержимое выстраивается столбиком под заголовком. */
 	children: Instance[];
 	backgroundTransparency?: number;
 	active?: boolean;
 	backgroundActive?: boolean;
 	instantClose?: () => boolean;
-	/** Hides the surrounding HUD and non-window UI while this window is active. */
 	isFully?: boolean;
+	headerColor?: Color3;
+	titleTextSize?: number;
 }
 
-/** Модальное окно в стиле симулятора: плавное TweenService-появление, подъём и затемнение фона; заголовок по центру, красная кнопка закрытия. */
 export function Window(props: WindowProps) {
 	const contentKids: Record<number, Instance> = {
 		[0]: create("UIListLayout")({
@@ -36,24 +35,69 @@ export function Window(props: WindowProps) {
 		i++;
 	}
 
-	// Прогресс открытия 0..1 с пружиной (при открытии слегка перелетает за 1 = отскок).
-	// Окно остаётся видимым, пока не доиграет закрытие.
-	const [tweenProgress] = tween(() => (props.visible() ? 1 : 0), Theme.motion.windowAnimationSpeed, 0.62);
-	const instantClosed = source(false);
+	const progress = source(0);
+	const driver = new Instance("NumberValue");
+	driver.Value = 0;
+	let activeTween: Tween | undefined;
+	let completedConnection: RBXScriptConnection | undefined;
+	const changed = driver.GetPropertyChangedSignal("Value").Connect(() => progress(driver.Value));
+	const cancelTween = () => {
+		completedConnection?.Disconnect();
+		completedConnection = undefined;
+		activeTween?.Cancel();
+		activeTween = undefined;
+	};
+	const playTween = (target: number, info: TweenInfo, onComplete?: () => void) => {
+		cancelTween();
+		const current = TweenService.Create(driver, info, { Value: target });
+		activeTween = current;
+		completedConnection = current.Completed.Connect((state) => {
+			if (activeTween !== current) return;
+			completedConnection?.Disconnect();
+			completedConnection = undefined;
+			activeTween = undefined;
+			if (state === Enum.PlaybackState.Completed) onComplete?.();
+		});
+		current.Play();
+	};
+
 	effect(() => {
-		if (props.visible()) instantClosed(false);
-		else if (props.instantClose?.()) instantClosed(true);
+		const isVisible = props.visible();
+		const shouldCloseImmediately = props.instantClose?.() ?? false;
+		if (shouldCloseImmediately) {
+			cancelTween();
+			driver.Value = 0;
+			progress(0);
+			return;
+		}
+		if (isVisible) {
+			playTween(1.18, new TweenInfo(Theme.motion.windowOpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out), () => {
+				playTween(1, new TweenInfo(Theme.motion.windowBounceSettleDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out));
+			});
+		} else {
+			playTween(0, new TweenInfo(Theme.motion.windowCloseDuration, Enum.EasingStyle.Back, Enum.EasingDirection.In));
+		}
 	});
-	const progress = () => (instantClosed() ? 0 : tweenProgress());
+
+	const instantClosed = () => props.instantClose?.() ?? false;
+	const layerVisible = () => !instantClosed() && (props.visible() || progress() > 0.01);
+	const scale = () => 0.72 + 0.28 * progress();
+	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 30;
+
 	effect(() => {
 		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
 	});
-	const scale = () => 0.78 + 0.22 * progress();
-	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 36;
-
 	const token = {};
-	effect(() => setWindowOpen(token, props.visible()));
-	cleanup(() => setWindowOpen(token, false));
+	effect(() => {
+		if (props.visible()) setWindowOpen(token, true);
+		else if (progress() <= 0.01) setWindowOpen(token, false);
+	});
+	cleanup(() => {
+		cancelTween();
+		changed.Disconnect();
+		driver.Destroy();
+		setWindowOpen(token, false);
+	});
 
 	const window = create("Frame")({
 		Name: props.name,
@@ -65,67 +109,79 @@ export function Window(props: WindowProps) {
 		BorderSizePixel: 0,
 		Active: props.active ?? true,
 		ZIndex: 110,
-
 		[0]: create("UIScale")({ Scale: scale }),
-
 		[1]: create("Frame")({
 			Name: "Background",
 			Size: UDim2.fromScale(1, 1),
-			Position: UDim2.fromScale(0, 0),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: props.backgroundTransparency ?? 0,
 			BorderSizePixel: 0,
 			Active: props.backgroundActive ?? true,
 			ZIndex: 0,
-
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
-			[1]: create("UIStroke")({
-				Color: Theme.colors.outline,
-				Thickness: Theme.sizes.strokeStrong,
-			}),
+			[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.strokeStrong }),
 			[2]: create("UIGradient")({
 				Color: new ColorSequence(Theme.colors.windowTop, Theme.colors.windowBottom),
 				Rotation: 90,
 			}),
 		}),
-
-		[2]: create("TextLabel")({
+		[2]: create("Frame")({
+			Name: "Header",
+			Size: new UDim2(1, 0, 0, 68),
+			BackgroundColor3: props.headerColor ?? Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency: props.headerColor !== undefined ? 0 : 1,
+			BorderSizePixel: 0,
+			Visible: props.headerColor !== undefined,
+			ZIndex: 1,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
+			[1]: create("Frame")({
+				Name: "HeaderMask",
+				Size: new UDim2(1, 0, 0, 20),
+				Position: UDim2.fromScale(0, 1),
+				AnchorPoint: new Vector2(0, 1),
+				BackgroundColor3: props.headerColor ?? Color3.fromRGB(255, 255, 255),
+				BorderSizePixel: 0,
+				ZIndex: 1,
+			}),
+		}),
+		[3]: create("TextLabel")({
 			Name: "Title",
-			Size: new UDim2(1, -160, 0, 64),
-			Position: new UDim2(0.5, 0, 0, 12),
+			Size: new UDim2(1, -130, 0, 76),
+			Position: new UDim2(0.5, 0, 0, 4),
 			AnchorPoint: new Vector2(0.5, 0),
 			BackgroundTransparency: 1,
 			Text: props.title,
-			TextSize: Theme.sizes.windowTitleText,
+			TextSize: props.titleTextSize ?? Theme.sizes.windowTitleText,
+			TextWrapped: true,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
 			Rotation: -1.5,
-
+			ZIndex: 3,
 			[0]: create("UIStroke")({
 				Color: Theme.colors.textOutline,
 				Thickness: 3,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
-
-		[3]: SimButton({
+		[4]: SimButton({
 			name: "Close",
 			text: "X",
-			size: UDim2.fromOffset(56, 56),
-			position: new UDim2(1, -16, 0, 16),
+			size: UDim2.fromOffset(48, 48),
+			position: new UDim2(1, 10, 0, -10),
 			anchorPoint: new Vector2(1, 0),
 			color: Color3.fromRGB(235, 70, 70),
 			strokeColor: Theme.colors.outline,
-			textSize: 30,
-			disabled: UiStore.isTransitioning,
-			onClick: () => props.onClose(),
+			textSize: 28,
+			onClick: () => {
+				if (!UiStore.isTransitioning()) props.onClose();
+			},
 		}),
-
-		[4]: create("Frame")({
+		[5]: create("Frame")({
 			Name: "Content",
 			Size: new UDim2(1, -48, 1, -100),
 			Position: UDim2.fromOffset(24, 88),
 			BackgroundTransparency: 1,
+			ZIndex: 2,
 			...contentKids,
 		}),
 	});
@@ -155,7 +211,7 @@ export function Window(props: WindowProps) {
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		Active: false,
-		Visible: () => props.visible() || progress() > 0.01,
+		Visible: layerVisible,
 		ZIndex: 1,
 		[0]: create("Frame")({
 			Name: "DimOverlay",
