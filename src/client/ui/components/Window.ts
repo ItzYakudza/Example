@@ -39,15 +39,15 @@ export function Window(props: WindowProps) {
 	// Прогресс открытия 0..1 с пружиной (при открытии слегка перелетает за 1 = отскок).
 	// Окно остаётся видимым, пока не доиграет закрытие.
 	const [tweenProgress] = tween(() => (props.visible() ? 1 : 0), Theme.motion.windowAnimationSpeed, 0.62);
-	effect(() => {
-		if (props.isFully) UiStore.setFullyOpen(props.visible() || progress() > 0.01);
-	});
 	const instantClosed = source(false);
 	effect(() => {
 		if (props.visible()) instantClosed(false);
 		else if (props.instantClose?.()) instantClosed(true);
 	});
 	const progress = () => (instantClosed() ? 0 : tweenProgress());
+	effect(() => {
+		if (props.isFully) UiStore.setFullyOpen(props.visible() || progress() > 0.01);
+	});
 	const scale = () => 0.78 + 0.22 * progress();
 	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 36;
 
