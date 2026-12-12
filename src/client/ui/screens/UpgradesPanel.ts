@@ -737,7 +737,7 @@ function UpgradeNodeCard(
 		}
 		const def = state.def;
 		if (def && previousLevel < state.targetLevel && currentLevel >= state.targetLevel) {
-			const purchaseCost = upgradeTierCost(def, nodeLevel, previousLevel);
+			const purchaseCost = upgradeTierCost(def, state.nodeLevel, previousLevel);
 			appearTarget(1.18);
 			task.delay(0.2, () => {
 				if (alive) appearTarget(1);
