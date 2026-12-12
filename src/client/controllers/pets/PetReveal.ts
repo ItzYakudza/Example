@@ -7,7 +7,7 @@ import {
 	HATCH_VFX, HatchEmphasis, HatchLightDef, HatchSoundName, hatchColumns, hatchEffectRarity, hatchEggStuds,
 } from "shared/config/Hatching";
 import { addEggDecor } from "shared/utils/EggBuilder";
-import { SimButton } from "client/ui/components/SimButton";
+import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
 import {
 	REVEAL_HIGHLIGHT_LIMIT, addHighlight, createPetModel, fitToSize, getExtents, getPrimary, preparePet, setPetFacing, variantColor,
@@ -16,7 +16,8 @@ import {
 export interface RevealOptions {
 	/** Shorter animation, used while auto-hatching. */
 	Fast: boolean;
-	StopAuto: () => void;
+	AutoOpen: () => boolean;
+	ToggleAuto: () => void;
 	/** True the first time the player sees this pet type (called once per record, in order). */
 	IsNew: (record: PetRecord) => boolean;
 }
@@ -202,26 +203,10 @@ function createRevealUi(options: RevealOptions): RevealUi {
 	const flash = fullFrame("Flash", WHITE, 20);
 	flash.Parent = gui;
 
-	let unmount: (() => void) | undefined;
-	if (options.Fast) {
-		unmount = mount(
-			() =>
-				SimButton({
-					name: "StopAuto",
-					text: HATCH_TEXT.StopAuto,
-					size: UDim2.fromOffset(160, 42),
-					position: new UDim2(0.5, 0, 1, -24),
-					anchorPoint: new Vector2(0.5, 1),
-					textSize: 20,
-					gradient: Theme.gradients.red,
-					color: WHITE,
-					strokeColor: Theme.colors.outline,
-					zIndex: 30,
-					onClick: () => options.StopAuto(),
-				}),
-			gui,
-		);
-	}
+	const unmount = mount(
+		() => AutoOpenSwitch({ enabled: options.AutoOpen, onToggle: options.ToggleAuto }),
+		gui,
+	);
 
 	gui.Parent = playerGui;
 	return {

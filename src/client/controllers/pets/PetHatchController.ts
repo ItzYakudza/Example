@@ -175,7 +175,8 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 		const [ok, err] = pcall(() =>
 			revealPets(egg, pets, {
 				Fast: autoHatch(),
-				StopAuto: stopAutoHatch,
+				AutoOpen: autoHatch,
+				ToggleAuto: toggleAutoHatch,
 				IsNew: (record) => {
 					if (seen.has(record.PetId)) return false;
 					seen.add(record.PetId);
