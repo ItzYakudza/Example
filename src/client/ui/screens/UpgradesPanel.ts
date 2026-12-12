@@ -742,7 +742,7 @@ function UpgradeNodeCard(
 			const textAnimation = createCounter(0, (progress) => {
 				floatingText.Position = UDim2.fromOffset(
 					NODE_WIDTH / 2,
-					NODE_HEIGHT / 2 - 8 + 16 * progress,
+					NODE_HEIGHT / 2 - 8 + (8 - (NODE_HEIGHT / 2 - 8)) * progress,
 				);
 				floatingText.TextTransparency = progress;
 				floatingText.TextStrokeTransparency = progress;
