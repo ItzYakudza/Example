@@ -1,4 +1,4 @@
-import { TweenService } from "@rbxts/services";
+import { RunService } from "@rbxts/services";
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -36,29 +36,32 @@ export function Window(props: WindowProps) {
 	}
 
 	const progress = source(0);
-	const driver = new Instance("NumberValue");
-	driver.Value = 0;
-	let activeTween: Tween | undefined;
-	let completedConnection: RBXScriptConnection | undefined;
-	const changed = driver.GetPropertyChangedSignal("Value").Connect(() => progress(driver.Value));
+	let progressValue = 0;
+	let animationConnection: RBXScriptConnection | undefined;
 	const cancelTween = () => {
-		completedConnection?.Disconnect();
-		completedConnection = undefined;
-		activeTween?.Cancel();
-		activeTween = undefined;
+		animationConnection?.Disconnect();
+		animationConnection = undefined;
 	};
 	const playTween = (target: number, info: TweenInfo, onComplete?: () => void) => {
 		cancelTween();
-		const current = TweenService.Create(driver, info, { Value: target });
-		activeTween = current;
-		completedConnection = current.Completed.Connect((state) => {
-			if (activeTween !== current) return;
-			completedConnection?.Disconnect();
-			completedConnection = undefined;
-			activeTween = undefined;
-			if (state === Enum.PlaybackState.Completed) onComplete?.();
+		const from = progressValue;
+		const duration = math.max(info.Time, 0.001);
+		const startedAt = os.clock();
+		animationConnection = RunService.RenderStepped.Connect(() => {
+			const alpha = math.clamp((os.clock() - startedAt) / duration, 0, 1);
+			let eased = alpha;
+			if (info.EasingStyle === Enum.EasingStyle.Quart && info.EasingDirection === Enum.EasingDirection.Out) {
+				eased = 1 - math.pow(1 - alpha, 4);
+			} else if (info.EasingStyle === Enum.EasingStyle.Exponential && info.EasingDirection === Enum.EasingDirection.Out) {
+				eased = alpha >= 1 ? 1 : 1 - math.pow(2, -10 * alpha);
+			}
+			progressValue = from + (target - from) * eased;
+			progress(progressValue);
+			if (alpha >= 1) {
+				cancelTween();
+				onComplete?.();
+			}
 		});
-		current.Play();
 	};
 
 	effect(() => {
@@ -66,7 +69,7 @@ export function Window(props: WindowProps) {
 		const shouldCloseImmediately = props.instantClose?.() ?? false;
 		if (shouldCloseImmediately) {
 			cancelTween();
-			driver.Value = 0;
+			progressValue = 0;
 			progress(0);
 			return;
 		}
@@ -76,7 +79,7 @@ export function Window(props: WindowProps) {
 			});
 		} else {
 			cancelTween();
-			driver.Value = 0;
+			progressValue = 0;
 			progress(0);
 		}
 	});
@@ -96,8 +99,6 @@ export function Window(props: WindowProps) {
 	});
 	cleanup(() => {
 		cancelTween();
-		changed.Disconnect();
-		driver.Destroy();
 		setWindowOpen(token, false);
 	});
 
