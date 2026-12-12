@@ -149,6 +149,9 @@ function EggOpenButton(props: EggBillboardProps) {
 				InputBegan: (input: InputObject) => {
 					if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) animation.press();
 				},
+				InputEnded: (input: InputObject) => {
+					if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) animation.hover();
+				},
 				MouseButton1Up: () => animation.hover(),
 			}),
 		}),

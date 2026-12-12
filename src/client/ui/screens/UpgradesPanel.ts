@@ -949,6 +949,9 @@ function buildMap(
 				InputBegan: (input: InputObject) => {
 					if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) hubButtonAnimation.press();
 				},
+				InputEnded: (input: InputObject) => {
+					if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) hubButtonAnimation.hover();
+				},
 				MouseButton1Up: () => hubButtonAnimation.hover(),
 			}),
 		});
