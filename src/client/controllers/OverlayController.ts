@@ -32,7 +32,7 @@ const CONFIG = {
 	OpenScale: 0.85,
 	OpenDuration: 0.18,
 	MoveDuration: 0.12,
-	RotationDuration: 0.16,
+	RotationDuration: 0.3,
 };
 
 const player = Players.LocalPlayer;
@@ -202,7 +202,7 @@ function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, acc
 		ZIndex: 99,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Vertical,
-			HorizontalAlignment: isPet ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
+			HorizontalAlignment: isPet || theme === "upgrade" ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
 			VerticalAlignment: Enum.VerticalAlignment.Top,
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			Padding: new UDim(0, blockGap),
@@ -363,6 +363,16 @@ export class OverlayObject {
 			return;
 		}
 
+		if (theme === "upgrade" && name === "Cost" && label?.IsA("TextLabel")) {
+			let gradient = label.FindFirstChildOfClass("UIGradient");
+			if (!gradient) {
+				gradient = create("UIGradient")({});
+				gradient.Parent = label;
+			}
+			gradient.Color = Theme.gradients.gems;
+			gradient.Rotation = 90;
+		}
+
 		if (theme === "pet") {
 			if (label?.IsA("TextLabel")) {
 				label.TextColor3 =
@@ -433,9 +443,12 @@ export class OverlayObject {
 			}
 		}
 
+		if (widestBlock <= 0) return;
+
 		for (const child of container.GetChildren()) {
 			if (child.IsA("Frame") && child.Name === "Div") {
 				child.Size = UDim2.fromOffset(widestBlock, preset.dividerHeight);
+				child.Visible = true;
 			}
 		}
 	}
@@ -596,6 +609,13 @@ export class OverlayObject {
 
 	public RefreshAll(): this {
 		for (const [name] of this.dynamicText) this.RefreshHolder(name);
+
+		const container = this.Template?.FindFirstChild("Blocks", true);
+		if (container?.IsA("Frame")) {
+			task.defer(() => {
+				if (this.Template && container.Parent) this.updateDividerWidths(container);
+			});
+		}
 		return this;
 	}
 
@@ -691,7 +711,21 @@ export class OverlayObject {
 			pointerPosition = UserInputService.GetMouseLocation();
 			this.Show();
 		}));
-		this.bindingConnections.push(this.Object.MouseLeave.Connect(() => this.Hide()));
+		this.bindingConnections.push(this.Object.MouseLeave.Connect(() => {
+			task.defer(() => {
+				if (this.destroyed || !this.Template) return;
+
+				const pointer = UserInputService.GetMouseLocation();
+				const position = this.Object.AbsolutePosition;
+				const size = this.Object.AbsoluteSize;
+				const stillInside =
+					pointer.X >= position.X &&
+					pointer.X <= position.X + size.X &&
+					pointer.Y >= position.Y &&
+					pointer.Y <= position.Y + size.Y;
+				if (!stillInside) this.Hide();
+			});
+		}));
 		this.bindingConnections.push(this.Object.SelectionGained.Connect(() => {
 			pointerPosition = this.Object.AbsolutePosition.add(this.Object.AbsoluteSize.mul(0.5));
 			this.Show();

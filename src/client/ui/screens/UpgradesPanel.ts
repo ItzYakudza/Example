@@ -621,19 +621,25 @@ function UpgradeNodeCard(
 						ZIndex: 12,
 						0: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
 					})
-				: applyGemPriceGradient(Price({
-						name: "UpgradePrice",
-						zIndex: 12,
-						position: new UDim2(0.5, 0, 0.5, 48),
-						icon: Assets.gem,
-						value: () => (state.cost() === 0 ? 0 : formatCompact(state.cost())),
-						height: 28,
-						iconSize: 20,
-						textSize: 16,
-						color: () => (state.gems() ?? 0) >= state.cost() ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(255, 155, 155),
-						strokeColor: Theme.colors.outline,
-						visible: () => !state.purchased(),
-					})),
+				: applyGemPriceGradient(
+						Price({
+							name: "UpgradePrice",
+							zIndex: 12,
+							position: new UDim2(0.5, 0, 0.5, 48),
+							icon: Assets.gem,
+							value: () => (state.cost() === 0 ? 0 : formatCompact(state.cost())),
+							height: 28,
+							iconSize: 20,
+							textSize: 16,
+							color: () =>
+								(state.gems() ?? 0) >= state.cost()
+									? Color3.fromRGB(255, 255, 255)
+									: Color3.fromRGB(255, 155, 155),
+							strokeColor: Theme.colors.outline,
+							visible: () => !state.purchased(),
+						}),
+						() => (state.gems() ?? 0) >= state.cost(),
+					),
 		5: createSolidHexLayer(
 			"LockedShade",
 			HEX_HEIGHT - 10,

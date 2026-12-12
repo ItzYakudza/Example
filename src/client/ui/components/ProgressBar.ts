@@ -38,7 +38,13 @@ export function ProgressBar(props: ProgressBarProps) {
 			ClipsDescendants: true,
 			ZIndex: baseZ,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("Frame")({
+			[1]: create("UIStroke")({
+				Color: Theme.colors.outline,
+				Thickness: 3,
+				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+				ZIndex: baseZ + 2,
+			}),
+			[2]: create("Frame")({
 				Name: "Fill",
 				Size: () => UDim2.fromScale(math.clamp(smooth(), 0, 1), 1),
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
@@ -49,11 +55,6 @@ export function ProgressBar(props: ProgressBarProps) {
 				[1]: create("UIGradient")({
 					Color: () => new ColorSequence(props.top(), props.bottom()),
 					Rotation: 90,
-				}),
-				[2]: create("UIStroke")({
-					Color: Theme.colors.outline,
-					Thickness: 3,
-					ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 				}),
 			}),
 		}),

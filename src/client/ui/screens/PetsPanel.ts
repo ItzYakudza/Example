@@ -130,6 +130,24 @@ export function PetsPanel() {
 			const def = definition();
 			return def ? Theme.rarity[def.Rarity] : Color3.fromRGB(80, 90, 130);
 		};
+		let showOverlay: (() => void) | undefined;
+		const cardAction = FeatureButton({
+			name: "PetCardAction",
+			size: UDim2.fromScale(1, 1),
+			position: UDim2.fromScale(0.5, 0.5),
+			anchorPoint: new Vector2(0.5, 0.5),
+			faceTransparency: 1,
+			lipHeight: 0,
+			outlineThickness: 0,
+			hoverScale: 1,
+			pressScale: 1,
+			content: create("Frame")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }),
+			onClick: () => {
+				onCardClick(id);
+				showOverlay?.();
+			},
+		});
+
 		const card = create("Frame")({
 			Name: "Pet",
 			Size: CARD_SIZE,
@@ -231,25 +249,10 @@ export function PetsPanel() {
 				FontFace: Theme.fonts.bold,
 				TextColor3: () => (record()?.Equipped ? Color3.fromRGB(145, 255, 175) : Color3.fromRGB(205, 215, 245)),
 			}),
-			[9]: FeatureButton({
-				name: "PetCardAction",
-				size: UDim2.fromScale(1, 1),
-				position: UDim2.fromScale(0.5, 0.5),
-				anchorPoint: new Vector2(0.5, 0.5),
-				faceTransparency: 1,
-				lipHeight: 0,
-				outlineThickness: 0,
-				hoverScale: 1,
-				pressScale: 1,
-				content: create("Frame")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }),
-				onClick: () => {
-					onCardClick(id);
-					OverlayController.Create(card).Show();
-				},
-			}),
+			[9]: cardAction,
 		});
 
-		const petOverlay = OverlayController.Bind(card, overlay => {
+		const petOverlay = OverlayController.Bind(cardAction, overlay => {
 			overlay.AddBlock("Title", "", {
 				textSize: 28,
 				font: Enum.Font.GothamBlack,
@@ -300,6 +303,7 @@ export function PetsPanel() {
 				return (current.Equipped ? "EQUIPPED" : "NOT EQUIPPED") + "  •  " + (current.Locked ? "LOCKED" : "UNLOCKED");
 			});
 		});
+		showOverlay = () => petOverlay.Show();
 		petOverlay.SetTheme(
 			"pet",
 			(() => {
