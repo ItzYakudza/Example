@@ -39,7 +39,6 @@ export function ProgressBar(props: ProgressBarProps) {
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BorderSizePixel: 0,
 		Visible: hasFill,
-		ClipsDescendants: true,
 		ZIndex: baseZ + 1,
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		[1]: create("UIGradient")({ Color: () => new ColorSequence(props.top(), props.bottom()), Rotation: 90 }),
