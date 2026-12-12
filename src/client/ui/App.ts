@@ -1,4 +1,4 @@
-import { cleanup, create, mount } from "@rbxts/vide";
+import { create, mount } from "@rbxts/vide";
 import { Players } from "@rbxts/services";
 import { Clicks } from "client/ui/screens/Clicks";
 import { EffectsLayer } from "client/ui/effects/Effects";
@@ -24,18 +24,14 @@ import { Theme } from "client/ui/theme/Theme";
 import { EggWorldBillboard, HatchControls } from "client/ui/screens/EggBillboard";
 import { PetHatchController } from "client/controllers/pets/PetHatchController";
 
-export function App(playerGui: PlayerGui) {
+export function App() {
 	PlayerDataStore.init();
 	PlayerStateStore.init();
 	connectFeedback();
 
 	const eggProps = PetHatchController.createUiProps();
-	const destroyEggBillboard = mount(() => EggWorldBillboard(eggProps), playerGui);
-	const destroyEggControls = mount(() => HatchControls(eggProps), playerGui);
-	cleanup(() => {
-		destroyEggControls();
-		destroyEggBillboard();
-	});
+	const eggBillboard = EggWorldBillboard(eggProps);
+	const hatchControls = HatchControls(eggProps);
 
 	const upgradesOpen = UiStore.isOpen("upgrades");
 	const fullyOpen = UiStore.isFullyOpen;
@@ -95,6 +91,8 @@ export function App(playerGui: PlayerGui) {
 		[16]: shopPanel,
 		[17]: announcementOverlay,
 		[18]: tutorialOverlay,
+		[19]: eggBillboard,
+		[20]: hatchControls,
 	});
 }
 
@@ -108,5 +106,5 @@ export function mountApp(): () => void {
 		existing.Destroy();
 	}
 
-	return mount(() => App(playerGui), playerGui);
+	return mount(App, playerGui);
 }
