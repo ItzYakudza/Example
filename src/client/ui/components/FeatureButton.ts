@@ -91,25 +91,21 @@ export function FeatureButton(props: FeatureButtonProps) {
 	const hasIcon = props.icon !== undefined;
 	const textInset = hasIcon ? iconSize + STYLE.IconPadding * 2 : 0;
 
-	const uiScale = create("UIScale")({ Scale: 1 }) as UIScale;
-
 	let isHovered = false;
 	let isPointerDown = false;
 	let isMousePointerDown = false;
 	let activeTweens: Tween[] = [];
 
-	const playState = (scaleValue: number, offset: number) => {
+	const playState = (offset: number) => {
 		for (const tween of activeTweens) tween.Cancel();
 		activeTweens = [];
 
 		const info = new TweenInfo(STYLE.TweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
-		const scaleTween = TweenService.Create(uiScale, info, { Scale: scaleValue });
 		const bodyTween = TweenService.Create(bodyFrame, info, { Size: new UDim2(1, 0, 1, -offset) });
 		const buttonTween = TweenService.Create(faceButton, info, { Size: new UDim2(1, 0, 1, -(lip - offset)) });
 		const buttonPositionTween = TweenService.Create(faceButton, info, { Position: new UDim2(0.5, 0, 0.5, -(lip - offset) / 2) });
 
-		activeTweens.push(scaleTween, bodyTween, buttonTween, buttonPositionTween);
-		scaleTween.Play();
+		activeTweens.push(bodyTween, buttonTween, buttonPositionTween);
 		bodyTween.Play();
 		buttonTween.Play();
 		buttonPositionTween.Play();
@@ -117,15 +113,15 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	const updateVisualState = () => {
 		if (isDisabled()) {
-			playState(1, 0);
+			playState(0);
 			return;
 		}
 		if (isPointerDown && (!isMousePointerDown || isHovered)) {
-			playState(props.pressScale ?? 0.95, lip);
+			playState(lip);
 		} else if (isHovered) {
-			playState(props.hoverScale ?? 1.05, 0);
+			playState(0);
 		} else {
-			playState(1, 0);
+			playState(0);
 		}
 	};
 
@@ -297,7 +293,6 @@ export function FeatureButton(props: FeatureButtonProps) {
 		LayoutOrder: props.layoutOrder,
 		ZIndex: zIndex,
 		Visible: props.visible,
-		0: uiScale,
-		1: bodyFrame,
+		0: bodyFrame,
 	});
 }
