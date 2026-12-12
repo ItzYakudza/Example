@@ -103,7 +103,7 @@ export function Clicks() {
 			isPressingButton = false;
 			
 
-			const clickButton = clickAreaFrame.FindFirstChild("Button", true);
+			const clickButton = clickAreaFrame.FindFirstChild("ClickButton", true);
 			if (clickButton?.IsA("GuiObject")) {
 				const buttonPosition = clickButton.AbsolutePosition;
 				const buttonSize = clickButton.AbsoluteSize;
