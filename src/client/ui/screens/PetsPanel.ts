@@ -1,7 +1,6 @@
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
-import { Assets } from "client/ui/theme/Assets";
 import { OverlayController } from "client/controllers/OverlayController";
 import { PetViewport, fillViewport } from "client/controllers/pets/PetVisuals";
 import { Window } from "client/ui/components/Window";
@@ -256,40 +255,41 @@ export function PetsPanel() {
 				font: Enum.Font.GothamBlack,
 			});
 			overlay.AddBlock("Rarity", "", { textSize: 18, bold: true });
-			overlay.AddBlock("Variant", "", { textSize: 17 });
+			const variant = record()?.Variant;
+			const variantColor =
+				variant === "Gold" ? Theme.petVariants.gold : variant === "Rainbow" ? Theme.petVariants.rainbow : Theme.overlay.pet.text;
+			overlay.AddBlock("Variant", "", { textSize: 17, bold: true, textColor: variantColor });
 			overlay.AddBlock("Div");
-			overlay.AddIconTextBlock("Multiplier", "", Assets.clickButton, {
+			overlay.AddBlock("Multiplier", "", {
 				textSize: 22,
 				bold: true,
-				iconSize: 24,
+				textColor: Theme.overlay.pet.statIcon,
 			});
 			overlay.AddBlock("Status", "", { textSize: 16 });
-			overlay.AddBlock("Exist", "", { textSize: 18, bold: true, textColor: Color3.fromRGB(255, 220, 130) });
-			overlay.SetDynamicHolder("Title", () => {
-				const current = record();
-				const def = definition();
-				return current && def
-					? (current.Shiny ? "✨ " : "") + (current.Variant !== "Normal" ? current.Variant + " " : "") + def.Name
-					: "Unknown Pet";
-			});
-			overlay.SetDynamicHolder("Rarity", () => definition() ? string.upper(definition()!.Rarity) : "UNKNOWN");
+			overlay.AddBlock("Div");
+			overlay.AddBlock("Exist", "", { textSize: 18, bold: true });
+			overlay.SetDynamicHolder("Title", () => definition()?.Name ?? "Unknown Pet");
+			overlay.SetDynamicHolder("Rarity", () => definition() ? string.upper(definition()!.Rarity) + " ★" : "UNKNOWN");
 			overlay.SetDynamicHolder("Variant", () => {
 				const current = record();
 				if (!current) return "";
 				const parts: string[] = [];
-				if (current.Variant !== "Normal") parts.push(string.upper(current.Variant ?? "NORMAL"));
+				if (current.Variant === "Gold") parts.push("GOLDEN");
+				else if (current.Variant === "Rainbow") parts.push("RAINBOW");
 				if (current.Shiny) parts.push("SHINY");
-				return parts.size() > 0 ? parts.join(" ") : "NORMAL";
+				return parts.size() > 0 ? parts.join("\\n") : "NORMAL";
 			});
 			overlay.SetDynamicHolder("Multiplier", () => {
 				const current = record();
-				return current ? "x" + string.format("%.2f", getPetMultiplier(current)) + " CLICK POWER" : "";
+				if (!current) return "";
+				const bonus = (getPetMultiplier(current) - 1) * 100;
+				return "+" + string.format("%.1f", bonus) + "% CLICK POWER";
 			});
 			const currentPet = record();
 			const existCount = currentPet
 				? Network.invokeServer("GetPetExist", currentPet.PetId, currentPet.Variant ?? "Normal", currentPet.Shiny === true)
 				: undefined;
-			overlay.SetDynamicHolder("Exist", () => existCount !== undefined ? "EXIST: " + formatCompact(existCount) : "EXIST: —");
+			overlay.SetDynamicHolder("Exist", () => existCount !== undefined ? formatCompact(existCount) + " EXIST" : "— EXIST");
 			overlay.SetDynamicHolder("Status", () => {
 				const current = record();
 				if (!current) return "";
