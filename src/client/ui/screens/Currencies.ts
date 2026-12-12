@@ -177,7 +177,7 @@ export function Currencies() {
 				font: Theme.fonts.display,
 				color: Color3.fromRGB(190, 255, 205),
 				strokeColor: Color3.fromRGB(8, 35, 18),
-				strokeThickness: 2,
+				strokeThickness: 2.5,
 				minCharacters: 5,
 			});
 			rollingRate.Name = "PerSecond";

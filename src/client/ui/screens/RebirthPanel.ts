@@ -322,11 +322,6 @@ export function RebirthPanel() {
 	const descending = () => descendingSource() === true;
 	const selectedRebirth = () => selectedRebirthSource() ?? 0;
 	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
-	const orderRotationTarget = source(0);
-	const [orderRotation] = tween(orderRotationTarget, 0.14, 0.55);
-	const orderScaleTarget = source(1);
-	const [orderScale] = tween(orderScaleTarget, 0.1, 0.65);
-	effect(() => orderRotationTarget(descending() ? 180 : 0));
 	effect(() => {
 		if (open() && autoRebirthPriceSource() === undefined) {
 			PurchaseController.getGamePassPrice("AutoRebirth", (price) => autoRebirthPriceSource(price));
@@ -484,46 +479,32 @@ export function RebirthPanel() {
 					},
 				}),
 
-				[2]: create("Frame")({
+				[2]: create("TextButton")({
 					Name: "RebirthOrder",
 					Size: UDim2.fromOffset(40, 40),
 					Position: new UDim2(1, -28, 0, 22),
 					AnchorPoint: new Vector2(0.5, 0.5),
 					BackgroundColor3: Color3.fromRGB(255, 255, 255),
 					BorderSizePixel: 0,
+					Text: "",
+					AutoButtonColor: false,
 					ZIndex: 12,
-					[0]: create("UIScale")({ Scale: orderScale }),
-					[1]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerButton) }),
-					[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.stroke }),
-					[3]: create("UIGradient")({
+					Activated: () => descendingSource(!descending()),
+					[0]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.stroke }),
+					[1]: create("UIGradient")({
 						Color: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
 						Rotation: 90,
 					}),
-					[4]: create("TextButton")({
-						Name: "Button",
-						Size: UDim2.fromScale(1, 1),
+					[2]: create("ImageLabel")({
+						Name: "Arrow",
+						Size: UDim2.fromOffset(30, 30),
+						Position: UDim2.fromScale(0.5, 0.5),
+						AnchorPoint: new Vector2(0.5, 0.5),
 						BackgroundTransparency: 1,
-						Text: "",
-						AutoButtonColor: false,
-						ZIndex: 13,
-						MouseEnter: () => orderScaleTarget(1.08),
-						MouseLeave: () => orderScaleTarget(1),
-						InputBegan: (input: InputObject) => {
-							if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) orderScaleTarget(0.92);
-						},
-						MouseButton1Up: () => orderScaleTarget(1.08),
-						Activated: () => descendingSource(!descending()),
-						[0]: create("ImageLabel")({
-							Name: "Arrow",
-							Size: UDim2.fromOffset(30, 30),
-							Position: UDim2.fromScale(0.5, 0.5),
-							AnchorPoint: new Vector2(0.5, 0.5),
-							BackgroundTransparency: 1,
-							Image: Assets.rebirthAscending,
-							Rotation: orderRotation,
-							ScaleType: Enum.ScaleType.Fit,
-							ZIndex: 14,
-						}),
+						Image: Assets.rebirthAscending,
+						Rotation: () => (descending() ? 180 : 0),
+						ScaleType: Enum.ScaleType.Fit,
+						ZIndex: 14,
 					}),
 				}),
 			}),
