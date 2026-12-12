@@ -327,7 +327,6 @@ function UpgradeNodeCard(
 	selectNode: (id: string | undefined) => void,
 	canSelect: () => boolean,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
-	getSelectedNode: () => string | undefined,
 	onAppearComplete: () => void,
 	zoom: () => number,
 ) {
@@ -661,9 +660,16 @@ function UpgradeNodeCard(
 	});
 
 	let previousLevel = state.level();
+	let dataInitialized = PlayerDataStore.isReady();
 
 	effect(() => {
 		const currentLevel = state.level();
+		const isDataReady = PlayerDataStore.isReady();
+		if (!isDataReady || !dataInitialized) {
+			previousLevel = currentLevel;
+			dataInitialized = isDataReady;
+			return;
+		}
 		const def = state.def;
 		if (def && previousLevel < state.targetLevel && currentLevel >= state.targetLevel) {
 			const purchaseCost = upgradeTierCost(def, nodeLevel, previousLevel);
@@ -822,7 +828,6 @@ function buildMap(
 	active: () => boolean,
 	selectNode: (id: string | undefined) => void,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
-	getSelectedNode: () => string | undefined,
 	canSelect: () => boolean,
 	onHubActivated: () => void,
 	zoom: () => number,
@@ -966,7 +971,6 @@ function buildMap(
 			selectNode,
 			canSelect,
 			selectedCategoryForNode,
-			getSelectedNode,
 			() => revealMystery.get(node.Id)?.(),
 			zoom,
 		);
@@ -1146,7 +1150,6 @@ export function UpgradesPanel() {
 				open,
 				(id) => selectedNodeId(id),
 				(id) => selectedCategory(id),
-				() => selectedNodeId(),
 				() => !draggedThisPress(),
 				() => {
 					if (category) {
