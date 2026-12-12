@@ -1154,35 +1154,6 @@ export function UpgradesPanel() {
 
 	const gemsSource = PlayerDataStore.getWhen(open, ["Gems"]);
 
-	const viewportChildren: Record<number, Instance> = {};
-	if (getDevice() === "Mobile") {
-		// Touch emulators often cannot generate a two-finger pinch gesture.
-		// Keep explicit zoom controls available without changing desktop input behavior.
-		viewportChildren[0] = SimButton({
-			name: "UpgradeTreeZoomIn",
-			text: "+",
-			size: UDim2.fromOffset(48, 48),
-			position: new UDim2(1, -18, 0.5, -30),
-			anchorPoint: new Vector2(1, 0.5),
-			textSize: 32,
-			zIndex: 35,
-			gradient: Theme.gradients.blue,
-			strokeColor: Theme.colors.outline,
-			onClick: () => zoom(math.min(MAX_ZOOM, zoom() * 1.18)),
-		});
-		viewportChildren[1] = SimButton({
-			name: "UpgradeTreeZoomOut",
-			text: "−",
-			size: UDim2.fromOffset(48, 48),
-			position: new UDim2(1, -18, 0.5, 30),
-			anchorPoint: new Vector2(1, 0.5),
-			textSize: 32,
-			zIndex: 35,
-			gradient: Theme.gradients.blue,
-			strokeColor: Theme.colors.outline,
-			onClick: () => zoom(math.max(MIN_ZOOM, zoom() / 1.18)),
-		});
-	}
 	const viewport = create("Frame")({
 		Name: "TreeViewport",
 		Size: UDim2.fromScale(1, 1),
@@ -1193,7 +1164,6 @@ export function UpgradesPanel() {
 		ClipsDescendants: true,
 		Active: true,
 		ZIndex: 1,
-		...viewportChildren,
 	});
 
 	const gemsCounter = create("Frame")({
