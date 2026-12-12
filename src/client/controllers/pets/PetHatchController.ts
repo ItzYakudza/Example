@@ -26,6 +26,7 @@ const resultPets = source<PetRecord[]>([]);
 const resultMessage = source("");
 const resultVersion = source(0);
 const autoHatch = source(false);
+const panelErrorMessage = source("");
 
 const eggParts = new Map<string, BasePart>();
 let requestToken = 0;
@@ -134,8 +135,7 @@ function toggleAutoHatch() {
 	else startAutoHatch();
 }
 
-function panelErrorMessage(): string {
-	if (!panelOpen()) return "";
+function getPanelErrorMessage(): string {
 	const eggId = activeEggId();
 	const egg = eggId ? getEgg(eggId) : undefined;
 	if (freeSlots() <= 0) return "Your pet inventory is full!";
@@ -143,9 +143,17 @@ function panelErrorMessage(): string {
 	return "";
 }
 
+function closePanelForContextChange() {
+	// Once Oops is visible, changing balance or walking away must not dismiss it.
+	if (panelOpen() && panelErrorMessage() !== "") return;
+	UiStore.close("egg", true);
+}
+
 function openPanel() {
-	if (!hasPetAccess()) return;
+	if (!hasPetAccess() || panelOpen()) return;
 	if (!activeEggId() || busy() || revealing()) return;
+	// Snapshot the error when the user opens the panel. It remains until manual dismissal.
+	panelErrorMessage(getPanelErrorMessage());
 	UiStore.open("egg", true);
 }
 
@@ -218,7 +226,7 @@ function unregisterEgg(child: Instance) {
 		if (activeEggPart() === child) {
 			activeEggId(undefined);
 			activeEggPart(undefined);
-			UiStore.close("egg", true);
+			closePanelForContextChange();
 			stopAutoHatch();
 		}
 	}
@@ -234,7 +242,7 @@ function updateNearestEgg() {
 	if (!hasPetAccess()) {
 		activeEggId(undefined);
 		activeEggPart(undefined);
-		UiStore.close("egg", true);
+		closePanelForContextChange();
 		stopAutoHatch();
 		return;
 	}
@@ -266,7 +274,7 @@ function updateNearestEgg() {
 	if (nearestId === activeEggId() && nearestPart === activeEggPart()) return;
 	activeEggId(nearestId);
 	activeEggPart(nearestPart);
-	UiStore.close("egg", true);
+	closePanelForContextChange();
 	if (nearestId) selectedEgg(nearestId);
 	setMessage("");
 	if (autoHatch()) stopAutoHatch();

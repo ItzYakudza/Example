@@ -1,7 +1,18 @@
 // client/main.client.ts
+import { Players } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { Bootstrap } from "shared/Bootstrap";
 import { mountApp } from "client/ui/App";
+
+// Remove Roblox's default character sound controller from PlayerScripts, including respawns.
+const playerScripts = Players.LocalPlayer.WaitForChild("PlayerScripts");
+const removeDefaultCharacterSounds = (child: Instance) => {
+	if (child.Name === "RbxCharacterSounds" && (child.IsA("LocalScript") || child.IsA("Script"))) {
+		child.Destroy();
+	}
+};
+playerScripts.ChildAdded.Connect(removeDefaultCharacterSounds);
+for (const child of playerScripts.GetChildren()) removeDefaultCharacterSounds(child);
 
 // 1. Bootstrap controllers
 const controllersFolder = script.Parent!.WaitForChild("controllers") as Folder;

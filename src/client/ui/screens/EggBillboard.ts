@@ -1,5 +1,5 @@
 import { UserInputService } from "@rbxts/services";
-import { create, values } from "@rbxts/vide";
+import { create, effect, source, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Oops } from "client/ui/components/Oops";
 import { Window } from "client/ui/components/Window";
@@ -57,19 +57,23 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 	});
 }
 
-function HatchOption(props: EggBillboardProps, choice: number) {
-	const option = () => props.options().find((entry) => entry.Choice === choice);
-	const visibleCount = () => props.options().size();
+function HatchOption(
+	props: EggBillboardProps,
+	choice: number,
+	option: () => HatchOptionData | undefined,
+	optionIndex: () => number,
+	visibleCount: () => number,
+	selectionVisible: () => boolean,
+) {
 	const optionWidth = () => {
 		const count = visibleCount();
 		return count > 0 ? (712 - (count - 1) * 12) / count : 0;
 	};
 	const optionPosition = () => {
-		const options = props.options();
-		const index = options.findIndex((entry) => entry.Choice === choice);
+		const index = optionIndex();
 		return index >= 0 ? index * (optionWidth() + 12) : 0;
 	};
-	const isVisible = () => option() !== undefined;
+	const isVisible = () => selectionVisible() && option() !== undefined;
 
 	return create("Frame")({
 		Name: "HatchOption" + choice,
@@ -126,11 +130,7 @@ function EggOpenButton(props: EggBillboardProps) {
 			ZIndex: 1,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 38) }),
 			[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 2 }),
-			[2]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(225, 230, 245)),
-				Rotation: 90,
-			}),
-			[3]: create("TextButton")({
+			[2]: create("TextButton")({
 				Name: "Action",
 				Size: UDim2.fromScale(1, 1),
 				Position: UDim2.fromScale(0.5, 0.5),
@@ -207,9 +207,48 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 	});
 }
 
-/** Purchase window: one normal Frame returned by the shared Window component. */
+function sameHatchOption(left: HatchOptionData | undefined, right: HatchOptionData | undefined): boolean {
+	return left === right || (
+		left !== undefined && right !== undefined &&
+		left.Choice === right.Choice &&
+		left.Count === right.Count &&
+		left.Price === right.Price &&
+		left.Enabled === right.Enabled
+	);
+}
+
+/** Purchase window: one persistent Frame with per-button reactive values. */
 export function EggHatchWindow(props: EggBillboardProps) {
 	const hasError = () => props.errorMessage() !== "";
+	const selectionVisible = () => props.panelOpen() && !hasError();
+	const displayedOptions = [
+		source<HatchOptionData | undefined>(undefined),
+		source<HatchOptionData | undefined>(undefined),
+		source<HatchOptionData | undefined>(undefined),
+	] as const;
+	const displayedIndices = [source(-1), source(-1), source(-1)] as const;
+	const displayedCount = source(0);
+	const displayedEggName = source("Egg");
+
+	// Do not subscribe to balances, inventory or egg data while the selection window is hidden.
+	// Each option slot is updated independently, so a price/count change does not rebuild buttons or sibling slots.
+	effect(() => {
+		if (!selectionVisible()) return;
+
+		const nextOptions = props.options();
+		if (displayedCount() !== nextOptions.size()) displayedCount(nextOptions.size());
+
+		for (let index = 0; index < displayedOptions.size(); index++) {
+			const choice = index + 1;
+			const nextIndex = nextOptions.findIndex((entry) => entry.Choice === choice);
+			const nextOption = nextIndex >= 0 ? nextOptions[nextIndex] : undefined;
+			if (!sameHatchOption(displayedOptions[index](), nextOption)) displayedOptions[index](nextOption);
+			if (displayedIndices[index]() !== nextIndex) displayedIndices[index](nextIndex);
+		}
+
+		const nextEggName = props.egg()?.Name ?? "Egg";
+		if (displayedEggName() !== nextEggName) displayedEggName(nextEggName);
+	});
 
 	const buttons = create("Frame")({
 		Name: "HatchOptions",
@@ -217,9 +256,9 @@ export function EggHatchWindow(props: EggBillboardProps) {
 		Position: UDim2.fromOffset(0, 270),
 		BackgroundTransparency: 1,
 		ZIndex: 1,
-		[0]: HatchOption(props, 1),
-		[1]: HatchOption(props, 2),
-		[2]: HatchOption(props, 3),
+		[0]: HatchOption(props, 1, displayedOptions[0], displayedIndices[0], displayedCount, selectionVisible),
+		[1]: HatchOption(props, 2, displayedOptions[1], displayedIndices[1], displayedCount, selectionVisible),
+		[2]: HatchOption(props, 3, displayedOptions[2], displayedIndices[2], displayedCount, selectionVisible),
 	});
 
 	const selectionContent = create("Frame")({
@@ -240,9 +279,9 @@ export function EggHatchWindow(props: EggBillboardProps) {
 
 	return Window({
 		name: "EggHatchModal",
-		title: () => "Would you like to buy a\n" + (props.egg()?.Name ?? "Egg") + "?",
+		title: () => "Would you like to buy a\n" + displayedEggName() + "?",
 		size: UDim2.fromOffset(760, 560),
-		visible: () => props.panelOpen() && !hasError(),
+		visible: selectionVisible,
 		instantClose: () => props.panelOpen() && hasError(),
 		onClose: props.onClosePanel,
 		titleTextSize: 38,
