@@ -343,6 +343,15 @@ function HatchControls(props: EggBillboardProps) {
 		}),
 	});
 
+	const sadPet = PetViewport({
+		name: "SadPet",
+		size: UDim2.fromOffset(96, 96),
+		position: UDim2.fromOffset(162, 142),
+		backgroundColor: Color3.fromRGB(255, 255, 255),
+		cornerRadius: 12,
+	}, props.egg()?.Pets[0]?.Id ?? "Bunny");
+	sadPet.ZIndex = 113;
+
 	const errorModal = create("Frame")({
 		Name: "EggPurchaseError",
 		Size: UDim2.fromOffset(420, 330),
@@ -394,17 +403,11 @@ function HatchControls(props: EggBillboardProps) {
 			FontFace: Theme.fonts.display,
 			ZIndex: 112,
 		}),
-		[4]: PetViewport({
-			name: "SadPet",
-			size: UDim2.fromOffset(112, 112),
-			position: UDim2.fromOffset(210, 192),
-			backgroundColor: Color3.fromRGB(255, 255, 255),
-			cornerRadius: 12,
-		}, props.egg()?.Pets[0]?.Id ?? "Bunny"),
+		[4]: sadPet,
 		[5]: create("TextLabel")({
 			Name: "ConfusedFace",
 			Size: UDim2.fromOffset(38, 38),
-			Position: UDim2.fromOffset(274, 266),
+			Position: UDim2.fromOffset(242, 206),
 			BackgroundTransparency: 1,
 			Text: "☹",
 			TextColor3: Color3.fromRGB(70, 70, 80),
@@ -420,6 +423,7 @@ function HatchControls(props: EggBillboardProps) {
 			anchorPoint: new Vector2(0.5, 0.5),
 			gradient: Theme.gradients.green,
 			textSize: 25,
+			zIndex: 113,
 			onClick: props.onClosePanel,
 		}),
 	});
