@@ -63,7 +63,7 @@ function outlinedText(
 	}
 	children[childIndex] = create("UIStroke")({
 		Color: Color3.fromRGB(8, 12, 24),
-		Thickness: 2.5,
+		Thickness: 3,
 		LineJoinMode: Enum.LineJoinMode.Bevel,
 	});
 
