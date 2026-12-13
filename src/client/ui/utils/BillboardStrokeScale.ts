@@ -72,7 +72,7 @@ function getNextThickness(
 	const scale = fovFactor / math.max(distance, 1);
 	return math.clamp(
 		entry.BaseThickness * scale,
-		options.minThickness,
+		math.min(options.minThickness, entry.BaseThickness),
 		entry.BaseThickness,
 	);
 }
