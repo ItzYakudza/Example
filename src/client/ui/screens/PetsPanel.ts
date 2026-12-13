@@ -458,7 +458,7 @@ export function PetsPanel() {
 	const teamPower = create("TextLabel")({
 		Name: "TeamPower",
 		Size: new UDim2(1, 0, 0, 34),
-		Position: UDim2.fromOffset(0, 53),
+		Position: UDim2.fromOffset(0, 44),
 		BackgroundTransparency: 1,
 		Text: () => "Team Power x" + formatCompact(equippedPower()),
 		1: create("ImageLabel")({ Name: "GemIcon", Size: UDim2.fromOffset(25, 25), Position: new UDim2(0.5, -112, 0.5, 0), AnchorPoint: new Vector2(0.5, 0.5), BackgroundTransparency: 1, Image: Assets.gem, ScaleType: Enum.ScaleType.Fit }),
