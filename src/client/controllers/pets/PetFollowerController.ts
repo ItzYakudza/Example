@@ -4,7 +4,7 @@ import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord } from "shared/data/PlayerData";
 import { MAX_EQUIPPED_PETS, PET_FOLLOW, PetMovementType, getPet } from "shared/config/Pets";
 import {
-	addPetOutline, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, getPrimary, preparePet, setPivot,
+	addPetInfo, addPetOutline, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, getPrimary, preparePet, setPivot,
 } from "./PetVisuals";
 
 const PET_ROOT_NAME = "LocalPets";
@@ -106,6 +106,7 @@ function acquireFollower(record: PetRecord, ownerModel: Model): Follower {
 	preparePet(model);
 	const extents = getExtents(model);
 	applyLook(model, record);
+	addPetInfo(model, record.PetId);
 	const parts = collectParts(model);
 	model.Name = record.PetId + "_" + record.Id;
 	model.Parent = ownerModel;
