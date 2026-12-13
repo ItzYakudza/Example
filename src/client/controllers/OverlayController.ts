@@ -686,6 +686,8 @@ export class OverlayObject {
 				const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
 				shine.Size = new UDim2(0.42, 0, 1, 0);
 				shine.ZIndex = 1;
+				shine.Interactable = false;
+				shine.Active = false;
 				shine.Parent = clip;
 				this.shineClip = clip;
 			}
