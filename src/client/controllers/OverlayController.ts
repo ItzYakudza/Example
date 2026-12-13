@@ -46,7 +46,7 @@ const CONFIG = {
 	OpenDuration: 0.09,
 	SwitchScale: 0.94,
 	SwitchDuration: 0.075,
-	FollowSharpness: 55,
+	FollowDuration: 0.08,
 	ValidateInterval: 0.15,
 	Offscreen: -10000,
 };
@@ -439,6 +439,8 @@ export class OverlayObject {
 	private container?: Frame;
 	private uiScale?: UIScale;
 	private openTween?: Tween;
+	private positionTween?: Tween;
+	private positionTweenTarget?: Vector2;
 	private style: OverlayStyle = resolveStyle(WHITE, BLACK, WHITE);
 	private pointerMode: PointerMode = "Mouse";
 	private ready = false;
@@ -692,9 +694,14 @@ export class OverlayObject {
 		this.openTween?.Cancel();
 		this.openTween = undefined;
 		if (this.Template && this.ready) {
-			lastHiddenPosition = this.currentPosition;
+			const position = this.Template.Position;
+			lastHiddenPosition = new Vector2(position.X.Offset, position.Y.Offset);
 			lastHiddenAt = os.clock();
 		}
+		this.positionTween?.Cancel();
+		this.positionTween?.Destroy();
+		this.positionTween = undefined;
+		this.positionTweenTarget = undefined;
 		this.Template?.Destroy();
 		this.Template = undefined;
 		this.container = undefined;
@@ -806,7 +813,7 @@ export class OverlayObject {
 			return;
 		}
 
-		this.UpdatePosition(false, deltaTime);
+		this.UpdatePosition(false);
 
 		this.validateElapsed += deltaTime;
 		if (this.validateElapsed >= CONFIG.ValidateInterval) {
@@ -821,8 +828,8 @@ export class OverlayObject {
 		}
 	}
 
-	/** Moves the tooltip toward the pointer. `instant` skips smoothing. */
-	public UpdatePosition(instant = false, deltaTime = 1 / 60): this {
+	/** Moves the tooltip toward the pointer with a cancellable TweenService animation. */
+	public UpdatePosition(instant = false): this {
 		const template = this.Template;
 		const scale = this.uiScale;
 		if (!template || !scale || !this.ready) return this;
@@ -830,9 +837,37 @@ export class OverlayObject {
 		const unscaled = template.AbsoluteSize.div(math.max(scale.Scale, 0.01));
 		const target = this.computeTarget(unscaled);
 		template.AnchorPoint = target.anchorPoint;
-		if (instant) this.currentPosition = target.position;
-		else this.currentPosition = this.currentPosition.Lerp(target.position, 1 - math.exp(-deltaTime * CONFIG.FollowSharpness));
-		template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
+
+		if (instant) {
+			this.positionTween?.Cancel();
+			this.positionTween?.Destroy();
+			this.positionTween = undefined;
+			this.positionTweenTarget = undefined;
+			this.currentPosition = target.position;
+			template.Position = UDim2.fromOffset(math.round(target.position.X), math.round(target.position.Y));
+			return this;
+		}
+
+		const previousTarget = this.positionTweenTarget;
+		if (previousTarget && target.position.sub(previousTarget).Magnitude < 2) return this;
+
+		this.positionTween?.Cancel();
+		this.positionTween?.Destroy();
+		this.currentPosition = target.position;
+		this.positionTweenTarget = target.position;
+		const tween = TweenService.Create(
+			template,
+			new TweenInfo(CONFIG.FollowDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position: UDim2.fromOffset(math.round(target.position.X), math.round(target.position.Y)) },
+		);
+		this.positionTween = tween;
+		tween.Completed.Once(() => {
+			if (this.positionTween !== tween) return;
+			this.positionTween = undefined;
+			this.positionTweenTarget = undefined;
+			tween.Destroy();
+		});
+		tween.Play();
 		return this;
 	}
 
