@@ -678,6 +678,8 @@ export class OverlayObject {
 					BackgroundTransparency: 1,
 					BorderSizePixel: 0,
 					ClipsDescendants: true,
+					Interactable: false,
+					Active: false,
 					ZIndex: 4,
 				});
 				clip.Parent = getScreenGui();
