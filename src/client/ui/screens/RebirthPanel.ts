@@ -379,16 +379,10 @@ export function RebirthPanel() {
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("rebirth"),
 		children: [
-			create("UIListLayout")({
-				Padding: new UDim(0, Theme.sizes.padding),
-				SortOrder: Enum.SortOrder.LayoutOrder,
-				HorizontalAlignment: Enum.HorizontalAlignment.Center,
-				VerticalAlignment: Enum.VerticalAlignment.Top,
-			}),
 			create("TextLabel")({
 				Name: "Summary",
 				Size: new UDim2(1, 0, 0, 36),
-				LayoutOrder: 1,
+				Position: UDim2.fromOffset(0, 0),
 				BackgroundTransparency: 1,
 				RichText: true,
 				Text: () =>
@@ -407,7 +401,7 @@ export function RebirthPanel() {
 			create("Frame")({
 				Name: "RebirthControls",
 				Size: new UDim2(1, 0, 0, 44),
-				LayoutOrder: 2,
+				Position: UDim2.fromOffset(0, 48),
 				BackgroundTransparency: 1,
 
 				[0]: create("TextLabel")({
@@ -489,7 +483,7 @@ export function RebirthPanel() {
 			create("ScrollingFrame")({
 				Name: "List",
 				Size: new UDim2(1, 0, 1, -96),
-				LayoutOrder: 3,
+				Position: UDim2.fromOffset(0, 104),
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				ScrollBarThickness: 8,
