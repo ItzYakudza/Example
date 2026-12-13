@@ -215,6 +215,7 @@ export function Window(props: WindowProps) {
 		ZIndex: 1,
 		...contentKids,
 	});
+	if (content.IsA("GuiObject")) content.ZIndex = 1;
 	windowKids[childIndex++] = content;
 
 	const window = create("Frame")({
