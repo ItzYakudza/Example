@@ -446,7 +446,6 @@ export class OverlayObject {
 	private pointerMode: PointerMode = "Mouse";
 	private ready = false;
 	private quickSwitch = false;
-	private currentPosition = Vector2.zero;
 	private validateElapsed = 0;
 	private destroyed = false;
 	private bound = false;
@@ -827,8 +826,8 @@ export class OverlayObject {
 			this.ready = true;
 			const target = this.computeTarget(unscaled);
 			template.AnchorPoint = target.anchorPoint;
-			this.currentPosition = this.quickSwitch ? lastHiddenPosition : target.position;
-			template.Position = UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y);
+			const initialPosition = this.quickSwitch ? lastHiddenPosition : target.position;
+			template.Position = UDim2.fromOffset(initialPosition.X, initialPosition.Y);
 			this.refreshDividers();
 			this.openTween = TweenService.Create(
 				scale,
@@ -869,7 +868,6 @@ export class OverlayObject {
 			this.positionTween?.Destroy();
 			this.positionTween = undefined;
 			this.positionTweenTarget = undefined;
-			this.currentPosition = target.position;
 			template.Position = UDim2.fromOffset(math.round(target.position.X), math.round(target.position.Y));
 			return this;
 		}
@@ -879,7 +877,6 @@ export class OverlayObject {
 
 		this.positionTween?.Cancel();
 		this.positionTween?.Destroy();
-		this.currentPosition = target.position;
 		this.positionTweenTarget = target.position;
 		const tween = TweenService.Create(
 			template,
