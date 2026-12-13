@@ -1,9 +1,9 @@
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
-import { TweenService } from "@rbxts/services";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
 import { OverlayController } from "client/controllers/OverlayController";
 import { fillViewport, PetViewport } from "client/controllers/pets/PetVisuals";
+import { ShineEffect } from "client/ui/utils/ShineEffect";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -297,20 +297,7 @@ export function PetsPanel() {
 		});
 
 		const shiny = record()?.Shiny === true;
-		const shine = create("Frame")({
-			Name: "ShinySweep", Size: new UDim2(0.42, 0, 1.35, 0),
-			Position: UDim2.fromScale(-0.5, 0.5), AnchorPoint: new Vector2(0.5, 0.5),
-			Rotation: 18, BackgroundColor3: WHITE, BackgroundTransparency: 0.72,
-			BorderSizePixel: 0, Visible: shiny, ZIndex: 2,
-			0: create("UIGradient")({ Rotation: 0, Transparency: new NumberSequence([
-				new NumberSequenceKeypoint(0, 1), new NumberSequenceKeypoint(0.5, 0.18), new NumberSequenceKeypoint(1, 1),
-			]) }),
-		});
-		const shineTween = TweenService.Create(shine, new TweenInfo(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 0.35), {
-			Position: UDim2.fromScale(1.5, 0.5),
-		});
-		if (shiny) shineTween.Play();
-		cleanup(() => shineTween.Cancel());
+		const shine = ShineEffect({ visible: shiny, duration: 1.65, delay: 0.15 });
 		const card = create("Frame")({
 			Name: "PetCard",
 			Size: UDim2.fromOffset(cardSize, cardSize),
