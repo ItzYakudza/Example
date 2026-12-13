@@ -76,6 +76,7 @@ export function StatsPanel() {
 			create("ScrollingFrame")({
 				Name: "List",
 				Size: new UDim2(1, 0, 1, 0),
+				Position: UDim2.fromOffset(0, 0),
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				ScrollBarThickness: 8,
