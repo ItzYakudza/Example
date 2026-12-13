@@ -821,26 +821,7 @@ export function PetsPanel() {
 		Position: new UDim2(0.5, 0, 1, -34),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
-		0: create("Frame")({
-			Name: "EquipBestBadge",
-			Size: UDim2.fromOffset(165, 20),
-			Position: UDim2.fromOffset(62, -17),
-			BackgroundColor3: Color3.fromRGB(55, 205, 85),
-			BorderSizePixel: 0,
-			ZIndex: 2,
-			0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			1: create("TextLabel")({
-				Size: UDim2.fromScale(1, 1),
-				BackgroundTransparency: 1,
-				Text: () => "TEAM x" + formatCompact(equippedPower()),
-				TextSize: 12,
-				FontFace: Theme.fonts.display,
-				TextColor3: WHITE,
-				ZIndex: 2,
-				0: create("UIStroke")({ Color: BLACK, Thickness: 1.5 }),
-			}),
-		}),
-		1: FeatureButton({
+		0: FeatureButton({
 			name: "EquipBestToggle",
 			text: () => {
 				const allBestEquipped = bestAlreadyEquipped();
@@ -863,17 +844,17 @@ export function PetsPanel() {
 				else PetController.equipBest();
 			},
 		}),
-		2: makeIconButton("BulkDelete", () => actionMode() !== "Delete" ? "×" : checkedIds().size() === 0 ? "✓" : confirmKey() === "MULTI_DEL" ? "!" : "×", UDim2.fromOffset(58, 58), Theme.gradients.red, () => {
+		1: makeIconButton("BulkDelete", () => actionMode() !== "Delete" ? "DEL" : checkedIds().size() === 0 ? "DONE" : confirmKey() === "MULTI_DEL" ? "SURE?" : "DEL " + checkedIds().size(), UDim2.fromOffset(58, 58), Theme.gradients.red, () => {
 			if (actionMode() !== "Delete") { switchMode("Delete"); return; }
 			const ids = checkedIds();
 			if (ids.size() === 0) { switchMode("Equip"); return; }
 			if (!askConfirm("MULTI_DEL")) return;
 			PetController.deletePets(ids);
 			switchMode("Equip");
-		}, { position: UDim2.fromOffset(300, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
-		3: makeIconButton("SortPets", () => sortMode() === "Power" ? "POWER" : sortMode() === "Rarity" ? "RARITY" : "NEWEST", UDim2.fromOffset(76, 58), new ColorSequence(Color3.fromRGB(85, 190, 255), Color3.fromRGB(30, 115, 220)), () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]), { position: UDim2.fromOffset(370, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 12 }),
-		4: makeIconButton("LockPets", "", UDim2.fromOffset(58, 58), () => actionMode() === "Lock" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)), () => switchMode("Lock"), { icon: Assets.lock, position: UDim2.fromOffset(452, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
-		5: create("Frame")({
+		}, { position: UDim2.fromOffset(300, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 13 }),
+		2: makeIconButton("SortPets", () => sortMode() === "Power" ? "POWER" : sortMode() === "Rarity" ? "RARITY" : "NEWEST", UDim2.fromOffset(76, 58), new ColorSequence(Color3.fromRGB(85, 190, 255), Color3.fromRGB(30, 115, 220)), () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]), { position: UDim2.fromOffset(370, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 12 }),
+		3: makeIconButton("LockPets", "", UDim2.fromOffset(58, 58), () => actionMode() === "Lock" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)), () => switchMode("Lock"), { icon: Assets.lock, position: UDim2.fromOffset(452, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
+		4: create("Frame")({
 			Name: "EquippedCounter",
 			Size: UDim2.fromOffset(175, 52),
 			Position: UDim2.fromOffset(620, 34),
@@ -894,7 +875,7 @@ export function PetsPanel() {
 				TextXAlignment: Enum.TextXAlignment.Center,
 			}),
 		}),
-		6: create("Frame")({
+		5: create("Frame")({
 			Name: "StorageCounter",
 			Size: UDim2.fromOffset(175, 52),
 			Position: UDim2.fromOffset(810, 34),
