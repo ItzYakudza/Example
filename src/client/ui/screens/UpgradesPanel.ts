@@ -634,7 +634,7 @@ function UpgradeNodeCard(
 							color: () =>
 								(state.gems() ?? 0) >= state.cost()
 									? Color3.fromRGB(255, 255, 255)
-									: Color3.fromRGB(255, 155, 155),
+									: Color3.fromRGB(255, 205, 205),
 							strokeColor: Theme.colors.outline,
 							visible: () => !state.purchased(),
 						}),
