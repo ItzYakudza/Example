@@ -4,6 +4,7 @@ import { Network } from "shared/network/Network";
 import { OverlayController } from "client/controllers/OverlayController";
 import { fillViewport, PetViewport } from "client/controllers/pets/PetVisuals";
 import { ShineEffect } from "client/ui/utils/ShineEffect";
+import { Rainbow } from "client/ui/utils/Rainbow";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -298,6 +299,30 @@ export function PetsPanel() {
 
 		const shiny = record()?.Shiny === true;
 		const shine = ShineEffect({ visible: shiny, duration: 1.65, delay: 0.15 });
+		const petNameLabel = create("TextLabel")({
+			Name: "PetName",
+			Size: new UDim2(1, -8, 0, 16),
+			Position: new UDim2(0, 4, 1, -34),
+			BackgroundTransparency: 1,
+			Text: () => definition()?.Name ?? record()?.PetId ?? "",
+			TextSize: equippedCard ? 12 : 13,
+			FontFace: Theme.fonts.bold,
+			TextColor3: WHITE,
+			TextXAlignment: Enum.TextXAlignment.Center,
+			TextTruncate: Enum.TextTruncate.AtEnd,
+			ZIndex: 2,
+			0: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Round }),
+		});
+		let stopRainbowName: (() => void) | undefined;
+		effect(() => {
+			if (record()?.Variant === "Rainbow") {
+				if (!stopRainbowName) stopRainbowName = Rainbow.Apply(petNameLabel, 0.35);
+			} else if (stopRainbowName) {
+				stopRainbowName();
+				stopRainbowName = undefined;
+			}
+		});
+		cleanup(() => stopRainbowName?.());
 		const card = create("Frame")({
 			Name: "PetCard",
 			Size: UDim2.fromOffset(cardSize, cardSize),
@@ -314,20 +339,7 @@ export function PetsPanel() {
 			}),
 			3: viewport,
 			11: shine,
-			4: create("TextLabel")({
-				Name: "PetName",
-				Size: new UDim2(1, -8, 0, 16),
-				Position: new UDim2(0, 4, 1, -34),
-				BackgroundTransparency: 1,
-				Text: () => definition()?.Name ?? record()?.PetId ?? "",
-				TextSize: equippedCard ? 12 : 13,
-				FontFace: Theme.fonts.bold,
-				TextColor3: WHITE,
-				TextXAlignment: Enum.TextXAlignment.Center,
-				TextTruncate: Enum.TextTruncate.AtEnd,
-				ZIndex: 2,
-				0: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Round }),
-			}),
+			4: petNameLabel,
 			5: create("TextLabel")({
 				Name: "Power",
 				Size: new UDim2(1, -8, 0, 16),
