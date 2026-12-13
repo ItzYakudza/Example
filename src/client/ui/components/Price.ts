@@ -16,6 +16,9 @@ export interface PriceProps {
 	layoutOrder?: number;
 	visible?: boolean | (() => boolean);
 	iconVisible?: boolean | (() => boolean);
+	/** Optional fixed width; enables left/center/right alignment of the icon + value group. */
+	width?: number;
+	alignment?: "Left" | "Center" | "Right";
 }
 
 /** Compact currency label. Numeric zero is rendered as FREE without a currency icon. */
@@ -25,8 +28,8 @@ export function Price(props: PriceProps) {
 	const displayValue = () => isFree() ? "FREE" : tostring(getValue());
 	return create("Frame")({
 		Name: props.name ?? "Price",
-		Size: UDim2.fromOffset(0, props.height ?? 24),
-		AutomaticSize: Enum.AutomaticSize.X,
+		Size: UDim2.fromOffset(props.width ?? 0, props.height ?? 24),
+		AutomaticSize: props.width !== undefined ? Enum.AutomaticSize.Y : Enum.AutomaticSize.X,
 		Position: props.position ?? UDim2.fromScale(0.5, 0.5),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
@@ -37,7 +40,7 @@ export function Price(props: PriceProps) {
 			FillDirection: Enum.FillDirection.Horizontal,
 			Padding: new UDim(0, Theme.sizes.priceGap),
 			SortOrder: Enum.SortOrder.LayoutOrder,
-			HorizontalAlignment: Enum.HorizontalAlignment.Center,
+			HorizontalAlignment: props.alignment === "Left" ? Enum.HorizontalAlignment.Left : props.alignment === "Right" ? Enum.HorizontalAlignment.Right : Enum.HorizontalAlignment.Center,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
 		}),
 		[1]: create("UIPadding")({
@@ -62,7 +65,7 @@ export function Price(props: PriceProps) {
 			TextSize: props.textSize ?? 14,
 			FontFace: props.fontFace ?? Theme.fonts.bold,
 			TextColor3: () => typeIs(props.color, "function") ? props.color() : props.color ?? Color3.fromRGB(235, 238, 245),
-			TextXAlignment: Enum.TextXAlignment.Center,
+			TextXAlignment: props.alignment === "Left" ? Enum.TextXAlignment.Left : props.alignment === "Right" ? Enum.TextXAlignment.Right : Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
 			TextWrapped: false,
 			LayoutOrder: 2,
