@@ -1,5 +1,5 @@
 import { TweenService } from "@rbxts/services";
-import { cleanup, create } from "@rbxts/vide";
+import { create } from "@rbxts/vide";
 
 export interface ShineEffectProps {
 	visible?: boolean;
@@ -39,6 +39,8 @@ export function ShineEffect(props: ShineEffectProps = {}): Frame {
 		props.delay ?? 0.15,
 	), { Position: UDim2.fromScale(1.5, 0.5) });
 	if (visible) tween.Play();
-	cleanup(() => tween.Cancel());
+	// Tooltip blocks are created imperatively, outside Vide scopes. Tie the tween lifetime to
+	// the actual Instance instead of registering reactive cleanup from an unstable scope.
+	shine.Destroying.Once(() => tween.Cancel());
 	return shine;
 }

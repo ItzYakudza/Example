@@ -1,6 +1,7 @@
 import { source } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord, PlayerData } from "shared/data/PlayerData";
+import { DataArrayPatch } from "shared/network/Actions";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { BASE_EQUIPPED_PETS, BASE_PET_INVENTORY, equippedPetLimit, petInventoryLimit } from "shared/config/Pets";
 
@@ -102,6 +103,12 @@ function syncPets(nextPets: PetRecord[]) {
 function getPet(id: string): PetRecord | undefined { return recordsById.get(id)?.(); }
 function getPetVisual(id: string): PetVisualData | undefined { return visualsById.get(id)?.(); }
 
+function applyPetPatch(data: PlayerData, _patch: DataArrayPatch) {
+	// PlayerDataController has already patched data.Pets in place. Reconcile by Id so existing
+	// per-pet sources (and therefore the existing card instances) survive this update.
+	syncPets(data.Pets ?? []);
+}
+
 function applyAll(data: PlayerData) {
 	syncPets(data.Pets ?? []);
 	clicks(data.Clicks ?? 0);
@@ -116,6 +123,7 @@ function init() {
 	connected = true;
 	PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") applyAll(data);
+		else if (action.Type === "ArrayPatch" && action.Path[0] === "Pets") applyPetPatch(data, action);
 		else if (action.Path[0] === "Pets") syncPets(data.Pets ?? []);
 		else if (action.Path[0] === "Clicks") clicks(data.Clicks ?? 0);
 		else if (action.Path[0] === "Upgrades") {
