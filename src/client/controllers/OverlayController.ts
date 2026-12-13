@@ -176,27 +176,20 @@ function getViewportScale(): number {
 	return math.clamp(camera.ViewportSize.Y / CONFIG.ReferenceHeight, CONFIG.MinScale, CONFIG.MaxScale);
 }
 
-/** Uses PlayerGui hit-testing first, with a small inset-aware bounds fallback. */
+/** Checks the source object's screen-space bounds, allowing for small hover-scale movement. */
 function pointInside(object: GuiObject, point: Vector2): boolean {
-	const playerGui = player.WaitForChild("PlayerGui") as PlayerGui;
-	const hits = playerGui.GetGuiObjectsAtPosition(point.X, point.Y);
-
-	for (const hit of hits) {
-		if (hit === object || hit.IsDescendantOf(object)) return true;
-	}
-
 	const gui = object.FindFirstAncestorWhichIsA("ScreenGui");
 	const inset = gui !== undefined && !gui.IgnoreGuiInset ? GuiService.GetGuiInset()[0] : Vector2.zero;
 	const relative = point.sub(inset);
 	const position = object.AbsolutePosition;
 	const size = object.AbsoluteSize;
-	const padding = 4;
+	const pad = 6;
 
 	return (
-		relative.X >= position.X - padding &&
-		relative.X <= position.X + size.X + padding &&
-		relative.Y >= position.Y - padding &&
-		relative.Y <= position.Y + size.Y + padding
+		relative.X >= position.X - pad &&
+		relative.X <= position.X + size.X + pad &&
+		relative.Y >= position.Y - pad &&
+		relative.Y <= position.Y + size.Y + pad
 	);
 }
 
@@ -859,7 +852,19 @@ export class OverlayObject {
 		this.validateElapsed += deltaTime;
 		if (this.validateElapsed >= CONFIG.ValidateInterval) {
 			this.validateElapsed = 0;
-			if (!isObjectShown(this.Object) || (this.pointerMode === "Mouse" && !pointInside(this.Object, this.currentPointer()))) {
+			const shown = isObjectShown(this.Object);
+			const inside = this.pointerMode !== "Mouse" || pointInside(this.Object, this.currentPointer());
+			if (!shown || !inside) {
+				warn(
+					"[Overlay Hide]",
+					this.Object.Name,
+					"shown:",
+					shown,
+					"inside:",
+					inside,
+					"parent:",
+					this.Object.Parent?.GetFullName() ?? "nil",
+				);
 				this.Hide();
 				return;
 			}
