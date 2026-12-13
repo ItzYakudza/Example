@@ -66,7 +66,6 @@ export function Price(props: PriceProps) {
 			TextYAlignment: Enum.TextYAlignment.Center,
 			TextWrapped: false,
 			LayoutOrder: 2,
-			ZIndex: (props.zIndex ?? 1) + 1,
 			[0]: create("UIStroke")({
 				Color: props.strokeColor ?? Theme.colors.textOutline,
 				Thickness: props.strokeThickness ?? Theme.sizes.priceStroke,
