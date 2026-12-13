@@ -62,6 +62,12 @@ export function CodesPanel() {
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("codes"),
 		children: [
+			create("UIListLayout")({
+				Padding: new UDim(0, Theme.sizes.padding),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				VerticalAlignment: Enum.VerticalAlignment.Top,
+			}),
 			box,
 
 			SimButton({
