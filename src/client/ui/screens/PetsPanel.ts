@@ -1034,6 +1034,7 @@ export function PetsPanel() {
 		Image: "",
 		ScaleType: Enum.ScaleType.Fit,
 		Visible: false,
+		ZIndex: 3,
 	});
 	const previewVisual = create("Frame")({
 		Name: "SelectedPetVisual",
