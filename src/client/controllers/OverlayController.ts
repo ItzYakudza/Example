@@ -864,7 +864,6 @@ export class OverlayObject {
 		tween.Completed.Once(() => {
 			if (this.positionTween !== tween) return;
 			this.positionTween = undefined;
-			this.positionTweenTarget = undefined;
 			tween.Destroy();
 		});
 		tween.Play();
