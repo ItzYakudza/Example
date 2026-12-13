@@ -15,7 +15,6 @@ export interface SimButtonProps {
  textSize?: number;
  textScaled?: boolean;
  layoutOrder?: number;
- zIndex?: number;
  disabled?: () => boolean;
  visible?: () => boolean;
  onClick: () => void;
@@ -36,7 +35,6 @@ export function SimButton(props: SimButtonProps) {
   AnchorPoint: new Vector2(0.5, 0.5),
   BackgroundTransparency: 1,
   LayoutOrder: props.layoutOrder,
-  ZIndex: props.zIndex,
   Visible: props.visible,
   [0]: FeatureButton({
    name: "FeatureButton",
