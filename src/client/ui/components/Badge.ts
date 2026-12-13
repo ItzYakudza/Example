@@ -65,7 +65,7 @@ export function Badge(props: BadgeProps) {
 		BackgroundTransparency: 1,
 		Visible: visible,
 		Active: false,
-		ZIndex: 0,
+		ZIndex: 2,
 		[0]: pulse,
 		[1]: create("Frame")({
 			Name: "Face",
