@@ -676,8 +676,8 @@ export function PetsPanel() {
 			1: FeatureButton({
 				name: "SelectedEquip",
 				text: () => selected()?.Equipped ? "UNEQUIP" : "EQUIP",
-				size: UDim2.fromOffset(82, 46),
-				textSize: 13,
+				size: UDim2.fromOffset(148, 58),
+				textSize: 22,
 				cornerRadius: 10,
 				gradient: () => selected()?.Equipped ? Theme.gradients.red : Theme.gradients.green,
 				disabled: () => selected() === undefined,
@@ -714,7 +714,7 @@ export function PetsPanel() {
 		0: create("Frame")({
 			Name: "EquipBestBadge",
 			Size: UDim2.fromOffset(165, 20),
-			Position: UDim2.fromOffset(170, -17),
+			Position: UDim2.fromOffset(62, -17),
 			BackgroundColor3: Color3.fromRGB(55, 205, 85),
 			BorderSizePixel: 0,
 			ZIndex: 4,
@@ -772,12 +772,12 @@ export function PetsPanel() {
 			BorderSizePixel: 0,
 			0: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
 			1: create("UIStroke")({ Color: BLACK, Thickness: 3.5 }),
-			2: create("TextLabel")({
+			2: create("ImageLabel")({ Name: "EquipIcon", Size: UDim2.fromOffset(27, 27), Position: UDim2.fromOffset(10, 12), BackgroundTransparency: 1, Image: Assets.equipPets, ScaleType: Enum.ScaleType.Fit }),
+			3: create("TextLabel")({
 				Size: new UDim2(1, -48, 1, 0),
 				Position: UDim2.fromOffset(42, 0),
 				BackgroundTransparency: 1,
 				Text: () => equipped().size() + "/" + equippedLimit(),
-				3: create("ImageLabel")({ Name: "EquipIcon", Size: UDim2.fromOffset(27, 27), Position: UDim2.fromOffset(9, 12), BackgroundTransparency: 1, Image: Assets.equipPets, ScaleType: Enum.ScaleType.Fit }),
 				TextSize: 20,
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
@@ -793,12 +793,12 @@ export function PetsPanel() {
 			BorderSizePixel: 0,
 			0: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
 			1: create("UIStroke")({ Color: BLACK, Thickness: 3.5 }),
-			2: create("TextLabel")({
+			2: create("ImageLabel")({ Name: "StorageIcon", Size: UDim2.fromOffset(27, 27), Position: UDim2.fromOffset(10, 12), BackgroundTransparency: 1, Image: Assets.petStorage, ScaleType: Enum.ScaleType.Fit }),
+			3: create("TextLabel")({
 				Size: new UDim2(1, -48, 1, 0),
 				Position: UDim2.fromOffset(42, 0),
 				BackgroundTransparency: 1,
 				Text: () => shown().size() + "/" + storageLimit(),
-				3: create("ImageLabel")({ Name: "StorageIcon", Size: UDim2.fromOffset(27, 27), Position: UDim2.fromOffset(9, 12), BackgroundTransparency: 1, Image: Assets.petStorage, ScaleType: Enum.ScaleType.Fit }),
 				TextSize: 20,
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
