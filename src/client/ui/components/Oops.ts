@@ -16,6 +16,7 @@ export function Oops(props: OopsProps) {
 	const content = create("Frame")({
 		Name: "Content",
 		Size: UDim2.fromScale(1, 1),
+		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 		
 		[0]: create("TextLabel")({
