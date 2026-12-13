@@ -246,6 +246,8 @@ export function addPetOutline(instance: Model): Highlight {
 	const existing = instance.FindFirstChild(PET_OUTLINE);
 	if (existing && existing.IsA("Highlight")) {
 		existing.Adornee = instance;
+		existing.FillTransparency = 0;
+		existing.FillColor = Color3.fromRGB(255, 255, 255);
 		existing.OutlineColor = Color3.fromRGB(0, 0, 0);
 		existing.OutlineTransparency = 0.6;
 		return existing;
@@ -255,6 +257,8 @@ export function addPetOutline(instance: Model): Highlight {
 	highlight.Name = PET_OUTLINE;
 	highlight.Adornee = instance;
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded;
+	highlight.FillTransparency = 0;
+	highlight.FillColor = Color3.fromRGB(255, 255, 255);
 	highlight.OutlineColor = Color3.fromRGB(0, 0, 0);
 	highlight.OutlineTransparency = 0.6;
 	highlight.Parent = instance;
