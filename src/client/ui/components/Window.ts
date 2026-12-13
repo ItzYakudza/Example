@@ -2,6 +2,7 @@ import { TweenService } from "@rbxts/services";
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { setWindowOpen } from "client/controllers/WindowEffectsController";
 import { FeatureButton } from "client/ui/components/FeatureButton";
+import { WINDOW_MOTION } from "client/ui/components/WindowMotion";
 import { Theme } from "client/ui/theme/Theme";
 import { UiStore } from "client/ui/stores/UiStore";
 
@@ -27,12 +28,6 @@ const WINDOW_GRADIENT = new ColorSequence(
 	Color3.fromRGB(86, 74, 170),
 	Color3.fromRGB(36, 40, 86),
 );
-
-const WINDOW_MOTION = {
-	openDuration: 0.14,
-	bounceSettleDuration: 0.055,
-	closeDuration: 0.12,
-};
 
 function createDefaultBackground(): Frame {
 	return create("Frame")({
