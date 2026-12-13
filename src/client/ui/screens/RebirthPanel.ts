@@ -426,6 +426,7 @@ export function RebirthPanel() {
 					size: UDim2.fromOffset(100, 44),
 					position: UDim2.fromOffset(170, 22),
 					anchorPoint: new Vector2(0, 0.5),
+					lipHeight: 2,
 					textSize: 24,
 					// Blue = not bought yet (shows the Robux price), green = running, red = paused.
 					gradient: () => !ownsAutoRebirth()
