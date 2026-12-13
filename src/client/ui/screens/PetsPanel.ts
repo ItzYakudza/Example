@@ -89,6 +89,16 @@ function sortRecords(list: PetRecord[], mode: SortMode) {
 	});
 }
 
+function makeIconButton(name: string, text: string | (() => string), size: UDim2, gradient: ColorSequence | (() => ColorSequence), onClick: () => void, options?: { icon?: string; position?: UDim2; anchorPoint?: Vector2; layoutOrder?: number; cornerRadius?: number }) {
+	return create("TextButton")({
+		Name: name, Size: size, Position: options?.position, AnchorPoint: options?.anchorPoint, LayoutOrder: options?.layoutOrder,
+		BackgroundColor3: WHITE, BorderSizePixel: 0, Text: "", AutoButtonColor: false, Activated: onClick,
+		0: create("UICorner")({ CornerRadius: new UDim(0, options?.cornerRadius ?? 10) }),
+		1: create("UIGradient")({ Color: gradient, Rotation: 90 }),
+		2: create("UIStroke")({ Color: OUTLINE, Thickness: 2.5, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
+		3: options?.icon ? create("ImageLabel")({ Name: "Icon", Size: UDim2.fromOffset(23, 23), Position: UDim2.fromScale(0.5, 0.5), AnchorPoint: new Vector2(0.5, 0.5), BackgroundTransparency: 1, Image: options.icon, ImageColor3: WHITE, ScaleType: Enum.ScaleType.Fit }) : create("TextLabel")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1, Text: text, TextSize: 21, FontFace: Theme.fonts.display, TextColor3: WHITE, 0: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Round }) }),
+	});
+}
 function makePill(name: string, text: string | (() => string), color: Color3, width: number) {
 	return create("Frame")({
 		Name: name,
