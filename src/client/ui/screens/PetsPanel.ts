@@ -840,7 +840,7 @@ export function PetsPanel() {
 				undefined,
 				selected()?.Variant === "Gold" ? GOLD_GRADIENT : selected()?.Variant === "Rainbow" ? Theme.gradients.rainbow : rarityGradient(selected() ? Theme.rarity[getPet(selected()!.PetId)?.Rarity ?? "Common"] : Theme.rarity.Common),
 			),
-			2: makePill("ShinyPill", "✦ SHINY", Color3.fromRGB(115, 175, 205), 82, () => selected()?.Shiny === true, SHINY_GRADIENT),
+			2: makePill("ShinyPill", "SHINY", Color3.fromRGB(115, 175, 205), 82, () => selected()?.Shiny === true, SHINY_GRADIENT),
 			3: makePill("LockedPill", "LOCKED", Color3.fromRGB(165, 115, 35), 78, () => selected()?.Locked === true),
 		}),
 		4: create("Frame")({
