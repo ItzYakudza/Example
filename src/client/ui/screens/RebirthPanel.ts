@@ -226,7 +226,7 @@ function RebirthCard(
 				Position: new UDim2(1, -5, 0, 5),
 				AnchorPoint: new Vector2(0.5, 0.5),
 				BackgroundTransparency: 1,
-				ZIndex: 20,
+				ZIndex: 2,
 				[0]: selectedScale,
 				[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.strokeStrong }),
@@ -239,7 +239,6 @@ function RebirthCard(
 					BorderSizePixel: 0,
 					AutoButtonColor: false,
 					Text: "",
-					ZIndex: 20,
 					Activated: () => RebirthController.setAutoRebirthCount(count),
 					MouseEnter: selectedAnimation.mouseEnter,
 					MouseLeave: selectedAnimation.mouseLeave,
@@ -267,7 +266,7 @@ export function RebirthPanel() {
 		Image: Assets.rebirthAscending,
 		Rotation: 0,
 		ScaleType: Enum.ScaleType.Fit,
-		ZIndex: 14,
+		ZIndex: 2,
 	}) as ImageLabel;
 	let arrowTween: Tween | undefined;
 	cleanup(() => arrowTween?.Cancel());
@@ -451,7 +450,7 @@ export function RebirthPanel() {
 					BorderSizePixel: 0,
 					Text: "",
 					AutoButtonColor: false,
-					ZIndex: 12,
+					ZIndex: 1,
 					Activated: () => {
 						const nextDescending = !descending();
 						descendingSource(nextDescending);
