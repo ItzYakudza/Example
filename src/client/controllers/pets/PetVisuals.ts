@@ -10,6 +10,7 @@ const LOOK_SPARKLES = "PetShinyFX";
 const VARIANT_OVERLAY = "PetVariantOverlay";
 const PET_OUTLINE = "PetOutline";
 const FRONT_CORRECTION_ATTRIBUTE = "PetFrontCorrection";
+const WHITE = Color3.fromRGB(255, 255, 255);
 
 /** Roblox renders a limited number of Highlights at once, so every pet effect shares one budget. */
 export const FOLLOWER_HIGHLIGHT_LIMIT = 18;
