@@ -47,6 +47,10 @@ const CONFIG = {
 	SwitchScale: 0.94,
 	SwitchDuration: 0.075,
 	FollowDuration: 0.08,
+	SwitchWindow: 0.18,
+	ExitDuration: 0.12,
+	ExitScale: 0.9,
+	ExitTilt: 5,
 
 	ValidateInterval: 0.15,
 	Offscreen: -10000,
