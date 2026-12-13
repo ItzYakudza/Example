@@ -20,18 +20,18 @@ function sampleColor(sequence: ColorSequence, time: number): Color3 {
 	let previous = keypoints[0];
 	let isFirst = true;
 
-	for (const next of keypoints) {
+	for (const nextPoint of keypoints) {
 		if (isFirst) {
 			isFirst = false;
 			continue;
 		}
 
-		if (position <= next.Time) {
-			const alpha = (position - previous.Time) / (next.Time - previous.Time);
-			return previous.Value.Lerp(next.Value, alpha);
+		if (position <= nextPoint.Time) {
+			const alpha = (position - previous.Time) / (nextPoint.Time - previous.Time);
+			return previous.Value.Lerp(nextPoint.Value, alpha);
 		}
 
-		previous = next;
+		previous = nextPoint;
 	}
 
 	return previous.Value;
