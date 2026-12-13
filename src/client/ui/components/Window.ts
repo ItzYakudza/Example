@@ -28,6 +28,12 @@ const WINDOW_GRADIENT = new ColorSequence(
 	Color3.fromRGB(36, 40, 86),
 );
 
+const WINDOW_MOTION = {
+	openDuration: 0.14,
+	bounceSettleDuration: 0.055,
+	closeDuration: 0.12,
+};
+
 function createDefaultBackground(): Frame {
 	return create("Frame")({
 		Name: "Background",
@@ -148,11 +154,11 @@ export function Window(props: WindowProps) {
 		}
 
 		if (isVisible) {
-			playTween(1.12, Theme.motion.windowOpenDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, () => {
-				playTween(1, Theme.motion.windowBounceSettleDuration, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out);
+			playTween(1.12, WINDOW_MOTION.openDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, () => {
+				playTween(1, WINDOW_MOTION.bounceSettleDuration, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out);
 			});
 		} else {
-			playTween(0, Theme.motion.windowCloseDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+			playTween(0, WINDOW_MOTION.closeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 		}
 	});
 
