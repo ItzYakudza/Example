@@ -545,6 +545,7 @@ function UpgradeNodeCard(
 			!state.purchased() && !state.canBuy() ? state.status() : "",
 		);
 	});
+	upgradeOverlay.SetBackgroundColor(Color3.fromRGB(16, 20, 34));
 	upgradeOverlay.SetOutlineColor(colors.glow);
 
 	cleanup(() => upgradeOverlay.Destroy());
