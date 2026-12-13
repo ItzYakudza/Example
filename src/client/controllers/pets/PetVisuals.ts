@@ -17,8 +17,14 @@ export const FOLLOWER_HIGHLIGHT_LIMIT = 18;
 export const REVEAL_HIGHLIGHT_LIMIT = 28;
 let activeHighlights = 0;
 
-interface RainbowPartState { Phase: number; }
+interface PetBaseAppearance {
+	Color: Color3;
+	Material: Enum.Material;
+	Reflectance: number;
+}
+interface RainbowPartState { Phase: number; OriginalColor: Color3; }
 
+const baseAppearances = new Map<BasePart, PetBaseAppearance>();
 const rainbowParts = new Map<BasePart, RainbowPartState>();
 let variantAnimationConnection: RBXScriptConnection | undefined;
 let variantAnimationTime = 0;
@@ -170,26 +176,48 @@ function isAccentPart(part: BasePart): boolean {
 		string.find(name, "tail", 1, true)[0] !== undefined || string.find(name, "accent", 1, true)[0] !== undefined;
 }
 
+function rememberAppearance(part: BasePart): PetBaseAppearance {
+	let appearance = baseAppearances.get(part);
+	if (!appearance) {
+		appearance = { Color: part.Color, Material: part.Material, Reflectance: part.Reflectance };
+		baseAppearances.set(part, appearance);
+	}
+	return appearance;
+}
+function restoreAppearance(part: BasePart) {
+	const appearance = baseAppearances.get(part);
+	if (!appearance) return;
+	part.Color = appearance.Color;
+	part.Material = appearance.Material;
+	part.Reflectance = appearance.Reflectance;
+	baseAppearances.delete(part);
+}
+
 /** Gently tints the original mesh instead of deleting its texture maps or authored details. */
 function applyGolden(instance: Model) {
 	for (const part of collectParts(instance)) {
+		const original = rememberAppearance(part);
 		const target = isAccentPart(part) ? GOLD_ACCENT : GOLD_BODY;
-		part.Color = part.Color.Lerp(target, 0.72);
+		part.Color = original.Color.Lerp(target, 0.62);
 		part.Material = Enum.Material.SmoothPlastic;
-		part.Reflectance = 0.06;
+		part.Reflectance = math.min(original.Reflectance, 0.06);
 	}
 }
 function stopRainbow(instance: Model) {
-	for (const part of collectParts(instance)) rainbowParts.delete(part);
+	for (const part of collectParts(instance)) {
+		rainbowParts.delete(part);
+		restoreAppearance(part);
+	}
 	stopVariantAnimationWhenIdle();
 }
 function startRainbow(instance: Model) {
 	const parts = collectParts(instance);
 	for (let index = 0; index < parts.size(); index++) {
 		const part = parts[index];
-		rainbowParts.set(part, { Phase: (index / math.max(parts.size(), 1)) * 0.12 });
+		const original = rememberAppearance(part);
+		rainbowParts.set(part, { Phase: (index / math.max(parts.size(), 1)) * 0.12, OriginalColor: original.Color });
 		part.Material = Enum.Material.SmoothPlastic;
-		part.Reflectance = 0.04;
+		part.Reflectance = math.min(original.Reflectance, 0.04);
 	}
 	if (variantAnimationConnection) return;
 	variantAnimationConnection = RunService.PreRender.Connect((deltaTime) => {
@@ -199,7 +227,7 @@ function startRainbow(instance: Model) {
 			if (!part.Parent) { stale.push(part); continue; }
 			const hue = (variantAnimationTime * 0.09 + state.Phase) % 1;
 			const target = Color3.fromHSV(hue, 0.72, 1);
-			part.Color = target;
+			part.Color = state.OriginalColor.Lerp(target, 0.58);
 		}
 		for (const part of stale) rainbowParts.delete(part);
 		stopVariantAnimationWhenIdle();
@@ -288,7 +316,10 @@ export function addPetInfo(instance: Model, petId: string): BillboardGui | undef
 
 export function clearLook(instance: Instance) {
 	instance.FindFirstChild(LOOK_HIGHLIGHT)?.Destroy();
-	if (instance.IsA("Model")) stopRainbow(instance);
+	if (instance.IsA("Model")) {
+		stopRainbow(instance);
+		for (const part of collectParts(instance)) restoreAppearance(part);
+	}
 	for (const child of instance.GetDescendants()) if (child.Name === LOOK_SPARKLES) child.Destroy();
 }
 export function addHighlight(instance: Instance, alwaysOnTop: boolean, limit: number) {
