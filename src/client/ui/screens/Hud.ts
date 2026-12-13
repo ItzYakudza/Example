@@ -11,6 +11,7 @@ import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
 import { Players } from "@rbxts/services";
 import { isPrivilegedUser } from "shared/config/Admins";
+import { clickAreaPosition, CLICK_AREA_WIDTH } from "client/ui/utils/ClickAreaPosition";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[], horizontal = false) {
 	const kids: Record<number, Instance> = {
@@ -94,13 +95,11 @@ export function Hud() {
 				onClick: () => UiStore.toggle("shop"),
 			}),
 			IconButton({
-				name: "PetsButton",
-				image: "",
-				glyph: "PETS",
-				tint: Color3.fromRGB(150, 100, 220),
-				label: "Pets",
+				name: "QuestsButton",
+				image: Assets.quests,
+				label: "Quests",
 				layoutOrder: 4,
-				onClick: () => UiStore.toggle("pets"),
+				onClick: () => {},
 			}),
 			IconButton({
 				name: "StatsButton",
@@ -149,5 +148,27 @@ export function Hud() {
 					]
 				: []),
 		]),
+		[2]: create("Frame")({
+			Name: "PetsButtonPositioner",
+			Size: UDim2.fromOffset(120, 132),
+			Position: () => {
+				const clickPosition = clickAreaPosition();
+				return new UDim2(
+					clickPosition.X.Scale,
+					clickPosition.X.Offset - CLICK_AREA_WIDTH / 2 - 60 - 14,
+					clickPosition.Y.Scale,
+					clickPosition.Y.Offset - 107,
+				);
+			},
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			ZIndex: Theme.layers.hud,
+			[0]: IconButton({
+				name: "PetsButton",
+				image: Assets.pets,
+				label: "Pets",
+				onClick: () => UiStore.toggle("pets"),
+			}),
+		}),
 	});
 }
