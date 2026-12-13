@@ -256,7 +256,7 @@ function createSolidHexLayer(
 	transparency = 0,
 	visible?: () => boolean,
 	layer: 0 | 1 | 2 = 0,
-)
+) {
 	// Для правильного шестиугольника с высотой H:
 	// ширина центрального прямоугольника (сторона шестиугольника) = H / sqrt(3)
 	const rectWidth = height / math.sqrt(3);
@@ -285,7 +285,7 @@ function createSolidHexLayer(
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
 		Visible: visible ?? true,
-		ZIndex: 1,
+		ZIndex: layer,
 		...parts,
 	});
 }
@@ -298,7 +298,6 @@ function createHexagon(
 	outline: Color3,
 	_glow?: Color3,
 	fillTransparency = 0,
-	
 ) {
 	const getFillColor = () => {
 		const seq = typeIs(gradient, "function") ? gradient() : gradient;
@@ -316,7 +315,7 @@ function createHexagon(
 		Position: new UDim2(0.5, 0, 0.5, 0),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
-		ZIndex: zIndex,
+		ZIndex: 1,
 		0: createSolidHexLayer("Outline", height, outline, 0, undefined, 0),
 		1: createSolidHexLayer("Fill", height - borderThickness, getFillColor, fillTransparency, undefined, 1),
 	});
@@ -501,6 +500,8 @@ function UpgradeNodeCard(
 		onPressEnd: () => buttonAnimation.hover(),
 	});
 
+	selectButton.ZIndex = 2;
+
 	const upgradeOverlay = OverlayController.Bind(selectButton, (overlay) => {
 		overlay.AddBlock("Title", string.upper(nodeTitle(node)), {
 			textSize: 26,
@@ -651,7 +652,7 @@ function UpgradeNodeCard(
 			Image: Assets.lock,
 			ScaleType: Enum.ScaleType.Fit,
 			ImageTransparency: () => (state.parentPurchased() ? 1 : 0),
-			ZIndex: 9,
+			ZIndex: 2,
 		}),
 		7: selectButton,
 		8: availabilityBadge,
@@ -948,7 +949,6 @@ function buildMap(
 				Color3.fromRGB(255, 255, 255),
 				undefined,
 				0,
-				6,
 			),
 			2: create("TextButton")({
 				Name: "HubAction",
