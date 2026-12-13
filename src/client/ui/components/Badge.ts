@@ -10,12 +10,10 @@ export interface BadgeProps {
 	anchorPoint?: Vector2;
 	textSize?: number;
 	font?: Font;
-	zIndex?: number;
 }
 
 /** Shared badge that owns visibility, count formatting, sizing and pulse behavior. */
 export function Badge(props: BadgeProps) {
-	const zIndex = props.zIndex ?? 3;
 	const textSize = props.textSize ?? 24;
 	const font = props.font ?? Theme.fonts.display;
 	const current = derive(props.value);
@@ -41,7 +39,7 @@ export function Badge(props: BadgeProps) {
 		BackgroundTransparency: 0.48,
 		BorderSizePixel: 0,
 		Visible: visible,
-		ZIndex: zIndex,
+		ZIndex: 0,
 		[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		[1]: create("UIPadding")({
 			PaddingLeft: new UDim(0, 8),
@@ -67,7 +65,7 @@ export function Badge(props: BadgeProps) {
 		BackgroundTransparency: 1,
 		Visible: visible,
 		Active: false,
-		ZIndex: zIndex,
+		ZIndex: 0,
 		[0]: pulse,
 		[1]: create("Frame")({
 			Name: "Face",
@@ -77,7 +75,7 @@ export function Badge(props: BadgeProps) {
 			AutomaticSize: Enum.AutomaticSize.X,
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
-			ZIndex: zIndex + 1,
+			ZIndex: 1,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({
 				Color: Theme.colors.outline,
@@ -105,7 +103,7 @@ export function Badge(props: BadgeProps) {
 				TextWrapped: false,
 				FontFace: font,
 				TextColor3: Color3.fromRGB(255, 255, 255),
-				ZIndex: zIndex + 2,
+				ZIndex: 2,
 				[0]: create("UIStroke")({
 					Color: Theme.colors.textOutline,
 					Thickness: Theme.sizes.textStroke,
