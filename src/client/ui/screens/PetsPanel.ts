@@ -444,8 +444,8 @@ export function PetsPanel() {
 			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: Color3.fromRGB(255, 255, 255), strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), rainbow: variant === "Rainbow", gradient: variant === "Gold" ? PET_CARD.gold : undefined });
 			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: Color3.fromRGB(171, 255, 255) });
 			tooltip.AddBlock("Div");
-			tooltip.AddBlock("Power", "", { textSize: 21, textColor: Color3.fromRGB(240, 84, 84) });
-			tooltip.AddBlock("Lock", "", { textSize: 18, textColor: Color3.fromRGB(255, 200, 66) });
+			tooltip.AddBlock("Power", "", { textSize: 21, textColor: Color3.fromRGB(255, 135, 135) });
+			tooltip.AddBlock("Lock", "", { textSize: 18, textColor: Color3.fromRGB(255, 200, 66), strokeThickness: 2.5 });
 			tooltip.AddBlock("Div");
 			tooltip.AddBlock("Exist", "", { textSize: 18, textColor: Color3.fromRGB(40, 40, 40), strokeThickness: 0 });
 
