@@ -66,7 +66,7 @@ interface OverlayStyle {
 	textSize: number;
 	titleSize: number;
 	textStroke?: Color3;
-	shadow: boolean;
+
 	wrap: boolean;
 	truncate: boolean;
 	centered: boolean;
