@@ -328,7 +328,7 @@ export const Effects = {
 			Position: new UDim2(0.5, 0, 0.5, -150),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
-			ZIndex: 100,
+			ZIndex: 1,
 
 			[0]: scale,
 
