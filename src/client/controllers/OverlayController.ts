@@ -1,9 +1,10 @@
-import { GuiService, Players, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { GuiService, Players, RunService, UserInputService, Workspace } from "@rbxts/services";
 import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
 import { Theme } from "client/ui/theme/Theme";
 import { Rainbow } from "client/ui/utils/Rainbow";
 import { ShineEffect } from "client/ui/utils/ShineEffect";
+import { advanceSpring, SpringState } from "client/ui/utils/spring";
 
 export interface OverlayBlockOptions {
 	text?: string;
@@ -42,11 +43,27 @@ const CONFIG = {
 	DefaultWidth: 302,
 	PointerGap: 14,
 	ScreenPadding: 10,
-	OpenScale: 0.9,
-	OpenDuration: 0.09,
-	SwitchScale: 0.94,
-	SwitchDuration: 0.075,
-	FollowSharpness: 55,
+	/** Pop-in starts small and springs past 1.0 before settling (the bouncy Pet Simulator feel). */
+	OpenScale: 0.55,
+	SwitchScale: 0.9,
+	/** A tooltip shown within this window after another one reuses its position and skips the exit animation. */
+	SwitchWindow: 0.12,
+	OpenTilt: 4,
+	FollowOmega: 30,
+	FollowRatio: 0.82,
+	ScaleOmega: 34,
+	ScaleRatio: 0.46,
+	TiltOmega: 22,
+	TiltRatio: 0.55,
+	/** Degrees of tilt per px/s of horizontal pointer speed, so the card leans into the movement. */
+	TiltPerSpeed: 0.0035,
+	MaxTilt: 7,
+	/** Impulse that makes the card "bump" when its content changes while it is open. */
+	BumpImpulse: 0.9,
+	BumpCooldown: 0.5,
+	ExitDuration: 0.1,
+	ExitScale: 0.78,
+	ExitTilt: 3,
 	ValidateInterval: 0.15,
 	Offscreen: -10000,
 };
@@ -98,6 +115,57 @@ let pointerPosition = UserInputService.GetMouseLocation();
 let lastPointerMode: PointerMode = "Mouse";
 let lastHiddenAt = -math.huge;
 let lastHiddenPosition = Vector2.zero;
+
+// ---------------------------------------------------------------------------
+// Exit animation: a hidden tooltip is detached and shrinks away instead of vanishing in one frame.
+// ---------------------------------------------------------------------------
+interface Ghost {
+	holder: Frame;
+	scale: UIScale;
+	startScale: number;
+	startTilt: number;
+	tiltDirection: number;
+	startedAt: number;
+}
+const ghosts: Ghost[] = [];
+let ghostConnection: RBXScriptConnection | undefined;
+
+function destroyGhost(ghost: Ghost): void {
+	ghost.holder.Destroy();
+}
+
+function clearGhosts(): void {
+	for (const ghost of ghosts) destroyGhost(ghost);
+	while (ghosts.size() > 0) ghosts.pop();
+	ghostConnection?.Disconnect();
+	ghostConnection = undefined;
+}
+
+function stepGhosts(): void {
+	const now = os.clock();
+	for (let index = ghosts.size() - 1; index >= 0; index--) {
+		const ghost = ghosts[index];
+		const alpha = math.clamp((now - ghost.startedAt) / CONFIG.ExitDuration, 0, 1);
+		if (alpha >= 1 || !ghost.holder.Parent) {
+			destroyGhost(ghost);
+			ghosts.remove(index);
+			continue;
+		}
+		const eased = alpha * alpha;
+		ghost.scale.Scale = ghost.startScale * (1 - (1 - CONFIG.ExitScale) * eased);
+		ghost.holder.Rotation = ghost.startTilt + ghost.tiltDirection * CONFIG.ExitTilt * eased;
+	}
+	if (ghosts.size() === 0) {
+		ghostConnection?.Disconnect();
+		ghostConnection = undefined;
+	}
+}
+
+function spawnGhost(holder: Frame, scale: UIScale, tilt: number, tiltDirection: number): void {
+	holder.Interactable = false;
+	ghosts.push({ holder, scale, startScale: scale.Scale, startTilt: tilt, tiltDirection, startedAt: os.clock() });
+	if (!ghostConnection) ghostConnection = RunService.RenderStepped.Connect(stepGhosts);
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -438,13 +506,20 @@ export class OverlayObject {
 	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
-	private openTween?: Tween;
 	private style: OverlayStyle = resolveStyle(WHITE, BLACK, WHITE);
 	private pointerMode: PointerMode = "Mouse";
 	private ready = false;
 	private quickSwitch = false;
 	private currentPosition = Vector2.zero;
+	private anchorX = 0;
+	private lastBumpAt = -math.huge;
+	private anchorY = 0;
+	private readonly posX: SpringState = { value: 0, velocity: 0, target: 0 };
+	private readonly posY: SpringState = { value: 0, velocity: 0, target: 0 };
+	private readonly scaleSpring: SpringState = { value: 1, velocity: 0, target: 1 };
+	private readonly tiltSpring: SpringState = { value: 0, velocity: 0, target: 0 };
 	private validateElapsed = 0;
+	private waitFrames = 0;
 	private destroyed = false;
 	private bound = false;
 
@@ -594,10 +669,16 @@ export class OverlayObject {
 			if (this.Template) this.instantiate(entry);
 		}
 		if (entry.text !== text || (entry.label && entry.label.Text !== text)) {
+			const changedWhileOpen = this.ready && entry.text !== text;
 			entry.text = text;
 			if (entry.label && entry.label.Text !== text) entry.label.Text = text;
 			if (entry.frame && name !== "Div") entry.frame.Visible = this.entryVisible(entry);
 			this.refreshDividers();
+			// Late data (for example the Exist counter arriving) makes the card pulse so the change is noticed.
+			if (changedWhileOpen && os.clock() - this.lastBumpAt > CONFIG.BumpCooldown) {
+				this.lastBumpAt = os.clock();
+				this.scaleSpring.velocity += CONFIG.BumpImpulse;
+			}
 		}
 		return this;
 	}
@@ -632,7 +713,7 @@ export class OverlayObject {
 	// ---- Lifecycle -------------------------------------------------------
 	public Show(): this {
 		if (this.destroyed || this.Template) return this;
-		if (activeOverlay && activeOverlay !== this) activeOverlay.Hide();
+		if (activeOverlay && activeOverlay !== this) activeOverlay.Hide(true);
 		activeOverlay = this;
 
 		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.shadowEnabled, this.textOutlineColor);
@@ -644,16 +725,22 @@ export class OverlayObject {
 		this.uiScale = scale;
 		this.ready = false;
 		this.validateElapsed = 0;
+		this.waitFrames = 0;
 		this.pointerMode = lastPointerMode;
 		if (this.pointerMode === "Mouse") pointerPosition = UserInputService.GetMouseLocation();
-		const initialPointer = this.currentPointer();
+		this.quickSwitch = os.clock() - lastHiddenAt < CONFIG.SwitchWindow;
+		if (this.quickSwitch) clearGhosts();
+		// Stay offscreen until AutomaticSize has produced the real size; the first visible frame is already placed correctly.
 		holder.AnchorPoint = Vector2.zero;
-		holder.Position = UDim2.fromOffset(
-			math.round(initialPointer.X + CONFIG.PointerGap),
-			math.round(initialPointer.Y + CONFIG.PointerGap),
-		);
-		this.quickSwitch = os.clock() - lastHiddenAt < 0.1;
-		scale.Scale = getViewportScale() * (this.quickSwitch ? CONFIG.SwitchScale : CONFIG.OpenScale);
+		holder.Position = UDim2.fromOffset(CONFIG.Offscreen, CONFIG.Offscreen);
+		const viewportScale = getViewportScale();
+		this.scaleSpring.value = viewportScale * (this.quickSwitch ? CONFIG.SwitchScale : CONFIG.OpenScale);
+		this.scaleSpring.target = viewportScale;
+		this.scaleSpring.velocity = 0;
+		this.tiltSpring.value = 0;
+		this.tiltSpring.target = 0;
+		this.tiltSpring.velocity = 0;
+		scale.Scale = this.scaleSpring.value;
 
 		if (this.builder) {
 			this.entries = [];
@@ -686,16 +773,21 @@ export class OverlayObject {
 		return this;
 	}
 
-	public Hide(): this {
+	/** `instant` skips the exit animation (used when another tooltip takes over or the source is gone). */
+	public Hide(instant = false): this {
 		for (const connection of this.visibleConnections) connection.Disconnect();
 		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
-		this.openTween?.Cancel();
-		this.openTween = undefined;
-		if (this.Template && this.ready) {
+		const template = this.Template;
+		const scale = this.uiScale;
+		if (template && this.ready) {
 			lastHiddenPosition = this.currentPosition;
 			lastHiddenAt = os.clock();
 		}
-		this.Template?.Destroy();
+		if (template && scale && this.ready && !instant) {
+			spawnGhost(template, scale, template.Rotation, this.tiltSpring.velocity >= 0 ? 1 : -1);
+		} else {
+			template?.Destroy();
+		}
 		this.Template = undefined;
 		this.container = undefined;
 		this.uiScale = undefined;
@@ -722,11 +814,7 @@ export class OverlayObject {
 			// A child control can steal the hover from its parent; only hide when the pointer really left.
 			task.defer(() => {
 				if (this.destroyed || !this.Template || this.pointerMode !== "Mouse") return;
-				const shown = isObjectShown(object);
-				const inside = pointInside(object, UserInputService.GetMouseLocation(), true);
-				if (!inside) {
-					this.Hide();
-				}
+				if (!pointInside(object, UserInputService.GetMouseLocation(), true)) this.Hide(!isObjectShown(object));
 			});
 		}));
 		this.bindingConnections.push(object.SelectionGained.Connect(() => {
@@ -790,19 +878,33 @@ export class OverlayObject {
 
 		if (!this.ready) {
 			// AutomaticSize needs a layout pass before the real size is known; stay offscreen until then.
-			if (unscaled.X <= 1 || unscaled.Y <= 1) return;
+			if (unscaled.X <= 1 || unscaled.Y <= 1) {
+				// Safety net: if the layout does not resolve while parked offscreen, let it measure beside the pointer.
+				this.waitFrames++;
+				if (this.waitFrames === 3) {
+					const pointer = this.currentPointer();
+					template.Position = UDim2.fromOffset(pointer.X, pointer.Y);
+				}
+				return;
+			}
 			this.ready = true;
 			const target = this.computeTarget(unscaled);
+			this.anchorX = target.anchorPoint.X;
+			this.anchorY = target.anchorPoint.Y;
 			template.AnchorPoint = target.anchorPoint;
-			this.currentPosition = this.quickSwitch ? lastHiddenPosition : target.position;
+			const start = this.quickSwitch ? lastHiddenPosition : target.position;
+			this.posX.value = start.X;
+			this.posY.value = start.Y;
+			this.posX.velocity = 0;
+			this.posY.velocity = 0;
+			this.posX.target = target.position.X;
+			this.posY.target = target.position.Y;
+			// Pop in with a small twist that unwinds as the scale springs past 1.0.
+			this.tiltSpring.value = this.quickSwitch ? 0 : (this.anchorX === 1 ? -CONFIG.OpenTilt : CONFIG.OpenTilt);
+			this.currentPosition = new Vector2(this.posX.value, this.posY.value);
 			template.Position = UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y);
+			template.Rotation = this.tiltSpring.value;
 			this.refreshDividers();
-			this.openTween = TweenService.Create(
-				scale,
-				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-				{ Scale: getViewportScale() },
-			);
-			this.openTween.Play();
 			return;
 		}
 
@@ -814,14 +916,14 @@ export class OverlayObject {
 			const shown = isObjectShown(this.Object);
 			const inside = this.pointerMode !== "Mouse" || pointInside(this.Object, this.currentPointer(), true);
 			if (!shown || !inside) {
-				this.Hide();
+				this.Hide(!shown);
 				return;
 			}
 			this.RefreshAll();
 		}
 	}
 
-	/** Moves the tooltip toward the pointer. `instant` skips smoothing. */
+	/** Springs the tooltip toward the pointer and leans it into the movement. `instant` skips smoothing. */
 	public UpdatePosition(instant = false, deltaTime = 1 / 60): this {
 		const template = this.Template;
 		const scale = this.uiScale;
@@ -829,16 +931,52 @@ export class OverlayObject {
 
 		const unscaled = template.AbsoluteSize.div(math.max(scale.Scale, 0.01));
 		const target = this.computeTarget(unscaled);
-		template.AnchorPoint = target.anchorPoint;
-		if (instant) this.currentPosition = target.position;
-		else this.currentPosition = this.currentPosition.Lerp(target.position, 1 - math.exp(-deltaTime * CONFIG.FollowSharpness));
-		template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
+
+		// Flipping to the other side of the pointer changes the anchor corner. Snap there (a glide would
+		// slide the card across the cursor) and bump the scale so the jump reads as a deliberate re-pop.
+		if (target.anchorPoint.X !== this.anchorX || target.anchorPoint.Y !== this.anchorY) {
+			this.anchorX = target.anchorPoint.X;
+			this.anchorY = target.anchorPoint.Y;
+			template.AnchorPoint = target.anchorPoint;
+			this.posX.value = target.position.X;
+			this.posY.value = target.position.Y;
+			this.posX.velocity = 0;
+			this.posY.velocity = 0;
+			this.scaleSpring.velocity += CONFIG.BumpImpulse;
+		}
+
+		this.posX.target = target.position.X;
+		this.posY.target = target.position.Y;
+		if (instant) {
+			this.posX.value = target.position.X;
+			this.posY.value = target.position.Y;
+			this.posX.velocity = 0;
+			this.posY.velocity = 0;
+		} else {
+			advanceSpring(this.posX, CONFIG.FollowOmega, CONFIG.FollowRatio, deltaTime);
+			advanceSpring(this.posY, CONFIG.FollowOmega, CONFIG.FollowRatio, deltaTime);
+		}
+
+		this.scaleSpring.target = getViewportScale();
+		advanceSpring(this.scaleSpring, CONFIG.ScaleOmega, CONFIG.ScaleRatio, deltaTime);
+		scale.Scale = math.max(this.scaleSpring.value, 0.05);
+
+		this.tiltSpring.target = instant ? 0 : math.clamp(this.posX.velocity * CONFIG.TiltPerSpeed, -CONFIG.MaxTilt, CONFIG.MaxTilt);
+		advanceSpring(this.tiltSpring, CONFIG.TiltOmega, CONFIG.TiltRatio, deltaTime);
+		template.Rotation = this.tiltSpring.value;
+
+		this.currentPosition = new Vector2(this.posX.value, this.posY.value);
+		const moving = math.abs(this.posX.velocity) + math.abs(this.posY.velocity) > 4;
+		// Whole pixels keep text crisp when the card is at rest; while it moves the sub-pixel motion looks smoother.
+		template.Position = moving
+			? UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y)
+			: UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
 		return this;
 	}
 
 	public Destroy(): void {
 		if (this.destroyed) return;
-		this.Hide();
+		this.Hide(true);
 		for (const connection of this.bindingConnections) connection.Disconnect();
 		while (this.bindingConnections.size() > 0) this.bindingConnections.pop();
 		this.destroyed = true;
@@ -852,7 +990,8 @@ export class OverlayObject {
 // Service
 // ---------------------------------------------------------------------------
 function hideAll(): void {
-	activeOverlay?.Hide();
+	activeOverlay?.Hide(true);
+	clearGhosts();
 }
 
 export const OverlayController: ServiceModule & {
