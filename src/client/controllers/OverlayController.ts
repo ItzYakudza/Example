@@ -323,6 +323,12 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 		const label = buildLabel(entry, style, maxTextWidth);
 		label.Parent = block;
 		entry.label = label;
+		if (options?.shineAnimation) {
+			block.ClipsDescendants = true;
+			const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
+			shine.ZIndex = 4;
+			shine.Parent = block;
+		}
 	}
 
 	entry.frame = block;
