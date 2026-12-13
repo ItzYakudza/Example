@@ -54,16 +54,53 @@ export function Oops(props: OopsProps) {
 		}),
 	});
 
+	const background = create("Frame")({
+		Name: "OopsBackground",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BorderSizePixel: 0,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
+		[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.strokeStrong }),
+		[2]: create("UIGradient")({ Color: Theme.gradients.solidWhite, Rotation: 90 }),
+		[3]: create("Frame")({
+			Name: "Header",
+			Size: new UDim2(1, 0, 0, 68),
+			BackgroundColor3: Color3.fromRGB(55, 175, 235),
+			BorderSizePixel: 0,
+			ZIndex: 1,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
+			[1]: create("Frame")({
+				Size: new UDim2(1, 0, 0, 20),
+				Position: UDim2.fromScale(0, 1),
+				AnchorPoint: new Vector2(0, 1),
+				BackgroundColor3: Color3.fromRGB(55, 175, 235),
+				BorderSizePixel: 0,
+				ZIndex: 1,
+			}),
+		}),
+	});
+	const title = create("TextLabel")({
+		Name: "OopsTitle",
+		Size: new UDim2(1, -130, 0, 76),
+		Position: new UDim2(0.5, 0, 0, 4),
+		AnchorPoint: new Vector2(0.5, 0),
+		BackgroundTransparency: 1,
+		Text: "Oops!",
+		TextSize: 44,
+		TextWrapped: true,
+		FontFace: Theme.fonts.display,
+		TextColor3: Color3.fromRGB(255, 255, 255),
+		ZIndex: 3,
+		[0]: create("UIStroke")({ Color: Color3.fromRGB(0, 0, 0), Thickness: Theme.sizes.textStrokeStrong + 0.5 }),
+	});
 	return Window({
 		name: "EggPurchaseOops",
-		title: "Oops!",
 		size: UDim2.fromOffset(720, 520),
 		visible: props.visible,
 		instantClose: props.instantClose,
 		onClose: props.onClose,
-		headerColor: Color3.fromRGB(55, 175, 235),
-		titleTextSize: 44,
-		backgroundGradient: Theme.gradients.solidWhite,
+		background,
+		title,
 		children: [content],
 	});
 }
