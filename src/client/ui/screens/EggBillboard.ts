@@ -6,6 +6,7 @@ import { Window } from "client/ui/components/Window";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
+import { Theme } from "client/ui/theme/Theme";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
