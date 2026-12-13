@@ -18,7 +18,7 @@ export function CodesPanel() {
 	const box = create("TextBox")({
 		Name: "CodeInput",
 		Size: new UDim2(1, 0, 0, 72),
-		LayoutOrder: 1,
+		Position: UDim2.fromOffset(0, 0),
 		BackgroundColor3: Color3.fromRGB(20, 22, 44),
 		Text: "",
 		PlaceholderText: "Enter code",
@@ -62,19 +62,14 @@ export function CodesPanel() {
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("codes"),
 		children: [
-			create("UIListLayout")({
-				Padding: new UDim(0, Theme.sizes.padding),
-				SortOrder: Enum.SortOrder.LayoutOrder,
-				HorizontalAlignment: Enum.HorizontalAlignment.Center,
-				VerticalAlignment: Enum.VerticalAlignment.Top,
-			}),
 			box,
 
 			SimButton({
 				name: "Redeem",
-				layoutOrder: 2,
 				text: "REDEEM",
 				size: new UDim2(1, 0, 0, 68),
+				position: UDim2.fromOffset(0, 84),
+				anchorPoint: new Vector2(0, 0),
 				color: Color3.fromRGB(70, 200, 100),
 				textSize: 34,
 				onClick: () => submit(),
@@ -83,7 +78,7 @@ export function CodesPanel() {
 			create("TextLabel")({
 				Name: "Status",
 				Size: new UDim2(1, 0, 0, 40),
-				LayoutOrder: 3,
+				Position: UDim2.fromOffset(0, 164),
 				BackgroundTransparency: 1,
 				Text: status,
 				TextSize: 24,
