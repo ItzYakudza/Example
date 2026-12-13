@@ -289,7 +289,6 @@ export function FeatureButton(props: FeatureButtonProps) {
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		LayoutOrder: props.layoutOrder,
-		ZIndex: 0,
 		Visible: props.visible,
 		MouseEnter: () => {
 			isHovered = true;
