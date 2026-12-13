@@ -8,7 +8,7 @@ export function applyGemPriceGradient(price: Frame, enabled?: () => boolean): Fr
 		create("UIGradient")({
 			Color: () =>
 				enabled && !enabled()
-					? new ColorSequence(Color3.fromRGB(255, 155, 155), Color3.fromRGB(255, 155, 155))
+					? new ColorSequence(Color3.fromRGB(255, 205, 205), Color3.fromRGB(255, 205, 205))
 					: Theme.gradients.gems,
 			Rotation: 90,
 		}).Parent = value;
