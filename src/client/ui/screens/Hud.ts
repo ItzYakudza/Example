@@ -166,10 +166,7 @@ export function Hud() {
 				image: Assets.pets,
 				label: "Pets",
 				badgeCount: PetController.newPetCount,
-				onClick: () => {
-					const wasOpen = petsOpen();
-					if (UiStore.toggle("pets") && !wasOpen) PetController.clearNewPetCount();
-				},
+				onClick: () => PetController.toggleInventory(),
 			}),
 		}),
 	});
