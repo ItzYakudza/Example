@@ -148,7 +148,7 @@ function buildProceduralPet(petId: string): Model {
 }
 
 /** A fresh pet model: only Models with a PrimaryPart are valid imported assets. */
-export function createPetModel(petId: string, variant: PetVariant = "Normal"): Model {
+export function createPetModel(petId: string, _variant: PetVariant = "Normal"): Model {
 	const template = ReplicatedStorage.FindFirstChild(PET_MODELS_FOLDER)?.FindFirstChild(petId);
 	if (template && template.IsA("Model") && template.PrimaryPart) {
 		const clone = template.Clone();
