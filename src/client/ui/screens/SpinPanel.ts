@@ -186,7 +186,7 @@ export function SpinPanel() {
 	const viewport = create("Frame")({
 		Name: "Viewport",
 		Size: new UDim2(1, 0, 0, 202),
-		LayoutOrder: 1,
+		Position: UDim2.fromOffset(0, 0),
 		BackgroundColor3: Color3.fromRGB(18, 20, 40),
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
@@ -218,18 +218,12 @@ export function SpinPanel() {
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("spin"),
 		children: [
-			create("UIListLayout")({
-				Padding: new UDim(0, Theme.sizes.padding),
-				SortOrder: Enum.SortOrder.LayoutOrder,
-				HorizontalAlignment: Enum.HorizontalAlignment.Center,
-				VerticalAlignment: Enum.VerticalAlignment.Top,
-			}),
 			viewport,
 
 			create("TextLabel")({
 				Name: "Info",
 				Size: new UDim2(1, 0, 0, 34),
-				LayoutOrder: 2,
+				Position: UDim2.fromOffset(0, 214),
 				BackgroundTransparency: 1,
 				Text: () =>
 					freeReady()
@@ -249,7 +243,7 @@ export function SpinPanel() {
 			create("TextLabel")({
 				Name: "Status",
 				Size: new UDim2(1, 0, 0, 30),
-				LayoutOrder: 3,
+				Position: UDim2.fromOffset(0, 260),
 				BackgroundTransparency: 1,
 				Text: status,
 				TextSize: 22,
@@ -261,7 +255,8 @@ export function SpinPanel() {
 				name: "SpinButton",
 				text: () => (freeReady() ? "FREE SPIN" : `SPIN  (${SPIN_COST} gems)`),
 				size: new UDim2(1, 0, 0, 72),
-				layoutOrder: 4,
+				position: UDim2.fromOffset(0, 302),
+				anchorPoint: new Vector2(0, 0),
 				color: () => (freeReady() ? Color3.fromRGB(70, 200, 100) : Color3.fromRGB(70, 130, 230)),
 				strokeColor: Theme.colors.outline,
 				textSize: 36,
