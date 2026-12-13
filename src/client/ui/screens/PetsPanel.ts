@@ -33,7 +33,7 @@ const PET_CARD = {
 	equipped: Color3.fromRGB(92, 222, 106),
 	panel: Color3.fromRGB(26, 30, 68),
 	panelDark: Color3.fromRGB(19, 22, 52),
-	gold: new ColorSequence(Color3.fromRGB(255, 232, 130), Color3.fromRGB(224, 146, 26)),
+	gold: GOLD_GRADIENT,
 };
 
 const OUTLINE = Theme.colors.outline;
@@ -44,8 +44,28 @@ const EXIST_RETRY = 4;
 const EXIST_DELAY = 0.12;
 
 function rarityGradient(color: Color3): ColorSequence {
-	return new ColorSequence(color.Lerp(WHITE, 0.25), color.Lerp(BLACK, 0.15));
+	return new ColorSequence([
+		new ColorSequenceKeypoint(0, color.Lerp(WHITE, 0.78)),
+		new ColorSequenceKeypoint(0.48, color.Lerp(WHITE, 0.48)),
+		new ColorSequenceKeypoint(1, color.Lerp(WHITE, 0.16)),
+	]);
 }
+
+const GOLD_GRADIENT = new ColorSequence([
+	new ColorSequenceKeypoint(0, Color3.fromRGB(255, 250, 190)),
+	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 218, 105)),
+	new ColorSequenceKeypoint(1, Color3.fromRGB(235, 155, 45)),
+]);
+const SHINY_GRADIENT = new ColorSequence([
+	new ColorSequenceKeypoint(0, Color3.fromRGB(245, 255, 255)),
+	new ColorSequenceKeypoint(0.5, Color3.fromRGB(155, 245, 255)),
+	new ColorSequenceKeypoint(1, Color3.fromRGB(95, 175, 255)),
+]);
+const CLICKS_TEXT_GRADIENT = new ColorSequence([
+	new ColorSequenceKeypoint(0, Color3.fromRGB(255, 250, 175)),
+	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 213, 95)),
+	new ColorSequenceKeypoint(1, Color3.fromRGB(240, 145, 25)),
+]);
 
 function titleCase(text: string): string {
 	return string.upper(string.sub(text, 1, 1)) + string.lower(string.sub(text, 2));
@@ -114,7 +134,7 @@ function makeIconButton(name: string, text: string | (() => string), size: UDim2
 		3: options?.icon ? create("ImageLabel")({ Name: "Icon", Size: UDim2.fromOffset(23, 23), Position: UDim2.fromScale(0.5, 0.5), AnchorPoint: new Vector2(0.5, 0.5), BackgroundTransparency: 1, Image: options.icon, ImageColor3: WHITE, ScaleType: Enum.ScaleType.Fit }) : create("TextLabel")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1, Text: text, TextSize: options?.textSize ?? 21, FontFace: Theme.fonts.display, TextColor3: WHITE, 0: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Round }) }),
 	});
 }
-function makePill(name: string, text: string | (() => string), color: Color3 | (() => Color3), width: number, visible?: () => boolean) {
+function makePill(name: string, text: string | (() => string), color: Color3 | (() => Color3), width: number, visible?: () => boolean, gradient?: ColorSequence) {
 	return create("Frame")({
 		Name: name,
 		Size: UDim2.fromOffset(width, 25),
@@ -440,11 +460,11 @@ export function PetsPanel() {
 			const variant = current?.Variant ?? "Normal";
 
 			tooltip.AddBlock("Title", def?.Name ?? "Unknown", { textSize: 30, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
-			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), textColor: rarityColor() });
-			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: Color3.fromRGB(255, 255, 255), strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), rainbow: variant === "Rainbow", gradient: variant === "Gold" ? PET_CARD.gold : undefined });
-			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: Color3.fromRGB(171, 255, 255) });
+			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), textColor: WHITE, gradient: rarityGradient(rarityColor()) });
+			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: WHITE, strokeThickness: 3, strokeColor: BLACK, rainbow: variant === "Rainbow", gradient: variant === "Gold" ? GOLD_GRADIENT : undefined });
+			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: WHITE, gradient: SHINY_GRADIENT });
 			tooltip.AddBlock("Div");
-			tooltip.AddBlock("Power", "", { textSize: 21, textColor: Color3.fromRGB(255, 135, 135) });
+			tooltip.AddIconTextBlock("Power", "", Assets.baseCurrency, { textSize: 21, textColor: WHITE, gradient: CLICKS_TEXT_GRADIENT, iconSize: 25, iconSide: "Left" });
 			tooltip.AddBlock("Lock", "", { textSize: 18, textColor: Color3.fromRGB(255, 200, 66), strokeThickness: 2.5 });
 			tooltip.AddBlock("Div");
 			tooltip.AddBlock("Exist", "", { textSize: 18, textColor: Color3.fromRGB(40, 40, 40), strokeThickness: 0 });
@@ -456,7 +476,7 @@ export function PetsPanel() {
 			tooltip.SetDynamicHolder("Shiny", () => record()?.Shiny ? "Shiny" : "");
 			tooltip.SetDynamicHolder("Power", () => {
 				const value = record();
-				return value ? "x" + formatCompact(getPetMultiplier(value)) + " Click Power" : "";
+				return value ? "x" + formatCompact(getPetMultiplier(value)) : "";
 			});
 			tooltip.SetDynamicHolder("Lock", () => record()?.Locked ? "Locked" : "");
 			tooltip.SetDynamicHolder("Exist", () => {
@@ -733,9 +753,10 @@ export function PetsPanel() {
 			Text: selectedRarity,
 			TextSize: 17,
 			FontFace: Theme.fonts.display,
-			TextColor3: selectedRarityColor,
+			TextColor3: WHITE,
 			TextXAlignment: Enum.TextXAlignment.Left,
-			0: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
+			0: create("UIGradient")({ Color: () => rarityGradient(selectedRarityColor()), Rotation: 90 }),
+			1: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
 		}),
 		2: previewViewport,
 		3: create("Frame")({
@@ -754,8 +775,10 @@ export function PetsPanel() {
 				() => selected()?.Variant === "Gold" ? "GOLDEN" : selected()?.Variant === "Rainbow" ? "RAINBOW" : "NORMAL",
 				() => selected()?.Variant === "Gold" ? Color3.fromRGB(185, 125, 25) : selected()?.Variant === "Rainbow" ? Color3.fromRGB(125, 75, 190) : Color3.fromRGB(65, 115, 180),
 				94,
+				undefined,
+				() => selected()?.Variant === "Gold" ? GOLD_GRADIENT : selected()?.Variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
 			),
-			2: makePill("ShinyPill", "✦ SHINY", Color3.fromRGB(115, 75, 175), 82, () => selected()?.Shiny === true),
+			2: makePill("ShinyPill", "✦ SHINY", Color3.fromRGB(115, 175, 205), 82, () => selected()?.Shiny === true, SHINY_GRADIENT),
 			3: makePill("LockedPill", "LOCKED", Color3.fromRGB(165, 115, 35), 78, () => selected()?.Locked === true),
 		}),
 		4: create("Frame")({
