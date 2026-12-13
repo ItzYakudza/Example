@@ -430,7 +430,7 @@ export function PetsPanel() {
 
 			tooltip.AddBlock("PetName", def?.Name ?? "Unknown", { textSize: 26, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
 			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), textColor: rarityColor() });
-			tooltip.AddBlock("Variant", "", { textSize: 20, strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), gradient: variant === "Gold" ? PET_CARD.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined });
+			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: Color3.fromRGB(255, 255, 255), strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), gradient: variant === "Gold" ? PET_CARD.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined });
 			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: Color3.fromRGB(171, 255, 255) });
 			tooltip.AddBlock("Div");
 			tooltip.AddBlock("Power", "", { textSize: 21, textColor: Color3.fromRGB(240, 84, 84) });
@@ -459,6 +459,7 @@ export function PetsPanel() {
 		overlay.SetBackgroundColor(Color3.fromRGB(255, 255, 255));
 		overlay.SetBackgroundGradient(Color3.fromRGB(222, 228, 244));
 		overlay.SetShadowEnabled(false);
+		overlay.SetTextOutlineColor(Color3.fromRGB(0, 0, 0));
 		overlay.SetRarityColor(rarityColor());
 		cleanup(() => overlay.Destroy());
 		return card;
