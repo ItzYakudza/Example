@@ -23,9 +23,8 @@ const rainbowParts = new Map<BasePart, RainbowPartState>();
 let variantAnimationConnection: RBXScriptConnection | undefined;
 let variantAnimationTime = 0;
 const GOLD = Color3.fromRGB(255, 200, 45);
-const GOLD_BODY = Color3.fromRGB(224, 158, 28);
-const GOLD_ACCENT = Color3.fromRGB(255, 224, 105);
-const GOLD_DARK_DETAIL = Color3.fromRGB(92, 63, 26);
+const GOLD_BODY = Color3.fromRGB(255, 190, 55);
+const GOLD_ACCENT = Color3.fromRGB(255, 222, 125);
 const VARIANT_COLORS: Record<PetVariant, Color3> = {
 	Normal: Color3.fromRGB(110, 220, 255), Gold: GOLD, Rainbow: Color3.fromRGB(185, 110, 255),
 };
@@ -164,31 +163,20 @@ function stopVariantAnimationWhenIdle() {
 	variantAnimationConnection = undefined;
 	variantAnimationTime = 0;
 }
-function isDarkDetail(part: BasePart): boolean {
-	const name = string.lower(part.Name);
-	return string.find(name, "eye", 1, true)[0] !== undefined || string.find(name, "pupil", 1, true)[0] !== undefined ||
-		string.find(name, "nose", 1, true)[0] !== undefined || string.find(name, "mouth", 1, true)[0] !== undefined;
-}
 function isAccentPart(part: BasePart): boolean {
 	const name = string.lower(part.Name);
 	return string.find(name, "ear", 1, true)[0] !== undefined || string.find(name, "belly", 1, true)[0] !== undefined ||
 		string.find(name, "muzzle", 1, true)[0] !== undefined || string.find(name, "foot", 1, true)[0] !== undefined ||
 		string.find(name, "tail", 1, true)[0] !== undefined || string.find(name, "accent", 1, true)[0] !== undefined;
 }
-/** Removes authored albedo layers so variant colors are applied consistently to every mesh. */
-function removeOriginalTextures(part: BasePart) {
-	if (part.IsA("MeshPart")) part.TextureID = "";
-	for (const child of part.GetChildren()) {
-		if (child.IsA("SurfaceAppearance") || child.IsA("Decal") || child.IsA("Texture")) child.Destroy();
-		else if (child.IsA("SpecialMesh")) child.TextureId = "";
-	}
-}
+
+/** Gently tints the original mesh instead of deleting its texture maps or authored details. */
 function applyGolden(instance: Model) {
 	for (const part of collectParts(instance)) {
-		removeOriginalTextures(part);
+		const target = isAccentPart(part) ? GOLD_ACCENT : GOLD_BODY;
+		part.Color = part.Color.Lerp(target, 0.72);
 		part.Material = Enum.Material.SmoothPlastic;
-		part.Reflectance = 0.28;
-		part.Color = isDarkDetail(part) ? GOLD_DARK_DETAIL : isAccentPart(part) ? GOLD_ACCENT : GOLD_BODY;
+		part.Reflectance = 0.06;
 	}
 }
 function stopRainbow(instance: Model) {
@@ -199,10 +187,9 @@ function startRainbow(instance: Model) {
 	const parts = collectParts(instance);
 	for (let index = 0; index < parts.size(); index++) {
 		const part = parts[index];
-		removeOriginalTextures(part);
+		rainbowParts.set(part, { Phase: (index / math.max(parts.size(), 1)) * 0.12 });
 		part.Material = Enum.Material.SmoothPlastic;
-		part.Reflectance = 0.12;
-		rainbowParts.set(part, { Phase: (index / math.max(parts.size(), 1)) * 0.28 });
+		part.Reflectance = 0.04;
 	}
 	if (variantAnimationConnection) return;
 	variantAnimationConnection = RunService.PreRender.Connect((deltaTime) => {
@@ -210,15 +197,15 @@ function startRainbow(instance: Model) {
 		const stale: BasePart[] = [];
 		for (const [part, state] of rainbowParts) {
 			if (!part.Parent) { stale.push(part); continue; }
-			const hue = (variantAnimationTime * 0.14 + state.Phase) % 1;
-			part.Color = isDarkDetail(part) ? Color3.fromHSV(hue, 0.55, 0.58) :
-				Color3.fromHSV((hue + (isAccentPart(part) ? 0.1 : 0)) % 1, 0.85, 1);
+			const hue = (variantAnimationTime * 0.09 + state.Phase) % 1;
+			const target = Color3.fromHSV(hue, 0.72, 1);
+			part.Color = target;
 		}
 		for (const part of stale) rainbowParts.delete(part);
 		stopVariantAnimationWhenIdle();
 	});
 }
-/** Applies a variant directly to the base model; no separate Gold/Rainbow assets are needed. */
+/** Applies a variant directly to the base model; original geometry and texture assets remain intact. */
 export function applyVariantOverlay(instance: Model, variant: PetVariant | undefined) {
 	const resolved = variant ?? "Normal";
 	stopRainbow(instance);
@@ -244,6 +231,59 @@ export function addPetOutline(instance: Model): Highlight {
 	highlight.OutlineTransparency = 0.6;
 	highlight.Parent = instance;
 	return highlight;
+}
+
+/** Adds the in-world name and rarity label above a follower model. */
+export function addPetInfo(instance: Model, petId: string): BillboardGui | undefined {
+	const primary = getPrimary(instance);
+	if (!primary) return undefined;
+	const existing = primary.FindFirstChild("PetInfo");
+	if (existing && existing.IsA("BillboardGui")) return existing;
+
+	const definition = getPet(petId);
+	if (!definition) return undefined;
+
+	const extents = getExtents(instance);
+	const billboard = new Instance("BillboardGui");
+	billboard.Name = "PetInfo";
+	billboard.Adornee = primary;
+	billboard.Size = UDim2.fromOffset(180, 48);
+	billboard.StudsOffsetWorldSpace = new Vector3(0, extents.Y * 0.65 + 0.65, 0);
+	billboard.MaxDistance = 110;
+	billboard.AlwaysOnTop = false;
+	billboard.LightInfluence = 0;
+	billboard.ResetOnSpawn = false;
+	billboard.Parent = primary;
+
+	const name = new Instance("TextLabel");
+	name.Name = "PetName";
+	name.BackgroundTransparency = 1;
+	name.Size = new UDim2(1, 0, 0, 25);
+	name.Position = UDim2.fromOffset(0, 0);
+	name.FontFace = Theme.fonts.bold;
+	name.Text = definition.Name;
+	name.TextColor3 = WHITE;
+	name.TextSize = 17;
+	name.TextScaled = false;
+	name.TextWrapped = true;
+	name.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
+	name.TextStrokeTransparency = 0.08;
+	name.Parent = billboard;
+
+	const rarity = new Instance("TextLabel");
+	rarity.Name = "PetRarity";
+	rarity.BackgroundTransparency = 1;
+	rarity.Size = new UDim2(1, 0, 0, 19);
+	rarity.Position = UDim2.fromOffset(0, 25);
+	rarity.FontFace = Theme.fonts.bold;
+	rarity.Text = definition.Rarity;
+	rarity.TextColor3 = Theme.rarity[definition.Rarity];
+	rarity.TextSize = 13;
+	rarity.TextScaled = false;
+	rarity.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
+	rarity.TextStrokeTransparency = 0.08;
+	rarity.Parent = billboard;
+	return billboard;
 }
 
 export function clearLook(instance: Instance) {
