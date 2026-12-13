@@ -89,9 +89,7 @@ export function Hud() {
 			}),
 			IconButton({
 				name: "ShopButton",
-				image: "",
-				glyph: "SHOP",
-				tint: Color3.fromRGB(65, 190, 220),
+				image: Assets.shop,
 				label: "Shop",
 				layoutOrder: 3,
 				onClick: () => UiStore.toggle("shop"),
@@ -116,8 +114,6 @@ export function Hud() {
 			IconButton({
 				name: "SpinButton",
 				image: Assets.dice,
-				glyph: "SPIN",
-				tint: Color3.fromRGB(235, 90, 170),
 				label: "Spin",
 				layoutOrder: 1,
 				badge: freeSpinReady,
