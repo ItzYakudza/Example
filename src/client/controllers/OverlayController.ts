@@ -558,6 +558,7 @@ export class OverlayObject {
 	private style: OverlayStyle = resolveStyle(undefined);
 	private pointerMode: PointerMode = "Mouse";
 	private ready = false;
+	private quickSwitch = false;
 	private currentPosition = Vector2.zero;
 	private validateElapsed = 0;
 	private destroyed = false;
@@ -739,8 +740,8 @@ export class OverlayObject {
 			math.round(initialPointer.X + CONFIG.PointerGap),
 			math.round(initialPointer.Y + CONFIG.PointerGap),
 		);
-		const switching = os.clock() - lastHiddenAt < 0.1;
-		scale.Scale = getViewportScale() * (switching ? CONFIG.SwitchScale : CONFIG.OpenScale);
+		this.quickSwitch = os.clock() - lastHiddenAt < 0.1;
+		scale.Scale = getViewportScale() * (this.quickSwitch ? CONFIG.SwitchScale : CONFIG.OpenScale);
 
 		if (this.builder) {
 			this.entries = [];
@@ -869,13 +870,12 @@ export class OverlayObject {
 			this.ready = true;
 			const target = this.computeTarget(unscaled);
 			template.AnchorPoint = target.anchorPoint;
-			const switching = os.clock() - lastHiddenAt < 0.1;
-			this.currentPosition = switching ? lastHiddenPosition : target.position;
+			this.currentPosition = this.quickSwitch ? lastHiddenPosition : target.position;
 			template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
 			this.refreshDividers();
 			this.openTween = TweenService.Create(
 				scale,
-				new TweenInfo(switching ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 				{ Scale: getViewportScale() },
 			);
 			this.openTween.Play();
