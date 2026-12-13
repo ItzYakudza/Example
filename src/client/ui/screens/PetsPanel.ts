@@ -648,7 +648,7 @@ export function PetsPanel() {
 				0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 			}),
 			10: action,
-			13: cardScale,
+			15: cardScale,
 		});
 
 		const overlay = OverlayController.Bind(action, (tooltip) => {
