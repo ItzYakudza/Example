@@ -14,8 +14,6 @@ export interface WindowProps {
 	children?: Instance[];
 	/** Replace the standard window background, or pass false to omit it. */
 	background?: Instance | false;
-	/** Replace the standard title, or pass false to omit it. */
-	titleSlot?: Instance | false;
 	/** Replace the standard close button, or pass false to omit it. */
 	close?: Instance | false;
 	/** Replace the standard padded content container with a custom body. */
@@ -186,16 +184,17 @@ export function Window(props: WindowProps) {
 	const background = props.background === false ? undefined : props.background ?? createDefaultBackground();
 	if (background) windowKids[childIndex++] = background;
 
-	const title = props.titleSlot !== undefined
-		? props.titleSlot
-		: props.title === undefined || props.title === false || typeIs(props.title, "Instance")
-			? props.title === undefined ? undefined : props.title as Instance | false
-			: createDefaultTitle(props.title);
-	if (title && title !== false) windowKids[childIndex++] = title;
+	const title = props.title === false || props.title === undefined
+		? undefined
+		: typeIs(props.title, "Instance") ? props.title : createDefaultTitle(props.title);
+	if (title) windowKids[childIndex++] = title;
 
 	const close = props.close === false ? undefined : props.close ?? createDefaultClose(props.onClose);
 	if (close) windowKids[childIndex++] = close;
 
+	const contentKids: Record<number, Instance> = {};
+	const children = props.children ?? [];
+	for (let i = 0; i < children.length; i++) contentKids[i] = children[i];
 	const content = props.content ?? create("Frame")({
 		Name: "Content",
 		Size: new UDim2(1, -48, 1, -100),
@@ -204,11 +203,7 @@ export function Window(props: WindowProps) {
 		BorderSizePixel: 0,
 		ClipsDescendants: false,
 		ZIndex: 2,
-		...(() => {
-			const kids: Record<number, Instance> = {};
-			for (let i = 0; i < (props.children ?? []).size(); i++) kids[i] = (props.children ?? [])[i];
-			return kids;
-		})(),
+		...contentKids,
 	});
 	windowKids[childIndex++] = content;
 
