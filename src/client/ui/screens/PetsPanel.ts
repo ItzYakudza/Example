@@ -21,6 +21,14 @@ type ActionMode = "Equip" | "Lock" | "Delete";
 const SORT_MODES: SortMode[] = ["Power", "Rarity", "Newest"];
 const WHITE = Color3.fromRGB(255, 255, 255);
 const BLACK = Color3.fromRGB(0, 0, 0);
+const PET_TOOLTIP = {
+	power: Color3.fromRGB(255, 176, 38),
+	equipped: Color3.fromRGB(92, 222, 106),
+	locked: Color3.fromRGB(255, 200, 66),
+	shiny: Color3.fromRGB(96, 214, 255),
+	exist: Color3.fromRGB(128, 138, 170),
+};
+
 const PET_CARD = {
 	size: 128,
 	gap: 10,
@@ -392,7 +400,7 @@ export function PetsPanel() {
 			const current = record();
 			const def = definition();
 			const variant = current?.Variant ?? "Normal";
-			const preset = Theme.overlay.pet;
+			const preset = PET_TOOLTIP;
 			tooltip.AddBlock("Title", def?.Name ?? "Unknown Pet", {
 				textSize: 26, textColor: WHITE, strokeThickness: 4,
 				gradient: variant === "Gold" ? PET_CARD.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
