@@ -9,7 +9,6 @@ const CHANGE_THRESHOLD = 0.05;
 export interface BillboardStrokeScaleOptions {
 	referenceFov?: number;
 	minThickness?: number;
-	maxScale?: number;
 }
 
 interface StrokeEntry {
@@ -96,7 +95,6 @@ function defaultOptions(): Required<BillboardStrokeScaleOptions> {
 	return {
 		referenceFov: DEFAULT_REFERENCE_FOV,
 		minThickness: MIN_THICKNESS,
-		maxScale: 1.5,
 	};
 }
 
@@ -213,7 +211,6 @@ export function registerBillboardStrokeScaling(
 		Options: {
 			referenceFov: options.referenceFov ?? DEFAULT_REFERENCE_FOV,
 			minThickness: options.minThickness ?? MIN_THICKNESS,
-			maxScale: 1,
 		},
 		AddedConnection: undefined as unknown as RBXScriptConnection,
 		RemovingConnection: undefined as unknown as RBXScriptConnection,
