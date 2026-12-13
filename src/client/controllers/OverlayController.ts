@@ -18,9 +18,9 @@ export interface OverlayBlockOptions {
 	maxWidth?: number;
 	/** Tints the text with a gradient (the text color should stay white/neutral for a true gradient). */
 	gradient?: ColorSequence;
-	/** Overrides the theme text outline color. */
+	/** Overrides the default text outline color. */
 	strokeColor?: Color3;
-	/** Overrides the theme text outline thickness. 0 disables the outline. */
+	/** Overrides the text outline thickness. 0 disables the outline. */
 	strokeThickness?: number;
 }
 
