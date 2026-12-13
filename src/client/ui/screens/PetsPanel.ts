@@ -24,6 +24,12 @@ const SORT_MODES: SortMode[] = ["Power", "Rarity", "Newest"];
 const WHITE = Color3.fromRGB(255, 255, 255);
 const BLACK = Color3.fromRGB(0, 0, 0);
 
+const GOLD_GRADIENT = new ColorSequence([
+	new ColorSequenceKeypoint(0, Color3.fromRGB(255, 250, 190)),
+	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 218, 105)),
+	new ColorSequenceKeypoint(1, Color3.fromRGB(235, 155, 45)),
+]);
+
 const PET_CARD = {
 	size: 128,
 	gap: 10,
@@ -51,11 +57,6 @@ function rarityGradient(color: Color3): ColorSequence {
 	]);
 }
 
-const GOLD_GRADIENT = new ColorSequence([
-	new ColorSequenceKeypoint(0, Color3.fromRGB(255, 250, 190)),
-	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 218, 105)),
-	new ColorSequenceKeypoint(1, Color3.fromRGB(235, 155, 45)),
-]);
 const SHINY_GRADIENT = new ColorSequence([
 	new ColorSequenceKeypoint(0, Color3.fromRGB(245, 255, 255)),
 	new ColorSequenceKeypoint(0.5, Color3.fromRGB(155, 245, 255)),
@@ -780,7 +781,7 @@ export function PetsPanel() {
 				() => selected()?.Variant === "Gold" ? Color3.fromRGB(185, 125, 25) : selected()?.Variant === "Rainbow" ? Color3.fromRGB(125, 75, 190) : Color3.fromRGB(65, 115, 180),
 				94,
 				undefined,
-				() => selected()?.Variant === "Gold" ? GOLD_GRADIENT : selected()?.Variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
+				selected()?.Variant === "Gold" ? GOLD_GRADIENT : selected()?.Variant === "Rainbow" ? Theme.gradients.rainbow : rarityGradient(selected() ? Theme.rarity[getPet(selected()!.PetId)?.Rarity ?? "Common"] : Theme.rarity.Common),
 			),
 			2: makePill("ShinyPill", "✦ SHINY", Color3.fromRGB(115, 175, 205), 82, () => selected()?.Shiny === true, SHINY_GRADIENT),
 			3: makePill("LockedPill", "LOCKED", Color3.fromRGB(165, 115, 35), 78, () => selected()?.Locked === true),
