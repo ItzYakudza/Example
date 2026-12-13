@@ -23,13 +23,6 @@ type ActionMode = "Equip" | "Lock" | "Delete";
 const SORT_MODES: SortMode[] = ["Power", "Rarity", "Newest"];
 const WHITE = Color3.fromRGB(255, 255, 255);
 const BLACK = Color3.fromRGB(0, 0, 0);
-const PET_TOOLTIP = {
-	power: Color3.fromRGB(255, 176, 38),
-	equipped: Color3.fromRGB(92, 222, 106),
-	locked: Color3.fromRGB(255, 200, 66),
-	shiny: Color3.fromRGB(96, 214, 255),
-	exist: Color3.fromRGB(128, 138, 170),
-};
 
 const PET_CARD = {
 	size: 128,
@@ -434,36 +427,32 @@ export function PetsPanel() {
 			const current = record();
 			const def = definition();
 			const variant = current?.Variant ?? "Normal";
-			const preset = PET_TOOLTIP;
-			tooltip.AddBlock("Title", def?.Name ?? "Unknown Pet", {
-				textSize: 26, textColor: WHITE, strokeThickness: 4,
-				gradient: variant === "Gold" ? PET_CARD.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
-			});
-			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, textColor: rarityColor() });
-			tooltip.AddBlock("Variant", "", { textSize: 18, textColor: WHITE });
-			tooltip.AddBlock("Shiny", "", { textSize: 18, textColor: preset.shiny });
+
+			tooltip.AddBlock("PetName", def?.Name ?? "Unknown", { textSize: 26, textColor: Color3.fromRGB(40, 40, 40) });
+			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 3, textColor: rarityColor() });
+			tooltip.AddBlock("Variant", "", { textSize: 20, strokeThickness: 3, gradient: variant === "Gold" ? PET_CARD.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined });
+			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: Color3.fromRGB(171, 255, 255) });
 			tooltip.AddBlock("Div");
-			tooltip.AddBlock("Power", "", { textSize: 21, textColor: preset.power });
-			tooltip.AddBlock("Equipped", "", { textSize: 18, textColor: preset.equipped });
-			tooltip.AddBlock("Lock", "", { textSize: 18, textColor: preset.locked });
+			tooltip.AddBlock("Power", "", { textSize: 21, textColor: Color3.fromRGB(240, 84, 84) });
+			tooltip.AddBlock("Lock", "", { textSize: 18, textColor: Color3.fromRGB(255, 200, 66) });
 			tooltip.AddBlock("Div");
-			tooltip.AddBlock("Exist", "", { textSize: 18, textColor: preset.exist });
+			tooltip.AddBlock("Exist", "", { textSize: 18, textColor: Color3.fromRGB(40, 40, 40) });
+
 			tooltip.SetDynamicHolder("Variant", () => {
 				const value = record()?.Variant;
 				return value === "Gold" ? "Golden" : value === "Rainbow" ? "Rainbow" : "";
 			});
-			tooltip.SetDynamicHolder("Shiny", () => record()?.Shiny ? "✦ SHINY" : "");
+			tooltip.SetDynamicHolder("Shiny", () => record()?.Shiny ? "Shiny" : "");
 			tooltip.SetDynamicHolder("Power", () => {
 				const value = record();
-				return value ? "x" + string.format("%.2f", getPetMultiplier(value)) + " Click Power" : "";
+				return value ? "x" + formatCompact(getPetMultiplier(value)) + " Click Power" : "";
 			});
-			tooltip.SetDynamicHolder("Equipped", () => record()?.Equipped ? "✓ Equipped" : "");
 			tooltip.SetDynamicHolder("Lock", () => record()?.Locked ? "Locked" : "");
 			tooltip.SetDynamicHolder("Exist", () => {
 				const value = record();
 				if (!value) return "";
 				const count = existCache.get(existKey(value))?.count;
-				return count !== undefined ? formatCompact(count) + " Exist" : "...";
+				return count !== undefined ? formatCompact(count) + " Exist" : "???";
 			});
 			if (current) task.delay(EXIST_DELAY, () => { if (tooltip.Template) requestExist(current, () => tooltip.RefreshHolder("Exist")); });
 		});
