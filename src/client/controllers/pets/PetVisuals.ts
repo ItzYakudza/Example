@@ -1,4 +1,4 @@
-import { ReplicatedStorage } from "@rbxts/services";
+import { ReplicatedStorage, RunService } from "@rbxts/services";
 import { create } from "@rbxts/vide";
 import { PET_MODELS_FOLDER, getPet } from "shared/config/Pets";
 import { PetRecord, PetVariant } from "shared/data/PlayerData";
@@ -7,12 +7,23 @@ import { weldModelToPrimaryPart } from "shared/utils/ModelUtils";
 
 const LOOK_HIGHLIGHT = "PetLookHighlight";
 const LOOK_SPARKLES = "PetShinyFX";
+const VARIANT_OVERLAY = "PetVariantOverlay";
+const PET_OUTLINE = "PetOutline";
 const FRONT_CORRECTION_ATTRIBUTE = "PetFrontCorrection";
 
 /** Roblox renders a limited number of Highlights at once, so every pet effect shares one budget. */
 export const FOLLOWER_HIGHLIGHT_LIMIT = 18;
 export const REVEAL_HIGHLIGHT_LIMIT = 28;
 let activeHighlights = 0;
+
+interface VariantOverlayState {
+	Variant: PetVariant;
+	Phase: number;
+}
+
+const variantOverlays = new Map<BasePart, VariantOverlayState>();
+let variantAnimationConnection: RBXScriptConnection | undefined;
+let variantAnimationTime = 0;
 
 const VARIANT_COLORS: Record<PetVariant, Color3> = {
 	Normal: Color3.fromRGB(110, 220, 255),
@@ -108,12 +119,10 @@ function addPart(model: Model, name: string, shape: Enum.PartType, size: Vector3
 }
 
 /** Cute blob used whenever no hand-made model exists in ReplicatedStorage.PetModels, so a pet is never invisible. */
-function buildProceduralPet(petId: string, variant: PetVariant): Model {
+function buildProceduralPet(petId: string): Model {
 	const definition = getPet(petId);
 	const hue = (hashString(petId) % 360) / 360;
-	let body = Color3.fromHSV(hue, 0.45, 0.98);
-	if (variant === "Gold") body = Color3.fromRGB(255, 200, 70);
-	else if (variant === "Rainbow") body = Color3.fromRGB(205, 140, 255);
+	const body = Color3.fromHSV(hue, 0.45, 0.98);
 	const dark = Color3.fromRGB(30, 30, 45);
 	const belly = body.Lerp(Color3.fromRGB(255, 255, 255), 0.55);
 
@@ -129,9 +138,6 @@ function buildProceduralPet(petId: string, variant: PetVariant): Model {
 	addPart(model, "FootL", Enum.PartType.Ball, new Vector3(0.7, 0.5, 0.9), new Vector3(-0.6, -0.95, -0.3), belly);
 	addPart(model, "FootR", Enum.PartType.Ball, new Vector3(0.7, 0.5, 0.9), new Vector3(0.6, -0.95, -0.3), belly);
 	addPart(model, "Tail", Enum.PartType.Ball, new Vector3(0.6, 0.6, 0.6), new Vector3(0, -0.2, 1.1), belly);
-	if (variant === "Rainbow" || variant === "Gold") {
-		for (const part of collectParts(model)) part.Material = Enum.Material.Metal;
-	}
 	if (definition && (definition.Rarity === "Epic" || definition.Rarity === "Legendary")) {
 		// A small crown-like tuft distinguishes the top rarities at a glance.
 		addPart(model, "Crest", Enum.PartType.Ball, new Vector3(0.5, 0.7, 0.5), new Vector3(0, 1.15, -0.2), Theme.rarity[definition.Rarity]);
@@ -150,14 +156,112 @@ export function createPetModel(petId: string, variant: PetVariant = "Normal"): M
 		weldModelToPrimaryPart(clone);
 		return clone;
 	}
-	return buildProceduralPet(petId, variant);
+	return buildProceduralPet(petId);
 }
 
 // ---------------------------------------------------------------------------
-// Look (variant highlight + shiny sparkles)
+// Look (shared outline + variant shell + shiny sparkles)
 // ---------------------------------------------------------------------------
+function stopVariantAnimationWhenIdle() {
+	if (variantOverlays.size() > 0) return;
+	variantAnimationConnection?.Disconnect();
+	variantAnimationConnection = undefined;
+}
+
+function registerVariantOverlay(part: BasePart, variant: PetVariant) {
+	variantOverlays.set(part, { Variant: variant, Phase: math.random() * math.pi * 2 });
+	if (variantAnimationConnection) return;
+
+	variantAnimationConnection = RunService.PreRender.Connect((deltaTime) => {
+		variantAnimationTime += deltaTime;
+		const stale: BasePart[] = [];
+		for (const [overlay, state] of variantOverlays) {
+			if (!overlay.Parent) {
+				stale.push(overlay);
+				continue;
+			}
+
+			const wave = (math.sin(variantAnimationTime * 2.1 + state.Phase) + 1) * 0.5;
+			if (state.Variant === "Rainbow") {
+				const hue = (variantAnimationTime * 0.14 + state.Phase / (math.pi * 2)) % 1;
+				overlay.Color = Color3.fromHSV(hue, 0.82, 1);
+				overlay.Transparency = 0.79 - wave * 0.035;
+			} else {
+				const gold = Color3.fromRGB(255, 190, 55);
+				overlay.Color = gold.Lerp(WHITE, wave * 0.13);
+				overlay.Transparency = 0.79 - wave * 0.045;
+			}
+		}
+
+		for (const overlay of stale) variantOverlays.delete(overlay);
+		stopVariantAnimationWhenIdle();
+	});
+}
+
+/** Adds one translucent, animated ForceField shell around a pet. No variant-specific pet model is required. */
+export function applyVariantOverlay(instance: Model, variant: PetVariant | undefined) {
+	const resolved = variant ?? "Normal";
+	if (resolved === "Normal" || instance.FindFirstChild(VARIANT_OVERLAY)) return;
+
+	const primary = getPrimary(instance);
+	if (!primary) return;
+
+	const [boundsCFrame, boundsSize] = instance.GetBoundingBox();
+	const overlay = new Instance("Part");
+	overlay.Name = VARIANT_OVERLAY;
+	overlay.Shape = Enum.PartType.Ball;
+	overlay.Size = boundsSize.mul(1.055);
+	overlay.CFrame = boundsCFrame;
+	overlay.Material = Enum.Material.ForceField;
+	overlay.Color = variantColor(resolved);
+	overlay.Transparency = 0.79;
+	overlay.Anchored = false;
+	overlay.Massless = true;
+	overlay.CanCollide = false;
+	overlay.CanTouch = false;
+	overlay.CanQuery = false;
+	overlay.CastShadow = false;
+	overlay.Parent = instance;
+
+	const weld = new Instance("WeldConstraint");
+	weld.Part0 = primary;
+	weld.Part1 = overlay;
+	weld.Parent = overlay;
+	registerVariantOverlay(overlay, resolved);
+}
+
+/** Adds the common translucent white fill and black contour to every pet in the adorned model. */
+export function addPetOutline(instance: Model, fillTransparency = 0.82): Highlight {
+	const existing = instance.FindFirstChild(PET_OUTLINE);
+	if (existing && existing.IsA("Highlight")) {
+		existing.Adornee = instance;
+		existing.FillColor = WHITE;
+		existing.FillTransparency = fillTransparency;
+		existing.OutlineColor = Color3.fromRGB(0, 0, 0);
+		existing.OutlineTransparency = 0.02;
+		return existing;
+	}
+
+	const highlight = new Instance("Highlight");
+	highlight.Name = PET_OUTLINE;
+	highlight.Adornee = instance;
+	highlight.DepthMode = Enum.HighlightDepthMode.Occluded;
+	highlight.FillColor = WHITE;
+	highlight.FillTransparency = fillTransparency;
+	highlight.OutlineColor = Color3.fromRGB(0, 0, 0);
+	highlight.OutlineTransparency = 0.02;
+	highlight.Parent = instance;
+	return highlight;
+}
+
 export function clearLook(instance: Instance) {
 	instance.FindFirstChild(LOOK_HIGHLIGHT)?.Destroy();
+	const overlay = instance.FindFirstChild(VARIANT_OVERLAY);
+	if (overlay && overlay.IsA("BasePart")) {
+		variantOverlays.delete(overlay);
+		overlay.Destroy();
+		stopVariantAnimationWhenIdle();
+	}
 	for (const child of instance.GetDescendants()) if (child.Name === LOOK_SPARKLES) child.Destroy();
 }
 
@@ -167,9 +271,9 @@ export function addHighlight(instance: Instance, color: Color3, fill: number, al
 	highlight.Name = LOOK_HIGHLIGHT;
 	highlight.DepthMode = alwaysOnTop ? Enum.HighlightDepthMode.AlwaysOnTop : Enum.HighlightDepthMode.Occluded;
 	highlight.FillTransparency = fill;
-	highlight.OutlineTransparency = 0.08;
+	highlight.OutlineTransparency = 0.02;
 	highlight.FillColor = color;
-	highlight.OutlineColor = color;
+	highlight.OutlineColor = Color3.fromRGB(0, 0, 0);
 	activeHighlights++;
 	highlight.Destroying.Once(() => {
 		activeHighlights--;
@@ -177,11 +281,9 @@ export function addHighlight(instance: Instance, color: Color3, fill: number, al
 	highlight.Parent = instance;
 }
 
-export function applyLook(instance: Model, record: { Variant?: PetVariant; Shiny?: boolean }, limit: number) {
+export function applyLook(instance: Model, record: { Variant?: PetVariant; Shiny?: boolean }) {
 	clearLook(instance);
-	const variant = record.Variant ?? "Normal";
-	if (variant === "Normal" && !record.Shiny) return;
-	addHighlight(instance, variantColor(variant), variant === "Normal" ? 0.82 : 0.68, false, limit);
+	applyVariantOverlay(instance, record.Variant);
 	if (record.Shiny) {
 		const primary = getPrimary(instance);
 		if (!primary) return;
@@ -212,7 +314,7 @@ export interface PetViewportProps {
 }
 
 /** Shows `petId` in a viewport, replacing whatever was there. Pass undefined to clear it. */
-export function fillViewport(viewport: ViewportFrame, petId: string | undefined, variant: PetVariant = "Normal") {
+export function fillViewport(viewport: ViewportFrame, petId: string | undefined, variant: PetVariant = "Normal", shiny = false) {
 	let world = viewport.FindFirstChildWhichIsA("WorldModel");
 	if (!world) {
 		world = new Instance("WorldModel");
@@ -231,6 +333,8 @@ export function fillViewport(viewport: ViewportFrame, petId: string | undefined,
 	preparePet(model);
 	// Normalize all pet models by their bounding-box longest axis before framing the camera.
 	fitToSize(model, 3.2);
+	applyLook(model, { Variant: variant, Shiny: shiny });
+	addPetOutline(model);
 	model.Parent = world;
 	const size = getExtents(model);
 	const focus = new Vector3(0, size.Y * 0.1, 0);
@@ -240,7 +344,7 @@ export function fillViewport(viewport: ViewportFrame, petId: string | undefined,
 	setPetFacing(model, Vector3.zero, camera.CFrame.LookVector);
 }
 
-export function PetViewport(props: PetViewportProps, petId?: string, variant: PetVariant = "Normal"): ViewportFrame {
+export function PetViewport(props: PetViewportProps, petId?: string, variant: PetVariant = "Normal", shiny = false): ViewportFrame {
 	const viewport = create("ViewportFrame")({
 		Name: props.name ?? "PetViewport",
 		Size: props.size,
@@ -254,7 +358,7 @@ export function PetViewport(props: PetViewportProps, petId?: string, variant: Pe
 		LightDirection: new Vector3(-1, -1, -1),
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, props.cornerRadius ?? 10) }),
 	}) as ViewportFrame;
-	fillViewport(viewport, petId, variant);
+	fillViewport(viewport, petId, variant, shiny);
 	return viewport;
 }
 
