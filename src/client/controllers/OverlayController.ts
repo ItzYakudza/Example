@@ -176,11 +176,10 @@ function getViewportScale(): number {
 	return math.clamp(camera.ViewportSize.Y / CONFIG.ReferenceHeight, CONFIG.MinScale, CONFIG.MaxScale);
 }
 
-/** Checks the source object's screen-space bounds, allowing for small hover-scale movement. */
-function pointInside(object: GuiObject, point: Vector2): boolean {
-	const gui = object.FindFirstAncestorWhichIsA("ScreenGui");
-	const inset = gui !== undefined && !gui.IgnoreGuiInset ? GuiService.GetGuiInset()[0] : Vector2.zero;
-	const relative = point.sub(inset);
+/** Checks the source object's bounds. GetMouseLocation uses screen coordinates;
+ * GuiBase2d.AbsolutePosition uses CoreUISafeInsets coordinates. */
+function pointInside(object: GuiObject, point: Vector2, fromMouseLocation = false): boolean {
+	const relative = fromMouseLocation ? point.sub(GuiService.GetGuiInset()[0]) : point;
 	const position = object.AbsolutePosition;
 	const size = object.AbsoluteSize;
 	const pad = 6;
@@ -771,18 +770,8 @@ export class OverlayObject {
 			task.defer(() => {
 				if (this.destroyed || !this.Template || this.pointerMode !== "Mouse") return;
 				const shown = isObjectShown(object);
-				const inside = pointInside(object, UserInputService.GetMouseLocation());
+				const inside = pointInside(object, UserInputService.GetMouseLocation(), true);
 				if (!inside) {
-					warn(
-						"[Overlay MouseLeave Hide]",
-						object.Name,
-						"shown:",
-						shown,
-						"inside:",
-						inside,
-						"parent:",
-						object.Parent?.GetFullName() ?? "nil",
-					);
 					this.Hide();
 				}
 			});
@@ -867,18 +856,8 @@ export class OverlayObject {
 		if (this.validateElapsed >= CONFIG.ValidateInterval) {
 			this.validateElapsed = 0;
 			const shown = isObjectShown(this.Object);
-			const inside = this.pointerMode !== "Mouse" || pointInside(this.Object, this.currentPointer());
+			const inside = this.pointerMode !== "Mouse" || pointInside(this.Object, this.currentPointer(), true);
 			if (!shown || !inside) {
-				warn(
-					"[Overlay Hide]",
-					this.Object.Name,
-					"shown:",
-					shown,
-					"inside:",
-					inside,
-					"parent:",
-					this.Object.Parent?.GetFullName() ?? "nil",
-				);
 				this.Hide();
 				return;
 			}
