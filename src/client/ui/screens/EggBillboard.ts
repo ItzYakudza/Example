@@ -7,13 +7,14 @@ import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact } from "shared/utils/FormatNumber";
-import { Theme } from "client/ui/theme/Theme";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
 	EggDefinition, PetDefinition, getPetChance,
 } from "shared/config/Pets";
 import { HatchOption as HatchOptionData } from "shared/config/EggOpening";
 
+
+const EGG_BILLBOARD_WORLD_OFFSET = new Vector3(0, 4.5, 0);
 
 export interface EggBillboardProps {
 	egg: () => EggDefinition | undefined;
@@ -166,7 +167,7 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 	return create("BillboardGui")({
 		Name: "PetEggBillboard",
 		Size: UDim2.fromOffset(410, 218),
-		StudsOffsetWorldSpace: Theme.eggBillboard.worldOffset,
+		StudsOffsetWorldSpace: EGG_BILLBOARD_WORLD_OFFSET,
 		AlwaysOnTop: true,
 		Active: true,
 		LightInfluence: 0,
