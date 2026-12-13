@@ -243,7 +243,6 @@ export function PetsPanel() {
 				size: UDim2.fromOffset(92, 92),
 				position: new UDim2(0.5, 0, 0, 8),
 				anchorPoint: new Vector2(0.5, 0),
-				backgroundTransparency: 1,
 				zIndex: 2,
 			}, record()?.PetId ?? "", record()?.Variant ?? "Normal"),
 			// Множитель силы снизу (как в PS99)
@@ -446,10 +445,10 @@ export function PetsPanel() {
 		4: FeatureButton({
 			name: "LockMode",
 			text: () => (actionMode() === "Lock" ? "🔒 DONE" : "🔒"),
-			size: () => UDim2.fromOffset(actionMode() === "Lock" ? 110 : 48, 46),
+			size: UDim2.fromOffset(110, 46),
 			textSize: 20,
 			layoutOrder: 4,
-			gradient: () => (actionMode() === "Lock" ? Theme.gradients.gold : new ColorSequence(Color3.fromRGB(255, 195, 55), Color3.fromRGB(235, 150, 20))),
+			gradient: () => (actionMode() === "Lock" ? new ColorSequence(Color3.fromRGB(255, 215, 95), Color3.fromRGB(235, 150, 20)) : new ColorSequence(Color3.fromRGB(255, 195, 55), Color3.fromRGB(235, 150, 20))),
 			onClick: () => switchMode("Lock"),
 		}),
 		// Delete Mode / Confirm Delete
@@ -461,7 +460,7 @@ export function PetsPanel() {
 				if (count === 0) return "CANCEL";
 				return confirmKey() === "MULTI_DEL" ? `SURE? (${count})` : `DEL (${count})`;
 			},
-			size: () => UDim2.fromOffset(actionMode() === "Delete" ? 132 : 48, 46),
+			size: UDim2.fromOffset(132, 46),
 			textSize: 18,
 			layoutOrder: 5,
 			gradient: Theme.gradients.red,
