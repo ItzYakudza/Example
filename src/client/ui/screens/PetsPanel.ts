@@ -21,6 +21,18 @@ type ActionMode = "Equip" | "Lock" | "Delete";
 const SORT_MODES: SortMode[] = ["Power", "Rarity", "Newest"];
 const WHITE = Color3.fromRGB(255, 255, 255);
 const BLACK = Color3.fromRGB(0, 0, 0);
+const PET_CARD = {
+	size: 128,
+	gap: 10,
+	stroke: 3,
+	strokeSelected: 5,
+	selected: Color3.fromRGB(255, 255, 255),
+	equipped: Color3.fromRGB(92, 222, 106),
+	panel: Color3.fromRGB(26, 30, 68),
+	panelDark: Color3.fromRGB(19, 22, 52),
+	gold: new ColorSequence(Color3.fromRGB(255, 232, 130), Color3.fromRGB(224, 146, 26)),
+};
+
 const OUTLINE = Theme.colors.outline;
 const BLUE_PANEL = new ColorSequence(Color3.fromRGB(55, 165, 255), Color3.fromRGB(25, 115, 230));
 const CONFIRM_SECONDS = 3;
@@ -240,7 +252,7 @@ export function PetsPanel() {
 		};
 		const background = () => {
 			const variant = record()?.Variant;
-			if (variant === "Gold") return Theme.petCard.gold;
+			if (variant === "Gold") return PET_CARD.gold;
 			if (variant === "Rainbow") return Theme.gradients.rainbow;
 			return rarityGradient(rarityColor());
 		};
@@ -383,7 +395,7 @@ export function PetsPanel() {
 			const preset = Theme.overlay.pet;
 			tooltip.AddBlock("Title", def?.Name ?? "Unknown Pet", {
 				textSize: 26, textColor: WHITE, strokeThickness: 4,
-				gradient: variant === "Gold" ? Theme.petCard.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
+				gradient: variant === "Gold" ? PET_CARD.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
 			});
 			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, textColor: rarityColor() });
 			tooltip.AddBlock("Variant", "", { textSize: 18, textColor: WHITE });
@@ -563,7 +575,7 @@ export function PetsPanel() {
 	const selectedBackground = () => {
 		const current = selected();
 		if (!current) return BLUE_PANEL;
-		if (current.Variant === "Gold") return Theme.petCard.gold;
+		if (current.Variant === "Gold") return PET_CARD.gold;
 		if (current.Variant === "Rainbow") return Theme.gradients.rainbow;
 		return rarityGradient(selectedRarityColor());
 	};
