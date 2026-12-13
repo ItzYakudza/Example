@@ -207,7 +207,9 @@ export interface PetViewportProps {
 	position?: UDim2;
 	anchorPoint?: Vector2;
 	backgroundColor?: Color3;
+	backgroundTransparency?: number;
 	cornerRadius?: number;
+	zIndex?: number;
 }
 
 /** Shows `petId` in a viewport, replacing whatever was there. Pass undefined to clear it. */
@@ -244,7 +246,9 @@ export function PetViewport(props: PetViewportProps, petId?: string, variant: Pe
 		Position: props.position,
 		AnchorPoint: props.anchorPoint,
 		BackgroundColor3: props.backgroundColor ?? Theme.colors.windowBottom,
+		BackgroundTransparency: props.backgroundTransparency ?? 0,
 		BorderSizePixel: 0,
+		ZIndex: props.zIndex,
 		Ambient: Color3.fromRGB(210, 220, 255),
 		LightColor: Color3.fromRGB(255, 255, 255),
 		LightDirection: new Vector3(-1, -1, -1),
