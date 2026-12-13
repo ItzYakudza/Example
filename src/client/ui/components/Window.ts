@@ -57,7 +57,7 @@ function createDefaultTitle(title: string | (() => string)): TextLabel {
 		TextColor3: Color3.fromRGB(255, 255, 255),
 		TextXAlignment: Enum.TextXAlignment.Center,
 		Rotation: -1.5,
-		ZIndex: 3,
+		ZIndex: 2,
 		[0]: create("UIStroke")({
 			Color: Color3.fromRGB(0, 0, 0),
 			Thickness: Theme.sizes.textStrokeStrong + 0.5,
@@ -81,7 +81,6 @@ function createDefaultClose(onClose: () => void): Frame {
 		hoverScale: 1.12,
 		pressScale: 0.86,
 		textSize: 44,
-		zIndex: 10,
 		onClick: () => {
 			if (!UiStore.isTransitioning()) onClose();
 		},
@@ -181,7 +180,10 @@ export function Window(props: WindowProps) {
 	const windowKids: Record<number, Instance> = {};
 	let childIndex = 0;
 	const background = props.background === false ? undefined : props.background ?? createDefaultBackground();
-	if (background) windowKids[childIndex++] = background;
+	if (background) {
+		if (background.IsA("GuiObject")) background.ZIndex = 0;
+		windowKids[childIndex++] = background;
+	}
 
 	let title: Instance | undefined;
 	if (props.title !== undefined && props.title !== false) {
@@ -189,10 +191,16 @@ export function Window(props: WindowProps) {
 			? props.title as Instance
 			: createDefaultTitle(props.title as string | (() => string));
 	}
-	if (title) windowKids[childIndex++] = title;
+	if (title) {
+		if (title.IsA("GuiObject")) title.ZIndex = 2;
+		windowKids[childIndex++] = title;
+	}
 
 	const close = props.close === false ? undefined : props.close ?? createDefaultClose(props.onClose);
-	if (close) windowKids[childIndex++] = close;
+	if (close) {
+		if (close.IsA("GuiObject")) close.ZIndex = 2;
+		windowKids[childIndex++] = close;
+	}
 
 	const contentKids: Record<number, Instance> = {};
 	const children = props.children ?? [];
@@ -204,7 +212,7 @@ export function Window(props: WindowProps) {
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ClipsDescendants: false,
-		ZIndex: 2,
+		ZIndex: 1,
 		...contentKids,
 	});
 	windowKids[childIndex++] = content;
@@ -218,14 +226,11 @@ export function Window(props: WindowProps) {
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		Active: props.active ?? true,
-		ZIndex: Theme.layers.window,
+		ZIndex: 1,
 		[0]: create("UIScale")({ Scale: scale }),
 		...windowKids,
 	});
 
-	for (const descendant of window.GetDescendants()) {
-		if (descendant.IsA("GuiObject")) descendant.ZIndex += Theme.layers.window;
-	}
 
 	const shadow = new Instance("UIShadow") as Instance & {
 		BlurRadius: UDim;
@@ -249,7 +254,6 @@ export function Window(props: WindowProps) {
 		BorderSizePixel: 0,
 		Active: false,
 		Visible: layerVisible,
-		ZIndex: 1,
 		[0]: create("Frame")({
 			Name: "DimOverlay",
 			Size: UDim2.fromScale(1, 1),
@@ -257,7 +261,7 @@ export function Window(props: WindowProps) {
 			BackgroundTransparency: () => 1 - math.clamp(progress(), 0, 1) * 0.58,
 			BorderSizePixel: 0,
 			Active: false,
-			ZIndex: Theme.layers.modalOverlay,
+			ZIndex: 0,
 		}),
 		[1]: window,
 	});
