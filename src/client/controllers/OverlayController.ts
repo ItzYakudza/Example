@@ -206,7 +206,7 @@ function buildDivider(style: OverlayStyle): Frame {
 
 function buildLabel(entry: BlockEntry, style: OverlayStyle, maxTextWidth: number): TextLabel {
 	const options = entry.options;
-	const isTitle = entry.name === "Title";
+	const isTitle = entry.name === "Title" || entry.name === "PetName";
 	const size = options?.textSize ?? (isTitle ? style.titleSize : style.textSize);
 	const font = options?.font !== undefined ? Font.fromEnum(options.font) : isTitle ? style.titleFont : style.font;
 	const textColor = options?.textColor ?? style.textColor;
