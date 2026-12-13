@@ -364,6 +364,12 @@ export function ShopPanel() {
 		instantClose: UiStore.isInstantClosing("shop"),
 
 		children: [
+			create("UIListLayout")({
+				Padding: new UDim(0, Theme.sizes.padding),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				VerticalAlignment: Enum.VerticalAlignment.Top,
+			}),
 			create("Frame")({
 				Name: "Tabs",
 				Size: new UDim2(1, 0, 0, 48),
