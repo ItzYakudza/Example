@@ -277,14 +277,28 @@ export function EggHatchWindow(props: EggBillboardProps) {
 		[1]: buttons,
 	});
 
+	const title = create("TextLabel")({
+		Name: "EggHatchTitle",
+		Size: new UDim2(1, -130, 0, 76),
+		Position: new UDim2(0.5, 0, 0, 4),
+		AnchorPoint: new Vector2(0.5, 0),
+		BackgroundTransparency: 1,
+		Text: () => "Would you like to buy a\n" + displayedEggName() + "?",
+		TextSize: 38,
+		TextWrapped: true,
+		FontFace: Theme.fonts.display,
+		TextColor3: Color3.fromRGB(255, 255, 255),
+		TextXAlignment: Enum.TextXAlignment.Center,
+		ZIndex: 3,
+		[0]: create("UIStroke")({ Color: Color3.fromRGB(0, 0, 0), Thickness: Theme.sizes.textStrokeStrong + 0.5 }),
+	});
 	return Window({
 		name: "EggHatchModal",
-		title: () => "Would you like to buy a\n" + displayedEggName() + "?",
 		size: UDim2.fromOffset(760, 560),
 		visible: selectionVisible,
 		instantClose: () => props.panelOpen() && hasError(),
 		onClose: props.onClosePanel,
-		titleTextSize: 38,
+		title,
 		children: [selectionContent],
 	});
 }
