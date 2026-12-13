@@ -1,5 +1,4 @@
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
-import { UserInputService } from "@rbxts/services";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
 import { OverlayController } from "client/controllers/OverlayController";
@@ -8,7 +7,7 @@ import { FeatureButton } from "client/ui/components/FeatureButton";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import {
-	equippedPetMultiplier, getPet, getPetMultiplier, rarityRank,
+	bestPetIds, equippedPetMultiplier, getPet, getPetMultiplier, rarityRank,
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -162,6 +161,10 @@ export function PetsPanel() {
 		});
 		sortRecords(list, sortMode());
 		return list.map((record) => record.Id);
+	});
+	const bestAlreadyEquipped = derive(() => {
+		const best = bestPetIds(shown().filter((record) => !record.Locked), equippedLimit());
+		return best.size() > 0 && best.every((id) => byId().get(id)?.Equipped === true);
 	});
 	const isChecked = (id: string) => checkedIds().includes(id);
 
@@ -817,7 +820,7 @@ export function PetsPanel() {
 		1: FeatureButton({
 			name: "EquipBestToggle",
 			text: () => {
-				const allBestEquipped = otherPets().every((pet) => pet.Locked || pet.Equipped || getPetMultiplier(pet) <= math.min(...equipped().map((item) => getPetMultiplier(item)), math.huge));
+				const allBestEquipped = bestAlreadyEquipped();
 				return allBestEquipped ? "UNEQUIP ALL" : "EQUIP BEST";
 			},
 			size: UDim2.fromOffset(165, 52),
@@ -826,11 +829,11 @@ export function PetsPanel() {
 			textSize: 17,
 			cornerRadius: 12,
 			gradient: () => {
-				const allBestEquipped = otherPets().every((pet) => pet.Locked || pet.Equipped || getPetMultiplier(pet) <= math.min(...equipped().map((item) => getPetMultiplier(item)), math.huge));
+				const allBestEquipped = bestAlreadyEquipped();
 				return allBestEquipped ? Theme.gradients.red : Theme.gradients.green;
 			},
 			onClick: () => {
-				const allBestEquipped = otherPets().every((pet) => pet.Locked || pet.Equipped || getPetMultiplier(pet) <= math.min(...equipped().map((item) => getPetMultiplier(item)), math.huge));
+				const allBestEquipped = bestAlreadyEquipped();
 				if (allBestEquipped) PetController.unequipAll();
 				else PetController.equipBest();
 			},
