@@ -3,6 +3,8 @@ import { Network } from "shared/network/Network";
 import { PetHatchController } from "client/controllers/pets/PetHatchController";
 import { PetFollowerController } from "client/controllers/pets/PetFollowerController";
 import { PetInventory } from "client/controllers/pets/PetInventory";
+import { UserInputService } from "@rbxts/services";
+import { UiStore } from "client/ui/stores/UiStore";
 
 export const PetController: ServiceModule & {
 	pets: typeof PetInventory.pets;
@@ -16,6 +18,7 @@ export const PetController: ServiceModule & {
 	storageLimit: typeof PetInventory.storageLimit;
 	newPetCount: typeof PetInventory.newPetCount;
 	clearNewPetCount(): void;
+	toggleInventory(): void;
 	selectedEgg: typeof PetHatchController.selectedEgg;
 	busy: typeof PetHatchController.busy;
 	revealing: typeof PetHatchController.revealing;
@@ -56,6 +59,11 @@ export const PetController: ServiceModule & {
 	resultVersion: PetHatchController.resultVersion,
 	autoHatch: PetHatchController.autoHatch,
 	Init() {
+		UserInputService.InputBegan.Connect((input, gameProcessed) => {
+			if (gameProcessed || input.KeyCode !== Enum.KeyCode.F) return;
+			if (UserInputService.GetFocusedTextBox()) return;
+			this.toggleInventory();
+		});
 		PetHatchController.init();
 		PetFollowerController.init();
 		Network.onClient("PetNotice", message => PetHatchController.setMessage(message));
@@ -76,4 +84,8 @@ export const PetController: ServiceModule & {
 	stopAutoHatch() { PetHatchController.stopAutoHatch(); },
 	setMessage(message: string) { PetHatchController.setMessage(message); },
 	clearNewPetCount() { PetInventory.clearNewPetCount(); },
+	toggleInventory() {
+		const wasOpen = UiStore.isOpen("pets")();
+		if (UiStore.toggle("pets") && !wasOpen) PetInventory.clearNewPetCount();
+	},
 };
