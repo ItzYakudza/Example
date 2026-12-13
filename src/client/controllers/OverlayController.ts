@@ -1,10 +1,9 @@
-import { GuiService, Players, RunService, UserInputService, Workspace } from "@rbxts/services";
+import { GuiService, Players, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
 import { Theme } from "client/ui/theme/Theme";
 import { Rainbow } from "client/ui/utils/Rainbow";
 import { ShineEffect } from "client/ui/utils/ShineEffect";
-import { advanceSpring, SpringState } from "client/ui/utils/spring";
 
 export interface OverlayBlockOptions {
 	text?: string;
@@ -43,35 +42,12 @@ const CONFIG = {
 	DefaultWidth: 302,
 	PointerGap: 14,
 	ScreenPadding: 10,
-<<<<<<< HEAD
-	/** Pop-in starts small and springs past 1.0 before settling (the bouncy Pet Simulator feel). */
-	OpenScale: 0.55,
-	SwitchScale: 0.9,
-	/** A tooltip shown within this window after another one reuses its position and skips the exit animation. */
-	SwitchWindow: 0.12,
-	OpenTilt: 4,
-	FollowOmega: 30,
-	FollowRatio: 0.82,
-	ScaleOmega: 34,
-	ScaleRatio: 0.46,
-	TiltOmega: 22,
-	TiltRatio: 0.55,
-	/** Degrees of tilt per px/s of horizontal pointer speed, so the card leans into the movement. */
-	TiltPerSpeed: 0.0035,
-	MaxTilt: 7,
-	/** Impulse that makes the card "bump" when its content changes while it is open. */
-	BumpImpulse: 0.9,
-	BumpCooldown: 0.5,
-	ExitDuration: 0.1,
-	ExitScale: 0.78,
-	ExitTilt: 3,
-=======
 	OpenScale: 0.9,
 	OpenDuration: 0.09,
 	SwitchScale: 0.94,
 	SwitchDuration: 0.075,
 	FollowDuration: 0.08,
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
 	ValidateInterval: 0.15,
 	Offscreen: -10000,
 };
@@ -514,28 +490,16 @@ export class OverlayObject {
 	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
-<<<<<<< HEAD
-=======
 	private shineClip?: Frame;
 	private openTween?: Tween;
 	private positionTween?: Tween;
 	private positionTweenTarget?: Vector2;
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
 	private style: OverlayStyle = resolveStyle(WHITE, BLACK, WHITE);
 	private pointerMode: PointerMode = "Mouse";
 	private ready = false;
 	private quickSwitch = false;
-<<<<<<< HEAD
-	private currentPosition = Vector2.zero;
-	private anchorX = 0;
-	private lastBumpAt = -math.huge;
-	private anchorY = 0;
-	private readonly posX: SpringState = { value: 0, velocity: 0, target: 0 };
-	private readonly posY: SpringState = { value: 0, velocity: 0, target: 0 };
-	private readonly scaleSpring: SpringState = { value: 1, velocity: 0, target: 1 };
-	private readonly tiltSpring: SpringState = { value: 0, velocity: 0, target: 0 };
-=======
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
 	private validateElapsed = 0;
 	private waitFrames = 0;
 	private destroyed = false;
@@ -687,16 +651,12 @@ export class OverlayObject {
 			if (this.Template) this.instantiate(entry);
 		}
 		if (entry.text !== text || (entry.label && entry.label.Text !== text)) {
-			const changedWhileOpen = this.ready && entry.text !== text;
 			entry.text = text;
 			if (entry.label && entry.label.Text !== text) entry.label.Text = text;
 			if (entry.frame && name !== "Div") entry.frame.Visible = this.entryVisible(entry);
 			this.refreshDividers();
 			// Late data (for example the Exist counter arriving) makes the card pulse so the change is noticed.
-			if (changedWhileOpen && os.clock() - this.lastBumpAt > CONFIG.BumpCooldown) {
-				this.lastBumpAt = os.clock();
-				this.scaleSpring.velocity += CONFIG.BumpImpulse;
-			}
+
 		}
 		return this;
 	}
@@ -752,13 +712,7 @@ export class OverlayObject {
 		holder.AnchorPoint = Vector2.zero;
 		holder.Position = UDim2.fromOffset(CONFIG.Offscreen, CONFIG.Offscreen);
 		const viewportScale = getViewportScale();
-		this.scaleSpring.value = viewportScale * (this.quickSwitch ? CONFIG.SwitchScale : CONFIG.OpenScale);
-		this.scaleSpring.target = viewportScale;
-		this.scaleSpring.velocity = 0;
-		this.tiltSpring.value = 0;
-		this.tiltSpring.target = 0;
-		this.tiltSpring.velocity = 0;
-		scale.Scale = this.scaleSpring.value;
+		scale.Scale = viewportScale * (this.quickSwitch ? CONFIG.SwitchScale : CONFIG.OpenScale);
 
 		if (this.builder) {
 			this.entries = [];
@@ -808,20 +762,8 @@ export class OverlayObject {
 	public Hide(instant = false): this {
 		for (const connection of this.visibleConnections) connection.Disconnect();
 		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
-<<<<<<< HEAD
-		const template = this.Template;
-		const scale = this.uiScale;
-		if (template && this.ready) {
-			lastHiddenPosition = this.currentPosition;
-			lastHiddenAt = os.clock();
-		}
-		if (template && scale && this.ready && !instant) {
-			spawnGhost(template, scale, template.Rotation, this.tiltSpring.velocity >= 0 ? 1 : -1);
-		} else {
-			template?.Destroy();
-		}
-=======
 		this.openTween?.Cancel();
+		this.openTween?.Destroy();
 		this.openTween = undefined;
 		if (this.Template && this.ready) {
 			const position = this.Template.Position;
@@ -835,7 +777,7 @@ export class OverlayObject {
 		this.shineClip?.Destroy();
 		this.shineClip = undefined;
 		this.Template?.Destroy();
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
 		this.Template = undefined;
 		this.container = undefined;
 		this.uiScale = undefined;
@@ -947,26 +889,18 @@ export class OverlayObject {
 			}
 			this.ready = true;
 			const target = this.computeTarget(unscaled);
-			this.anchorX = target.anchorPoint.X;
-			this.anchorY = target.anchorPoint.Y;
 			template.AnchorPoint = target.anchorPoint;
-<<<<<<< HEAD
-			const start = this.quickSwitch ? lastHiddenPosition : target.position;
-			this.posX.value = start.X;
-			this.posY.value = start.Y;
-			this.posX.velocity = 0;
-			this.posY.velocity = 0;
-			this.posX.target = target.position.X;
-			this.posY.target = target.position.Y;
-			// Pop in with a small twist that unwinds as the scale springs past 1.0.
-			this.tiltSpring.value = this.quickSwitch ? 0 : (this.anchorX === 1 ? -CONFIG.OpenTilt : CONFIG.OpenTilt);
-			this.currentPosition = new Vector2(this.posX.value, this.posY.value);
-			template.Position = UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y);
-			template.Rotation = this.tiltSpring.value;
-=======
 			const initialPosition = this.quickSwitch ? lastHiddenPosition : target.position;
 			template.Position = UDim2.fromOffset(initialPosition.X, initialPosition.Y);
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
+			this.openTween?.Cancel();
+			this.openTween?.Destroy();
+			this.openTween = TweenService.Create(
+				scale,
+				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale: getViewportScale() },
+			);
+			this.openTween.Play();
 			this.refreshDividers();
 			return;
 		}
@@ -986,61 +920,15 @@ export class OverlayObject {
 		}
 	}
 
-<<<<<<< HEAD
-	/** Springs the tooltip toward the pointer and leans it into the movement. `instant` skips smoothing. */
-	public UpdatePosition(instant = false, deltaTime = 1 / 60): this {
-=======
 	/** Moves the tooltip toward the pointer with a cancellable TweenService animation. */
 	public UpdatePosition(instant = false): this {
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
 		const template = this.Template;
 		const scale = this.uiScale;
 		if (!template || !scale || !this.ready) return this;
 
 		const unscaled = template.AbsoluteSize.div(math.max(scale.Scale, 0.01));
 		const target = this.computeTarget(unscaled);
-<<<<<<< HEAD
-
-		// Flipping to the other side of the pointer changes the anchor corner. Snap there (a glide would
-		// slide the card across the cursor) and bump the scale so the jump reads as a deliberate re-pop.
-		if (target.anchorPoint.X !== this.anchorX || target.anchorPoint.Y !== this.anchorY) {
-			this.anchorX = target.anchorPoint.X;
-			this.anchorY = target.anchorPoint.Y;
-			template.AnchorPoint = target.anchorPoint;
-			this.posX.value = target.position.X;
-			this.posY.value = target.position.Y;
-			this.posX.velocity = 0;
-			this.posY.velocity = 0;
-			this.scaleSpring.velocity += CONFIG.BumpImpulse;
-		}
-
-		this.posX.target = target.position.X;
-		this.posY.target = target.position.Y;
-		if (instant) {
-			this.posX.value = target.position.X;
-			this.posY.value = target.position.Y;
-			this.posX.velocity = 0;
-			this.posY.velocity = 0;
-		} else {
-			advanceSpring(this.posX, CONFIG.FollowOmega, CONFIG.FollowRatio, deltaTime);
-			advanceSpring(this.posY, CONFIG.FollowOmega, CONFIG.FollowRatio, deltaTime);
-		}
-
-		this.scaleSpring.target = getViewportScale();
-		advanceSpring(this.scaleSpring, CONFIG.ScaleOmega, CONFIG.ScaleRatio, deltaTime);
-		scale.Scale = math.max(this.scaleSpring.value, 0.05);
-
-		this.tiltSpring.target = instant ? 0 : math.clamp(this.posX.velocity * CONFIG.TiltPerSpeed, -CONFIG.MaxTilt, CONFIG.MaxTilt);
-		advanceSpring(this.tiltSpring, CONFIG.TiltOmega, CONFIG.TiltRatio, deltaTime);
-		template.Rotation = this.tiltSpring.value;
-
-		this.currentPosition = new Vector2(this.posX.value, this.posY.value);
-		const moving = math.abs(this.posX.velocity) + math.abs(this.posY.velocity) > 4;
-		// Whole pixels keep text crisp when the card is at rest; while it moves the sub-pixel motion looks smoother.
-		template.Position = moving
-			? UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y)
-			: UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
-=======
 		template.AnchorPoint = target.anchorPoint;
 
 		if (instant) {
@@ -1070,7 +958,7 @@ export class OverlayObject {
 			tween.Destroy();
 		});
 		tween.Play();
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
 		return this;
 	}
 
