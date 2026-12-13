@@ -204,21 +204,8 @@ export function Window(props: WindowProps) {
 	}
 
 	const contentKids: Record<number, Instance> = {};
-	let contentChildIndex = 0;
 	const children = props.children ?? [];
-
-	// Keep the default Window layout: children are arranged by LayoutOrder.
-	// A custom content slot owns its layout and does not receive this automatically.
-	if (props.content === undefined) {
-		contentKids[contentChildIndex++] = create("UIListLayout")({
-			Padding: new UDim(0, Theme.sizes.padding),
-			SortOrder: Enum.SortOrder.LayoutOrder,
-			HorizontalAlignment: Enum.HorizontalAlignment.Center,
-			VerticalAlignment: Enum.VerticalAlignment.Top,
-		});
-	}
-
-	for (let i = 0; i < children.size(); i++) contentKids[contentChildIndex++] = children[i];
+	for (let i = 0; i < children.size(); i++) contentKids[i] = children[i];
 	const content = props.content ?? create("Frame")({
 		Name: "Content",
 		Size: new UDim2(1, -48, 1, -100),
