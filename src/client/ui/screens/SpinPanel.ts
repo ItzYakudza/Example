@@ -218,6 +218,12 @@ export function SpinPanel() {
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("spin"),
 		children: [
+			create("UIListLayout")({
+				Padding: new UDim(0, Theme.sizes.padding),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				VerticalAlignment: Enum.VerticalAlignment.Top,
+			}),
 			viewport,
 
 			create("TextLabel")({
