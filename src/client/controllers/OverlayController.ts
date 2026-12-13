@@ -150,7 +150,7 @@ function isObjectShown(object: GuiObject): boolean {
 	return true;
 }
 
-function resolveStyle(background: Color3, outline: Color3, rarity: Color3, backgroundBottom?: Color3, shadow = true): OverlayStyle {
+function resolveStyle(background: Color3, outline: Color3, rarity: Color3, backgroundBottom?: Color3, shadow = true, textOutlineColor?: Color3): OverlayStyle {
 	return {
 		background,
 		backgroundBottom,
@@ -168,7 +168,7 @@ function resolveStyle(background: Color3, outline: Color3, rarity: Color3, backg
 		textColor: Color3.fromRGB(40, 40, 40),
 		textSize: 20,
 		titleSize: 28,
-		textStroke: undefined,
+		textStroke: textOutlineColor,
 		wrap: true,
 		truncate: false,
 		centered: true,
@@ -422,6 +422,7 @@ export class OverlayObject {
 	private rarityColor = WHITE;
 	private backgroundBottom?: Color3;
 	private shadowEnabled = true;
+	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
 	private openTween?: Tween;
@@ -454,6 +455,12 @@ export class OverlayObject {
 	/** Enables or disables the tooltip shadow. */
 	public SetShadowEnabled(enabled: boolean): this {
 		this.shadowEnabled = enabled;
+		return this;
+	}
+
+	/** Sets the default outline color for tooltip text. Individual blocks can override it. */
+	public SetTextOutlineColor(color: Color3 = BLACK): this {
+		this.textOutlineColor = color;
 		return this;
 	}
 
@@ -615,7 +622,7 @@ export class OverlayObject {
 		if (activeOverlay && activeOverlay !== this) activeOverlay.Hide();
 		activeOverlay = this;
 
-		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.shadowEnabled);
+		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.shadowEnabled, this.textOutlineColor);
 		const { holder, blocks, scale } = buildHolder(this.style);
 		holder.Name = "Overlay_" + this.Object.Name;
 		holder.Parent = getScreenGui();
