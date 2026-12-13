@@ -2,6 +2,7 @@ import { GuiService, Players, RunService, TweenService, UserInputService, Worksp
 import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
 import { Theme } from "client/ui/theme/Theme";
+import { Rainbow } from "client/ui/utils/Rainbow";
 
 export interface OverlayBlockOptions {
 	text?: string;
@@ -22,6 +23,8 @@ export interface OverlayBlockOptions {
 	strokeColor?: Color3;
 	/** Overrides the text outline thickness. 0 disables the outline. */
 	strokeThickness?: number;
+	/** Animates the text with the shared rainbow gradient. */
+	rainbow?: boolean;
 }
 
 export type OverlayBuilder = (overlay: OverlayObject) => void;
@@ -244,6 +247,7 @@ function buildLabel(entry: BlockEntry, style: OverlayStyle, maxTextWidth: number
 	if (gradient !== undefined) {
 		create("UIGradient")({ Color: gradient, Rotation: 90 }).Parent = label;
 	}
+	if (options?.rainbow) Rainbow.Apply(label, 0.35);
 	return label;
 }
 
