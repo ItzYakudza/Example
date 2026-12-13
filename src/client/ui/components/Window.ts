@@ -196,7 +196,7 @@ export function Window(props: WindowProps) {
 
 	const contentKids: Record<number, Instance> = {};
 	const children = props.children ?? [];
-	for (let i = 0; i < children.length; i++) contentKids[i] = children[i];
+	for (let i = 0; i < children.size(); i++) contentKids[i] = children[i];
 	const content = props.content ?? create("Frame")({
 		Name: "Content",
 		Size: new UDim2(1, -48, 1, -100),
