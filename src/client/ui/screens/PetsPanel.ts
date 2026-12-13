@@ -1,4 +1,5 @@
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
+import { TweenService } from "@rbxts/services";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
 import { OverlayController } from "client/controllers/OverlayController";
@@ -295,6 +296,21 @@ export function PetsPanel() {
 			fillViewport(viewport, current?.PetId, current?.Variant ?? "Normal", current?.Shiny === true);
 		});
 
+		const shiny = record()?.Shiny === true;
+		const shine = create("Frame")({
+			Name: "ShinySweep", Size: new UDim2(0.42, 0, 1.35, 0),
+			Position: UDim2.fromScale(-0.5, 0.5), AnchorPoint: new Vector2(0.5, 0.5),
+			Rotation: 18, BackgroundColor3: WHITE, BackgroundTransparency: 0.72,
+			BorderSizePixel: 0, Visible: shiny, ZIndex: 2,
+			0: create("UIGradient")({ Rotation: 0, Transparency: new NumberSequence([
+				new NumberSequenceKeypoint(0, 1), new NumberSequenceKeypoint(0.5, 0.18), new NumberSequenceKeypoint(1, 1),
+			]) }),
+		});
+		const shineTween = TweenService.Create(shine, new TweenInfo(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 0.35), {
+			Position: UDim2.fromScale(1.5, 0.5),
+		});
+		if (shiny) shineTween.Play();
+		cleanup(() => shineTween.Cancel());
 		const card = create("Frame")({
 			Name: "PetCard",
 			Size: UDim2.fromOffset(cardSize, cardSize),
@@ -309,6 +325,7 @@ export function PetsPanel() {
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			3: viewport,
+			11: shine,
 			4: create("TextLabel")({
 				Name: "PetName",
 				Size: new UDim2(1, -8, 0, 16),
@@ -382,6 +399,13 @@ export function PetsPanel() {
 				ZIndex: 2,
 				0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				1: create("UIStroke")({ Color: BLACK, Thickness: 1.5 }),
+			}),
+			12: create("TextLabel")({
+				Name: "ShinyBadge", Size: UDim2.fromOffset(20, 18),
+				Position: new UDim2(1, -4, 0, 22), AnchorPoint: new Vector2(1, 0),
+				BackgroundTransparency: 1, Text: "✨", TextSize: 15,
+				FontFace: Theme.fonts.bold, TextColor3: WHITE,
+				Visible: () => record()?.Shiny === true, ZIndex: 3,
 			}),
 			9: create("Frame")({
 				Name: "DeleteOverlay",
