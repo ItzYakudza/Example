@@ -451,14 +451,13 @@ export function PetsPanel() {
 			backgroundTransparency: 1,
 			cornerRadius: 12,
 		}, undefined);
-<<<<<<< HEAD
 		// Inventory cards only build their 3D model while their row is on (or next to) the screen.
 		const nearView = derive(() => {
 			if (equippedCard) return true;
 			const row = math.floor(math.max(index() - 1, 0) / INVENTORY_COLUMNS);
 			const first = firstVisibleRow();
 			return row >= first - 1 && row <= first + INVENTORY_VISIBLE_ROWS + 1;
-=======
+		});
 		const petIcon = create("ImageLabel")({
 			Name: "PetIcon",
 			Size: UDim2.fromOffset(viewportSize, viewportSize),
@@ -469,24 +468,24 @@ export function PetsPanel() {
 			ScaleType: Enum.ScaleType.Fit,
 			Visible: false,
 			ZIndex: 2,
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
 		});
 		effect(() => {
 			const current = record();
 			const definitionIcon = current ? getPet(current.PetId)?.Icon : undefined;
 			const visual = PetController.getPetVisual(id);
-<<<<<<< HEAD
 			if (!nearView()) {
+				petIcon.Visible = definitionIcon !== undefined && definitionIcon !== "";
+				petIcon.Image = definitionIcon ?? "";
+				viewport.Visible = false;
 				fillViewport(viewport, undefined);
 				return;
 			}
-			fillViewport(viewport, visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
-=======
 			petIcon.Visible = definitionIcon !== undefined && definitionIcon !== "";
 			petIcon.Image = definitionIcon ?? "";
 			viewport.Visible = definitionIcon === undefined || definitionIcon === "";
 			fillViewport(viewport, definitionIcon ? undefined : visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
 		});
 
 		const shiny = record()?.Shiny === true;
@@ -1028,14 +1027,6 @@ export function PetsPanel() {
 		backgroundTransparency: 1,
 		cornerRadius: 18,
 	});
-<<<<<<< HEAD
-	previewViewport.ZIndex = 2;
-	const previewPopScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	previewPopScale.Parent = previewViewport;
-	const previewPop = createSpring(1, 30, 0.42, (value) => { previewPopScale.Scale = math.max(value, 0.05); });
-	cleanup(() => previewPop.destroy());
-	let previewReady = false;
-=======
 	const previewIcon = create("ImageLabel")({
 		Name: "SelectedPetIcon",
 		Size: UDim2.fromScale(1, 1),
@@ -1052,26 +1043,25 @@ export function PetsPanel() {
 		[0]: previewViewport,
 		[1]: previewIcon,
 	});
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+
+	previewViewport.ZIndex = 2;
+	const previewPopScale = create("UIScale")({ Scale: 1 }) as UIScale;
+	previewPopScale.Parent = previewViewport;
+	const previewPop = createSpring(1, 30, 0.42, (value) => { previewPopScale.Scale = math.max(value, 0.05); });
+	cleanup(() => previewPop.destroy());
+	let previewReady = false;
 	effect(() => {
 		const id = selectedId();
 		const current = id ? PetController.getPet(id) : undefined;
 		const visual = id ? PetController.getPetVisual(id) : undefined;
-<<<<<<< HEAD
-		fillViewport(previewViewport, visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
-		// A new pet pops into the stage instead of swapping silently.
-		if (previewReady && id !== undefined) {
-			previewPop.snap(0.78);
-			previewPop.set(1);
-		}
-		previewReady = true;
-=======
 		const icon = current ? getPet(current.PetId)?.Icon : undefined;
 		previewIcon.Visible = icon !== undefined && icon !== "";
 		previewIcon.Image = icon ?? "";
 		previewViewport.Visible = icon === undefined || icon === "";
 		fillViewport(previewViewport, icon ? undefined : visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
+		if (previewReady && id !== undefined) { previewPop.snap(0.78); previewPop.set(1); }
+		previewReady = true;
+
 	});
 
 	// Idle animation: the pet bobs and looks around; poking it makes it hop and spin.
@@ -1240,15 +1230,10 @@ export function PetsPanel() {
 			0: create("UIGradient")({ Color: () => rarityGradient(selectedRarityColor()), Rotation: 90 }),
 			1: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
 		}),
-<<<<<<< HEAD
 		2: halo,
-		3: previewViewport,
+		3: previewVisual,
 		4: pokeButton,
 		5: create("Frame")({
-=======
-		2: previewVisual,
-		3: create("Frame")({
->>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 			Name: "VariantPills",
 			Size: new UDim2(1, -20, 0, 26),
 			Position: UDim2.fromOffset(10, 280),
