@@ -2,16 +2,11 @@ import { CollectionService, RunService, Workspace } from "@rbxts/services";
 
 const SCALED_STROKE_TAG = "ScaledStroke";
 const BASE_THICKNESS_ATTRIBUTE = "BaseThickness";
-const DEFAULT_BASE_DISTANCE = 15;
 const DEFAULT_REFERENCE_FOV = 70;
 const MIN_THICKNESS = 0.35;
 const CHANGE_THRESHOLD = 0.05;
 
 export interface BillboardStrokeScaleOptions {
-	/** Distance where the authored thickness is displayed at 1:1. */
-	baseDistance?: number;
-	/** Backwards-compatible alias for baseDistance. */
-	referenceDistance?: number;
 	referenceFov?: number;
 	minThickness?: number;
 	maxScale?: number;
@@ -75,11 +70,11 @@ function getNextThickness(
 	options: Required<BillboardStrokeScaleOptions>,
 ): number {
 	const fovFactor = math.tan(math.rad(options.referenceFov) / 2) / math.tan(math.rad(fieldOfView) / 2);
-	const scale = (options.baseDistance / math.max(distance, 1)) * fovFactor;
+	const scale = fovFactor / math.max(distance, 1);
 	return math.clamp(
 		entry.BaseThickness * scale,
 		options.minThickness,
-		entry.BaseThickness * options.maxScale,
+		entry.BaseThickness,
 	);
 }
 
@@ -99,8 +94,6 @@ function updateStroke(
 
 function defaultOptions(): Required<BillboardStrokeScaleOptions> {
 	return {
-		baseDistance: DEFAULT_BASE_DISTANCE,
-		referenceDistance: DEFAULT_BASE_DISTANCE,
 		referenceFov: DEFAULT_REFERENCE_FOV,
 		minThickness: MIN_THICKNESS,
 		maxScale: 1.5,
@@ -214,16 +207,13 @@ export function registerBillboardStrokeScaling(
 	options: BillboardStrokeScaleOptions = {},
 ) {
 	if (billboards.has(billboard)) return;
-	const baseDistance = options.baseDistance ?? options.referenceDistance ?? DEFAULT_BASE_DISTANCE;
 	const entry: BillboardEntry = {
 		Billboard: billboard,
 		Strokes: new Map<UIStroke, StrokeEntry>(),
 		Options: {
-			baseDistance,
-			referenceDistance: baseDistance,
 			referenceFov: options.referenceFov ?? DEFAULT_REFERENCE_FOV,
 			minThickness: options.minThickness ?? MIN_THICKNESS,
-			maxScale: options.maxScale ?? 1.5,
+			maxScale: 1,
 		},
 		AddedConnection: undefined as unknown as RBXScriptConnection,
 		RemovingConnection: undefined as unknown as RBXScriptConnection,
