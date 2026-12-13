@@ -229,7 +229,7 @@ function startRainbow(instance: Model) {
 			const target = Color3.fromHSV(hue, 0.72, 1);
 			part.Color = state.OriginalColor.Lerp(target, 0.58);
 		}
-		for (const part of stale) rainbowParts.delete(part);
+		for (const part of stale) { rainbowParts.delete(part); baseAppearances.delete(part); }
 		stopVariantAnimationWhenIdle();
 	});
 }
