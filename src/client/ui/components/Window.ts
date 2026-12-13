@@ -24,13 +24,15 @@ export interface WindowProps {
 }
 
 export function Window(props: WindowProps) {
-	const contentKids: Record<number, Instance> = {
-		[0]: create("UIListLayout")({
-			Padding: new UDim(0, Theme.sizes.padding),
+	const contentKids: Record<number, Instance> = {};
+	if (props.contentLayout !== false) {
+		contentKids[0] = create("UIListLayout")({
+			Padding: new UDim(0, props.contentPadding ?? Theme.sizes.padding),
 			SortOrder: Enum.SortOrder.LayoutOrder,
-			HorizontalAlignment: Enum.HorizontalAlignment.Center,
-		}),
-	};
+			HorizontalAlignment: props.contentHorizontalAlignment ?? Enum.HorizontalAlignment.Center,
+			VerticalAlignment: props.contentVerticalAlignment ?? Enum.VerticalAlignment.Top,
+		});
+	}
 	let i = 1;
 	for (const child of props.children) {
 		contentKids[i] = child;
@@ -143,6 +145,7 @@ export function Window(props: WindowProps) {
 			BackgroundColor3: props.backgroundColor ?? Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: props.backgroundTransparency ?? 0,
 			BorderSizePixel: 0,
+			Visible: props.backgroundVisible ?? true,
 			Active: props.backgroundActive ?? true,
 			ZIndex: 0,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
@@ -173,47 +176,50 @@ export function Window(props: WindowProps) {
 		}),
 		[3]: create("TextLabel")({
 			Name: "Title",
-			Size: new UDim2(1, -130, 0, 76),
-			Position: new UDim2(0.5, 0, 0, 4),
-			AnchorPoint: new Vector2(0.5, 0),
+			Size: props.titleSize ?? new UDim2(1, -130, 0, 76),
+			Position: props.titlePosition ?? new UDim2(0.5, 0, 0, 4),
+			AnchorPoint: props.titleAnchorPoint ?? new Vector2(0.5, 0),
 			BackgroundTransparency: 1,
 			Text: props.title,
 			TextSize: props.titleTextSize ?? Theme.sizes.windowTitleText,
 			TextWrapped: true,
 			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(255, 255, 255),
-			Rotation: -1.5,
+			TextColor3: props.titleTextColor ?? Color3.fromRGB(255, 255, 255),
+			TextXAlignment: props.titleTextXAlignment ?? Enum.TextXAlignment.Center,
+			Rotation: props.titleRotation ?? -1.5,
 			ZIndex: 3,
 			[0]: create("UIStroke")({
-				Color: Color3.fromRGB(0, 0, 0),
-				Thickness: Theme.sizes.textStrokeStrong + 0.5,
+				Color: props.titleStrokeColor ?? Color3.fromRGB(0, 0, 0),
+				Thickness: props.titleStrokeThickness ?? Theme.sizes.textStrokeStrong + 0.5,
 				LineJoinMode: Enum.LineJoinMode.Bevel,
 			}),
 		}),
 		[4]: FeatureButton({
 			name: "Close",
 			text: "X",
-			size: UDim2.fromOffset(76, 76),
-			position: new UDim2(1, -18, 0, 18),
-			anchorPoint: new Vector2(0.5, 0.5),
+			size: props.closeSize ?? UDim2.fromOffset(76, 76),
+			position: props.closePosition ?? new UDim2(1, -18, 0, 18),
+			anchorPoint: props.closeAnchorPoint ?? new Vector2(0.5, 0.5),
 			gradient: Theme.gradients.windowClose,
 			outlineColor: Theme.colors.outline,
-			outlineThickness: 3,
-			cornerRadius: 12,
-			lipHeight: 8,
-			hoverScale: 1.12,
-			pressScale: 0.86,
-			textSize: 44,
-			zIndex: 10,
+			outlineThickness: props.closeOutlineThickness ?? 3,
+			cornerRadius: props.closeCornerRadius ?? 12,
+			lipHeight: props.closeLipHeight ?? 8,
+			hoverScale: props.closeHoverScale ?? 1.12,
+			pressScale: props.closePressScale ?? 0.86,
+			textSize: props.closeTextSize ?? 44,
+			zIndex: props.closeZIndex ?? 10,
 			onClick: () => {
 				if (!UiStore.isTransitioning()) props.onClose();
 			},
 		}),
 		[5]: create("Frame")({
 			Name: "Content",
-			Size: new UDim2(1, -48, 1, -100),
-			Position: UDim2.fromOffset(24, 88),
+			Size: props.contentSize ?? new UDim2(1, -48, 1, -100),
+			Position: props.contentPosition ?? UDim2.fromOffset(24, 88),
 			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			ClipsDescendants: props.contentClipsDescendants ?? false,
 			ZIndex: 2,
 			...contentKids,
 		}),
