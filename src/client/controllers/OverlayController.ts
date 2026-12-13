@@ -306,8 +306,8 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 			}),
 		});
 		const label = buildLabel(entry, style, maxTextWidth - iconWidth);
-		label.Size = UDim2.fromOffset(maxTextWidth - iconWidth - 8, 0);
-		label.AutomaticSize = Enum.AutomaticSize.Y;
+		// Keep the label content-sized. The fixed-width row handles alignment, while the
+		// layout centers/anchors the compact icon+text group instead of stretching it left.
 		label.LayoutOrder = options.iconSide === "Right" ? 0 : 1;
 		label.Parent = row;
 		row.Parent = block;

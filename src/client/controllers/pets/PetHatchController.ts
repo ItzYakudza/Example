@@ -167,22 +167,58 @@ function openEgg(id: string, choice: number) {
 	hatch(choice);
 }
 
-function onHatchResult(success: boolean, message: string, pets: PetRecord[], eggId: string) {
+function resolveHatchedPets(ids: string[]): PetRecord[] | undefined {
+	const byId = new Map<string, PetRecord>();
+	for (const pet of PetInventory.pets()) byId.set(pet.Id, pet);
+
+	const records: PetRecord[] = [];
+	for (const id of ids) {
+		const record = byId.get(id);
+		if (!record) return undefined;
+		records.push(record);
+	}
+	return records;
+}
+
+function onHatchResult(success: boolean, message: string, petIds: string[], eggId: string) {
 	busy(false);
-	resultPets(pets);
 	setMessage(message);
 	if (!success) {
+		resultPets([]);
 		stopAutoHatch();
 		return;
 	}
 
 	const egg = getEgg(eggId);
-	if (egg) {
-		revealing(true);
+	if (!egg || petIds.size() === 0) {
+		resultPets([]);
+		if (autoHatch()) task.delay(0.1, autoStep);
+		return;
+	}
+
+	// DataUpdate carries the full new inventory; wait briefly if this separate RemoteEvent arrives first.
+	revealing(true);
+	task.spawn(() => {
+		const deadline = os.clock() + REQUEST_TIMEOUT;
+		let pets: PetRecord[] | undefined;
+		while (os.clock() < deadline) {
+			pets = resolveHatchedPets(petIds);
+			if (pets) break;
+			task.wait();
+		}
+
+		if (!pets) {
+			revealing(false);
+			stopAutoHatch();
+			setMessage("Hatched pets could not be loaded. Please try again.");
+			return;
+		}
+
+		resultPets(pets);
 		const seen = new Set<string>();
 		for (const id of ownedPetIds) seen.add(id);
 		const [ok, err] = pcall(() =>
-			revealPets(egg, pets, {
+			revealPets(egg, pets!, {
 				Fast: autoHatch(),
 				AutoOpen: autoHatch,
 				ToggleAuto: toggleAutoHatch,
@@ -195,8 +231,8 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 		);
 		if (!ok) warn(`[PetHatchController] Reveal failed: ${err}`);
 		revealing(false);
-	}
-	if (autoHatch()) task.delay(0.1, autoStep);
+		if (autoHatch()) task.delay(0.1, autoStep);
+	});
 }
 
 // ---------------------------------------------------------------------------

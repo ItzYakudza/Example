@@ -5,11 +5,17 @@ import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
 import { Network } from "shared/network/Network";
 import { DataAction, DataSet } from "shared/network/Actions";
 import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
-import { createDataSet } from "shared/data/DataReplication";
+import { createDataArrayPatch, createDataSet } from "shared/data/DataReplication";
 import { deepCopy } from "shared/utils/DeepCopy";
 import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
 import { Signal } from "shared/utils/Signal";
+
+function hasNumericKeys(value: unknown): boolean {
+	if (!typeIs(value, "table")) return false;
+	for (const [key] of pairs(value as object)) if (typeIs(key, "number")) return true;
+	return false;
+}
 
 const PROFILE_STORE_NAME = RunService.IsStudio() ? "Studio" : "Production";
 const BaseStore = ProfileStore.New(PROFILE_STORE_NAME, DEFAULT_PLAYER_DATA);
@@ -307,8 +313,15 @@ export const PlayerDataService: ServiceModule & {
         const oldValue = getFromPath<unknown>(data, path);
         if (!setFromPath(data, path, value)) return false;
         const action = createDataSet(path, value, oldValue);
-
-        Network.fireClient("DataUpdate", player, action);
+        const isArrayPath = path[0] === "Pets" || hasNumericKeys(oldValue) || hasNumericKeys(value);
+        if (isArrayPath) {
+            const patch = createDataArrayPatch(path, oldValue as unknown[], value as unknown[]);
+            // Never send the full array in an incremental DataUpdate.
+            if (patch.Changes.size() > 0) Network.fireClient("DataUpdate", player, patch);
+        } else {
+            Network.fireClient("DataUpdate", player, action);
+        }
+        // Server-side listeners still receive the complete before/after values locally.
         this.onChanged.fire(player, action);
         return true;
     },

@@ -159,7 +159,6 @@ function makePill(name: string, text: string | (() => string), color: Color3 | (
 
 export function PetsPanel() {
 	const open = UiStore.isOpen("pets");
-	const shown = derive(() => PetController.pets());
 	const equippedLimit = PetController.equippedLimit;
 	const storageLimit = PetController.storageLimit;
 
@@ -176,17 +175,35 @@ export function PetsPanel() {
 	let lastClickedId = "";
 	let lastClickedAt = 0;
 
-	const byId = derive(() => {
-		const map = new Map<string, PetRecord>();
-		for (const record of shown()) map.set(record.Id, record);
-		return map;
+	const allPets = derive(() => {
+		const records: PetRecord[] = [];
+		for (const id of PetController.petIds()) {
+			const record = PetController.getPet(id);
+			if (record) records.push(record);
+		}
+		return records;
 	});
-	const equipped = derive(() => shown().filter((record) => record.Equipped));
-	const otherPets = derive(() => shown().filter((record) => !record.Equipped));
+	const equipped = derive(() => {
+		const records: PetRecord[] = [];
+		for (const id of PetController.equippedPetIds()) {
+			const record = PetController.getPet(id);
+			if (record) records.push(record);
+		}
+		return records;
+	});
+	const otherPets = derive(() => {
+		const records: PetRecord[] = [];
+		for (const id of PetController.inventoryPetIds()) {
+			const record = PetController.getPet(id);
+			if (record) records.push(record);
+		}
+		return records;
+	});
 	const equippedPower = derive(() => equippedPetMultiplier(equipped()));
 	const selected = derive(() => {
 		const id = selectedId();
-		return id ? byId().get(id) : undefined;
+		if (!id || !PetController.petIds().includes(id)) return undefined;
+		return PetController.getPet(id);
 	});
 	const visibleOtherIds = derive(() => {
 		const q = string.lower(query());
@@ -201,8 +218,8 @@ export function PetsPanel() {
 		return list.map((record) => record.Id);
 	});
 	const bestAlreadyEquipped = derive(() => {
-		const best = bestPetIds(shown().filter((record) => !record.Locked), equippedLimit());
-		return best.size() > 0 && best.every((id) => byId().get(id)?.Equipped === true);
+		const best = bestPetIds(allPets().filter((record) => !record.Locked), equippedLimit());
+		return best.size() > 0 && best.every((id) => PetController.getPet(id)?.Equipped === true);
 	});
 	const isChecked = (id: string) => checkedIds().includes(id);
 
@@ -239,7 +256,7 @@ export function PetsPanel() {
 	}
 
 	function onCardClick(id: string) {
-		const record = byId().get(id);
+		const record = PetController.getPet(id);
 		if (!record) return;
 		const mode = actionMode();
 		if (mode === "Lock") {
@@ -267,7 +284,7 @@ export function PetsPanel() {
 	}
 
 	function Card(id: string, index: () => number, equippedCard = false) {
-		const record = () => byId().get(id);
+		const record = () => PetController.getPet(id);
 		const definition = () => {
 			const current = record();
 			return current ? getPet(current.PetId) : undefined;
@@ -309,8 +326,8 @@ export function PetsPanel() {
 			cornerRadius: 12,
 		}, undefined);
 		effect(() => {
-			const current = record();
-			fillViewport(viewport, current?.PetId, current?.Variant ?? "Normal", current?.Shiny === true);
+			const visual = PetController.getPetVisual(id);
+			fillViewport(viewport, visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
 		});
 
 		const shiny = record()?.Shiny === true;
@@ -502,7 +519,7 @@ export function PetsPanel() {
 	}
 
 	// Keep inventory cards (and their ViewportFrame models / animation effects) unmounted while the window is closed.
-	const equippedCards = values(derive(() => open() ? equipped().map((record) => record.Id) : []), (id, index) => Card(id, index, true));
+	const equippedCards = values(derive(() => open() ? PetController.equippedPetIds() : []), (id, index) => Card(id, index, true));
 	const emptyEquippedSlots = values(
 		derive(() => {
 			const slots: number[] = [];
@@ -717,8 +734,9 @@ export function PetsPanel() {
 		cornerRadius: 18,
 	});
 	effect(() => {
-		const current = selected();
-		fillViewport(previewViewport, current?.PetId, current?.Variant ?? "Normal", current?.Shiny === true);
+		const id = selectedId();
+		const visual = id ? PetController.getPetVisual(id) : undefined;
+		fillViewport(previewViewport, visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
 	});
 	const emptyPreview = create("TextLabel")({
 		Name: "SelectPrompt",
@@ -946,7 +964,7 @@ export function PetsPanel() {
 				Size: new UDim2(1, -48, 1, 0),
 				Position: UDim2.fromOffset(42, 0),
 				BackgroundTransparency: 1,
-				Text: () => shown().size() + "/" + storageLimit(),
+				Text: () => PetController.petIds().size() + "/" + storageLimit(),
 				TextSize: 20,
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,

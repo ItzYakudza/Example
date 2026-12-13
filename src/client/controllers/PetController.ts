@@ -6,6 +6,11 @@ import { PetInventory } from "client/controllers/pets/PetInventory";
 
 export const PetController: ServiceModule & {
 	pets: typeof PetInventory.pets;
+	petIds: typeof PetInventory.petIds;
+	equippedPetIds: typeof PetInventory.equippedPetIds;
+	inventoryPetIds: typeof PetInventory.inventoryPetIds;
+	getPet: typeof PetInventory.getPet;
+	getPetVisual: typeof PetInventory.getPetVisual;
 	clicks: typeof PetInventory.clicks;
 	equippedLimit: typeof PetInventory.equippedLimit;
 	storageLimit: typeof PetInventory.storageLimit;
@@ -32,6 +37,11 @@ export const PetController: ServiceModule & {
 	Id: "PetController",
 	DependsOn: ["PlayerDataController"],
 	pets: PetInventory.pets,
+	petIds: PetInventory.petIds,
+	equippedPetIds: PetInventory.equippedPetIds,
+	inventoryPetIds: PetInventory.inventoryPetIds,
+	getPet: PetInventory.getPet,
+	getPetVisual: PetInventory.getPetVisual,
 	clicks: PetInventory.clicks,
 	equippedLimit: PetInventory.equippedLimit,
 	storageLimit: PetInventory.storageLimit,

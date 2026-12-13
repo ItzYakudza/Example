@@ -148,6 +148,33 @@ function getVisualSnapshot(player: Player): PetVisualSnapshot {
 	return { UserId: player.UserId, Username: player.Name, Pets: pets };
 }
 
+function sameEquippedPets(before: PetRecord[] | undefined, after: PetRecord[] | undefined): boolean {
+	const left = (before ?? []).filter(pet => pet.Equipped);
+	const right = (after ?? []).filter(pet => pet.Equipped);
+	const compareOrder = (a: PetRecord, b: PetRecord) => {
+		const order = (a.EquippedAt ?? 0) - (b.EquippedAt ?? 0);
+		if (order !== 0) return order;
+		return a.Id < b.Id ? -1 : a.Id > b.Id ? 1 : 0;
+	};
+	left.sort(compareOrder);
+	right.sort(compareOrder);
+	if (left.size() !== right.size()) return false;
+	for (let index = 0; index < left.size(); index++) {
+		const a = left[index];
+		const b = right[index];
+		if (
+			a.Id !== b.Id ||
+			a.PetId !== b.PetId ||
+			a.AcquiredAt !== b.AcquiredAt ||
+			a.EquippedAt !== b.EquippedAt ||
+			a.Variant !== b.Variant ||
+			a.Shiny !== b.Shiny ||
+			a.Locked !== b.Locked
+		) return false;
+	}
+	return true;
+}
+
 const dirtyPlayers = new Set<Player>();
 
 /** Coalesces any number of Pets writes in a frame into one broadcast. */
@@ -165,8 +192,8 @@ function markVisualsDirty(player: Player) {
 // ---------------------------------------------------------------------------
 // Service
 // ---------------------------------------------------------------------------
-function sendHatchResult(player: Player, success: boolean, message: string, eggId: string, pets: PetRecord[] = []) {
-	Network.fireClient("PetHatchResult", player, success, message, pets, eggId);
+function sendHatchResult(player: Player, success: boolean, message: string, eggId: string, petIds: string[] = []) {
+	Network.fireClient("PetHatchResult", player, success, message, petIds, eggId);
 }
 
 export const PetService: ServiceModule & {
@@ -201,7 +228,9 @@ export const PetService: ServiceModule & {
 
 		// Every writer (hatching, equipping, admin tools, future systems) refreshes followers through one path.
 		PlayerDataService.onChanged.connect((player, action) => {
-			if (action.Path[0] === "Pets") markVisualsDirty(player);
+			if (action.Path[0] !== "Pets") return;
+			if (sameEquippedPets(action.OldValue as PetRecord[] | undefined, action.Value as PetRecord[] | undefined)) return;
+			markVisualsDirty(player);
 		});
 	},
 
@@ -250,7 +279,7 @@ export const PetService: ServiceModule & {
 			return;
 		}
 		PlayerDataService.decrement(player, ["Clicks"], cost);
-		sendHatchResult(player, true, count === 1 ? "You got " + describe(added[0]) + "!" : "Hatched " + count + " pets!", eggId, added);
+		sendHatchResult(player, true, count === 1 ? "You got " + describe(added[0]) + "!" : "Hatched " + count + " pets!", eggId, added.map(pet => pet.Id));
 	},
 
 	buyGemEgg(player, offerId) {

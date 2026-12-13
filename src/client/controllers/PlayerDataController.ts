@@ -1,9 +1,9 @@
 // client/controllers/PlayerDataController.ts
 import { Network } from "shared/network/Network";
 import { PlayerData } from "shared/data/PlayerData";
-import { DataAction, DataInit, DataSet } from "shared/network/Actions";
+import { DataAction, DataArrayPatch, DataInit, DataSet } from "shared/network/Actions";
 import { getFromPath, Path } from "shared/utils/Path";
-import { applyDataSet } from "shared/data/DataReplication";
+import { applyDataArrayPatch, applyDataSet } from "shared/data/DataReplication";
 import { Signal } from "shared/utils/Signal";
 import { ServiceModule } from "shared/Bootstrap";
 
@@ -14,7 +14,7 @@ export const PlayerDataController: ServiceModule & {
 	 * Вызывается после Init и после каждого применённого Set.
 	 * data это живая таблица контроллера: слушатели её читают, но не меняют.
 	 */
-	onChanged: Signal<[data: PlayerData, action: DataInit | DataSet]>;
+	onChanged: Signal<[data: PlayerData, action: DataInit | DataSet | DataArrayPatch]>;
 	apply(action: DataAction): void;
 	getData(targetUserId?: number): PlayerData | undefined;
 	get<T>(path: Path): T | undefined;
@@ -40,8 +40,13 @@ export const PlayerDataController: ServiceModule & {
 			return;
 		}
 
-		// Set до первого Init игнорируем: актуальные данные придут в Init
+		// Updates before the initial snapshot are ignored; Init will contain the current state.
 		if (data === undefined) return;
+
+		if (action.Type === "ArrayPatch") {
+			if (applyDataArrayPatch(data, action)) this.onChanged.fire(data, action);
+			return;
+		}
 
 		const update = applyDataSet(data, action);
 		if (!update.Applied) return;
