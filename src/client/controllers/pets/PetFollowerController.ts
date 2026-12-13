@@ -72,9 +72,12 @@ function ensureOwner(player: Player): OwnerState {
 		return state;
 	}
 
+	const root = ensureRoot();
+	root.FindFirstChild(tostring(player.UserId))?.Destroy();
+
 	const model = new Instance("Model");
 	model.Name = tostring(player.UserId);
-	model.Parent = ensureRoot();
+	model.Parent = root;
 	addPetOutline(model, 0.82);
 
 	if (state) {
