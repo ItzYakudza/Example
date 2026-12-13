@@ -17,24 +17,19 @@ export const FOLLOWER_HIGHLIGHT_LIMIT = 18;
 export const REVEAL_HIGHLIGHT_LIMIT = 28;
 let activeHighlights = 0;
 
-interface VariantOverlayState {
-	Variant: PetVariant;
-	Phase: number;
-}
+interface RainbowPartState { Phase: number; }
 
-const variantOverlays = new Map<BasePart, VariantOverlayState>();
+const rainbowParts = new Map<BasePart, RainbowPartState>();
 let variantAnimationConnection: RBXScriptConnection | undefined;
 let variantAnimationTime = 0;
-
+const GOLD = Color3.fromRGB(255, 200, 45);
+const GOLD_BODY = Color3.fromRGB(224, 158, 28);
+const GOLD_ACCENT = Color3.fromRGB(255, 224, 105);
+const GOLD_DARK_DETAIL = Color3.fromRGB(92, 63, 26);
 const VARIANT_COLORS: Record<PetVariant, Color3> = {
-	Normal: Color3.fromRGB(110, 220, 255),
-	Gold: Color3.fromRGB(255, 195, 65),
-	Rainbow: Color3.fromRGB(185, 110, 255),
+	Normal: Color3.fromRGB(110, 220, 255), Gold: GOLD, Rainbow: Color3.fromRGB(185, 110, 255),
 };
-
-export function variantColor(variant: PetVariant | undefined): Color3 {
-	return VARIANT_COLORS[variant ?? "Normal"];
-}
+export function variantColor(variant: PetVariant | undefined): Color3 { return VARIANT_COLORS[variant ?? "Normal"]; }
 
 export function followerKey(record: PetRecord): string {
 	return record.PetId + ":" + (record.Variant ?? "Normal") + ":" + (record.Shiny ? "S" : "N");
@@ -161,74 +156,74 @@ export function createPetModel(petId: string, _variant: PetVariant = "Normal"): 
 }
 
 // ---------------------------------------------------------------------------
-// Look (shared outline + variant shell + shiny sparkles)
+// Look (shared outline + material variants + shiny sparkles)
 // ---------------------------------------------------------------------------
 function stopVariantAnimationWhenIdle() {
-	if (variantOverlays.size() > 0) return;
+	if (rainbowParts.size() > 0) return;
 	variantAnimationConnection?.Disconnect();
 	variantAnimationConnection = undefined;
+	variantAnimationTime = 0;
 }
-
-function registerVariantOverlay(part: BasePart, variant: PetVariant) {
-	variantOverlays.set(part, { Variant: variant, Phase: math.random() * math.pi * 2 });
+function isDarkDetail(part: BasePart): boolean {
+	const name = string.lower(part.Name);
+	return string.find(name, "eye", 1, true)[0] !== undefined || string.find(name, "pupil", 1, true)[0] !== undefined ||
+		string.find(name, "nose", 1, true)[0] !== undefined || string.find(name, "mouth", 1, true)[0] !== undefined;
+}
+function isAccentPart(part: BasePart): boolean {
+	const name = string.lower(part.Name);
+	return string.find(name, "ear", 1, true)[0] !== undefined || string.find(name, "belly", 1, true)[0] !== undefined ||
+		string.find(name, "muzzle", 1, true)[0] !== undefined || string.find(name, "foot", 1, true)[0] !== undefined ||
+		string.find(name, "tail", 1, true)[0] !== undefined || string.find(name, "accent", 1, true)[0] !== undefined;
+}
+/** Removes authored albedo layers so variant colors are applied consistently to every mesh. */
+function removeOriginalTextures(part: BasePart) {
+	if (part.IsA("MeshPart")) part.TextureID = "";
+	for (const child of part.GetChildren()) {
+		if (child.IsA("SurfaceAppearance") || child.IsA("Decal") || child.IsA("Texture")) child.Destroy();
+		else if (child.IsA("SpecialMesh")) child.TextureId = "";
+	}
+}
+function applyGolden(instance: Model) {
+	for (const part of collectParts(instance)) {
+		removeOriginalTextures(part);
+		part.Material = Enum.Material.SmoothPlastic;
+		part.Reflectance = 0.28;
+		part.Color = isDarkDetail(part) ? GOLD_DARK_DETAIL : isAccentPart(part) ? GOLD_ACCENT : GOLD_BODY;
+	}
+}
+function stopRainbow(instance: Model) {
+	for (const part of collectParts(instance)) rainbowParts.delete(part);
+	stopVariantAnimationWhenIdle();
+}
+function startRainbow(instance: Model) {
+	const parts = collectParts(instance);
+	for (let index = 0; index < parts.size(); index++) {
+		const part = parts[index];
+		removeOriginalTextures(part);
+		part.Material = Enum.Material.SmoothPlastic;
+		part.Reflectance = 0.12;
+		rainbowParts.set(part, { Phase: (index / math.max(parts.size(), 1)) * 0.28 });
+	}
 	if (variantAnimationConnection) return;
-
 	variantAnimationConnection = RunService.PreRender.Connect((deltaTime) => {
 		variantAnimationTime += deltaTime;
 		const stale: BasePart[] = [];
-		for (const [overlay, state] of variantOverlays) {
-			if (!overlay.Parent) {
-				stale.push(overlay);
-				continue;
-			}
-
-			const wave = (math.sin(variantAnimationTime * 2.1 + state.Phase) + 1) * 0.5;
-			if (state.Variant === "Rainbow") {
-				const hue = (variantAnimationTime * 0.14 + state.Phase / (math.pi * 2)) % 1;
-				overlay.Color = Color3.fromHSV(hue, 0.82, 1);
-				overlay.Transparency = 0.79 - wave * 0.035;
-			} else {
-				const gold = Color3.fromRGB(255, 190, 55);
-				overlay.Color = gold.Lerp(WHITE, wave * 0.13);
-				overlay.Transparency = 0.79 - wave * 0.045;
-			}
+		for (const [part, state] of rainbowParts) {
+			if (!part.Parent) { stale.push(part); continue; }
+			const hue = (variantAnimationTime * 0.14 + state.Phase) % 1;
+			part.Color = isDarkDetail(part) ? Color3.fromHSV(hue, 0.55, 0.58) :
+				Color3.fromHSV((hue + (isAccentPart(part) ? 0.1 : 0)) % 1, 0.85, 1);
 		}
-
-		for (const overlay of stale) variantOverlays.delete(overlay);
+		for (const part of stale) rainbowParts.delete(part);
 		stopVariantAnimationWhenIdle();
 	});
 }
-
-/** Adds one translucent, animated ForceField shell around a pet. No variant-specific pet model is required. */
+/** Applies a variant directly to the base model; no separate Gold/Rainbow assets are needed. */
 export function applyVariantOverlay(instance: Model, variant: PetVariant | undefined) {
 	const resolved = variant ?? "Normal";
-	if (resolved === "Normal" || instance.FindFirstChild(VARIANT_OVERLAY)) return;
-
-	const primary = getPrimary(instance);
-	if (!primary) return;
-
-	const [boundsCFrame, boundsSize] = instance.GetBoundingBox();
-	const overlay = new Instance("Part");
-	overlay.Name = VARIANT_OVERLAY;
-	overlay.Shape = Enum.PartType.Ball;
-	overlay.Size = boundsSize.mul(1.055);
-	overlay.CFrame = boundsCFrame;
-	overlay.Material = Enum.Material.ForceField;
-	overlay.Color = variantColor(resolved);
-	overlay.Transparency = 0.79;
-	overlay.Anchored = false;
-	overlay.Massless = true;
-	overlay.CanCollide = false;
-	overlay.CanTouch = false;
-	overlay.CanQuery = false;
-	overlay.CastShadow = false;
-	overlay.Parent = instance;
-
-	const weld = new Instance("WeldConstraint");
-	weld.Part0 = primary;
-	weld.Part1 = overlay;
-	weld.Parent = overlay;
-	registerVariantOverlay(overlay, resolved);
+	stopRainbow(instance);
+	if (resolved === "Gold") applyGolden(instance);
+	else if (resolved === "Rainbow") startRainbow(instance);
 }
 
 /** Adds the common translucent white fill and black contour to every pet in the adorned model. */
@@ -253,15 +248,9 @@ export function addPetOutline(instance: Model): Highlight {
 
 export function clearLook(instance: Instance) {
 	instance.FindFirstChild(LOOK_HIGHLIGHT)?.Destroy();
-	const overlay = instance.FindFirstChild(VARIANT_OVERLAY);
-	if (overlay && overlay.IsA("BasePart")) {
-		variantOverlays.delete(overlay);
-		overlay.Destroy();
-		stopVariantAnimationWhenIdle();
-	}
+	if (instance.IsA("Model")) stopRainbow(instance);
 	for (const child of instance.GetDescendants()) if (child.Name === LOOK_SPARKLES) child.Destroy();
 }
-
 export function addHighlight(instance: Instance, alwaysOnTop: boolean, limit: number) {
 	if (activeHighlights >= limit) return;
 	const highlight = new Instance("Highlight");
