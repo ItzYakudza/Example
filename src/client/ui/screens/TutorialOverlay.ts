@@ -10,7 +10,6 @@ import { FeatureButton } from "client/ui/components/FeatureButton";
 
 const MASK_COLOR = Color3.fromRGB(0, 0, 0);
 const TARGET_MARGIN = 4;
-const OVERLAY_Z = Theme.layers.tutorial;
 const TIP_HEIGHT = 176;
 
 function isVisibleInHierarchy(target: GuiObject, root: Instance): boolean {
