@@ -87,19 +87,6 @@ function sortRecords(list: PetRecord[], mode: SortMode) {
 	});
 }
 
-function makeText(name: string, text: string | (() => string), size: number, color: Color3, font = Theme.fonts.bold) {
-	return create("TextLabel")({
-		Name: name,
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		Text: text,
-		TextSize: size,
-		FontFace: font,
-		TextColor3: color,
-		TextWrapped: true,
-	});
-}
-
 function makePill(name: string, text: string | (() => string), color: Color3, width: number) {
 	return create("Frame")({
 		Name: name,
