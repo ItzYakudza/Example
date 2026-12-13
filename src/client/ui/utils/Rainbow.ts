@@ -11,7 +11,7 @@ interface RainbowEffect {
 
 const effects = new Map<Instance, RainbowEffect>();
 
-const SAMPLE_COUNT = 24;
+const SAMPLE_COUNT = 18;
 
 function sampleColor(sequence: ColorSequence, time: number): Color3 {
 	const keypoints = sequence.Keypoints;
