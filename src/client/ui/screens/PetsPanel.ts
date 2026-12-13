@@ -533,7 +533,7 @@ export function PetsPanel() {
 	});
 	const inventory = create("ScrollingFrame")({
 		Name: "OtherPetsGrid",
-		Size: new UDim2(1, -36, 0, 410),
+		Size: new UDim2(1, -36, 0, 380),
 		Position: UDim2.fromOffset(18, 258),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
@@ -717,7 +717,7 @@ export function PetsPanel() {
 		5: create("Frame")({
 			Name: "PreviewActions",
 			Size: new UDim2(1, -28, 0, 62),
-			Position: UDim2.fromOffset(14, 548),
+			Position: UDim2.fromOffset(14, 438),
 			BackgroundTransparency: 1,
 			0: create("UIListLayout")({
 				FillDirection: Enum.FillDirection.Horizontal,
@@ -773,12 +773,12 @@ export function PetsPanel() {
 	const bottomActions = create("Frame")({
 		Name: "BottomActions",
 		Size: new UDim2(1, -36, 0, 68),
-		Position: UDim2.fromOffset(18, 678),
+		Position: UDim2.fromOffset(18, 646),
 		BackgroundTransparency: 1,
 		0: create("Frame")({
 			Name: "EquipBestBadge",
 			Size: UDim2.fromOffset(165, 20),
-			Position: UDim2.fromOffset(0, -17),
+			Position: UDim2.fromOffset(170, -17),
 			BackgroundColor3: Color3.fromRGB(55, 205, 85),
 			BorderSizePixel: 0,
 			ZIndex: 4,
@@ -801,7 +801,7 @@ export function PetsPanel() {
 				return allBestEquipped ? "UNEQUIP ALL" : "EQUIP BEST";
 			},
 			size: UDim2.fromOffset(165, 52),
-			position: UDim2.fromOffset(82, 27),
+			position: UDim2.fromOffset(252, 27),
 			anchorPoint: new Vector2(0.5, 0.5),
 			textSize: 17,
 			cornerRadius: 12,
@@ -821,7 +821,7 @@ export function PetsPanel() {
 				? confirmKey() === "MULTI_DEL" ? "✓" : "×"
 				: "×",
 			size: UDim2.fromOffset(46, 46),
-			position: UDim2.fromOffset(222, 27),
+			position: UDim2.fromOffset(392, 27),
 			anchorPoint: new Vector2(0.5, 0.5),
 			textSize: 21,
 			cornerRadius: 11,
@@ -845,7 +845,7 @@ export function PetsPanel() {
 			name: "SortPets",
 			text: () => "↕",
 			size: UDim2.fromOffset(46, 46),
-			position: UDim2.fromOffset(274, 27),
+			position: UDim2.fromOffset(444, 27),
 			anchorPoint: new Vector2(0.5, 0.5),
 			textSize: 26,
 			cornerRadius: 11,
@@ -857,7 +857,7 @@ export function PetsPanel() {
 			text: () => actionMode() === "Lock" ? "✓" : "",
 			icon: Assets.lock,
 			size: UDim2.fromOffset(46, 46),
-			position: UDim2.fromOffset(326, 27),
+			position: UDim2.fromOffset(496, 27),
 			anchorPoint: new Vector2(0.5, 0.5),
 			textSize: 21,
 			cornerRadius: 11,
@@ -867,7 +867,7 @@ export function PetsPanel() {
 		5: create("Frame")({
 			Name: "EquippedCounter",
 			Size: UDim2.fromOffset(88, 42),
-			Position: UDim2.fromOffset(438, 27),
+			Position: UDim2.fromOffset(608, 27),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(225, 240, 255),
 			BorderSizePixel: 0,
@@ -886,7 +886,7 @@ export function PetsPanel() {
 		6: create("Frame")({
 			Name: "StorageCounter",
 			Size: UDim2.fromOffset(88, 42),
-			Position: UDim2.fromOffset(534, 27),
+			Position: UDim2.fromOffset(704, 27),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: Color3.fromRGB(235, 238, 248),
 			BorderSizePixel: 0,
