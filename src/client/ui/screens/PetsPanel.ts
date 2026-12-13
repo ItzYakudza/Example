@@ -7,6 +7,7 @@ import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
+import { Assets } from "client/ui/theme/Assets";
 import {
 	bestPetIds, equippedPetMultiplier, getPet, getPetMultiplier, rarityRank,
 } from "shared/config/Pets";
@@ -318,7 +319,7 @@ export function PetsPanel() {
 				Size: UDim2.fromOffset(20, 20),
 				Position: UDim2.fromOffset(4, 4),
 				BackgroundTransparency: 1,
-				Text: () => record()?.Locked ? "🔒" : "",
+				Text: () => record()?.Locked ? "●" : "",
 				TextSize: 14,
 				ZIndex: 6,
 			}),
@@ -390,7 +391,7 @@ export function PetsPanel() {
 				return value ? "x" + string.format("%.2f", getPetMultiplier(value)) + " Click Power" : "";
 			});
 			tooltip.SetDynamicHolder("Equipped", () => record()?.Equipped ? "✓ Equipped" : "");
-			tooltip.SetDynamicHolder("Lock", () => record()?.Locked ? "🔒 Locked" : "");
+			tooltip.SetDynamicHolder("Lock", () => record()?.Locked ? "Locked" : "");
 			tooltip.SetDynamicHolder("Exist", () => {
 				const value = record();
 				if (!value) return "";
@@ -430,7 +431,8 @@ export function PetsPanel() {
 
 	const searchButton = FeatureButton({
 		name: "SearchToggle",
-		text: "🔍",
+		text: "",
+		icon: Assets.pets,
 		size: UDim2.fromOffset(42, 42),
 		position: new UDim2(1, -222, 0, 10),
 		anchorPoint: new Vector2(1, 0),
@@ -466,7 +468,7 @@ export function PetsPanel() {
 			onClick: () => quickFilter("All"),
 		}),
 		2: FeatureButton({
-			name: "FilterLocked", text: "🔒", size: UDim2.fromOffset(38, 38), textSize: 15, cornerRadius: 9,
+			name: "FilterLocked", text: "", icon: Assets.lock, size: UDim2.fromOffset(38, 38), textSize: 15, cornerRadius: 9,
 			gradient: () => quickFilter() === "Locked" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140)),
 			onClick: () => quickFilter("Locked"),
 		}),
@@ -479,10 +481,10 @@ export function PetsPanel() {
 
 	const teamPower = create("TextLabel")({
 		Name: "TeamPower",
-		Size: new UDim2(1, 0, 0, 28),
+		Size: new UDim2(1, 0, 0, 34),
 		Position: UDim2.fromOffset(0, 53),
 		BackgroundTransparency: 1,
-		Text: () => "💠 Team Power x" + formatCompact(equippedPower()),
+		Text: () => "Team Power x" + formatCompact(equippedPower()),
 		TextSize: 21,
 		FontFace: Theme.fonts.display,
 		TextColor3: Color3.fromRGB(55, 135, 225),
@@ -774,8 +776,8 @@ export function PetsPanel() {
 
 	const bottomActions = create("Frame")({
 		Name: "BottomActions",
-		Size: new UDim2(1, -24, 0, 56),
-		Position: UDim2.fromOffset(12, 516),
+		Size: new UDim2(1, -36, 0, 68),
+		Position: UDim2.fromOffset(18, 678),
 		BackgroundTransparency: 1,
 		0: create("Frame")({
 			Name: "EquipBestBadge",
@@ -856,7 +858,8 @@ export function PetsPanel() {
 		}),
 		4: FeatureButton({
 			name: "LockPets",
-			text: () => actionMode() === "Lock" ? "✓" : "🔒",
+			text: () => actionMode() === "Lock" ? "✓" : "",
+			icon: Assets.lock,
 			size: UDim2.fromOffset(46, 46),
 			position: UDim2.fromOffset(326, 27),
 			anchorPoint: new Vector2(0.5, 0.5),
@@ -877,7 +880,7 @@ export function PetsPanel() {
 			2: create("TextLabel")({
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
-				Text: () => "👤 " + equipped().size() + "/" + equippedLimit(),
+				Text: () => equipped().size() + "/" + equippedLimit(),
 				TextSize: 15,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(45, 85, 145),
@@ -895,7 +898,7 @@ export function PetsPanel() {
 			2: create("TextLabel")({
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
-				Text: () => "📦 " + shown().size() + "/" + storageLimit(),
+				Text: () => shown().size() + "/" + storageLimit(),
 				TextSize: 15,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(75, 85, 115),
@@ -905,7 +908,7 @@ export function PetsPanel() {
 
 	const leftPanel = create("Frame")({
 		Name: "PetsInventoryWindow",
-		Size: UDim2.fromOffset(740, 580),
+		Size: UDim2.fromOffset(920, 720),
 		Position: UDim2.fromOffset(0, 0),
 		BackgroundColor3: WHITE,
 		BorderSizePixel: 0,
@@ -925,8 +928,8 @@ export function PetsPanel() {
 
 	const previewPanel = create("Frame")({
 		Name: "PetPreviewPanel",
-		Size: UDim2.fromOffset(270, 480),
-		Position: UDim2.fromOffset(758, 50),
+		Size: UDim2.fromOffset(340, 620),
+		Position: UDim2.fromOffset(940, 50),
 		BackgroundColor3: WHITE,
 		BorderSizePixel: 0,
 		ZIndex: Theme.layers.window + 1,
@@ -940,7 +943,7 @@ export function PetsPanel() {
 
 	const panels = create("Frame")({
 		Name: "Panels",
-		Size: UDim2.fromOffset(1028, 580),
+		Size: UDim2.fromOffset(1280, 720),
 		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
@@ -952,30 +955,30 @@ export function PetsPanel() {
 	return Window({
 		name: "PetsPanel",
 		title: "PETS",
-		size: UDim2.fromOffset(1028, 580),
+		size: UDim2.fromOffset(1280, 720),
 		visible: open,
 		onClose: () => UiStore.close("pets"),
 		instantClose: UiStore.isInstantClosing("pets"),
 		isFully: true,
 		backgroundVisible: false,
 		backgroundTransparency: 1,
-		titlePosition: UDim2.fromOffset(20, -19),
-		titleSize: UDim2.fromOffset(190, 54),
+		titlePosition: UDim2.fromOffset(26, -24),
+		titleSize: UDim2.fromOffset(230, 64),
 		titleAnchorPoint: new Vector2(0, 0),
-		titleTextSize: 38,
-		titleTextColor: Color3.fromRGB(95, 195, 255),
+		titleTextSize: 48,
+		titleTextColor: Color3.fromRGB(85, 190, 255),
 		titleTextXAlignment: Enum.TextXAlignment.Left,
 		titleRotation: 0,
 		titleStrokeColor: BLACK,
 		titleStrokeThickness: 4,
 		titleZIndex: 100,
-		closeSize: UDim2.fromOffset(48, 48),
-		closePosition: new UDim2(1, -12, 0, -12),
+		closeSize: UDim2.fromOffset(58, 58),
+		closePosition: UDim2.fromOffset(926, -16),
 		closeAnchorPoint: new Vector2(1, 0),
-		closeTextSize: 30,
-		closeOutlineThickness: 3,
-		closeCornerRadius: 11,
-		closeLipHeight: 6,
+		closeTextSize: 36,
+		closeOutlineThickness: 4,
+		closeCornerRadius: 14,
+		closeLipHeight: 7,
 		closeZIndex: 100,
 		contentPosition: UDim2.fromOffset(0, 0),
 		contentSize: UDim2.fromScale(1, 1),
