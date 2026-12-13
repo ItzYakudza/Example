@@ -235,7 +235,7 @@ export function fillViewport(viewport: ViewportFrame, petId: string | undefined,
 	model.Parent = world;
 	const size = getExtents(model);
 	const focus = new Vector3(0, size.Y * 0.1, 0);
-	const distance = math.max(4.2, size.Magnitude * 1.55);
+	const distance = 5.5;
 	camera.CFrame = CFrame.lookAt(focus.add(new Vector3(distance * 0.35, size.Y * 0.18, distance)), focus);
 	// Match the follower convention: the uncorrected pivot faces away from the viewer.
 	setPetFacing(model, Vector3.zero, camera.CFrame.LookVector);
