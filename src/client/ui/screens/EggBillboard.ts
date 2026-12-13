@@ -262,6 +262,7 @@ export function EggHatchWindow(props: EggBillboardProps) {
 	const selectionContent = create("Frame")({
 		Name: "HatchSelectionContent",
 		Size: UDim2.fromScale(1, 1),
+		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 		[0]: create("ImageLabel")({
 			Name: "EggIcon",
