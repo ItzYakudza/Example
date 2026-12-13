@@ -289,10 +289,10 @@ export function PetsPanel() {
 			backgroundColor: WHITE,
 			backgroundTransparency: 1,
 			cornerRadius: 12,
-		}, record()?.PetId ?? "", record()?.Variant ?? "Normal");
+		}, record()?.PetId ?? "", record()?.Variant ?? "Normal", record()?.Shiny === true);
 		effect(() => {
 			const current = record();
-			fillViewport(viewport, current?.PetId, current?.Variant ?? "Normal");
+			fillViewport(viewport, current?.PetId, current?.Variant ?? "Normal", current?.Shiny === true);
 		});
 
 		const card = create("Frame")({
@@ -664,7 +664,7 @@ export function PetsPanel() {
 	});
 	effect(() => {
 		const current = selected();
-		fillViewport(previewViewport, current?.PetId, current?.Variant ?? "Normal");
+		fillViewport(previewViewport, current?.PetId, current?.Variant ?? "Normal", current?.Shiny === true);
 	});
 	const emptyPreview = create("TextLabel")({
 		Name: "SelectPrompt",
