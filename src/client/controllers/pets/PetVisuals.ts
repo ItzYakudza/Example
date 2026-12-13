@@ -8,7 +8,7 @@ import { registerBillboardStrokeScaling } from "client/ui/utils/BillboardStrokeS
 
 const LOOK_HIGHLIGHT = "PetLookHighlight";
 const LOOK_SPARKLES = "PetShinyFX";
-const VARIANT_OVERLAY = "PetVariantOverlay";
+const VARIANT_OVERLAY = "PetVariantGlowOverlay";
 const PET_OUTLINE = "PetOutline";
 const FRONT_CORRECTION_ATTRIBUTE = "PetFrontCorrection";
 const WHITE = Color3.fromRGB(255, 255, 255);
@@ -27,8 +27,7 @@ interface RainbowPartState { Phase: number; OriginalColor: Color3; }
 
 const baseAppearances = new Map<BasePart, PetBaseAppearance>();
 const rainbowParts = new Map<BasePart, RainbowPartState>();
-const rainbowGlowHighlights = new Map<Highlight, number>();
-const rainbowGlowLights = new Map<PointLight, number>();
+const rainbowGlowParts = new Map<BasePart, number>();
 let variantAnimationConnection: RBXScriptConnection | undefined;
 let variantAnimationTime = 0;
 const GOLD = Color3.fromRGB(255, 200, 45);
@@ -167,7 +166,7 @@ export function createPetModel(petId: string, _variant: PetVariant = "Normal"): 
 // Look (shared outline + material variants + shiny sparkles)
 // ---------------------------------------------------------------------------
 function stopVariantAnimationWhenIdle() {
-	if (rainbowParts.size() > 0 || rainbowGlowHighlights.size() > 0 || rainbowGlowLights.size() > 0) return;
+	if (rainbowParts.size() > 0 || rainbowGlowParts.size() > 0) return;
 	variantAnimationConnection?.Disconnect();
 	variantAnimationConnection = undefined;
 	variantAnimationTime = 0;
@@ -226,15 +225,9 @@ function startRainbow(instance: Model) {
 	variantAnimationConnection = RunService.PreRender.Connect((deltaTime) => {
 		variantAnimationTime += deltaTime;
 		const stale: BasePart[] = [];
-		for (const [highlight, phase] of rainbowGlowHighlights) {
-			if (!highlight.Parent) { rainbowGlowHighlights.delete(highlight); continue; }
-			const color = Color3.fromHSV((variantAnimationTime * 0.09 + phase) % 1, 0.85, 1);
-			highlight.FillColor = color;
-			highlight.OutlineColor = color;
-		}
-		for (const [light, phase] of rainbowGlowLights) {
-			if (!light.Parent) { rainbowGlowLights.delete(light); continue; }
-			light.Color = Color3.fromHSV((variantAnimationTime * 0.09 + phase) % 1, 0.85, 1);
+		for (const [glow, phase] of rainbowGlowParts) {
+			if (!glow.Parent) { rainbowGlowParts.delete(glow); continue; }
+			glow.Color = Color3.fromHSV((variantAnimationTime * 0.09 + phase) % 1, 0.85, 1);
 		}
 		for (const [part, state] of rainbowParts) {
 			if (!part.Parent) { stale.push(part); continue; }
@@ -247,43 +240,41 @@ function startRainbow(instance: Model) {
 	});
 }
 function removeVariantGlow(instance: Model) {
-	const existing = instance.FindFirstChild("PetVariantGlow");
-	if (existing && existing.IsA("Highlight")) {
-		rainbowGlowHighlights.delete(existing);
+	const existing = instance.FindFirstChild(VARIANT_OVERLAY);
+	if (existing && existing.IsA("BasePart")) {
+		rainbowGlowParts.delete(existing);
 		existing.Destroy();
-	}
-	const existingLight = instance.PrimaryPart?.FindFirstChild("PetVariantGlowLight");
-	if (existingLight && existingLight.IsA("PointLight")) {
-		rainbowGlowLights.delete(existingLight);
-		existingLight.Destroy();
 	}
 	stopVariantAnimationWhenIdle();
 }
 
+/** One translucent neon shell replaces separate Highlight and light-emitter glow objects. */
 function addVariantGlow(instance: Model, variant: "Gold" | "Rainbow") {
-	const color = variant === "Gold" ? Color3.fromRGB(255, 195, 65) : Color3.fromRGB(190, 105, 255);
-	const highlight = new Instance("Highlight");
-	highlight.Name = "PetVariantGlow";
-	highlight.Adornee = instance;
-	highlight.DepthMode = Enum.HighlightDepthMode.Occluded;
-	highlight.FillColor = color;
-	highlight.FillTransparency = 0.78;
-	highlight.OutlineColor = color;
-	highlight.OutlineTransparency = 0.18;
-	highlight.Parent = instance;
-
 	const primary = getPrimary(instance);
-	if (primary) {
-		const light = new Instance("PointLight");
-		light.Name = "PetVariantGlowLight";
-		light.Color = color;
-		light.Brightness = 1.35;
-		light.Range = 9;
-		light.Shadows = false;
-		light.Parent = primary;
-		if (variant === "Rainbow") rainbowGlowLights.set(light, 0.08);
-	}
-	if (variant === "Rainbow") rainbowGlowHighlights.set(highlight, 0.08);
+	if (!primary) return;
+
+	const glow = new Instance("Part");
+	glow.Name = VARIANT_OVERLAY;
+	glow.Shape = Enum.PartType.Ball;
+	glow.Size = getExtents(instance).mul(1.16);
+	glow.CFrame = primary.CFrame;
+	glow.Color = variant === "Gold" ? Color3.fromRGB(255, 195, 65) : Color3.fromRGB(190, 105, 255);
+	glow.Material = Enum.Material.Neon;
+	glow.Transparency = 0.72;
+	glow.CastShadow = false;
+	glow.Anchored = false;
+	glow.Massless = true;
+	glow.CanCollide = false;
+	glow.CanTouch = false;
+	glow.CanQuery = false;
+	glow.Parent = instance;
+
+	const weld = new Instance("WeldConstraint");
+	weld.Part0 = primary;
+	weld.Part1 = glow;
+	weld.Parent = glow;
+
+	if (variant === "Rainbow") rainbowGlowParts.set(glow, 0.08);
 }
 
 /** Applies a variant directly to the base model; original geometry and texture assets remain intact. */
