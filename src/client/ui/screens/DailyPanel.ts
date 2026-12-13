@@ -190,6 +190,12 @@ export function DailyPanel() {
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("daily"),
 		children: [
+			create("UIListLayout")({
+				Padding: new UDim(0, Theme.sizes.padding),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				VerticalAlignment: Enum.VerticalAlignment.Top,
+			}),
 			days,
 
 			create("TextLabel")({
