@@ -857,6 +857,7 @@ export function PetsPanel() {
 		3: searchBox,
 		4: searchButton,
 		5: filterButtons,
+		6: create("TextLabel")({ Name: "EquippedLabel", Size: UDim2.fromOffset(180, 18), Position: UDim2.fromOffset(24, 80), BackgroundTransparency: 1, Text: "EQUIPPED PETS", TextSize: 12, FontFace: Theme.fonts.bold, TextColor3: Color3.fromRGB(125, 145, 180), TextXAlignment: Enum.TextXAlignment.Left }),
 		7: teamPower,
 		8: equippedHolder,
 		9: otherDivider,
