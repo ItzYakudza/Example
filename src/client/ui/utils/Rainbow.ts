@@ -27,7 +27,7 @@ function sampleColor(sequence: ColorSequence, time: number): Color3 {
 		}
 	}
 
-	return keypoints[keypoints.size - 1].Value;
+	return keypoints[keypoints.length - 1].Value;
 }
 
 function updateGradient(effect: RainbowEffect): void {
