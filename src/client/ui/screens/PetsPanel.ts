@@ -99,12 +99,13 @@ function makeIconButton(name: string, text: string | (() => string), size: UDim2
 		3: options?.icon ? create("ImageLabel")({ Name: "Icon", Size: UDim2.fromOffset(23, 23), Position: UDim2.fromScale(0.5, 0.5), AnchorPoint: new Vector2(0.5, 0.5), BackgroundTransparency: 1, Image: options.icon, ImageColor3: WHITE, ScaleType: Enum.ScaleType.Fit }) : create("TextLabel")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1, Text: text, TextSize: options?.textSize ?? 21, FontFace: Theme.fonts.display, TextColor3: WHITE, 0: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Round }) }),
 	});
 }
-function makePill(name: string, text: string | (() => string), color: Color3, width: number) {
+function makePill(name: string, text: string | (() => string), color: Color3, width: number, visible?: () => boolean) {
 	return create("Frame")({
 		Name: name,
 		Size: UDim2.fromOffset(width, 25),
 		BackgroundColor3: color,
 		BorderSizePixel: 0,
+		Visible: visible,
 		0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		1: create("TextLabel")({
 			Size: UDim2.fromScale(1, 1),
@@ -286,8 +287,8 @@ export function PetsPanel() {
 			0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 			1: create("UIGradient")({ Color: background, Rotation: () => record()?.Variant === "Rainbow" ? 35 : 90 }),
 			2: create("UIStroke")({
-				Color: () => isChecked(id) ? Color3.fromRGB(245, 45, 65) : isSelected() ? WHITE : OUTLINE,
-				Thickness: () => isChecked(id) || isSelected() ? 4.5 : 3.5,
+				Color: () => equippedCard ? OUTLINE : isChecked(id) ? Color3.fromRGB(245, 45, 65) : isSelected() ? WHITE : OUTLINE,
+				Thickness: () => equippedCard ? 3.5 : isChecked(id) || isSelected() ? 4.5 : 3.5,
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			3: viewport,
@@ -338,7 +339,7 @@ export function PetsPanel() {
 			7: create("TextLabel")({
 				Name: "EquippedCheck",
 				Size: UDim2.fromOffset(23, 23),
-				Position: new UDim2(1, -3, 1, -3),
+				Position: new UDim2(1, -6, 1, -6),
 				AnchorPoint: new Vector2(1, 1),
 				BackgroundColor3: Color3.fromRGB(55, 205, 85),
 				BorderSizePixel: 0,
@@ -350,7 +351,7 @@ export function PetsPanel() {
 				ZIndex: 7,
 				0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				1: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
-				2: create("UIStroke")({ Color: BLACK, Thickness: 1.5 }),
+
 			}),
 			8: create("Frame")({
 				Name: "DeleteOverlay",
@@ -508,7 +509,7 @@ export function PetsPanel() {
 	});
 	const inventory = create("ScrollingFrame")({
 		Name: "OtherPetsGrid",
-		Size: new UDim2(1, -36, 0, 380),
+		Size: new UDim2(1, -36, 0, 428),
 		Position: UDim2.fromOffset(18, 258),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
@@ -559,7 +560,13 @@ export function PetsPanel() {
 		const definition = current ? getPet(current.PetId) : undefined;
 		return definition ? Theme.rarity[definition.Rarity] : WHITE;
 	};
-	const selectedBackground = () => BLUE_PANEL;
+	const selectedBackground = () => {
+		const current = selected();
+		if (!current) return BLUE_PANEL;
+		if (current.Variant === "Gold") return Theme.petCard.gold;
+		if (current.Variant === "Rainbow") return Theme.gradients.rainbow;
+		return rarityGradient(selectedRarityColor());
+	};
 	const selectedExist = () => {
 		existVersion();
 		const current = selected();
@@ -638,7 +645,7 @@ export function PetsPanel() {
 			}),
 			1: makePill("RarityPill", selectedRarity, Color3.fromRGB(45, 85, 145), 70),
 			2: makePill("VariantPill", () => selected()?.Variant === "Gold" ? "Golden" : selected()?.Variant === "Rainbow" ? "Rainbow" : "Normal", Color3.fromRGB(155, 105, 45), 74),
-			3: makePill("ShinyPill", () => selected()?.Shiny ? "Shiny" : "", Color3.fromRGB(115, 75, 175), 58),
+			3: makePill("ShinyPill", "SHINY", Color3.fromRGB(115, 75, 175), 70, () => selected()?.Shiny === true),
 		}),
 		4: create("Frame")({
 			Name: "StatsBox",
@@ -649,45 +656,11 @@ export function PetsPanel() {
 			BorderSizePixel: 0,
 			0: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
 			1: create("UIStroke")({ Color: WHITE, Transparency: 0.72, Thickness: 1.2 }),
-			2: create("TextLabel")({
-				Size: new UDim2(1, -18, 0, 28),
-				Position: UDim2.fromOffset(9, 5),
-				BackgroundTransparency: 1,
-				Text: () => {
-					const current = selected();
-					return current ? "POWER   x" + string.format("%.2f", getPetMultiplier(current)) : "";
-				},
-				TextSize: 17,
-				FontFace: Theme.fonts.display,
-				TextColor3: WHITE,
-				TextXAlignment: Enum.TextXAlignment.Left,
-				0: create("UIStroke")({ Color: BLACK, Thickness: 1.5 }),
-			}),
-			3: create("TextLabel")({
-				Size: new UDim2(1, -18, 0, 25),
-				Position: UDim2.fromOffset(9, 34),
-				BackgroundTransparency: 1,
-				Text: () => "EXIST     " + selectedExist(),
-				TextSize: 16,
-				FontFace: Theme.fonts.bold,
-				TextColor3: WHITE,
-				TextXAlignment: Enum.TextXAlignment.Left,
-			}),
-			4: create("TextLabel")({
-				Size: new UDim2(1, -18, 0, 30),
-				Position: UDim2.fromOffset(9, 64),
-				BackgroundTransparency: 1,
-				Text: () => {
-					const current = selected();
-					if (!current) return "";
-					return (current.Equipped ? "✓ EQUIPPED" : "○ NOT EQUIPPED") + (current.Locked ? "   • LOCKED" : "");
-				},
-				TextSize: 14,
-				FontFace: Theme.fonts.display,
-				TextColor3: () => selected()?.Equipped ? Color3.fromRGB(125, 255, 145) : WHITE,
-				TextXAlignment: Enum.TextXAlignment.Left,
-				TextTruncate: Enum.TextTruncate.AtEnd,
-			}),
+			2: create("TextLabel")({ Name: "PowerLabel", Size: new UDim2(0.5, -12, 0, 30), Position: UDim2.fromOffset(10, 5), BackgroundTransparency: 1, Text: "POWER", TextSize: 21, FontFace: Theme.fonts.display, TextColor3: WHITE, TextXAlignment: Enum.TextXAlignment.Left }),
+			3: create("TextLabel")({ Name: "PowerValue", Size: new UDim2(0.5, -12, 0, 30), Position: new UDim2(0.5, 2, 0, 5), BackgroundTransparency: 1, Text: () => { const current = selected(); return current ? "x" + string.format("%.2f", getPetMultiplier(current)) : ""; }, TextSize: 21, FontFace: Theme.fonts.display, TextColor3: WHITE, TextXAlignment: Enum.TextXAlignment.Right }),
+			4: create("TextLabel")({ Name: "ExistLabel", Size: new UDim2(0.5, -12, 0, 30), Position: UDim2.fromOffset(10, 38), BackgroundTransparency: 1, Text: "EXIST", TextSize: 21, FontFace: Theme.fonts.display, TextColor3: WHITE, TextXAlignment: Enum.TextXAlignment.Left }),
+			5: create("TextLabel")({ Name: "ExistValue", Size: new UDim2(0.5, -12, 0, 30), Position: new UDim2(0.5, 2, 0, 38), BackgroundTransparency: 1, Text: selectedExist, TextSize: 21, FontFace: Theme.fonts.display, TextColor3: WHITE, TextXAlignment: Enum.TextXAlignment.Right }),
+			6: create("TextLabel")({ Size: new UDim2(1, -20, 0, 28), Position: UDim2.fromOffset(10, 74), BackgroundTransparency: 1, Text: () => { const current = selected(); if (!current) return ""; return (current.Equipped ? "✓ EQUIPPED" : "○ NOT EQUIPPED") + (current.Locked ? "   • LOCKED" : ""); }, TextSize: 17, FontFace: Theme.fonts.display, TextColor3: () => selected()?.Equipped ? Color3.fromRGB(125, 255, 145) : WHITE, TextXAlignment: Enum.TextXAlignment.Left, TextTruncate: Enum.TextTruncate.AtEnd }),
 		}),
 		5: create("Frame")({
 			Name: "PreviewActions",
@@ -714,23 +687,10 @@ export function PetsPanel() {
 				},
 			}),
 			2: FeatureButton({
-				name: "SelectedLock",
-				text: () => selected()?.Locked ? "UNLOCK" : "LOCK",
-				size: UDim2.fromOffset(76, 46),
-				textSize: 13,
-				cornerRadius: 10,
-				gradient: new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)),
-				disabled: () => selected() === undefined,
-				onClick: () => {
-					const current = selected();
-					if (current) PetController.setPetLocked(current.Id, !current.Locked);
-				},
-			}),
-			3: FeatureButton({
 				name: "SelectedDelete",
 				text: () => confirmKey() === "PREVIEW_DEL" ? "SURE?" : "DELETE",
-				size: UDim2.fromOffset(78, 46),
-				textSize: 13,
+				size: UDim2.fromOffset(148, 58),
+				textSize: 22,
 				cornerRadius: 10,
 				gradient: Theme.gradients.red,
 				disabled: () => selected() === undefined || selected()?.Locked === true || selected()?.Equipped === true,
@@ -747,8 +707,9 @@ export function PetsPanel() {
 
 	const bottomActions = create("Frame")({
 		Name: "BottomActions",
-		Size: new UDim2(1, -36, 0, 68),
-		Position: UDim2.fromOffset(18, 646),
+		Size: UDim2.fromOffset(900, 68),
+		Position: new UDim2(0.5, 0, 1, 0),
+		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
 		0: create("Frame")({
 			Name: "EquipBestBadge",
@@ -775,10 +736,10 @@ export function PetsPanel() {
 				const allBestEquipped = bestAlreadyEquipped();
 				return allBestEquipped ? "UNEQUIP ALL" : "EQUIP BEST";
 			},
-			size: UDim2.fromOffset(165, 52),
-			position: UDim2.fromOffset(252, 27),
+			size: UDim2.fromOffset(220, 64),
+			position: UDim2.fromOffset(145, 34),
 			anchorPoint: new Vector2(0.5, 0.5),
-			textSize: 16,
+			textSize: 24,
 			icon: Assets.equipPets,
 			iconSize: 25,
 			cornerRadius: 12,
@@ -792,54 +753,56 @@ export function PetsPanel() {
 				else PetController.equipBest();
 			},
 		}),
-		2: makeIconButton("BulkDelete", () => actionMode() !== "Delete" ? "×" : checkedIds().size() === 0 ? "✓" : confirmKey() === "MULTI_DEL" ? "!" : "×", UDim2.fromOffset(46, 46), Theme.gradients.red, () => {
+		2: makeIconButton("BulkDelete", () => actionMode() !== "Delete" ? "×" : checkedIds().size() === 0 ? "✓" : confirmKey() === "MULTI_DEL" ? "!" : "×", UDim2.fromOffset(58, 58), Theme.gradients.red, () => {
 			if (actionMode() !== "Delete") { switchMode("Delete"); return; }
 			const ids = checkedIds();
 			if (ids.size() === 0) { switchMode("Equip"); return; }
 			if (!askConfirm("MULTI_DEL")) return;
 			PetController.deletePets(ids);
 			switchMode("Equip");
-		}, { position: UDim2.fromOffset(392, 27), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
-		3: makeIconButton("SortPets", "↕", UDim2.fromOffset(46, 46), new ColorSequence(Color3.fromRGB(85, 190, 255), Color3.fromRGB(30, 115, 220)), () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]), { position: UDim2.fromOffset(444, 27), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 26 }),
-		4: makeIconButton("LockPets", "", UDim2.fromOffset(46, 46), () => actionMode() === "Lock" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)), () => switchMode("Lock"), { icon: Assets.lock, position: UDim2.fromOffset(496, 27), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
+		}, { position: UDim2.fromOffset(300, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
+		3: makeIconButton("SortPets", "↕", UDim2.fromOffset(58, 58), new ColorSequence(Color3.fromRGB(85, 190, 255), Color3.fromRGB(30, 115, 220)), () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]), { position: UDim2.fromOffset(366, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 26 }),
+		4: makeIconButton("LockPets", "", UDim2.fromOffset(58, 58), () => actionMode() === "Lock" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)), () => switchMode("Lock"), { icon: Assets.lock, position: UDim2.fromOffset(432, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
 		5: create("Frame")({
 			Name: "EquippedCounter",
-			Size: UDim2.fromOffset(88, 42),
-			Position: UDim2.fromOffset(608, 27),
+			Size: UDim2.fromOffset(175, 52),
+			Position: UDim2.fromOffset(620, 34),
 			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: Color3.fromRGB(225, 240, 255),
+			BackgroundColor3: Color3.fromRGB(65, 185, 255),
 			BorderSizePixel: 0,
 			0: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-			1: create("UIStroke")({ Color: OUTLINE, Thickness: 2 }),
+			1: create("UIStroke")({ Color: BLACK, Thickness: 3.5 }),
 			2: create("TextLabel")({
-				Size: new UDim2(1, -30, 1, 0),
-				Position: UDim2.fromOffset(30, 0),
+				Size: new UDim2(1, -48, 1, 0),
+				Position: UDim2.fromOffset(42, 0),
 				BackgroundTransparency: 1,
 				Text: () => equipped().size() + "/" + equippedLimit(),
-				3: create("ImageLabel")({ Name: "EquipIcon", Size: UDim2.fromOffset(25, 25), Position: UDim2.fromOffset(5, 8), BackgroundTransparency: 1, Image: Assets.equipPets, ScaleType: Enum.ScaleType.Fit }),
-				TextSize: 15,
+				3: create("ImageLabel")({ Name: "EquipIcon", Size: UDim2.fromOffset(27, 27), Position: UDim2.fromOffset(9, 12), BackgroundTransparency: 1, Image: Assets.equipPets, ScaleType: Enum.ScaleType.Fit }),
+				TextSize: 20,
 				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(45, 85, 145),
+				TextColor3: WHITE,
+				TextXAlignment: Enum.TextXAlignment.Center,
 			}),
 		}),
 		6: create("Frame")({
 			Name: "StorageCounter",
-			Size: UDim2.fromOffset(88, 42),
-			Position: UDim2.fromOffset(704, 27),
+			Size: UDim2.fromOffset(175, 52),
+			Position: UDim2.fromOffset(810, 34),
 			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: Color3.fromRGB(235, 238, 248),
+			BackgroundColor3: Color3.fromRGB(65, 185, 255),
 			BorderSizePixel: 0,
 			0: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-			1: create("UIStroke")({ Color: OUTLINE, Thickness: 2 }),
+			1: create("UIStroke")({ Color: BLACK, Thickness: 3.5 }),
 			2: create("TextLabel")({
-				Size: new UDim2(1, -30, 1, 0),
-				Position: UDim2.fromOffset(30, 0),
+				Size: new UDim2(1, -48, 1, 0),
+				Position: UDim2.fromOffset(42, 0),
 				BackgroundTransparency: 1,
 				Text: () => shown().size() + "/" + storageLimit(),
-				3: create("ImageLabel")({ Name: "StorageIcon", Size: UDim2.fromOffset(25, 25), Position: UDim2.fromOffset(5, 8), BackgroundTransparency: 1, Image: Assets.petStorage, ScaleType: Enum.ScaleType.Fit }),
-				TextSize: 15,
+				3: create("ImageLabel")({ Name: "StorageIcon", Size: UDim2.fromOffset(27, 27), Position: UDim2.fromOffset(9, 12), BackgroundTransparency: 1, Image: Assets.petStorage, ScaleType: Enum.ScaleType.Fit }),
+				TextSize: 20,
 				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(75, 85, 115),
+				TextColor3: WHITE,
+				TextXAlignment: Enum.TextXAlignment.Center,
 			}),
 		}),
 	});
@@ -857,12 +820,11 @@ export function PetsPanel() {
 		3: searchBox,
 		4: searchButton,
 		5: filterButtons,
-		6: create("TextLabel")({ Name: "EquippedLabel", Size: UDim2.fromOffset(180, 18), Position: UDim2.fromOffset(24, 80), BackgroundTransparency: 1, Text: "EQUIPPED PETS", TextSize: 12, FontFace: Theme.fonts.bold, TextColor3: Color3.fromRGB(125, 145, 180), TextXAlignment: Enum.TextXAlignment.Left }),
-		7: teamPower,
-		8: equippedHolder,
-		9: otherDivider,
-		10: inventory,
-		11: bottomActions,
+		6: teamPower,
+		7: equippedHolder,
+		8: otherDivider,
+		9: inventory,
+		10: bottomActions,
 	});
 
 	const previewPanel = create("Frame")({
@@ -871,6 +833,7 @@ export function PetsPanel() {
 		Position: UDim2.fromOffset(940, 40),
 		BackgroundColor3: Color3.fromRGB(65, 165, 245),
 		BorderSizePixel: 0,
+		Rotation: 2,
 		ZIndex: Theme.layers.window + 1,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
 		1: create("UIGradient")({ Color: selectedBackground, Rotation: 90 }),
@@ -912,8 +875,8 @@ export function PetsPanel() {
 		titleStrokeThickness: 4,
 		titleZIndex: 100,
 		closeSize: UDim2.fromOffset(58, 58),
-		closePosition: UDim2.fromOffset(1262, -16),
-		closeAnchorPoint: new Vector2(1, 0),
+		closePosition: UDim2.fromOffset(920, 0),
+		closeAnchorPoint: new Vector2(0.5, 0.5),
 		closeTextSize: 36,
 		closeOutlineThickness: 4,
 		closeCornerRadius: 14,
