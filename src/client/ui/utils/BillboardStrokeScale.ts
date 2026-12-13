@@ -72,11 +72,7 @@ function getNextThickness(
 ): number {
 	const fovFactor = math.tan(math.rad(options.referenceFov) / 2) / math.tan(math.rad(fieldOfView) / 2);
 	const scale = (options.referenceDistance * fovFactor) / math.max(distance, 1);
-	return math.clamp(
-		entry.BaseThickness * scale,
-		math.min(options.minThickness, entry.BaseThickness),
-		entry.BaseThickness,
-	);
+	return math.max(entry.BaseThickness * scale, math.min(options.minThickness, entry.BaseThickness));
 }
 
 function updateStroke(
