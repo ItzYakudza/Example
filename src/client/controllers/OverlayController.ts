@@ -176,14 +176,28 @@ function getViewportScale(): number {
 	return math.clamp(camera.ViewportSize.Y / CONFIG.ReferenceHeight, CONFIG.MinScale, CONFIG.MaxScale);
 }
 
-/** Converts a viewport-space point into the coordinate space of the object's own ScreenGui. */
+/** Uses PlayerGui hit-testing first, with a small inset-aware bounds fallback. */
 function pointInside(object: GuiObject, point: Vector2): boolean {
+	const playerGui = player.WaitForChild("PlayerGui") as PlayerGui;
+	const hits = playerGui.GetGuiObjectsAtPosition(point.X, point.Y);
+
+	for (const hit of hits) {
+		if (hit === object || hit.IsDescendantOf(object)) return true;
+	}
+
 	const gui = object.FindFirstAncestorWhichIsA("ScreenGui");
 	const inset = gui !== undefined && !gui.IgnoreGuiInset ? GuiService.GetGuiInset()[0] : Vector2.zero;
 	const relative = point.sub(inset);
 	const position = object.AbsolutePosition;
 	const size = object.AbsoluteSize;
-	return relative.X >= position.X && relative.X <= position.X + size.X && relative.Y >= position.Y && relative.Y <= position.Y + size.Y;
+	const padding = 4;
+
+	return (
+		relative.X >= position.X - padding &&
+		relative.X <= position.X + size.X + padding &&
+		relative.Y >= position.Y - padding &&
+		relative.Y <= position.Y + size.Y + padding
+	);
 }
 
 /** False when the source control was destroyed or one of its ancestors is hidden (for example, a closed window). */
