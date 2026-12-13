@@ -493,22 +493,22 @@ export function PetsPanel() {
 	});
 	const equippedHolder = create("Frame")({
 		Name: "EquippedPets",
-		Size: new UDim2(1, -32, 0, 88),
-		Position: UDim2.fromOffset(16, 84),
+		Size: new UDim2(1, -40, 0, 114),
+		Position: UDim2.fromOffset(20, 98),
 		BackgroundTransparency: 1,
 		0: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
-			Padding: new UDim(0, 9),
+			Padding: new UDim(0, 12),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		1: equippedCards,
 	});
 	const otherDivider = create("Frame")({
 		Name: "OtherPetsDivider",
-		Size: new UDim2(1, -34, 0, 24),
-		Position: UDim2.fromOffset(17, 179),
+		Size: new UDim2(1, -48, 0, 28),
+		Position: UDim2.fromOffset(24, 224),
 		BackgroundTransparency: 1,
 		0: create("Frame")({
 			Size: new UDim2(1, 0, 0, 2),
@@ -518,24 +518,24 @@ export function PetsPanel() {
 			BorderSizePixel: 0,
 		}),
 		1: create("TextLabel")({
-			Size: UDim2.fromOffset(150, 24),
+			Size: UDim2.fromOffset(170, 28),
 			Position: UDim2.fromScale(0.5, 0.5),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundColor3: WHITE,
 			BorderSizePixel: 0,
 			Text: "Other Pets",
-			TextSize: 18,
+			TextSize: 21,
 			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(120, 130, 150),
+			TextColor3: Color3.fromRGB(95, 165, 245),
 		}),
 	});
 	const inventory = create("ScrollingFrame")({
 		Name: "OtherPetsGrid",
-		Size: new UDim2(1, -28, 0, 284),
-		Position: UDim2.fromOffset(14, 207),
+		Size: new UDim2(1, -36, 0, 410),
+		Position: UDim2.fromOffset(18, 258),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		ScrollBarThickness: 7,
+		ScrollBarThickness: 8,
 		ScrollBarImageColor3: Color3.fromRGB(155, 165, 185),
 		CanvasSize: UDim2.fromOffset(0, 0),
 		AutomaticCanvasSize: Enum.AutomaticSize.Y,
@@ -546,8 +546,8 @@ export function PetsPanel() {
 			PaddingLeft: new UDim(0, 6), PaddingRight: new UDim(0, 6),
 		}),
 		1: create("UIGridLayout")({
-			CellSize: UDim2.fromOffset(86, 86),
-			CellPadding: UDim2.fromOffset(8, 8),
+			CellSize: UDim2.fromOffset(112, 112),
+			CellPadding: UDim2.fromOffset(10, 10),
 			FillDirection: Enum.FillDirection.Horizontal,
 			FillDirectionMaxCells: 7,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
@@ -720,8 +720,8 @@ export function PetsPanel() {
 		}),
 		5: create("Frame")({
 			Name: "PreviewActions",
-			Size: new UDim2(1, -16, 0, 50),
-			Position: UDim2.fromOffset(8, 416),
+			Size: new UDim2(1, -28, 0, 62),
+			Position: UDim2.fromOffset(14, 536),
 			BackgroundTransparency: 1,
 			0: create("UIListLayout")({
 				FillDirection: Enum.FillDirection.Horizontal,
