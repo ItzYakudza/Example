@@ -628,7 +628,7 @@ export function PetsPanel() {
 		3: create("Frame")({
 			Name: "VariantPills",
 			Size: new UDim2(1, -20, 0, 26),
-			Position: UDim2.fromOffset(10, 244),
+			Position: UDim2.fromOffset(10, 280),
 			BackgroundTransparency: 1,
 			0: create("UIListLayout")({
 				FillDirection: Enum.FillDirection.Horizontal,
@@ -643,7 +643,7 @@ export function PetsPanel() {
 		4: create("Frame")({
 			Name: "StatsBox",
 			Size: new UDim2(1, -28, 0, 112),
-			Position: UDim2.fromOffset(14, 286),
+			Position: UDim2.fromOffset(14, 316),
 			BackgroundColor3: Color3.fromRGB(15, 20, 32),
 			BackgroundTransparency: 0.45,
 			BorderSizePixel: 0,
