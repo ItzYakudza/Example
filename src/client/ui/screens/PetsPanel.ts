@@ -325,9 +325,25 @@ export function PetsPanel() {
 			backgroundTransparency: 1,
 			cornerRadius: 12,
 		}, undefined);
+		const petIcon = create("ImageLabel")({
+			Name: "PetIcon",
+			Size: UDim2.fromOffset(viewportSize, viewportSize),
+			Position: UDim2.fromScale(0.5, 0.36),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: "",
+			ScaleType: Enum.ScaleType.Fit,
+			Visible: false,
+			ZIndex: 2,
+		});
 		effect(() => {
+			const current = record();
+			const definitionIcon = current ? getPet(current.PetId)?.Icon : undefined;
 			const visual = PetController.getPetVisual(id);
-			fillViewport(viewport, visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
+			petIcon.Visible = definitionIcon !== undefined && definitionIcon !== "";
+			petIcon.Image = definitionIcon ?? "";
+			viewport.Visible = definitionIcon === undefined || definitionIcon === "";
+			fillViewport(viewport, definitionIcon ? undefined : visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
 		});
 
 		const shiny = record()?.Shiny === true;
@@ -382,6 +398,7 @@ export function PetsPanel() {
 			1: create("UIGradient")({ Color: background, Rotation: () => record()?.Variant === "Rainbow" ? 35 : 90 }),
 			2: cardOutline,
 			3: viewport,
+			13: petIcon,
 			11: shine,
 			4: petNameLabel,
 			5: create("TextLabel")({
@@ -446,10 +463,11 @@ export function PetsPanel() {
 				1: create("UIStroke")({ Color: BLACK, Thickness: 1.5 }),
 			}),
 			12: create("TextLabel")({
-				Name: "ShinyBadge", Size: UDim2.fromOffset(20, 18),
+				Name: "ShinyBadge", Size: UDim2.fromOffset(38, 16),
 				Position: new UDim2(1, -4, 0, 22), AnchorPoint: new Vector2(1, 0),
-				BackgroundTransparency: 1, Text: "✨", TextSize: 15,
-				FontFace: Theme.fonts.bold, TextColor3: WHITE,
+				BackgroundTransparency: 1, Text: "SHINY", TextSize: 9,
+				FontFace: Theme.fonts.display, TextColor3: WHITE,
+				TextStrokeColor3: BLACK, TextStrokeTransparency: 0.25,
 				0: create("UIGradient")({ Color: SHINY_GRADIENT, Rotation: 90 }),
 				Visible: () => record()?.Shiny === true, ZIndex: 3,
 			}),
@@ -727,16 +745,36 @@ export function PetsPanel() {
 
 	const previewViewport = PetViewport({
 		name: "SelectedPetViewport",
-		size: UDim2.fromOffset(205, 205),
-		position: UDim2.fromOffset(67, 70),
+		size: UDim2.fromScale(1, 1),
 		backgroundColor: Color3.fromRGB(55, 145, 235),
 		backgroundTransparency: 1,
 		cornerRadius: 18,
 	});
+	const previewIcon = create("ImageLabel")({
+		Name: "SelectedPetIcon",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundTransparency: 1,
+		Image: "",
+		ScaleType: Enum.ScaleType.Fit,
+		Visible: false,
+	});
+	const previewVisual = create("Frame")({
+		Name: "SelectedPetVisual",
+		Size: UDim2.fromOffset(205, 205),
+		Position: UDim2.fromOffset(67, 70),
+		BackgroundTransparency: 1,
+		[0]: previewViewport,
+		[1]: previewIcon,
+	});
 	effect(() => {
 		const id = selectedId();
+		const current = id ? PetController.getPet(id) : undefined;
 		const visual = id ? PetController.getPetVisual(id) : undefined;
-		fillViewport(previewViewport, visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
+		const icon = current ? getPet(current.PetId)?.Icon : undefined;
+		previewIcon.Visible = icon !== undefined && icon !== "";
+		previewIcon.Image = icon ?? "";
+		previewViewport.Visible = icon === undefined || icon === "";
+		fillViewport(previewViewport, icon ? undefined : visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
 	});
 	const emptyPreview = create("TextLabel")({
 		Name: "SelectPrompt",
@@ -782,7 +820,7 @@ export function PetsPanel() {
 			0: create("UIGradient")({ Color: () => rarityGradient(selectedRarityColor()), Rotation: 90 }),
 			1: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
 		}),
-		2: previewViewport,
+		2: previewVisual,
 		3: create("Frame")({
 			Name: "VariantPills",
 			Size: new UDim2(1, -20, 0, 26),
@@ -1017,32 +1055,6 @@ export function PetsPanel() {
 		1: previewPanel,
 	});
 
-	const title = create("TextLabel")({
-		Name: "PetsTitle",
-		Size: UDim2.fromOffset(230, 64),
-		Position: UDim2.fromOffset(26, -24),
-		BackgroundTransparency: 1,
-		Text: "PETS",
-		TextSize: 48,
-		FontFace: Theme.fonts.display,
-		TextColor3: Color3.fromRGB(85, 190, 255),
-		TextXAlignment: Enum.TextXAlignment.Left,
-		[0]: create("UIStroke")({ Color: BLACK, Thickness: 4 }),
-	});
-	const close = FeatureButton({
-		name: "PetsClose",
-		text: "X",
-		size: UDim2.fromOffset(58, 58),
-		position: UDim2.fromOffset(920, 0),
-		gradient: Theme.gradients.windowClose,
-		outlineColor: BLACK,
-		outlineThickness: 4,
-		cornerRadius: 14,
-		lipHeight: 7,
-		textSize: 36,
-		onClick: () => { if (!UiStore.isTransitioning()) UiStore.close("pets"); },
-	});
-
 	return Window({
 		name: "PetsPanel",
 		size: UDim2.fromOffset(1280, 720),
@@ -1051,8 +1063,8 @@ export function PetsPanel() {
 		instantClose: UiStore.isInstantClosing("pets"),
 		isFully: true,
 		background: false,
-		title,
-		close,
+		title: false,
+		close: false,
 		content: panels,
 	});
 }
