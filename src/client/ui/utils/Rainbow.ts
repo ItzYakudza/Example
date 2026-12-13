@@ -1,13 +1,46 @@
-import { TweenService } from "@rbxts/services";
+import { RunService } from "@rbxts/services";
 import { Theme } from "client/ui/theme/Theme";
 
 interface RainbowEffect {
 	gradient: UIGradient;
-	tween: Tween;
 	connection: RBXScriptConnection;
+	animationConnection: RBXScriptConnection;
+	phase: number;
+	speed: number;
 }
 
 const effects = new Map<Instance, RainbowEffect>();
+
+const SAMPLE_COUNT = 24;
+
+function sampleColor(sequence: ColorSequence, time: number): Color3 {
+	const keypoints = sequence.Keypoints;
+	const position = time % 1;
+
+	for (let index = 1; index < keypoints.size(); index++) {
+		const previous = keypoints[index - 1];
+		const next = keypoints[index];
+
+		if (position <= next.Time) {
+			const alpha = (position - previous.Time) / (next.Time - previous.Time);
+			return previous.Value.Lerp(next.Value, alpha);
+		}
+	}
+
+	return keypoints[keypoints.size - 1].Value;
+}
+
+function updateGradient(effect: RainbowEffect): void {
+	const keypoints = new Array<ColorSequenceKeypoint>();
+
+	for (let index = 0; index <= SAMPLE_COUNT; index++) {
+		const position = index / SAMPLE_COUNT;
+		const color = sampleColor(Theme.gradients.rainbow, position + effect.phase);
+		keypoints.push(new ColorSequenceKeypoint(position, color));
+	}
+
+	effect.gradient.Color = new ColorSequence(keypoints);
+}
 
 /**
  * Applies the shared Theme rainbow gradient to text, a UIStroke, or a GuiObject.
@@ -19,20 +52,25 @@ export const Rainbow = {
 
 		const gradient = new Instance("UIGradient");
 		gradient.Name = "RainbowGradient";
-		gradient.Color = Theme.gradients.rainbow;
 		gradient.Rotation = 0;
-		gradient.Offset = new Vector2(-1, 0);
+		gradient.Offset = Vector2.zero;
 		gradient.Parent = target;
 
-		const tween = TweenService.Create(
+		const effect: RainbowEffect = {
 			gradient,
-			new TweenInfo(1 / math.max(speed, 0.01), Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false),
-			{ Offset: new Vector2(1, 0) },
-		);
+			phase: 0,
+			speed: math.max(speed, 0),
+			connection: target.Destroying.Connect(() => this.Stop(target)),
+			animationConnection: undefined!,
+		};
 
-		const connection = target.Destroying.Connect(() => this.Stop(target));
-		effects.set(target, { gradient, tween, connection });
-		tween.Play();
+		updateGradient(effect);
+		effect.animationConnection = RunService.RenderStepped.Connect((deltaTime) => {
+			effect.phase = (effect.phase + deltaTime * effect.speed) % 1;
+			updateGradient(effect);
+		});
+
+		effects.set(target, effect);
 
 		return () => this.Stop(target);
 	},
@@ -43,7 +81,7 @@ export const Rainbow = {
 
 		effects.delete(target);
 		effect.connection.Disconnect();
-		effect.tween.Cancel();
+		effect.animationConnection.Disconnect();
 		effect.gradient.Destroy();
 	},
 
