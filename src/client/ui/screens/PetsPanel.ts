@@ -431,8 +431,7 @@ export function PetsPanel() {
 
 	const searchButton = FeatureButton({
 		name: "SearchToggle",
-		text: "",
-		icon: Assets.pets,
+		text: "🔍",
 		size: UDim2.fromOffset(42, 42),
 		position: new UDim2(1, -222, 0, 10),
 		anchorPoint: new Vector2(1, 0),
@@ -485,6 +484,7 @@ export function PetsPanel() {
 		Position: UDim2.fromOffset(0, 53),
 		BackgroundTransparency: 1,
 		Text: () => "Team Power x" + formatCompact(equippedPower()),
+		0: create("ImageLabel")({ Name: "GemIcon", Size: UDim2.fromOffset(25, 25), Position: new UDim2(0.5, -112, 0.5, 0), AnchorPoint: new Vector2(0.5, 0.5), BackgroundTransparency: 1, Image: Assets.gem, ScaleType: Enum.ScaleType.Fit }),
 		TextSize: 21,
 		FontFace: Theme.fonts.display,
 		TextColor3: Color3.fromRGB(55, 135, 225),
@@ -881,6 +881,7 @@ export function PetsPanel() {
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
 				Text: () => equipped().size() + "/" + equippedLimit(),
+				3: create("ImageLabel")({ Name: "EquipIcon", Size: UDim2.fromOffset(25, 25), Position: UDim2.fromOffset(5, 8), BackgroundTransparency: 1, Image: Assets.equipPets, ScaleType: Enum.ScaleType.Fit }),
 				TextSize: 15,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(45, 85, 145),
@@ -899,6 +900,7 @@ export function PetsPanel() {
 				Size: UDim2.fromScale(1, 1),
 				BackgroundTransparency: 1,
 				Text: () => shown().size() + "/" + storageLimit(),
+				3: create("ImageLabel")({ Name: "StorageIcon", Size: UDim2.fromOffset(25, 25), Position: UDim2.fromOffset(5, 8), BackgroundTransparency: 1, Image: Assets.petStorage, ScaleType: Enum.ScaleType.Fit }),
 				TextSize: 15,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(75, 85, 115),
