@@ -19,7 +19,6 @@ export interface WindowProps {
 	/** Replace the standard padded content container with a custom body. */
 	content?: Instance;
 	active?: boolean;
-	backgroundActive?: boolean;
 	instantClose?: () => boolean;
 	isFully?: boolean;
 }
@@ -184,9 +183,12 @@ export function Window(props: WindowProps) {
 	const background = props.background === false ? undefined : props.background ?? createDefaultBackground();
 	if (background) windowKids[childIndex++] = background;
 
-	const title = props.title === false || props.title === undefined
-		? undefined
-		: typeIs(props.title, "Instance") ? props.title : createDefaultTitle(props.title);
+	let title: Instance | undefined;
+	if (props.title !== undefined && props.title !== false) {
+		title = typeIs(props.title, "Instance")
+			? props.title as Instance
+			: createDefaultTitle(props.title as string | (() => string));
+	}
 	if (title) windowKids[childIndex++] = title;
 
 	const close = props.close === false ? undefined : props.close ?? createDefaultClose(props.onClose);
