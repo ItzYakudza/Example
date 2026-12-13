@@ -5,7 +5,7 @@ import { centeredAnchorPosition } from "client/ui/utils/buttonAnimation";
 import { onPointerRelease } from "client/ui/utils/pointer";
 
 const STYLE = {
-	LipHeight: 6,
+	LipHeight: 4,
 	LipDarken: 0.52,
 	OutlineThickness: 3.5,
 	AnimationDuration: 0.08,
