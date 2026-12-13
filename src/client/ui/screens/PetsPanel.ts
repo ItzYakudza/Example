@@ -234,8 +234,8 @@ export function PetsPanel() {
 			return rarityGradient(rarityColor());
 		};
 		const isSelected = () => selectedId() === id;
-		const cardSize = equippedCard ? 76 : 86;
-		const viewportSize = equippedCard ? 58 : 70;
+		const cardSize = equippedCard ? 104 : 112;
+		const viewportSize = equippedCard ? 82 : 90;
 		const action = FeatureButton({
 			name: "PetCard_" + id,
 			size: UDim2.fromScale(1, 1),
@@ -253,11 +253,11 @@ export function PetsPanel() {
 		const viewport = PetViewport({
 			name: "PetModel",
 			size: UDim2.fromOffset(viewportSize, viewportSize),
-			position: UDim2.fromScale(0.5, 0.42),
+			position: UDim2.fromScale(0.5, 0.44),
 			anchorPoint: new Vector2(0.5, 0.5),
 			backgroundColor: WHITE,
 			backgroundTransparency: 1,
-			cornerRadius: 9,
+			cornerRadius: 12,
 			zIndex: 3,
 		}, record()?.PetId ?? "", record()?.Variant ?? "Normal");
 		viewport.ZIndex = 3;
@@ -277,21 +277,21 @@ export function PetsPanel() {
 			1: create("UIGradient")({ Color: background, Rotation: () => record()?.Variant === "Rainbow" ? 35 : 90 }),
 			2: create("UIStroke")({
 				Color: () => isChecked(id) ? Color3.fromRGB(245, 45, 65) : isSelected() ? WHITE : OUTLINE,
-				Thickness: () => isChecked(id) || isSelected() ? 4 : 3,
+				Thickness: () => isChecked(id) || isSelected() ? 4.5 : 3.5,
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			3: viewport,
 			4: create("TextLabel")({
 				Name: "Power",
-				Size: new UDim2(1, -8, 0, equippedCard ? 18 : 20),
-				Position: new UDim2(0, 5, 1, -3),
+				Size: new UDim2(1, -12, 0, 24),
+				Position: new UDim2(0, 8, 1, -5),
 				AnchorPoint: new Vector2(0, 1),
 				BackgroundTransparency: 1,
 				Text: () => {
 					const current = record();
 					return current ? "x" + formatCompact(getPetMultiplier(current)) : "";
 				},
-				TextSize: equippedCard ? 14 : 16,
+				TextSize: equippedCard ? 19 : 21,
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
 				TextXAlignment: Enum.TextXAlignment.Left,
