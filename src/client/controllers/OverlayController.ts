@@ -50,8 +50,11 @@ type PointerMode = "Mouse" | "Touch" | "Selection";
 
 interface OverlayStyle {
 	background: Color3;
+	backgroundBottom?: Color3;
 	strokeColor: Color3;
 	strokeThickness: number;
+	rarityColor: Color3;
+	shadow: boolean;
 	corner: number;
 	paddingX: number;
 	paddingY: number;
@@ -147,11 +150,14 @@ function isObjectShown(object: GuiObject): boolean {
 	return true;
 }
 
-function resolveStyle(background: Color3, outline: Color3, rarity?: Color3): OverlayStyle {
+function resolveStyle(background: Color3, outline: Color3, rarity: Color3, backgroundBottom?: Color3, shadow = true): OverlayStyle {
 	return {
 		background,
-		strokeColor: rarity ?? outline,
-		strokeThickness: 4,
+		backgroundBottom,
+		strokeColor: outline,
+		strokeThickness: 3,
+		rarityColor: rarity,
+		shadow,
 		corner: 14,
 		paddingX: 16,
 		paddingY: 9,
@@ -163,7 +169,6 @@ function resolveStyle(background: Color3, outline: Color3, rarity?: Color3): Ove
 		textSize: 20,
 		titleSize: 28,
 		textStroke: undefined,
-		shadow: true,
 		wrap: true,
 		truncate: false,
 		centered: true,
@@ -321,12 +326,21 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		PaddingRight: new UDim(0, style.paddingX),
 	});
 
-	const stroke = create("UIStroke")({
+	const outlineStroke = create("UIStroke")({
 		Name: "Outline",
 		ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		LineJoinMode: Enum.LineJoinMode.Round,
 		Color: style.strokeColor,
-		Thickness: style.strokeThickness,
+		Thickness: 3,
+		ZIndex: 1,
+	});
+	const rarityStroke = create("UIStroke")({
+		Name: "RarityOutline",
+		ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+		LineJoinMode: Enum.LineJoinMode.Round,
+		Color: style.rarityColor,
+		Thickness: 6,
+		ZIndex: 0,
 	});
 
 	const surface = create("Frame")({
@@ -337,8 +351,9 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		BorderSizePixel: 0,
 		ZIndex: 1,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, style.corner) }),
-		[1]: stroke,
-		[2]: create("UIGradient")({ Color: new ColorSequence(style.background, style.background), Rotation: 90 }),
+		[1]: outlineStroke,
+		[2]: rarityStroke,
+		[3]: create("UIGradient")({ Color: new ColorSequence(style.background, style.backgroundBottom ?? style.background), Rotation: 90 }),
 	});
 
 	// Children live in their own transparent frame so the surface gradient never tints text.
@@ -404,11 +419,13 @@ export class OverlayObject {
 	private builder?: OverlayBuilder;
 	private backgroundColor = WHITE;
 	private outlineColor = BLACK;
-	private rarityColor?: Color3;
+	private rarityColor = WHITE;
+	private backgroundBottom?: Color3;
+	private shadowEnabled = true;
 	private container?: Frame;
 	private uiScale?: UIScale;
 	private openTween?: Tween;
-	private style: OverlayStyle = resolveStyle(WHITE, BLACK);
+	private style: OverlayStyle = resolveStyle(WHITE, BLACK, WHITE);
 	private pointerMode: PointerMode = "Mouse";
 	private ready = false;
 	private quickSwitch = false;
@@ -428,10 +445,21 @@ export class OverlayObject {
 		return this;
 	}
 
+	/** Sets an optional vertical background gradient without changing the base color. */
+	public SetBackgroundGradient(bottomColor?: Color3): this {
+		this.backgroundBottom = bottomColor;
+		return this;
+	}
+
+	/** Enables or disables the tooltip shadow. */
+	public SetShadowEnabled(enabled: boolean): this {
+		this.shadowEnabled = enabled;
+		return this;
+	}
+
 	/** Sets the standard outer outline color. Defaults to black and clears the rarity override. */
 	public SetOutlineColor(color: Color3 = BLACK): this {
 		this.outlineColor = color;
-		this.rarityColor = undefined;
 		return this;
 	}
 
@@ -587,7 +615,7 @@ export class OverlayObject {
 		if (activeOverlay && activeOverlay !== this) activeOverlay.Hide();
 		activeOverlay = this;
 
-		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor);
+		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.shadowEnabled);
 		const { holder, blocks, scale } = buildHolder(this.style);
 		holder.Name = "Overlay_" + this.Object.Name;
 		holder.Parent = getScreenGui();
