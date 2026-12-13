@@ -91,7 +91,7 @@ export function TutorialOverlay() {
 			BorderSizePixel: 0,
 			Active: true,
 			Selectable: false,
-			ZIndex: OVERLAY_Z + 1,
+			ZIndex: 0,
 		});
 
 	const overlay = create("Frame")({
@@ -102,7 +102,6 @@ export function TutorialOverlay() {
 		BorderSizePixel: 0,
 		Active: false,
 		Visible: visible,
-		ZIndex: OVERLAY_Z,
 		[0]: mask("TutorialDimTop", () => UDim2.fromOffset(0, 0), () => UDim2.fromOffset(screenWidth(), targetY())),
 		[1]: mask(
 			"TutorialDimBottom",
@@ -122,7 +121,7 @@ export function TutorialOverlay() {
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			Active: false,
-			ZIndex: OVERLAY_Z + 2,
+			ZIndex: 1,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 			[1]: create("UIStroke")({ Color: Color3.fromRGB(255, 218, 92), Thickness: 4 }),
 		}),
@@ -134,7 +133,7 @@ export function TutorialOverlay() {
 			BackgroundColor3: Color3.fromRGB(30, 35, 67),
 			BorderSizePixel: 0,
 			Active: true,
-			ZIndex: OVERLAY_Z + 3,
+			ZIndex: 2,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 20) }),
 			[1]: create("UIStroke")({ Color: Color3.fromRGB(10, 13, 30), Thickness: 4 }),
 			[2]: create("UIGradient")({
@@ -147,8 +146,7 @@ export function TutorialOverlay() {
 				Position: UDim2.fromOffset(0, 16),
 				BackgroundColor3: Color3.fromRGB(255, 207, 78),
 				BorderSizePixel: 0,
-				ZIndex: OVERLAY_Z + 4,
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			}),
 			[4]: create("TextLabel")({
 				Name: "TipBadge",
@@ -160,8 +158,7 @@ export function TutorialOverlay() {
 				TextColor3: Color3.fromRGB(255, 255, 255),
 				TextSize: 14,
 				FontFace: Theme.fonts.display,
-				ZIndex: OVERLAY_Z + 4,
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				[1]: create("UIStroke")({ Color: Color3.fromRGB(15, 75, 110), Thickness: 2 }),
 			}),
 			[5]: create("TextLabel")({
@@ -175,8 +172,7 @@ export function TutorialOverlay() {
 				TextSize: 15,
 				FontFace: Theme.fonts.bold,
 				TextXAlignment: Enum.TextXAlignment.Right,
-				ZIndex: OVERLAY_Z + 4,
-			}),
+				}),
 			[6]: create("TextLabel")({
 				Name: "TipTitle",
 				Size: new UDim2(1, -44, 0, 34),
@@ -188,8 +184,7 @@ export function TutorialOverlay() {
 				FontFace: Theme.fonts.display,
 				TextXAlignment: Enum.TextXAlignment.Left,
 				TextTruncate: Enum.TextTruncate.AtEnd,
-				ZIndex: OVERLAY_Z + 4,
-				[0]: create("UIStroke")({ Color: Color3.fromRGB(22, 22, 38), Thickness: 2 }),
+					[0]: create("UIStroke")({ Color: Color3.fromRGB(22, 22, 38), Thickness: 2 }),
 			}),
 			[7]: create("TextLabel")({
 				Name: "TipText",
@@ -203,8 +198,7 @@ export function TutorialOverlay() {
 				TextWrapped: true,
 				TextXAlignment: Enum.TextXAlignment.Left,
 				TextYAlignment: Enum.TextYAlignment.Top,
-				ZIndex: OVERLAY_Z + 4,
-			}),
+				}),
 			[8]: create("TextLabel")({
 				Name: "TipHint",
 				Size: UDim2.fromOffset(190, 18),
@@ -215,22 +209,19 @@ export function TutorialOverlay() {
 				TextSize: 11,
 				FontFace: Theme.fonts.bold,
 				TextXAlignment: Enum.TextXAlignment.Left,
-				ZIndex: OVERLAY_Z + 4,
-			}),
+				}),
 			[9]: create("Frame")({
 				Name: "TipProgressTrack",
 				Size: new UDim2(1, -44, 0, 5),
 				Position: UDim2.fromOffset(22, TIP_HEIGHT - 10),
 				BackgroundColor3: Color3.fromRGB(13, 18, 38),
 				BorderSizePixel: 0,
-				ZIndex: OVERLAY_Z + 4,
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				[1]: create("Frame")({
 					Name: "TipProgressFill",
 					Size: () => UDim2.fromScale(stepNumber() / TUTORIAL_STEPS.size(), 1),
 					BackgroundColor3: Color3.fromRGB(255, 211, 91),
 					BorderSizePixel: 0,
-					ZIndex: OVERLAY_Z + 5,
 					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				}),
 			}),
@@ -240,7 +231,6 @@ export function TutorialOverlay() {
 				Position: new UDim2(1, -16, 0, 14),
 				AnchorPoint: new Vector2(1, 0),
 				BackgroundTransparency: 1,
-				ZIndex: OVERLAY_Z + 5,
 				[0]: FeatureButton({
 					name: "SkipTutorial",
 					size: UDim2.fromScale(1, 1),
@@ -253,7 +243,6 @@ export function TutorialOverlay() {
 					lipHeight: 2,
 					outlineColor: Color3.fromRGB(20, 24, 43),
 					outlineThickness: 2,
-					zIndex: OVERLAY_Z + 5,
 					onClick: () => {
 						dismissed(true);
 						Network.fireServer("CompleteTutorial");
