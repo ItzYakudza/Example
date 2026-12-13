@@ -4,7 +4,7 @@ import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord } from "shared/data/PlayerData";
 import { MAX_EQUIPPED_PETS, PET_FOLLOW, PetMovementType, getPet } from "shared/config/Pets";
 import {
-	FOLLOWER_HIGHLIGHT_LIMIT, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, getPrimary, preparePet, setPivot,
+	addPetOutline, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, getPrimary, preparePet, setPivot,
 } from "./PetVisuals";
 
 const PET_ROOT_NAME = "LocalPets";
@@ -30,7 +30,7 @@ interface Follower {
 }
 interface OwnerState {
 	Player: Player;
-	Folder: Folder;
+	Model: Model;
 	Followers: Follower[];
 	Accumulator: number;
 }
@@ -67,15 +67,22 @@ function rebuildRayFilter() {
 
 function ensureOwner(player: Player): OwnerState {
 	let state = owners.get(player.UserId);
-	if (state && state.Folder.Parent) return state;
-	const folder = new Instance("Folder");
-	folder.Name = tostring(player.UserId);
-	folder.Parent = ensureRoot();
-	if (state) {
-		state.Folder = folder;
+	if (state && state.Model.Parent) {
+		if (!state.Model.FindFirstChild("PetOutline")) addPetOutline(state.Model, 0.82);
 		return state;
 	}
-	state = { Player: player, Folder: folder, Followers: [], Accumulator: 0 };
+
+	const model = new Instance("Model");
+	model.Name = tostring(player.UserId);
+	model.Parent = ensureRoot();
+	addPetOutline(model, 0.82);
+
+	if (state) {
+		state.Model = model;
+		return state;
+	}
+
+	state = { Player: player, Model: model, Followers: [], Accumulator: 0 };
 	owners.set(player.UserId, state);
 	return state;
 }
@@ -90,20 +97,23 @@ function setHidden(follower: Follower, hidden: boolean) {
 // ---------------------------------------------------------------------------
 // Pooling and syncing
 // ---------------------------------------------------------------------------
-function acquireFollower(record: PetRecord, folder: Folder): Follower {
+function acquireFollower(record: PetRecord, ownerModel: Model): Follower {
 	const key = followerKey(record);
 	const model = followerPool.get(key)?.pop() ?? createPetModel(record.PetId, record.Variant);
-	const parts = preparePet(model);
+	preparePet(model);
+	const extents = getExtents(model);
+	applyLook(model, record);
+	const parts = collectParts(model);
 	model.Name = record.PetId + "_" + record.Id;
-	applyLook(model, record, FOLLOWER_HIGHLIGHT_LIMIT);
-	model.Parent = folder;
+	model.Parent = ownerModel;
+
 	const follower: Follower = {
 		RecordId: record.Id,
 		Key: key,
 		Movement: getPet(record.PetId)?.Movement ?? "Walk",
-		Height: getExtents(model).Y,
-		Width: getExtents(model).X,
-		Depth: getExtents(model).Z,
+		Height: extents.Y,
+		Width: extents.X,
+		Depth: extents.Z,
 		WalkBlend: 0,
 		Phase: math.random() * math.pi * 2,
 		AnimationSpeed: 2.4 + math.random() * 1.2,
@@ -143,7 +153,7 @@ function syncOwner(player: Player, records: PetRecord[]) {
 		if (existing) {
 			reused.add(existing.RecordId);
 			ordered.push(existing);
-		} else ordered.push(acquireFollower(record, state.Folder));
+		} else ordered.push(acquireFollower(record, state.Model));
 	}
 	for (const follower of state.Followers) if (!reused.has(follower.RecordId)) releaseFollower(follower);
 	state.Followers = ordered;
@@ -153,7 +163,7 @@ function removeOwner(userId: number) {
 	const state = owners.get(userId);
 	if (state) {
 		for (const follower of state.Followers) follower.Model.Destroy();
-		state.Folder.Destroy();
+		state.Model.Destroy();
 		owners.delete(userId);
 	}
 	snapshots.delete(userId);
