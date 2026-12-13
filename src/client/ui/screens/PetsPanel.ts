@@ -790,55 +790,16 @@ export function PetsPanel() {
 				else PetController.equipBest();
 			},
 		}),
-		2: FeatureButton({
-			name: "BulkDelete",
-			text: () => actionMode() === "Delete" && checkedIds().size() > 0
-				? confirmKey() === "MULTI_DEL" ? "✓" : "×"
-				: "×",
-			size: UDim2.fromOffset(46, 46),
-			position: UDim2.fromOffset(392, 27),
-			anchorPoint: new Vector2(0.5, 0.5),
-			textSize: 21,
-			cornerRadius: 11,
-			gradient: Theme.gradients.red,
-			onClick: () => {
-				if (actionMode() !== "Delete") {
-					switchMode("Delete");
-					return;
-				}
-				const ids = checkedIds();
-				if (ids.size() === 0) {
-					switchMode("Equip");
-					return;
-				}
-				if (!askConfirm("MULTI_DEL")) return;
-				PetController.deletePets(ids);
-				switchMode("Equip");
-			},
-		}),
-		3: FeatureButton({
-			name: "SortPets",
-			text: () => "↕",
-			size: UDim2.fromOffset(46, 46),
-			position: UDim2.fromOffset(444, 27),
-			anchorPoint: new Vector2(0.5, 0.5),
-			textSize: 26,
-			cornerRadius: 11,
-			gradient: new ColorSequence(Color3.fromRGB(85, 190, 255), Color3.fromRGB(30, 115, 220)),
-			onClick: () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]),
-		}),
-		4: FeatureButton({
-			name: "LockPets",
-			text: () => actionMode() === "Lock" ? "✓" : "",
-			icon: Assets.lock,
-			size: UDim2.fromOffset(46, 46),
-			position: UDim2.fromOffset(496, 27),
-			anchorPoint: new Vector2(0.5, 0.5),
-			textSize: 21,
-			cornerRadius: 11,
-			gradient: new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)),
-			onClick: () => switchMode("Lock"),
-		}),
+		2: makeIconButton("BulkDelete", () => actionMode() === "Delete" && checkedIds().size() > 0 ? (confirmKey() === "MULTI_DEL" ? "✓" : "×") : "×", UDim2.fromOffset(46, 46), Theme.gradients.red, () => {
+			if (actionMode() !== "Delete") { switchMode("Delete"); return; }
+			const ids = checkedIds();
+			if (ids.size() === 0) { switchMode("Equip"); return; }
+			if (!askConfirm("MULTI_DEL")) return;
+			PetController.deletePets(ids);
+			switchMode("Equip");
+		}, { position: UDim2.fromOffset(392, 27), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
+		3: makeIconButton("SortPets", "↕", UDim2.fromOffset(46, 46), new ColorSequence(Color3.fromRGB(85, 190, 255), Color3.fromRGB(30, 115, 220)), () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]), { position: UDim2.fromOffset(444, 27), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
+		4: makeIconButton("LockPets", "", UDim2.fromOffset(46, 46), () => actionMode() === "Lock" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)), () => switchMode("Lock"), { icon: Assets.lock, position: UDim2.fromOffset(496, 27), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 }),
 		5: create("Frame")({
 			Name: "EquippedCounter",
 			Size: UDim2.fromOffset(88, 42),
