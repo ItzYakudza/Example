@@ -70,6 +70,7 @@ function outlinedText(
 	autoSizeX = false,
 	gradient?: ColorSequence,
 	scale?: () => number,
+	outline = true,
 ) {
 	const children: Record<number, Instance> = {};
 	let childIndex = 0;
@@ -79,11 +80,13 @@ function outlinedText(
 	if (scale !== undefined) {
 		children[childIndex++] = create("UIScale")({ Scale: scale });
 	}
-	children[childIndex] = create("UIStroke")({
-		Color: Theme.colors.textOutline,
-		Thickness: Theme.sizes.textStrokeStrong,
-		LineJoinMode: Enum.LineJoinMode.Bevel,
-	});
+	if (outline) {
+		children[childIndex] = create("UIStroke")({
+			Color: Theme.colors.textOutline,
+			Thickness: Theme.sizes.textStrokeStrong,
+			LineJoinMode: Enum.LineJoinMode.Bevel,
+		});
+	}
 
 	return create("TextLabel")({
 		Name: name,
@@ -172,8 +175,30 @@ export function Currencies() {
 	});
 
 	const rebirthRow = currencyRow("RebirthsRow", Assets.rebirth, 108, 1, [
-		outlinedText("Value", UDim2.fromOffset(480, 60), UDim2.fromOffset(100, 4), rebirths.text, Color3.fromRGB(255, 255, 255), 52, false, undefined, rebirths.pulse),
-		outlinedText("Caption", UDim2.fromOffset(480, 38), UDim2.fromOffset(102, 54), () => "Rebirths", Color3.fromRGB(255, 255, 255), 28),
+		outlinedText(
+			"Value",
+			UDim2.fromOffset(480, 60),
+			UDim2.fromOffset(100, 4),
+			rebirths.text,
+			Color3.fromRGB(255, 255, 255),
+			52,
+			false,
+			undefined,
+			rebirths.pulse,
+			false,
+		),
+		outlinedText(
+			"Caption",
+			UDim2.fromOffset(480, 38),
+			UDim2.fromOffset(102, 54),
+			() => "Rebirths",
+			Color3.fromRGB(255, 255, 255),
+			28,
+			false,
+			undefined,
+			undefined,
+			false,
+		),
 	]);
 	const clicksTextGroup = create("Frame")({
 		Name: "ClicksTextGroup",
