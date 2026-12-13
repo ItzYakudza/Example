@@ -439,7 +439,7 @@ export function PetsPanel() {
 			const def = definition();
 			const variant = current?.Variant ?? "Normal";
 
-			tooltip.AddBlock("PetName", def?.Name ?? "Unknown", { textSize: 30, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
+			tooltip.AddBlock("Title", def?.Name ?? "Unknown", { textSize: 30, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
 			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), textColor: rarityColor() });
 			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: Color3.fromRGB(255, 255, 255), strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), rainbow: variant === "Rainbow", gradient: variant === "Gold" ? PET_CARD.gold : undefined });
 			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: Color3.fromRGB(171, 255, 255) });
