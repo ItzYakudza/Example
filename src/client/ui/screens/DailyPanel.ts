@@ -164,7 +164,7 @@ export function DailyPanel() {
 	const days = create("Frame")({
 		Name: "Days",
 		Size: new UDim2(1, 0, 0, CARD_HEIGHT),
-		LayoutOrder: 1,
+		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 
 		[0]: create("UIGridLayout")({
@@ -190,18 +190,12 @@ export function DailyPanel() {
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("daily"),
 		children: [
-			create("UIListLayout")({
-				Padding: new UDim(0, Theme.sizes.padding),
-				SortOrder: Enum.SortOrder.LayoutOrder,
-				HorizontalAlignment: Enum.HorizontalAlignment.Center,
-				VerticalAlignment: Enum.VerticalAlignment.Top,
-			}),
 			days,
 
 			create("TextLabel")({
 				Name: "Info",
 				Size: new UDim2(1, 0, 0, 34),
-				LayoutOrder: 2,
+				Position: UDim2.fromOffset(0, 180),
 				BackgroundTransparency: 1,
 				Text: () => {
 					const s = state();
@@ -223,7 +217,7 @@ export function DailyPanel() {
 			create("TextLabel")({
 				Name: "Status",
 				Size: new UDim2(1, 0, 0, 26),
-				LayoutOrder: 3,
+				Position: UDim2.fromOffset(0, 226),
 				BackgroundTransparency: 1,
 				Text: () => {
 					const s = state();
@@ -241,7 +235,8 @@ export function DailyPanel() {
 				name: "ClaimButton",
 				text: () => (state().Claimable ? "CLAIM" : "COME BACK LATER"),
 				size: new UDim2(1, 0, 0, 72),
-				layoutOrder: 4,
+				position: UDim2.fromOffset(0, 264),
+				anchorPoint: new Vector2(0, 0),
 				color: () => (state().Claimable ? Color3.fromRGB(70, 200, 100) : Color3.fromRGB(90, 96, 140)),
 				strokeColor: Color3.fromRGB(15, 16, 32),
 				textSize: 36,
