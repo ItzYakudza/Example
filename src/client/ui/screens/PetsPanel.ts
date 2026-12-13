@@ -397,7 +397,7 @@ export function PetsPanel() {
 				const value = record()?.Variant;
 				return value === "Gold" ? "Golden" : value === "Rainbow" ? "Rainbow" : "";
 			});
-			tooltip.SetDynamicHolder("Shiny", () => record()?.Shiny ? "✨ Shiny" : "");
+			tooltip.SetDynamicHolder("Shiny", () => record()?.Shiny ? "✦ SHINY" : "");
 			tooltip.SetDynamicHolder("Power", () => {
 				const value = record();
 				return value ? "x" + string.format("%.2f", getPetMultiplier(value)) + " Click Power" : "";
