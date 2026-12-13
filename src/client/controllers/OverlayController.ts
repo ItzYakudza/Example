@@ -35,8 +35,10 @@ const CONFIG = {
 	DefaultWidth: 302,
 	PointerGap: 14,
 	ScreenPadding: 10,
-	OpenScale: 0.88,
-	OpenDuration: 0.12,
+	OpenScale: 0.78,
+	OpenDuration: 0.15,	
+	SwitchScale: 0.86,
+	SwitchDuration: 0.11,
 	FollowSharpness: 28,
 	ValidateInterval: 0.15,
 	Offscreen: -10000,
@@ -144,6 +146,8 @@ let screenGui: ScreenGui | undefined;
 let activeOverlay: OverlayObject | undefined;
 let pointerPosition = UserInputService.GetMouseLocation();
 let lastPointerMode: PointerMode = "Mouse";
+let lastHiddenAt = -math.huge;
+let lastHiddenPosition = Vector2.zero;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -730,11 +734,13 @@ export class OverlayObject {
 		this.pointerMode = lastPointerMode;
 		if (this.pointerMode === "Mouse") pointerPosition = UserInputService.GetMouseLocation();
 		const initialPointer = this.currentPointer();
+		holder.AnchorPoint = Vector2.zero;
 		holder.Position = UDim2.fromOffset(
 			math.round(initialPointer.X + CONFIG.PointerGap),
 			math.round(initialPointer.Y + CONFIG.PointerGap),
 		);
-		scale.Scale = getViewportScale() * CONFIG.OpenScale;
+		const switching = os.clock() - lastHiddenAt < 0.1;
+		scale.Scale = getViewportScale() * (switching ? CONFIG.SwitchScale : CONFIG.OpenScale);
 
 		if (this.builder) {
 			this.entries = [];
@@ -760,6 +766,10 @@ export class OverlayObject {
 		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
 		this.openTween?.Cancel();
 		this.openTween = undefined;
+		if (this.Template && this.ready) {
+			lastHiddenPosition = this.currentPosition;
+			lastHiddenAt = os.clock();
+		}
 		this.Template?.Destroy();
 		this.Template = undefined;
 		this.container = undefined;
@@ -815,34 +825,34 @@ export class OverlayObject {
 		return pointerPosition;
 	}
 
-	/** Pointer-relative target for the top-left corner: right/below by default, flipped when it does not fit. */
-	private computeTarget(unscaledSize: Vector2): Vector2 {
+	/** Returns the anchor corner and its screen position, keeping that corner beside the pointer. */
+	private computeTarget(unscaledSize: Vector2): { position: Vector2; anchorPoint: Vector2 } {
 		const camera = Workspace.CurrentCamera;
 		const pointer = this.currentPointer();
-		if (!camera) return pointer;
+		if (!camera) return { position: pointer, anchorPoint: Vector2.zero };
 
 		const viewport = camera.ViewportSize;
 		const size = unscaledSize.mul(getViewportScale());
 		const padding = CONFIG.ScreenPadding;
 		const gap = CONFIG.PointerGap;
-		const maxX = math.max(padding, viewport.X - size.X - padding);
-		const maxY = math.max(padding, viewport.Y - size.Y - padding);
-
 		const rightSpace = viewport.X - padding - (pointer.X + gap);
 		const leftSpace = pointer.X - gap - padding;
-		let x: number;
-		if (size.X <= rightSpace) x = pointer.X + gap;
-		else if (size.X <= leftSpace || leftSpace > rightSpace) x = pointer.X - size.X - gap;
-		else x = pointer.X + gap;
-
 		const belowSpace = viewport.Y - padding - (pointer.Y + gap);
 		const aboveSpace = pointer.Y - gap - padding;
-		let y: number;
-		if (size.Y <= belowSpace) y = pointer.Y + gap;
-		else if (size.Y <= aboveSpace || aboveSpace > belowSpace) y = pointer.Y - size.Y - gap;
-		else y = pointer.Y + gap;
+		const flipX = size.X > rightSpace && (size.X <= leftSpace || leftSpace > rightSpace);
+		const flipY = size.Y > belowSpace && (size.Y <= aboveSpace || aboveSpace > belowSpace);
+		const anchorPoint = new Vector2(flipX ? 1 : 0, flipY ? 1 : 0);
 
-		return new Vector2(math.clamp(x, padding, maxX), math.clamp(y, padding, maxY));
+		const rawX = pointer.X + (flipX ? -gap : gap);
+		const rawY = pointer.Y + (flipY ? -gap : gap);
+		const minX = flipX ? math.min(size.X + padding, viewport.X - padding) : padding;
+		const maxX = flipX ? viewport.X - padding : math.max(padding, viewport.X - size.X - padding);
+		const minY = flipY ? math.min(size.Y + padding, viewport.Y - padding) : padding;
+		const maxY = flipY ? viewport.Y - padding : math.max(padding, viewport.Y - size.Y - padding);
+		return {
+			position: new Vector2(math.clamp(rawX, minX, maxX), math.clamp(rawY, minY, maxY)),
+			anchorPoint,
+		};
 	}
 
 	private step(deltaTime: number): void {
@@ -857,14 +867,15 @@ export class OverlayObject {
 			// AutomaticSize needs a layout pass before the real size is known; stay offscreen until then.
 			if (unscaled.X <= 1 || unscaled.Y <= 1) return;
 			this.ready = true;
-			// Position once the first AutomaticSize layout pass has produced the real dimensions.
-			// unscaled removes the opening UIScale, so the target is based on the final viewport scale.
-			this.currentPosition = this.computeTarget(unscaled);
+			const target = this.computeTarget(unscaled);
+			template.AnchorPoint = target.anchorPoint;
+			const switching = os.clock() - lastHiddenAt < 0.1;
+			this.currentPosition = switching ? lastHiddenPosition : target.position;
 			template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
 			this.refreshDividers();
 			this.openTween = TweenService.Create(
 				scale,
-				new TweenInfo(CONFIG.OpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				new TweenInfo(switching ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 				{ Scale: getViewportScale() },
 			);
 			this.openTween.Play();
@@ -894,8 +905,9 @@ export class OverlayObject {
 
 		const unscaled = template.AbsoluteSize.div(math.max(scale.Scale, 0.01));
 		const target = this.computeTarget(unscaled);
-		if (instant) this.currentPosition = target;
-		else this.currentPosition = this.currentPosition.Lerp(target, 1 - math.exp(-deltaTime * CONFIG.FollowSharpness));
+		template.AnchorPoint = target.anchorPoint;
+		if (instant) this.currentPosition = target.position;
+		else this.currentPosition = this.currentPosition.Lerp(target.position, 1 - math.exp(-deltaTime * CONFIG.FollowSharpness));
 		template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
 		return this;
 	}
