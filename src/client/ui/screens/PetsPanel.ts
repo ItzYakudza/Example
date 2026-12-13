@@ -599,7 +599,6 @@ export function PetsPanel() {
 		backgroundColor: Color3.fromRGB(55, 145, 235),
 		backgroundTransparency: 1,
 		cornerRadius: 18,
-		zIndex: 3,
 	});
 	effect(() => {
 		const current = selected();
@@ -734,7 +733,7 @@ export function PetsPanel() {
 			Position: UDim2.fromOffset(62, -17),
 			BackgroundColor3: Color3.fromRGB(55, 205, 85),
 			BorderSizePixel: 0,
-			ZIndex: 4,
+			ZIndex: 2,
 			0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			1: create("TextLabel")({
 				Size: UDim2.fromScale(1, 1),
@@ -850,7 +849,6 @@ export function PetsPanel() {
 		BackgroundColor3: Color3.fromRGB(65, 165, 245),
 		BorderSizePixel: 0,
 		Rotation: 2,
-		ZIndex: Theme.layers.window + 1,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
 		1: create("UIGradient")({ Color: selectedBackground, Rotation: 90 }),
 		2: create("UIStroke")({ Color: OUTLINE, Thickness: 4, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
@@ -865,7 +863,6 @@ export function PetsPanel() {
 		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		ZIndex: Theme.layers.window + 1,
 		0: leftPanel,
 		1: previewPanel,
 	});
