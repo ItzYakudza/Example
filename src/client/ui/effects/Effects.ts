@@ -37,7 +37,6 @@ export function EffectsLayer() {
 		Name: "Effects",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
-		ZIndex: Theme.layers.effects,
 	});
 
 	layer = frame;
@@ -71,7 +70,6 @@ export const Effects = {
 			BackgroundTransparency: 1,
 			Text: text,
 			TextSize: textSize,
-			ZIndex: 100,
 			FontFace: Theme.fonts.display,
 			TextColor3: color,
 			TextXAlignment: Enum.TextXAlignment.Center,
@@ -117,7 +115,7 @@ export const Effects = {
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BackgroundTransparency: 0.65,
 			BorderSizePixel: 0,
-			ZIndex: 50,
+			ZIndex: 0,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({
 				Color: Color3.fromRGB(255, 255, 255),
@@ -153,7 +151,7 @@ export const Effects = {
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
 				BackgroundTransparency: 0,
 				BorderSizePixel: 0,
-				ZIndex: 52,
+				ZIndex: 2,
 				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				[1]: create("UIStroke")({
 					Color: Color3.fromRGB(190, 240, 255),
@@ -197,7 +195,7 @@ export const Effects = {
 			BorderSizePixel: 0,
 			Active: false,
 			Selectable: false,
-			ZIndex: 1,
+			ZIndex: 0,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 32) }),
 		});
 		overlay.Parent = parent;
@@ -228,7 +226,7 @@ export const Effects = {
 			BackgroundTransparency: 1,
 			Text: text,
 			RichText: true,
-			ZIndex: 53,
+			ZIndex: 2,
 			TextSize: 46,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
@@ -241,7 +239,7 @@ export const Effects = {
 			Position: position,
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
-			ZIndex: 52,
+			ZIndex: 1,
 			[0]: scale,
 			[1]: label,
 		});
@@ -339,7 +337,7 @@ export const Effects = {
 				BackgroundTransparency: 1,
 				Text: title,
 				TextSize: 88,
-				ZIndex: 101,
+				ZIndex: 2,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
 
@@ -360,7 +358,7 @@ export const Effects = {
 				BackgroundTransparency: 1,
 				Text: subtitle,
 				TextSize: 44,
-				ZIndex: 101,
+				ZIndex: 2,
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(130, 240, 255),
 
