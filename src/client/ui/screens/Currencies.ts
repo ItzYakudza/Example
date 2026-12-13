@@ -6,6 +6,7 @@ import { Theme } from "client/ui/theme/Theme";
 import { createCounter } from "client/ui/utils/animateNumber";
 import { createRollingText } from "client/ui/utils/rollingText";
 import { formatCompact } from "shared/utils/FormatNumber";
+import { UiStore } from "client/ui/stores/UiStore";
 
 type StatKey = "Rebirths" | "Clicks" | "Gems";
 
@@ -137,6 +138,7 @@ function currencyRow(name: string, icon: string, height: number, layoutOrder: nu
 
 /** Компактные счётчики валют в левом нижнем углу. */
 export function Currencies() {
+	const petsOpen = UiStore.isOpen("pets");
 	const rebirths = useAnimatedStat("Rebirths");
 	const clicks = useAnimatedStat("Clicks");
 	const gems = useAnimatedStat("Gems");
@@ -238,6 +240,7 @@ export function Currencies() {
 	return create("Frame")({
 		Name: "CurrenciesHud",
 		Size: UDim2.fromOffset(600, 316),
+		Visible: () => !petsOpen(),
 		Position: new UDim2(0, 36, 1, -36),
 		AnchorPoint: new Vector2(0, 1),
 		BackgroundTransparency: 1,
