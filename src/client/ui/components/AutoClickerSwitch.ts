@@ -21,7 +21,6 @@ export function AutoClickerSwitch() {
   BackgroundTransparency: 1,
   Image: () => isEnabled() ? Assets.autoClickEnabled : Assets.autoClickDisabled,
   ScaleType: Enum.ScaleType.Fit,
-  ZIndex: 15,
  })));
 
  const container = create("Frame")({
@@ -40,13 +39,11 @@ export function AutoClickerSwitch() {
   BackgroundTransparency: 1,
   BorderSizePixel: 0,
   Visible: hasUpgrade,
-  ZIndex: 12,
   [0]: FeatureButton({
    name: "IconButton",
    size: UDim2.fromOffset(105, 105),
    position: UDim2.fromScale(0.5, 0.5),
    anchorPoint: new Vector2(0.5, 0.5),
-   zIndex: 12,
    faceTransparency: 1,
    lipHeight: 0,
    outlineThickness: 0,
