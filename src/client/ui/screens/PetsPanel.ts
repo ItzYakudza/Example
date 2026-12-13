@@ -570,8 +570,8 @@ export function PetsPanel() {
 
 	const previewViewport = PetViewport({
 		name: "SelectedPetViewport",
-		size: UDim2.fromOffset(168, 168),
-		position: UDim2.fromOffset(86, 76),
+		size: UDim2.fromOffset(205, 205),
+		position: UDim2.fromOffset(67, 70),
 		backgroundColor: Color3.fromRGB(55, 145, 235),
 		backgroundTransparency: 1,
 		cornerRadius: 18,
@@ -692,7 +692,7 @@ export function PetsPanel() {
 		5: create("Frame")({
 			Name: "PreviewActions",
 			Size: new UDim2(1, -28, 0, 62),
-			Position: UDim2.fromOffset(14, 438),
+			Position: UDim2.fromOffset(14, 548),
 			BackgroundTransparency: 1,
 			0: create("UIListLayout")({
 				FillDirection: Enum.FillDirection.Horizontal,
