@@ -52,10 +52,10 @@ function sameVisual(left: PetVisualData, right: PetVisualData): boolean {
 	return left.PetId === right.PetId && left.Variant === right.Variant && left.Shiny === right.Shiny;
 }
 
-function setIds(target: StringListSource, next: string[]) {
+function setIds(target: StringListSource, updatedIds: string[]) {
 	const current = target() ?? [];
-	if (current.size() === next.size() && current.every((id, index) => id === next[index])) return;
-	target(next);
+	if (current.size() === updatedIds.size() && current.every((id, index) => id === updatedIds[index])) return;
+	target(updatedIds);
 }
 
 /** Incrementally reconcile the authoritative array received through DataUpdate. */
