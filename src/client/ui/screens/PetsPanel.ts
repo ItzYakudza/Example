@@ -292,6 +292,21 @@ export function PetsPanel() {
 
 		const shiny = record()?.Shiny === true;
 		const shine = ShineEffect({ visible: shiny, duration: 1.65, delay: 0.15 });
+		const cardOutline = create("UIStroke")({
+			Color: () => isChecked(id) ? Color3.fromRGB(245, 45, 65) : isSelected() ? WHITE : equippedCard ? PET_CARD.equipped : OUTLINE,
+			Thickness: () => isChecked(id) || isSelected() ? 4.5 : 3.5,
+			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
+		});
+		let stopRainbowOutline: (() => void) | undefined;
+		effect(() => {
+			if (record()?.Variant === "Rainbow") {
+				if (!stopRainbowOutline) stopRainbowOutline = Rainbow.Apply(cardOutline, 0.35);
+			} else if (stopRainbowOutline) {
+				stopRainbowOutline();
+				stopRainbowOutline = undefined;
+			}
+		});
+		cleanup(() => stopRainbowOutline?.());
 		const petNameLabel = create("TextLabel")({
 			Name: "PetName",
 			Size: new UDim2(1, -8, 0, 16),
@@ -325,11 +340,7 @@ export function PetsPanel() {
 			BorderSizePixel: 0,
 			0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 			1: create("UIGradient")({ Color: background, Rotation: () => record()?.Variant === "Rainbow" ? 35 : 90 }),
-			2: create("UIStroke")({
-				Color: () => isChecked(id) ? Color3.fromRGB(245, 45, 65) : isSelected() ? WHITE : equippedCard ? PET_CARD.equipped : OUTLINE,
-				Thickness: () => isChecked(id) || isSelected() ? 4.5 : 3.5,
-				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-			}),
+			2: cardOutline,
 			3: viewport,
 			11: shine,
 			4: petNameLabel,
@@ -428,15 +439,15 @@ export function PetsPanel() {
 			const def = definition();
 			const variant = current?.Variant ?? "Normal";
 
-			tooltip.AddBlock("PetName", def?.Name ?? "Unknown", { textSize: 26, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
+			tooltip.AddBlock("PetName", def?.Name ?? "Unknown", { textSize: 30, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
 			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), textColor: rarityColor() });
-			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: Color3.fromRGB(255, 255, 255), strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), gradient: variant === "Gold" ? PET_CARD.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined });
+			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: Color3.fromRGB(255, 255, 255), strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), rainbow: variant === "Rainbow", gradient: variant === "Gold" ? PET_CARD.gold : undefined });
 			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: Color3.fromRGB(171, 255, 255) });
 			tooltip.AddBlock("Div");
 			tooltip.AddBlock("Power", "", { textSize: 21, textColor: Color3.fromRGB(240, 84, 84) });
 			tooltip.AddBlock("Lock", "", { textSize: 18, textColor: Color3.fromRGB(255, 200, 66) });
 			tooltip.AddBlock("Div");
-			tooltip.AddBlock("Exist", "", { textSize: 18, textColor: Color3.fromRGB(40, 40, 40) });
+			tooltip.AddBlock("Exist", "", { textSize: 18, textColor: Color3.fromRGB(40, 40, 40), strokeThickness: 0 });
 
 			tooltip.SetDynamicHolder("Variant", () => {
 				const value = record()?.Variant;
