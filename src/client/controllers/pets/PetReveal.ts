@@ -10,7 +10,7 @@ import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
 import {
-	REVEAL_HIGHLIGHT_LIMIT, addHighlight, createPetModel, fitToSize, getExtents, getPrimary, preparePet, setPetFacing, variantColor,
+	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyVariantOverlay, createPetModel, fitToSize, getExtents, getPrimary, preparePet, setPetFacing, variantColor,
 } from "./PetVisuals";
 
 export interface RevealOptions {
@@ -611,6 +611,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const model = createPetModel(record.PetId, record.Variant);
 			preparePet(model);
 			fitToSize(model, eggStuds * HATCH_LAYOUT.PetToEggRatio);
+			applyVariantOverlay(model, record.Variant ?? "Normal");
 			const effectRarity = definition ? hatchEffectRarity(definition.Rarity, record.Variant, record.Shiny) : "Common";
 			const effect = HATCH_EMPHASIS[effectRarity];
 			const accent = record.Variant !== "Normal" ? variantColor(record.Variant)
