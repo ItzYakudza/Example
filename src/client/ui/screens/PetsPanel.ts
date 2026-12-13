@@ -266,7 +266,7 @@ export function PetsPanel() {
 		};
 		const isSelected = () => selectedId() === id;
 		const cardSize = equippedCard ? 104 : 112;
-		const viewportSize = equippedCard ? 82 : 90;
+		const viewportSize = equippedCard ? 64 : 72;
 		const action = FeatureButton({
 			name: "PetCard_" + id,
 			size: UDim2.fromScale(1, 1),
@@ -284,7 +284,7 @@ export function PetsPanel() {
 		const viewport = PetViewport({
 			name: "PetModel",
 			size: UDim2.fromOffset(viewportSize, viewportSize),
-			position: UDim2.fromScale(0.5, 0.44),
+			position: UDim2.fromScale(0.5, 0.36),
 			anchorPoint: new Vector2(0.5, 0.5),
 			backgroundColor: WHITE,
 			backgroundTransparency: 1,
@@ -304,8 +304,8 @@ export function PetsPanel() {
 			0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 			1: create("UIGradient")({ Color: background, Rotation: () => record()?.Variant === "Rainbow" ? 35 : 90 }),
 			2: create("UIStroke")({
-				Color: () => equippedCard ? OUTLINE : isChecked(id) ? Color3.fromRGB(245, 45, 65) : isSelected() ? WHITE : OUTLINE,
-				Thickness: () => equippedCard ? 3.5 : isChecked(id) || isSelected() ? 4.5 : 3.5,
+				Color: () => isChecked(id) ? Color3.fromRGB(245, 45, 65) : isSelected() ? WHITE : equippedCard ? PET_CARD.equipped : OUTLINE,
+				Thickness: () => isChecked(id) || isSelected() ? 4.5 : 3.5,
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 			}),
 			3: viewport,
