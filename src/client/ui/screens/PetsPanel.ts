@@ -456,7 +456,7 @@ export function PetsPanel() {
 			});
 			if (current) task.delay(EXIST_DELAY, () => { if (tooltip.Template) requestExist(current, () => tooltip.RefreshHolder("Exist")); });
 		});
-		overlay.SetTheme("pet", rarityColor());
+		overlay.SetRarityColor(rarityColor());
 		cleanup(() => overlay.Destroy());
 		return card;
 	}
