@@ -3,6 +3,7 @@ import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
 import { Theme } from "client/ui/theme/Theme";
 import { Rainbow } from "client/ui/utils/Rainbow";
+import { ShineEffect } from "client/ui/utils/ShineEffect";
 
 export interface OverlayBlockOptions {
 	text?: string;
@@ -16,6 +17,10 @@ export interface OverlayBlockOptions {
 	iconSize?: number;
 	iconSide?: "Left" | "Right";
 	iconColor?: Color3;
+	/** Aligns text inside an icon/text row. */
+	alignment?: "Left" | "Center" | "Right";
+	/** Plays a diagonal shine sweep while this overlay is visible. */
+	shineAnimation?: boolean;
 	maxWidth?: number;
 	/** Tints the text with a gradient (the text color should stay white/neutral for a true gradient). */
 	gradient?: ColorSequence;
@@ -231,7 +236,7 @@ function buildLabel(entry: BlockEntry, style: OverlayStyle, maxTextWidth: number
 		TextSize: size,
 		FontFace: font,
 		TextColor3: textColor,
-		TextXAlignment: Enum.TextXAlignment.Center,
+		TextXAlignment: options?.alignment === "Left" ? Enum.TextXAlignment.Left : options?.alignment === "Right" ? Enum.TextXAlignment.Right : Enum.TextXAlignment.Center,
 		TextYAlignment: Enum.TextYAlignment.Center,
 		ZIndex: 2,
 		[0]: create("UISizeConstraint")({ MaxSize: new Vector2(math.max(1, options?.maxWidth ?? maxTextWidth), 10000) }),
@@ -276,14 +281,14 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 		const iconWidth = iconSize + 8;
 		const row = create("Frame")({
 			Name: "Content",
-			Size: UDim2.fromOffset(0, 0),
-			AutomaticSize: Enum.AutomaticSize.XY,
+			Size: UDim2.fromOffset(maxTextWidth, 0),
+			AutomaticSize: Enum.AutomaticSize.Y,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			ZIndex: 2,
 			[0]: create("UIListLayout")({
 				FillDirection: Enum.FillDirection.Horizontal,
-				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				HorizontalAlignment: options.alignment === "Left" ? Enum.HorizontalAlignment.Left : options.alignment === "Right" ? Enum.HorizontalAlignment.Right : Enum.HorizontalAlignment.Center,
 				VerticalAlignment: Enum.VerticalAlignment.Center,
 				SortOrder: Enum.SortOrder.LayoutOrder,
 				Padding: new UDim(0, 8),
@@ -301,9 +306,18 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 			}),
 		});
 		const label = buildLabel(entry, style, maxTextWidth - iconWidth);
+		label.Size = UDim2.fromOffset(maxTextWidth - iconWidth - 8, 0);
+		label.AutomaticSize = Enum.AutomaticSize.Y;
 		label.LayoutOrder = options.iconSide === "Right" ? 0 : 1;
 		label.Parent = row;
 		row.Parent = block;
+		if (options.shineAnimation) {
+			block.ClipsDescendants = true;
+			const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
+			shine.Size = new UDim2(0.42, 0, 1.35, 0);
+			shine.ZIndex = 4;
+			shine.Parent = block;
+		}
 		entry.label = label;
 	} else {
 		const label = buildLabel(entry, style, maxTextWidth);
