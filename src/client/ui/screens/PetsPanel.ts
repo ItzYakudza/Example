@@ -287,310 +287,310 @@ export function PetsPanel() {
 					FontFace: Theme.fonts.display,
 					TextColor3: WHITE,
 					ZIndex: 5,
-0: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
-}),
-}),
-// Иконка замка в правом верхнем углу
-8: create("TextLabel")({
-Name: "LockBadge",
-Size: UDim2.fromOffset(26, 26),
-Position: new UDim2(1, -6, 0, 6),
-AnchorPoint: new Vector2(1, 0),
-BackgroundTransparency: 1,
-Text: () => (record()?.Locked ? "🔒" : ""),
-TextSize: 20,
-FontFace: Theme.fonts.display,
-ZIndex: 4,
-}),
-// Иконка Shiny в левом нижнем углу
-9: create("TextLabel")({
-Name: "ShinyBadge",
-Size: UDim2.fromOffset(26, 26),
-Position: new UDim2(0, 6, 1, -6),
-AnchorPoint: new Vector2(0, 1),
-BackgroundTransparency: 1,
-Text: () => (record()?.Shiny ? "✨" : ""),
-TextSize: 20,
-FontFace: Theme.fonts.display,
-ZIndex: 4,
-}),
-// Красный оверлей выделения при массовом удалении
-10: create("Frame")({
-Name: "DeleteOverlay",
-Size: UDim2.fromScale(1, 1),
-BackgroundColor3: Color3.fromRGB(235, 45, 65),
-BackgroundTransparency: 0.45,
-BorderSizePixel: 0,
-Visible: () => isChecked(id),
-ZIndex: 3,
-0: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
-1: create("TextLabel")({
-Size: UDim2.fromScale(1, 1),
-BackgroundTransparency: 1,
-Text: "✕",
-TextSize: 52,
-FontFace: Theme.fonts.display,
-TextColor3: WHITE,
-ZIndex: 4,
-0: create("UIStroke")({ Color: BLACK, Thickness: 3.5 }),
-}),
-}),
-11: cardAction,
-});
-// Белый тултип в стиле Pet Simulator 99
-const petOverlay = OverlayController.Bind(cardAction, (overlay) => {
-const current = record();
-const def = definition();
-const color = rarityColor();
-const variant = current?.Variant ?? "Normal";
-const preset = Theme.overlay.pet;
-overlay.AddBlock("Title", def?.Name ?? "Unknown Pet", {
-textSize: preset.titleSize,
-textColor: WHITE,
-strokeThickness: 4,
-gradient: variant === "Gold" ? Theme.petCard.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
-});
-overlay.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 22, textColor: color });
-overlay.AddBlock("Variant", "", { textSize: 20, textColor: WHITE });
-overlay.AddBlock("Shiny", "", { textSize: 20, textColor: preset.shiny });
-overlay.AddBlock("Div");
-overlay.AddBlock("Power", "", { textSize: 22, textColor: preset.power });
-overlay.AddBlock("Equipped", "", { textSize: 18, textColor: preset.equipped });
-overlay.AddBlock("Unequipped", "", { textSize: 18, textColor: preset.neutral });
-overlay.AddBlock("Lock", "", { textSize: 18, textColor: preset.locked });
-overlay.AddBlock("Div");
-overlay.AddBlock("Exist", "", { textSize: 18, textColor: preset.exist });
-overlay.SetDynamicHolder("Variant", () => {
-const now = record()?.Variant;
-return now === "Gold" ? "Golden" : now === "Rainbow" ? "Rainbow" : "";
-});
-overlay.SetDynamicHolder("Shiny", () => (record()?.Shiny ? "✨ Shiny" : ""));
-overlay.SetDynamicHolder("Power", () => {
-const now = record();
-if (!now) return "";
-return "x" + string.format("%.2f", getPetMultiplier(now)) + " Click Power";
-});
-overlay.SetDynamicHolder("Equipped", () => (record()?.Equipped ? "✓ Equipped" : ""));
-overlay.SetDynamicHolder("Unequipped", () => (record() && !record()!.Equipped ? "Click to Equip" : ""));
-overlay.SetDynamicHolder("Lock", () => (record()?.Locked ? "🔒 Locked" : ""));
-overlay.SetDynamicHolder("Exist", () => {
-const now = record();
-if (!now) return "";
-const count = existCache.get(existKey(now))?.count;
-return count !== undefined ? formatCompact(count) + " Exist" : "...";
-});
-if (current) {
-task.delay(EXIST_DELAY, () => {
-if (overlay.Template) requestExist(current);
-});
-}
-});
-petOverlay.SetTheme("pet", rarityColor());
-cleanup(() => petOverlay.Destroy());
-return card;
-}
-const cards = values(visibleIds, (id, index) => Card(id, index));
-// ---- Верхняя компактная панель инструментов (PS99 Style) ----------------
-const searchBox = create("TextBox")({
-Name: "PetSearch",
-Size: UDim2.fromOffset(250, 46),
-LayoutOrder: 1,
-BackgroundColor3: Color3.fromRGB(238, 241, 250),
-BorderSizePixel: 0,
-ClearTextOnFocus: false,
-PlaceholderText: "Search...",
-PlaceholderColor3: Color3.fromRGB(135, 142, 168),
-Text: "",
-TextColor3: Color3.fromRGB(30, 34, 48),
-TextSize: 20,
-TextXAlignment: Enum.TextXAlignment.Left,
-FontFace: Theme.fonts.bold,
-0: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
-1: create("UIPadding")({ PaddingLeft: new UDim(0, 14), PaddingRight: new UDim(0, 14) }),
-2: create("UIStroke")({ Color: OUTLINE, Thickness: 3, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
-}) as TextBox;
-cleanup(searchBox.GetPropertyChangedSignal("Text").Connect(() => query(searchBox.Text)));
-const toolbar = create("Frame")({
-Name: "Toolbar",
-Size: new UDim2(1, 0, 0, 50),
-LayoutOrder: 1,
-BackgroundTransparency: 1,
-0: create("UIListLayout")({
-FillDirection: Enum.FillDirection.Horizontal,
-Padding: new UDim(0, 8),
-VerticalAlignment: Enum.VerticalAlignment.Center,
-SortOrder: Enum.SortOrder.LayoutOrder,
-}),
-1: searchBox,
-// Equip Best
-2: FeatureButton({
-name: "EquipBest",
-text: "⚡ EQUIP BEST",
-size: UDim2.fromOffset(166, 46),
-textSize: 18,
-layoutOrder: 2,
-gradient: Theme.gradients.green,
-onClick: () => PetController.equipBest(),
-}),
-// Unequip All
-3: FeatureButton({
-name: "UnequipAll",
-text: "UNEQUIP ALL",
-size: UDim2.fromOffset(146, 46),
-textSize: 17,
-layoutOrder: 3,
-gradient: Theme.gradients.blue,
-onClick: () => PetController.unequipAll(),
-}),
-// Lock Mode Toggle
-4: FeatureButton({
-name: "LockMode",
-text: () => (actionMode() === "Lock" ? "🔒 DONE" : "🔒"),
-size: () => UDim2.fromOffset(actionMode() === "Lock" ? 110 : 48, 46),
-textSize: 20,
-layoutOrder: 4,
-gradient: () => (actionMode() === "Lock" ? Theme.gradients.gold : new ColorSequence(Color3.fromRGB(255, 195, 55), Color3.fromRGB(235, 150, 20))),
-onClick: () => switchMode("Lock"),
-}),
-// Delete Mode / Confirm Delete
-5: FeatureButton({
-name: "DeleteMode",
-text: () => {
-if (actionMode() !== "Delete") return "🗑️";
-const count = checkedIds().size();
-if (count === 0) return "CANCEL";
-return confirmKey() === "MULTI_DEL" ? SURE? (${count}) : DEL (${count});
-},
-size: () => UDim2.fromOffset(actionMode() === "Delete" ? 132 : 48, 46),
-textSize: 18,
-layoutOrder: 5,
-gradient: Theme.gradients.red,
-onClick: () => {
-if (actionMode() !== "Delete") {
-switchMode("Delete");
-return;
-}
-const ids = checkedIds();
-if (ids.size() === 0) {
-switchMode("Equip");
-return;
-}
-if (!askConfirm("MULTI_DEL")) return;
-PetController.deletePets(ids);
-switchMode("Equip");
-},
-}),
-// Сортировка
-6: FeatureButton({
-name: "Sort",
-text: () => "↕ " + string.upper(sortMode()),
-size: UDim2.fromOffset(118, 46),
-textSize: 16,
-layoutOrder: 6,
-gradient: new ColorSequence(Color3.fromRGB(165, 120, 245), Color3.fromRGB(125, 80, 210)),
-onClick: () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]),
-}),
-});
-// ---- Строка статуса слотов (над сеткой, как в PS99) -----------------------
-const statusHeader = create("Frame")({
-Name: "StatusHeader",
-Size: new UDim2(1, 0, 0, 26),
-LayoutOrder: 2,
-BackgroundTransparency: 1,
-0: create("TextLabel")({
-Name: "ModeHint",
-Size: new UDim2(0.6, 0, 1, 0),
-Position: UDim2.fromOffset(4, 0),
-BackgroundTransparency: 1,
-TextXAlignment: Enum.TextXAlignment.Left,
-TextSize: 16,
-FontFace: Theme.fonts.bold,
-TextColor3: () => {
-const mode = actionMode();
-if (mode === "Delete") return Color3.fromRGB(225, 65, 80);
-if (mode === "Lock") return Color3.fromRGB(235, 165, 30);
-return Color3.fromRGB(120, 130, 160);
-},
-Text: () => {
-const mode = actionMode();
-if (mode === "Delete") return "Select pets to delete, then press DEL";
-if (mode === "Lock") return "Click any pet to lock / unlock";
-return "Click a pet to equip or unequip";
-},
-}),
-1: create("TextLabel")({
-Name: "Counters",
-Size: new UDim2(0.4, 0, 1, 0),
-Position: new UDim2(1, -4, 0, 0),
-AnchorPoint: new Vector2(1, 0),
-BackgroundTransparency: 1,
-TextXAlignment: Enum.TextXAlignment.Right,
-TextSize: 18,
-FontFace: Theme.fonts.display,
-TextColor3: WHITE,
-Text: () => EQUIPPED ${equippedCount()}/${equippedLimit()}   •   PETS ${shown().size()}/${storageLimit()},
-0: create("UIStroke")({ Color: BLACK, Thickness: 2.5, LineJoinMode: Enum.LineJoinMode.Round }),
-}),
-});
-// ---- Большая сетка питомцев (PS99 Light Grid) ----------------------------
-const inventory = create("Frame")({
-Name: "PetInventoryHolder",
-Size: new UDim2(1, 0, 1, -92),
-LayoutOrder: 3,
-BackgroundColor3: Color3.fromRGB(242, 245, 252),
-BorderSizePixel: 0,
-0: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
-1: create("UIStroke")({ Color: OUTLINE, Thickness: 3.5, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
-2: create("ScrollingFrame")({
-Name: "PetInventory",
-Size: UDim2.fromScale(1, 1),
-BackgroundTransparency: 1,
-BorderSizePixel: 0,
-ScrollBarThickness: 8,
-ScrollBarImageColor3: Color3.fromRGB(165, 172, 195),
-CanvasSize: UDim2.fromOffset(0, 0),
-AutomaticCanvasSize: Enum.AutomaticSize.Y,
-ScrollingDirection: Enum.ScrollingDirection.Y,
-ClipsDescendants: true,
-0: create("UIPadding")({
-PaddingTop: new UDim(0, 14), PaddingBottom: new UDim(0, 14),
-PaddingLeft: new UDim(0, 14), PaddingRight: new UDim(0, 14),
-}),
-1: create("UIGridLayout")({
-CellSize: CARD_SIZE,
-CellPadding: UDim2.fromOffset(CARD_GAP, CARD_GAP),
-HorizontalAlignment: Enum.HorizontalAlignment.Center,
-SortOrder: Enum.SortOrder.LayoutOrder,
-}),
-2: cards,
-}),
-3: create("TextLabel")({
-Name: "EmptyState",
-Size: UDim2.fromScale(0.8, 0.3),
-Position: UDim2.fromScale(0.5, 0.5),
-AnchorPoint: new Vector2(0.5, 0.5),
-BackgroundTransparency: 1,
-Visible: () => visibleIds().size() === 0,
-Text: () =>
-shown().size() === 0
-? "No pets yet!\nHatch eggs next to the spawn to get your first pet."
-: "No pets match your search.",
-TextWrapped: true,
-TextSize: 26,
-FontFace: Theme.fonts.display,
-TextColor3: Color3.fromRGB(115, 122, 148),
-}),
-});
-return Window({
-name: "PetsPanel",
-title: "PETS",
-size: UDim2.fromOffset(1020, 740),
-visible: open,
-onClose: () => {
-switchMode("Equip");
-UiStore.close();
-},
-instantClose: UiStore.isInstantClosing("pets"),
-children: [toolbar, statusHeader, inventory],
-});
+					0: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
+				}),
+			}),
+			// Иконка замка в правом верхнем углу
+			8: create("TextLabel")({
+				Name: "LockBadge",
+				Size: UDim2.fromOffset(26, 26),
+				Position: new UDim2(1, -6, 0, 6),
+				AnchorPoint: new Vector2(1, 0),
+				BackgroundTransparency: 1,
+				Text: () => (record()?.Locked ? "🔒" : ""),
+				TextSize: 20,
+				FontFace: Theme.fonts.display,
+				ZIndex: 4,
+			}),
+			// Иконка Shiny в левом нижнем углу
+			9: create("TextLabel")({
+				Name: "ShinyBadge",
+				Size: UDim2.fromOffset(26, 26),
+				Position: new UDim2(0, 6, 1, -6),
+				AnchorPoint: new Vector2(0, 1),
+				BackgroundTransparency: 1,
+				Text: () => (record()?.Shiny ? "✨" : ""),
+				TextSize: 20,
+				FontFace: Theme.fonts.display,
+				ZIndex: 4,
+			}),
+			// Красный оверлей выделения при массовом удалении
+			10: create("Frame")({
+				Name: "DeleteOverlay",
+				Size: UDim2.fromScale(1, 1),
+				BackgroundColor3: Color3.fromRGB(235, 45, 65),
+				BackgroundTransparency: 0.45,
+				BorderSizePixel: 0,
+				Visible: () => isChecked(id),
+				ZIndex: 3,
+				0: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+				1: create("TextLabel")({
+					Size: UDim2.fromScale(1, 1),
+					BackgroundTransparency: 1,
+					Text: "✕",
+					TextSize: 52,
+					FontFace: Theme.fonts.display,
+					TextColor3: WHITE,
+					ZIndex: 4,
+					0: create("UIStroke")({ Color: BLACK, Thickness: 3.5 }),
+				}),
+			}),
+			11: cardAction,
+		});
+		// Белый тултип в стиле Pet Simulator 99
+		const petOverlay = OverlayController.Bind(cardAction, (overlay) => {
+			const current = record();
+			const def = definition();
+			const color = rarityColor();
+			const variant = current?.Variant ?? "Normal";
+			const preset = Theme.overlay.pet;
+			overlay.AddBlock("Title", def?.Name ?? "Unknown Pet", {
+				textSize: preset.titleSize,
+				textColor: WHITE,
+				strokeThickness: 4,
+				gradient: variant === "Gold" ? Theme.petCard.gold : variant === "Rainbow" ? Theme.gradients.rainbow : undefined,
+			});
+			overlay.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 22, textColor: color });
+			overlay.AddBlock("Variant", "", { textSize: 20, textColor: WHITE });
+			overlay.AddBlock("Shiny", "", { textSize: 20, textColor: preset.shiny });
+			overlay.AddBlock("Div");
+			overlay.AddBlock("Power", "", { textSize: 22, textColor: preset.power });
+			overlay.AddBlock("Equipped", "", { textSize: 18, textColor: preset.equipped });
+			overlay.AddBlock("Unequipped", "", { textSize: 18, textColor: preset.neutral });
+			overlay.AddBlock("Lock", "", { textSize: 18, textColor: preset.locked });
+			overlay.AddBlock("Div");
+			overlay.AddBlock("Exist", "", { textSize: 18, textColor: preset.exist });
+			overlay.SetDynamicHolder("Variant", () => {
+				const now = record()?.Variant;
+				return now === "Gold" ? "Golden" : now === "Rainbow" ? "Rainbow" : "";
+			});
+			overlay.SetDynamicHolder("Shiny", () => (record()?.Shiny ? "✨ Shiny" : ""));
+			overlay.SetDynamicHolder("Power", () => {
+				const now = record();
+				if (!now) return "";
+				return "x" + string.format("%.2f", getPetMultiplier(now)) + " Click Power";
+			});
+			overlay.SetDynamicHolder("Equipped", () => (record()?.Equipped ? "✓ Equipped" : ""));
+			overlay.SetDynamicHolder("Unequipped", () => (record() && !record()!.Equipped ? "Click to Equip" : ""));
+			overlay.SetDynamicHolder("Lock", () => (record()?.Locked ? "🔒 Locked" : ""));
+			overlay.SetDynamicHolder("Exist", () => {
+				const now = record();
+				if (!now) return "";
+				const count = existCache.get(existKey(now))?.count;
+				return count !== undefined ? formatCompact(count) + " Exist" : "...";
+			});
+			if (current) {
+				task.delay(EXIST_DELAY, () => {
+					if (overlay.Template) requestExist(current);
+				});
+			}
+		});
+		petOverlay.SetTheme("pet", rarityColor());
+		cleanup(() => petOverlay.Destroy());
+		return card;
+	}
+	const cards = values(visibleIds, (id, index) => Card(id, index));
+	// ---- Верхняя компактная панель инструментов (PS99 Style) ----------------
+	const searchBox = create("TextBox")({
+		Name: "PetSearch",
+		Size: UDim2.fromOffset(250, 46),
+		LayoutOrder: 1,
+		BackgroundColor3: Color3.fromRGB(238, 241, 250),
+		BorderSizePixel: 0,
+		ClearTextOnFocus: false,
+		PlaceholderText: "Search...",
+		PlaceholderColor3: Color3.fromRGB(135, 142, 168),
+		Text: "",
+		TextColor3: Color3.fromRGB(30, 34, 48),
+		TextSize: 20,
+		TextXAlignment: Enum.TextXAlignment.Left,
+		FontFace: Theme.fonts.bold,
+		0: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
+		1: create("UIPadding")({ PaddingLeft: new UDim(0, 14), PaddingRight: new UDim(0, 14) }),
+		2: create("UIStroke")({ Color: OUTLINE, Thickness: 3, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
+	}) as TextBox;
+	cleanup(searchBox.GetPropertyChangedSignal("Text").Connect(() => query(searchBox.Text)));
+	const toolbar = create("Frame")({
+		Name: "Toolbar",
+		Size: new UDim2(1, 0, 0, 50),
+		LayoutOrder: 1,
+		BackgroundTransparency: 1,
+		0: create("UIListLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			Padding: new UDim(0, 8),
+			VerticalAlignment: Enum.VerticalAlignment.Center,
+			SortOrder: Enum.SortOrder.LayoutOrder,
+		}),
+		1: searchBox,
+		// Equip Best
+		2: FeatureButton({
+			name: "EquipBest",
+			text: "⚡ EQUIP BEST",
+			size: UDim2.fromOffset(166, 46),
+			textSize: 18,
+			layoutOrder: 2,
+			gradient: Theme.gradients.green,
+			onClick: () => PetController.equipBest(),
+		}),
+		// Unequip All
+		3: FeatureButton({
+			name: "UnequipAll",
+			text: "UNEQUIP ALL",
+			size: UDim2.fromOffset(146, 46),
+			textSize: 17,
+			layoutOrder: 3,
+			gradient: Theme.gradients.blue,
+			onClick: () => PetController.unequipAll(),
+		}),
+		// Lock Mode Toggle
+		4: FeatureButton({
+			name: "LockMode",
+			text: () => (actionMode() === "Lock" ? "🔒 DONE" : "🔒"),
+			size: () => UDim2.fromOffset(actionMode() === "Lock" ? 110 : 48, 46),
+			textSize: 20,
+			layoutOrder: 4,
+			gradient: () => (actionMode() === "Lock" ? Theme.gradients.gold : new ColorSequence(Color3.fromRGB(255, 195, 55), Color3.fromRGB(235, 150, 20))),
+			onClick: () => switchMode("Lock"),
+		}),
+		// Delete Mode / Confirm Delete
+		5: FeatureButton({
+			name: "DeleteMode",
+			text: () => {
+				if (actionMode() !== "Delete") return "🗑️";
+				const count = checkedIds().size();
+				if (count === 0) return "CANCEL";
+				return confirmKey() === "MULTI_DEL" ? `SURE? (${count})` : `DEL (${count})`;
+			},
+			size: () => UDim2.fromOffset(actionMode() === "Delete" ? 132 : 48, 46),
+			textSize: 18,
+			layoutOrder: 5,
+			gradient: Theme.gradients.red,
+			onClick: () => {
+				if (actionMode() !== "Delete") {
+					switchMode("Delete");
+					return;
+				}
+				const ids = checkedIds();
+				if (ids.size() === 0) {
+					switchMode("Equip");
+					return;
+				}
+				if (!askConfirm("MULTI_DEL")) return;
+				PetController.deletePets(ids);
+				switchMode("Equip");
+			},
+		}),
+		// Сортировка
+		6: FeatureButton({
+			name: "Sort",
+			text: () => "↕ " + string.upper(sortMode()),
+			size: UDim2.fromOffset(118, 46),
+			textSize: 16,
+			layoutOrder: 6,
+			gradient: new ColorSequence(Color3.fromRGB(165, 120, 245), Color3.fromRGB(125, 80, 210)),
+			onClick: () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]),
+		}),
+	});
+	// ---- Строка статуса слотов (над сеткой, как в PS99) -----------------------
+	const statusHeader = create("Frame")({
+		Name: "StatusHeader",
+		Size: new UDim2(1, 0, 0, 26),
+		LayoutOrder: 2,
+		BackgroundTransparency: 1,
+		0: create("TextLabel")({
+			Name: "ModeHint",
+			Size: new UDim2(0.6, 0, 1, 0),
+			Position: UDim2.fromOffset(4, 0),
+			BackgroundTransparency: 1,
+			TextXAlignment: Enum.TextXAlignment.Left,
+			TextSize: 16,
+			FontFace: Theme.fonts.bold,
+			TextColor3: () => {
+				const mode = actionMode();
+				if (mode === "Delete") return Color3.fromRGB(225, 65, 80);
+				if (mode === "Lock") return Color3.fromRGB(235, 165, 30);
+				return Color3.fromRGB(120, 130, 160);
+			},
+			Text: () => {
+				const mode = actionMode();
+				if (mode === "Delete") return "Select pets to delete, then press DEL";
+				if (mode === "Lock") return "Click any pet to lock / unlock";
+				return "Click a pet to equip or unequip";
+			},
+		}),
+		1: create("TextLabel")({
+			Name: "Counters",
+			Size: new UDim2(0.4, 0, 1, 0),
+			Position: new UDim2(1, -4, 0, 0),
+			AnchorPoint: new Vector2(1, 0),
+			BackgroundTransparency: 1,
+			TextXAlignment: Enum.TextXAlignment.Right,
+			TextSize: 18,
+			FontFace: Theme.fonts.display,
+			TextColor3: WHITE,
+			Text: () => `EQUIPPED ${equippedCount()}/${equippedLimit()}   •   PETS ${shown().size()}/${storageLimit()}`,
+			0: create("UIStroke")({ Color: BLACK, Thickness: 2.5, LineJoinMode: Enum.LineJoinMode.Round }),
+		}),
+	});
+	// ---- Большая сетка питомцев (PS99 Light Grid) ----------------------------
+	const inventory = create("Frame")({
+		Name: "PetInventoryHolder",
+		Size: new UDim2(1, 0, 1, -92),
+		LayoutOrder: 3,
+		BackgroundColor3: Color3.fromRGB(242, 245, 252),
+		BorderSizePixel: 0,
+		0: create("UICorner")({ CornerRadius: new UDim(0, 18) }),
+		1: create("UIStroke")({ Color: OUTLINE, Thickness: 3.5, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
+		2: create("ScrollingFrame")({
+			Name: "PetInventory",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			ScrollBarThickness: 8,
+			ScrollBarImageColor3: Color3.fromRGB(165, 172, 195),
+			CanvasSize: UDim2.fromOffset(0, 0),
+			AutomaticCanvasSize: Enum.AutomaticSize.Y,
+			ScrollingDirection: Enum.ScrollingDirection.Y,
+			ClipsDescendants: true,
+			0: create("UIPadding")({
+				PaddingTop: new UDim(0, 14), PaddingBottom: new UDim(0, 14),
+				PaddingLeft: new UDim(0, 14), PaddingRight: new UDim(0, 14),
+			}),
+			1: create("UIGridLayout")({
+				CellSize: CARD_SIZE,
+				CellPadding: UDim2.fromOffset(CARD_GAP, CARD_GAP),
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				SortOrder: Enum.SortOrder.LayoutOrder,
+			}),
+			2: cards,
+		}),
+		3: create("TextLabel")({
+			Name: "EmptyState",
+			Size: UDim2.fromScale(0.8, 0.3),
+			Position: UDim2.fromScale(0.5, 0.5),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Visible: () => visibleIds().size() === 0,
+			Text: () =>
+				shown().size() === 0
+					? "No pets yet!\nHatch eggs next to the spawn to get your first pet."
+					: "No pets match your search.",
+			TextWrapped: true,
+			TextSize: 26,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(115, 122, 148),
+		}),
+	});
+	return Window({
+		name: "PetsPanel",
+		title: "PETS",
+		size: UDim2.fromOffset(1020, 740),
+		visible: open,
+		onClose: () => {
+			switchMode("Equip");
+			UiStore.close();
+		},
+		instantClose: UiStore.isInstantClosing("pets"),
+		children: [toolbar, statusHeader, inventory],
+	});
 }
