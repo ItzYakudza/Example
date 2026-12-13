@@ -186,18 +186,6 @@ function pointInside(object: GuiObject, point: Vector2): boolean {
 	return relative.X >= position.X && relative.X <= position.X + size.X && relative.Y >= position.Y && relative.Y <= position.Y + size.Y;
 }
 
-/** Treats the control and its visible descendants as one hover area. */
-function pointerOverObject(object: GuiObject, point: Vector2): boolean {
-	if (pointInside(object, point)) return true;
-
-	for (const descendant of object.GetDescendants()) {
-		if (!descendant.IsA("GuiObject") || !descendant.Visible) continue;
-		if (pointInside(descendant, point)) return true;
-	}
-
-	return false;
-}
-
 /** False when the source control was destroyed or one of its ancestors is hidden (for example, a closed window). */
 function isObjectShown(object: GuiObject): boolean {
 	if (!object.IsDescendantOf(player)) return false;
@@ -775,7 +763,7 @@ export class OverlayObject {
 			// A child control can steal the hover from its parent; only hide when the pointer really left.
 			task.defer(() => {
 				if (this.destroyed || !this.Template || this.pointerMode !== "Mouse") return;
-				if (!pointerOverObject(object, UserInputService.GetMouseLocation())) this.Hide();
+				if (!pointInside(object, UserInputService.GetMouseLocation())) this.Hide();
 			});
 		}));
 		this.bindingConnections.push(object.SelectionGained.Connect(() => {
@@ -857,7 +845,7 @@ export class OverlayObject {
 		this.validateElapsed += deltaTime;
 		if (this.validateElapsed >= CONFIG.ValidateInterval) {
 			this.validateElapsed = 0;
-			if (!isObjectShown(this.Object) || (this.pointerMode === "Mouse" && !pointerOverObject(this.Object, this.currentPointer()))) {
+			if (!isObjectShown(this.Object) || (this.pointerMode === "Mouse" && !pointInside(this.Object, this.currentPointer()))) {
 				this.Hide();
 				return;
 			}
