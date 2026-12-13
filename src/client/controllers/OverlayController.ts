@@ -35,11 +35,11 @@ const CONFIG = {
 	DefaultWidth: 302,
 	PointerGap: 14,
 	ScreenPadding: 10,
-	OpenScale: 0.78,
-	OpenDuration: 0.15,	
-	SwitchScale: 0.86,
-	SwitchDuration: 0.11,
-	FollowSharpness: 28,
+	OpenScale: 0.9,
+	OpenDuration: 0.09,
+	SwitchScale: 0.94,
+	SwitchDuration: 0.075,
+	FollowSharpness: 55,
 	ValidateInterval: 0.15,
 	Offscreen: -10000,
 };
@@ -373,7 +373,7 @@ function buildLabel(entry: BlockEntry, style: OverlayStyle, theme: OverlayTheme 
 		create("UIStroke")({
 			Color: strokeColor,
 			Thickness: strokeThickness,
-			LineJoinMode: Enum.LineJoinMode.Round,
+			LineJoinMode: Enum.LineJoinMode.Bevel,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Contextual,
 		}).Parent = label;
 	}
@@ -871,11 +871,11 @@ export class OverlayObject {
 			const target = this.computeTarget(unscaled);
 			template.AnchorPoint = target.anchorPoint;
 			this.currentPosition = this.quickSwitch ? lastHiddenPosition : target.position;
-			template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
+			template.Position = UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y);
 			this.refreshDividers();
 			this.openTween = TweenService.Create(
 				scale,
-				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 				{ Scale: getViewportScale() },
 			);
 			this.openTween.Play();
