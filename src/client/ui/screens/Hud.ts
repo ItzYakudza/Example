@@ -157,7 +157,7 @@ export function Hud() {
 					clickPosition.X.Scale,
 					clickPosition.X.Offset - CLICK_AREA_WIDTH / 2 - 60 - 24,
 					clickPosition.Y.Scale,
-					clickPosition.Y.Offset + CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET + 18,
+					clickPosition.Y.Offset + CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET + 10,
 				);
 			},
 			AnchorPoint: new Vector2(0.5, 0.5),

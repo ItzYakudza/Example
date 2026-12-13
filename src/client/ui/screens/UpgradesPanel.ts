@@ -158,7 +158,10 @@ function getNodeState(
 
 	const visible = () => active() && (purchased() || parentPurchased());
 
-	const cost = () => (def ? upgradeTierCost(def, nodeLevel, level()) : 0);
+	const cost = () => {
+		if (!def) return 0;
+		return upgradeTierCost(def, nodeLevel, purchased() ? previousTargetLevel : level());
+	};
 
 	const canBuy = () => {
 		if (!visible() || !parentPurchased() || (gems() ?? 0) < cost()) return false;
@@ -533,7 +536,7 @@ function UpgradeNodeCard(
 			return state.def?.Describe(state.targetLevel) ?? "";
 		});
 
-		overlay.SetDynamicHolder("Cost", () => (state.cost() === 0 ? "FREE" : formatCompact(state.cost())));
+		overlay.SetDynamicHolder("Cost", () => (node.Type === "Category" ? "FREE" : formatCompact(state.cost())));
 
 		overlay.SetDynamicHolder("Requirement", () =>
 			!state.purchased() && !state.canBuy() ? state.status() : "",

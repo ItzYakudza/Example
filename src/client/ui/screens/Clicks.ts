@@ -59,7 +59,7 @@ export function Clicks() {
 		[3]: FeatureButton({
 			name: "ClickButton",
 			size: UDim2.fromOffset(200, 214),
-			position: new UDim2(0.5, 0, 1, -107),
+			position: new UDim2(0.5, 0, 1, -97),
 			anchorPoint: new Vector2(0.5, 0.5),
 			gradient: new ColorSequence(Color3.fromRGB(105, 229, 255), Color3.fromRGB(30, 160, 235)),
 			cornerRadius: 32,

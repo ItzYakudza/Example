@@ -16,6 +16,12 @@ export interface OverlayBlockOptions {
 	iconSide?: "Left" | "Right";
 	iconColor?: Color3;
 	maxWidth?: number;
+	/** Tints the text with a gradient (the text color should stay white/neutral for a true gradient). */
+	gradient?: ColorSequence;
+	/** Overrides the theme text outline color. */
+	strokeColor?: Color3;
+	/** Overrides the theme text outline thickness. 0 disables the outline. */
+	strokeThickness?: number;
 }
 
 export type OverlayTheme = "pet" | "upgrade" | "hint";
@@ -26,21 +32,64 @@ const CONFIG = {
 	ReferenceHeight: 1080,
 	MinScale: 0.65,
 	MaxScale: 1.35,
-	MaxWidth: 302,
-	MousePadding: 16,
+	DefaultWidth: 302,
+	PointerGap: 14,
 	ScreenPadding: 10,
-	OpenScale: 0.85,
-	OpenDuration: 0.18,
-	MoveDuration: 0.12,
-	RotationDuration: 0.3,
+	OpenScale: 0.88,
+	OpenDuration: 0.12,
+	FollowSharpness: 28,
+	ValidateInterval: 0.15,
+	Offscreen: -10000,
 };
+
+const WHITE = Color3.fromRGB(255, 255, 255);
+const BLACK = Color3.fromRGB(0, 0, 0);
+
+type PointerMode = "Mouse" | "Touch" | "Selection";
+
+interface OverlayStyle {
+	background: Color3;
+	backgroundBottom?: Color3;
+	strokeColor: Color3;
+	strokeGradient?: ColorSequence;
+	strokeThickness: number;
+	corner: number;
+	paddingX: number;
+	paddingY: number;
+	gap: number;
+	maxWidth: number;
+	dividerColor: Color3;
+	dividerHeight: number;
+	textColor: Color3;
+	textSize: number;
+	titleSize: number;
+	textStroke?: Color3;
+	shadow: boolean;
+	wrap: boolean;
+	truncate: boolean;
+	centered: boolean;
+	font: Font;
+	titleFont: Font;
+}
+
+interface BlockEntry {
+	name: string;
+	text: string;
+	options?: OverlayBlockOptions;
+	frame?: Frame;
+	label?: TextLabel;
+}
 
 const player = Players.LocalPlayer;
 const objects = new Map<GuiObject, OverlayObject>();
 let screenGui: ScreenGui | undefined;
 let activeOverlay: OverlayObject | undefined;
 let pointerPosition = UserInputService.GetMouseLocation();
+let lastPointerMode: PointerMode = "Mouse";
 
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
 function getScreenGui(): ScreenGui {
 	if (screenGui?.Parent) return screenGui;
 
@@ -69,259 +118,380 @@ function getViewportScale(): number {
 	return math.clamp(camera.ViewportSize.Y / CONFIG.ReferenceHeight, CONFIG.MinScale, CONFIG.MaxScale);
 }
 
-function getPointerPosition(): Vector2 {
-	// OverlayDebris uses IgnoreGuiInset, so pointer coordinates must stay in viewport space.
-	return pointerPosition;
+/** Converts a viewport-space point into the coordinate space of the object's own ScreenGui. */
+function pointInside(object: GuiObject, point: Vector2): boolean {
+	const gui = object.FindFirstAncestorWhichIsA("ScreenGui");
+	const inset = gui !== undefined && !gui.IgnoreGuiInset ? GuiService.GetGuiInset()[0] : Vector2.zero;
+	const relative = point.sub(inset);
+	const position = object.AbsolutePosition;
+	const size = object.AbsoluteSize;
+	return relative.X >= position.X && relative.X <= position.X + size.X && relative.Y >= position.Y && relative.Y <= position.Y + size.Y;
 }
 
-function makeBlock(name: string, text: string, options?: OverlayBlockOptions, layoutOrder = 0): Frame {
-	const isTitle = name === "Title";
-	const textSize = options?.textSize ?? (isTitle ? 35 : 30);
+/** False when the source control was destroyed or one of its ancestors is hidden (for example, a closed window). */
+function isObjectShown(object: GuiObject): boolean {
+	if (!object.IsDescendantOf(player)) return false;
+	let current: Instance | undefined = object;
+	while (current !== undefined && !current.IsA("PlayerGui")) {
+		if (current.IsA("GuiObject") && !current.Visible) return false;
+		if (current.IsA("ScreenGui") && !current.Enabled) return false;
+		current = current.Parent;
+	}
+	return true;
+}
 
-	const block = create("Frame")({
-		Name: name,
-		LayoutOrder: layoutOrder,
-		Size: new UDim2(1, 0, 0, name === "Div" ? 15 : 0),
-		AutomaticSize: name === "Div" ? Enum.AutomaticSize.None : Enum.AutomaticSize.Y,
+function resolveStyle(theme: OverlayTheme | undefined, accent?: Color3, accentGradient?: ColorSequence): OverlayStyle {
+	if (theme === "pet") {
+		const preset = Theme.overlay.pet;
+		return {
+			background: preset.backgroundTop,
+			backgroundBottom: preset.backgroundBottom,
+			strokeColor: preset.outline,
+			strokeThickness: preset.strokeThickness,
+			corner: preset.cornerRadius,
+			paddingX: preset.paddingX,
+			paddingY: preset.paddingY,
+			gap: preset.blockGap,
+			maxWidth: preset.width,
+			dividerColor: preset.dividerColor,
+			dividerHeight: preset.dividerHeight,
+			textColor: WHITE,
+			textSize: preset.textSize,
+			titleSize: preset.titleSize,
+			textStroke: preset.textStroke,
+			shadow: false,
+			wrap: true,
+			truncate: false,
+			centered: true,
+			font: Theme.fonts.display,
+			titleFont: Theme.fonts.display,
+		};
+	}
+	if (theme === "upgrade") {
+		const preset = Theme.overlay.upgrade;
+		return {
+			background: preset.background,
+			strokeColor: accent ?? preset.defaultAccent,
+			strokeGradient: accentGradient,
+			strokeThickness: preset.strokeThickness,
+			corner: preset.cornerRadius,
+			paddingX: preset.paddingX,
+			paddingY: preset.paddingY,
+			gap: preset.blockGap,
+			maxWidth: preset.width,
+			dividerColor: preset.divider,
+			dividerHeight: preset.dividerHeight,
+			textColor: preset.text,
+			textSize: preset.textSize,
+			titleSize: 26,
+			textStroke: Theme.colors.textOutline,
+			shadow: true,
+			wrap: true,
+			truncate: false,
+			centered: true,
+			font: Theme.fonts.bold,
+			titleFont: Theme.fonts.bold,
+		};
+	}
+	if (theme === "hint") {
+		const preset = Theme.overlay.hint;
+		return {
+			background: preset.background,
+			strokeColor: accent ?? preset.defaultAccent,
+			strokeGradient: accentGradient,
+			strokeThickness: preset.strokeThickness,
+			corner: preset.cornerRadius,
+			paddingX: preset.paddingX,
+			paddingY: preset.paddingY,
+			gap: preset.blockGap,
+			maxWidth: preset.width,
+			dividerColor: preset.defaultAccent,
+			dividerHeight: 0,
+			textColor: preset.text,
+			textSize: preset.textSize,
+			titleSize: preset.textSize,
+			textStroke: undefined,
+			shadow: true,
+			wrap: false,
+			truncate: true,
+			centered: true,
+			font: Theme.fonts.bold,
+			titleFont: Theme.fonts.bold,
+		};
+	}
+	return {
+		background: Color3.fromRGB(25, 28, 38),
+		strokeColor: accent ?? Theme.colors.outline,
+		strokeGradient: accentGradient,
+		strokeThickness: 4,
+		corner: 15,
+		paddingX: 16,
+		paddingY: 8,
+		gap: 3,
+		maxWidth: CONFIG.DefaultWidth,
+		dividerColor: Color3.fromRGB(85, 105, 145),
+		dividerHeight: 2,
+		textColor: Color3.fromRGB(218, 223, 233),
+		textSize: 20,
+		titleSize: 28,
+		textStroke: undefined,
+		shadow: true,
+		wrap: true,
+		truncate: false,
+		centered: false,
+		font: Theme.fonts.bold,
+		titleFont: Theme.fonts.bold,
+	};
+}
+
+// ---------------------------------------------------------------------------
+// View construction
+// ---------------------------------------------------------------------------
+function buildDivider(style: OverlayStyle): Frame {
+	const lineHeight = math.max(1, style.dividerHeight);
+	return create("Frame")({
+		Name: "Div",
+		Size: new UDim2(1, 0, 0, lineHeight + 4),
+		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		ZIndex: 1,
-		BackgroundColor3: options?.backgroundColor ?? Color3.fromRGB(255, 255, 255),
-		BackgroundTransparency: options?.backgroundColor !== undefined ? 0 : 1,
-	});
-
-	if (name === "Div") {
-		const divider = create("Frame")({
-			Name: "Frame",
-			AnchorPoint: new Vector2(0, 0.5),
-			Position: UDim2.fromScale(0, 0.5),
-			Size: new UDim2(1, 0, 0, 5),
-			BackgroundColor3: Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency: 0.72,
+		ZIndex: 2,
+		[0]: create("Frame")({
+			Name: "Line",
+			AnchorPoint: new Vector2(0.5, 0.5),
+			Position: UDim2.fromScale(0.5, 0.5),
+			Size: new UDim2(1, 0, 0, lineHeight),
+			BackgroundColor3: style.dividerColor,
 			BorderSizePixel: 0,
 			ZIndex: 2,
-			[0]: create("UIGradient")({
-				Transparency: new NumberSequence([
-					new NumberSequenceKeypoint(0, 1),
-					new NumberSequenceKeypoint(0.191, 0.387),
-					new NumberSequenceKeypoint(0.502, 0),
-					new NumberSequenceKeypoint(0.79, 0.369),
-					new NumberSequenceKeypoint(1, 0),
-				]),
-			}),
-		});
-		divider.Parent = block;
-		return block;
+			[0]: create("UICorner")({ CornerRadius: new UDim(0.5, 0) }),
+		}),
+	});
+}
+
+function buildLabel(entry: BlockEntry, style: OverlayStyle, theme: OverlayTheme | undefined, maxTextWidth: number): TextLabel {
+	const options = entry.options;
+	const isTitle = entry.name === "Title";
+	const size = options?.textSize ?? (isTitle ? style.titleSize : style.textSize);
+	const font = options?.font !== undefined ? Font.fromEnum(options.font) : isTitle ? style.titleFont : style.font;
+	const textColor = options?.textColor ?? style.textColor;
+
+	// Upgrade costs keep their signature gem tint.
+	const gradient = options?.gradient ?? (theme === "upgrade" && entry.name === "Cost" ? Theme.gradients.gems : undefined);
+
+	const strokeColor = options?.strokeColor ?? style.textStroke;
+	const defaultThickness = style.textStroke !== undefined ? math.max(1.5, size * 0.1) : 0;
+	const strokeThickness = options?.strokeThickness ?? defaultThickness;
+	const hasStroke = strokeColor !== undefined && strokeThickness > 0;
+
+	const label = create("TextLabel")({
+		Name: "Title",
+		Size: UDim2.fromOffset(0, 0),
+		AutomaticSize: Enum.AutomaticSize.XY,
+		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
+		RichText: true,
+		TextWrapped: style.wrap,
+		TextTruncate: style.truncate ? Enum.TextTruncate.AtEnd : Enum.TextTruncate.None,
+		Text: entry.text,
+		TextSize: size,
+		FontFace: font,
+		TextColor3: textColor,
+		TextXAlignment: Enum.TextXAlignment.Center,
+		TextYAlignment: Enum.TextYAlignment.Center,
+		ZIndex: 3,
+		[0]: create("UISizeConstraint")({ MaxSize: new Vector2(math.max(1, options?.maxWidth ?? maxTextWidth), 10000) }),
+	});
+	if (hasStroke) {
+		create("UIStroke")({
+			Color: strokeColor,
+			Thickness: strokeThickness,
+			LineJoinMode: Enum.LineJoinMode.Round,
+			ApplyStrokeMode: Enum.ApplyStrokeMode.Contextual,
+		}).Parent = label;
 	}
+	if (gradient !== undefined) {
+		create("UIGradient")({ Color: gradient, Rotation: 90 }).Parent = label;
+	}
+	return label;
+}
+
+function buildBlock(entry: BlockEntry, style: OverlayStyle, theme: OverlayTheme | undefined, order: number): Frame {
+	if (entry.name === "Div") {
+		const divider = buildDivider(style);
+		divider.LayoutOrder = order;
+		return divider;
+	}
+
+	const options = entry.options;
+	const maxTextWidth = style.maxWidth - style.paddingX * 2;
+	const block = create("Frame")({
+		Name: entry.name,
+		LayoutOrder: order,
+		Size: UDim2.fromOffset(0, 0),
+		AutomaticSize: Enum.AutomaticSize.XY,
+		BorderSizePixel: 0,
+		BackgroundColor3: options?.backgroundColor ?? WHITE,
+		BackgroundTransparency: options?.backgroundColor !== undefined ? 0 : 1,
+		ZIndex: 2,
+	});
 
 	if (options?.icon !== undefined) {
 		const iconSize = options.iconSize ?? 30;
+		const iconWidth = iconSize + 8;
 		const row = create("Frame")({
 			Name: "Content",
-			Size: new UDim2(1, 0, 0, iconSize),
-			AutomaticSize: text !== "" ? Enum.AutomaticSize.Y : Enum.AutomaticSize.None,
+			Size: UDim2.fromOffset(0, 0),
+			AutomaticSize: Enum.AutomaticSize.XY,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
-			ZIndex: 1,
+			ZIndex: 2,
 			[0]: create("UIListLayout")({
 				FillDirection: Enum.FillDirection.Horizontal,
 				HorizontalAlignment: Enum.HorizontalAlignment.Center,
 				VerticalAlignment: Enum.VerticalAlignment.Center,
 				SortOrder: Enum.SortOrder.LayoutOrder,
-				Padding: new UDim(0, 9),
+				Padding: new UDim(0, 8),
 			}),
-		});
-		const image = create("ImageLabel")({
-			Name: "Icon",
-			Size: UDim2.fromOffset(iconSize, iconSize),
-			BackgroundTransparency: 1,
-			BorderSizePixel: 0,
-			Image: options.icon,
-			ImageColor3: options.iconColor ?? Color3.fromRGB(255, 255, 255),
-			ScaleType: Enum.ScaleType.Fit,
-			LayoutOrder: options.iconSide === "Right" ? 2 : 0,
-			ZIndex: 2,
-		});
-		image.Parent = row;
-		{
-			const label = create("TextLabel")({
-				Name: "Title",
-				Size: UDim2.fromOffset(0, iconSize),
-				AutomaticSize: Enum.AutomaticSize.X,
+			[1]: create("ImageLabel")({
+				Name: "Icon",
+				Size: UDim2.fromOffset(iconSize, iconSize),
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
-				RichText: true,
-				TextWrapped: true,
-				Text: text,
-				TextSize: textSize,
-				Font: options.font ?? (options.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
-				TextColor3: options.textColor ?? (isTitle ? Color3.fromRGB(248, 249, 252) : Color3.fromRGB(218, 223, 233)),
-				TextXAlignment: Enum.TextXAlignment.Center,
-				TextYAlignment: Enum.TextYAlignment.Center,
-				LayoutOrder: options.iconSide === "Right" ? 0 : 1,
-				ZIndex: 2,
-			});
-			label.Parent = row;
-		}
+				Image: options.icon,
+				ImageColor3: options.iconColor ?? WHITE,
+				ScaleType: Enum.ScaleType.Fit,
+				LayoutOrder: options.iconSide === "Right" ? 2 : 0,
+				ZIndex: 3,
+			}),
+		});
+		const label = buildLabel(entry, style, theme, maxTextWidth - iconWidth);
+		label.LayoutOrder = options.iconSide === "Right" ? 0 : 1;
+		label.Parent = row;
 		row.Parent = block;
-		return block;
+		entry.label = label;
+	} else {
+		const label = buildLabel(entry, style, theme, maxTextWidth);
+		label.Parent = block;
+		entry.label = label;
 	}
 
-	const label = create("TextLabel")({
-		Name: "Title", AnchorPoint: new Vector2(0, 0), Position: UDim2.fromScale(0, 0),
-		Size: new UDim2(1, 0, 0, 0), BackgroundTransparency: 1, BorderSizePixel: 0,
-		RichText: true, TextWrapped: true, AutomaticSize: Enum.AutomaticSize.Y, Text: text,
-		TextSize: textSize, Font: options?.font ?? (options?.bold ? Enum.Font.GothamBold : Enum.Font.SourceSansBold),
-		TextColor3: options?.textColor ?? (isTitle ? Color3.fromRGB(248, 249, 252) : Color3.fromRGB(218, 223, 233)),
-		TextTransparency: 0, TextXAlignment: Enum.TextXAlignment.Center,
-		TextYAlignment: isTitle ? Enum.TextYAlignment.Center : Enum.TextYAlignment.Top, ZIndex: 1,
-	});
-	if (isTitle) {
-		const titleColor = options?.textColor ?? Color3.fromRGB(248, 249, 252);
-		create("UIGradient")({ Color: new ColorSequence(titleColor, titleColor) }).Parent = label;
-	}
-	label.Parent = block;
+	entry.frame = block;
 	return block;
 }
 
-function createHolder(theme: OverlayTheme | undefined, accentColor?: Color3, accentGradient?: ColorSequence): Frame {
-	const preset = theme ? Theme.overlay[theme] : undefined;
-	const width = preset?.width ?? CONFIG.MaxWidth;
-	const paddingX = preset?.paddingX ?? 16;
-	const paddingY = preset?.paddingY ?? 6;
-	const blockGap = preset?.blockGap ?? 3;
-	const autoSize = theme === "pet" || theme === "upgrade";
-	const isPet = theme === "pet";
-	const minimumHeight = preset?.minHeight ?? 150;
-	const resolvedAccent = accentColor ?? preset?.defaultAccent ?? Theme.colors.outline;
-	const blocks = create("Frame")({
-		Name: "Blocks",
-		Size: autoSize ? UDim2.fromOffset(0, 0) : new UDim2(1, 0, 0, 0),
-		AutomaticSize: autoSize ? Enum.AutomaticSize.XY : Enum.AutomaticSize.Y,
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		ZIndex: 99,
-		[0]: create("UIListLayout")({
-			FillDirection: Enum.FillDirection.Vertical,
-			HorizontalAlignment: isPet || theme === "upgrade" ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
-			VerticalAlignment: Enum.VerticalAlignment.Top,
-			SortOrder: Enum.SortOrder.LayoutOrder,
-			Padding: new UDim(0, blockGap),
-		}),
-		[1]: create("UIPadding")({
-			PaddingTop: new UDim(0, paddingY),
-			PaddingBottom: new UDim(0, paddingY),
-			PaddingLeft: new UDim(0, paddingX),
-			PaddingRight: new UDim(0, paddingX),
-		}),
+function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale } {
+	const layout = create("UIListLayout")({
+		FillDirection: Enum.FillDirection.Vertical,
+		HorizontalAlignment: style.centered ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
+		VerticalAlignment: Enum.VerticalAlignment.Top,
+		SortOrder: Enum.SortOrder.LayoutOrder,
+		Padding: new UDim(0, style.gap),
+	});
+	const padding = create("UIPadding")({
+		PaddingTop: new UDim(0, style.paddingY),
+		PaddingBottom: new UDim(0, style.paddingY),
+		PaddingLeft: new UDim(0, style.paddingX),
+		PaddingRight: new UDim(0, style.paddingX),
 	});
 
-	const rarityStroke = create("UIStroke")({
-		Name: "RarityStroke",
+	const stroke = create("UIStroke")({
+		Name: "Outline",
 		ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		LineJoinMode: Enum.LineJoinMode.Round,
-		Transparency: 0,
-		Thickness: preset?.strokeThickness ?? 6,
-		Color: isPet ? Theme.overlay.pet.outline : resolvedAccent,
-		ZIndex: 0,
-		[0]: create("UIGradient")({
-			Color: isPet
-				? new ColorSequence(Theme.overlay.pet.outline, Theme.overlay.pet.outline)
-				: accentGradient ?? new ColorSequence(resolvedAccent, resolvedAccent),
+		Color: style.strokeColor,
+		Thickness: style.strokeThickness,
+	});
+	if (style.strokeGradient !== undefined) {
+		create("UIGradient")({ Color: style.strokeGradient }).Parent = stroke;
+	}
+
+	const surface = create("Frame")({
+		Name: "Surface",
+		Size: UDim2.fromOffset(0, 0),
+		AutomaticSize: Enum.AutomaticSize.XY,
+		BackgroundColor3: WHITE,
+		BorderSizePixel: 0,
+		ZIndex: 1,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, style.corner) }),
+		[1]: stroke,
+		[2]: create("UIGradient")({
+			Color: new ColorSequence(style.background, style.backgroundBottom ?? style.background),
+			Rotation: 90,
 		}),
 	});
 
-	const surface = create("Frame")({
-		Name: "Frame",
-		Size: autoSize ? UDim2.fromOffset(0, 0) : UDim2.fromScale(1, 1),
-		AutomaticSize: autoSize ? Enum.AutomaticSize.XY : Enum.AutomaticSize.None,
-		BackgroundColor3: preset?.background ?? Color3.fromRGB(25, 28, 38),
-		BackgroundTransparency: 0,
+	// Children live in their own transparent frame so the surface gradient never tints text.
+	const blocks = create("Frame")({
+		Name: "Blocks",
+		Size: UDim2.fromOffset(0, 0),
+		AutomaticSize: Enum.AutomaticSize.XY,
+		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		Interactable: false,
-		ZIndex: 1,
-		[0]: create("UIStroke")({
-			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-			LineJoinMode: Enum.LineJoinMode.Round,
-			Transparency: preset?.innerStrokeTransparency ?? 0,
-			Thickness: 3,
-			Color: Color3.fromRGB(255, 255, 255),
-			ZIndex: 1,
-			[0]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
-			}),
-		}),
-		[1]: create("UICorner")({ CornerRadius: new UDim(0, preset?.cornerRadius ?? 15) }),
-		[2]: rarityStroke,
-		[3]: blocks,
+		ZIndex: 2,
+		[0]: layout,
+		[1]: padding,
 	});
 
 	const shadow = create("ImageLabel")({
 		Name: "Shadow",
-		Visible: !isPet,
+		Visible: style.shadow,
 		AnchorPoint: new Vector2(0.5, 0.5),
 		Position: UDim2.fromScale(0.5, 0.5),
 		Size: new UDim2(1, 35, 1, 35),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		ZIndex: -1,
+		ZIndex: 0,
 		Image: "rbxassetid://99352353272025",
-		ImageColor3: Color3.fromRGB(0, 0, 0),
+		ImageColor3: BLACK,
 		ImageTransparency: 0.68,
 		ScaleType: Enum.ScaleType.Slice,
 		SliceCenter: new Rect(50, 50, 150, 150),
 		SliceScale: 0.8,
 	});
 
+	const scale = create("UIScale")({ Scale: 1 });
 	const holder = create("Frame")({
 		Name: "Holder",
-		AnchorPoint: new Vector2(0, 0),
-		Position: new UDim2(0.0651380941, 0, 0.4490740597, 0),
-		Size: autoSize ? UDim2.fromOffset(0, 0) : UDim2.fromOffset(width, minimumHeight),
+		AnchorPoint: Vector2.zero,
+		Position: UDim2.fromOffset(CONFIG.Offscreen, CONFIG.Offscreen),
+		Size: UDim2.fromOffset(0, 0),
+		AutomaticSize: Enum.AutomaticSize.XY,
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		Visible: true,
 		Interactable: false,
-		AutomaticSize: autoSize ? Enum.AutomaticSize.XY : Enum.AutomaticSize.None,
 		ZIndex: 1,
-		[0]: create("UIScale")({ Scale: 1 }),
+		[0]: scale,
 		[1]: shadow,
 		[2]: surface,
 	});
-
-	const layout = blocks.FindFirstChildOfClass("UIListLayout");
-	if (layout && !autoSize) {
-		const updateHolderHeight = () => {
-			holder.Size = new UDim2(0, width, 0, math.max(minimumHeight, layout.AbsoluteContentSize.Y + paddingY * 2));
-		};
-		layout.GetPropertyChangedSignal("AbsoluteContentSize").Connect(updateHolderHeight);
-		updateHolderHeight();
-	}
-
-	return holder;
+	blocks.Parent = surface;
+	return { holder, blocks, scale };
 }
 
+// ---------------------------------------------------------------------------
+// OverlayObject
+// ---------------------------------------------------------------------------
 export class OverlayObject {
 	public readonly Object: GuiObject;
 	public Data: Record<string, unknown>;
 	public Template?: Frame;
 
-	private readonly blocks = new Map<string, Frame>();
-	private readonly holders = new Map<string, string>();
-	private blockOrder: string[] = [];
-	private readonly textSizes = new Map<string, number>();
-	private readonly blockOptions = new Map<string, OverlayBlockOptions>();
-	private readonly dynamicText = new Map<string, DynamicTextUpdater>();
+	private entries: BlockEntry[] = [];
+	private dynamicText = new Map<string, DynamicTextUpdater>();
 	private readonly bindingConnections: RBXScriptConnection[] = [];
 	private readonly visibleConnections: RBXScriptConnection[] = [];
 	private builder?: OverlayBuilder;
-	private moveTween?: Tween;
-	private openTween?: Tween;
 	private theme?: OverlayTheme;
 	private accentColor?: Color3;
 	private accentGradient?: ColorSequence;
-	private rotationTween?: Tween;
-	private rotationTarget = 0;
-	private lastPointerPosition?: Vector2;
+	private container?: Frame;
+	private uiScale?: UIScale;
+	private openTween?: Tween;
+	private style: OverlayStyle = resolveStyle(undefined);
+	private pointerMode: PointerMode = "Mouse";
+	private ready = false;
+	private currentPosition = Vector2.zero;
+	private validateElapsed = 0;
 	private destroyed = false;
 	private bound = false;
 
@@ -330,165 +500,12 @@ export class OverlayObject {
 		this.Data = data ?? {};
 	}
 
-	/** Applies a visual preset without changing the existing binding or block lifecycle. */
+	/** Selects a visual preset. Takes effect the next time the overlay is shown. */
 	public SetTheme(theme: OverlayTheme, accentColor?: Color3, accentGradient?: ColorSequence): this {
 		this.theme = theme;
 		this.accentColor = accentColor;
 		this.accentGradient = accentGradient;
 		return this;
-	}
-
-	private applyBlockTheme(block: Frame, name: string, options?: OverlayBlockOptions): void {
-		const theme = this.theme;
-		if (!theme) return;
-
-		const preset = Theme.overlay[theme];
-		const label = block.FindFirstChild("Title", true);
-		if (name === "Div") {
-			if (theme === "hint") {
-				block.Visible = false;
-				return;
-			}
-			block.Size =
-				theme === "pet" || theme === "upgrade"
-					? UDim2.fromOffset(0, preset.dividerHeight)
-					: new UDim2(1, 0, 0, preset.dividerHeight);
-			const divider = block.FindFirstChild("Frame");
-			if (divider?.IsA("Frame")) {
-				divider.Size = UDim2.fromScale(1, 1);
-				divider.BackgroundColor3 = theme === "pet" ? Theme.overlay.pet.divider : Theme.overlay.upgrade.divider;
-				divider.BackgroundTransparency = 0;
-				divider.FindFirstChildOfClass("UIGradient")?.Destroy();
-			}
-			return;
-		}
-
-		if (theme === "upgrade" && name === "Cost" && label?.IsA("TextLabel")) {
-			let gradient = label.FindFirstChildOfClass("UIGradient");
-			if (!gradient) {
-				gradient = create("UIGradient")({});
-				gradient.Parent = label;
-			}
-			gradient.Color = Theme.gradients.gems;
-			gradient.Rotation = 90;
-		}
-
-		if (theme === "pet") {
-			if (label?.IsA("TextLabel")) {
-				label.TextColor3 =
-					options?.textColor ??
-					(name === "Status"
-						? Theme.overlay.pet.status
-						: name === "Rarity"
-							? this.accentColor ?? Theme.overlay.pet.defaultAccent
-							: name === "Multiplier"
-								? Theme.overlay.pet.statIcon
-								: Theme.overlay.pet.text);
-				label.TextXAlignment = Enum.TextXAlignment.Center;
-				label.TextYAlignment = Enum.TextYAlignment.Center;
-				if (name === "Title") {
-					label.Font = options?.font ?? Enum.Font.GothamBlack;
-					label.FindFirstChildOfClass("UIGradient")?.Destroy();
-				}
-			}
-			const icon = block.FindFirstChild("Icon", true);
-			if (icon?.IsA("ImageLabel") && options?.iconColor === undefined) {
-				icon.ImageColor3 = name === "Multiplier" ? Theme.overlay.pet.statIcon : this.accentColor ?? Theme.overlay.pet.defaultAccent;
-			}
-		} else if (theme === "upgrade") {
-			if (label?.IsA("TextLabel") && name === "Title") {
-				label.TextColor3 = options?.textColor ?? preset.text;
-				if (!label.FindFirstChildOfClass("UIStroke")) {
-					create("UIStroke")({
-						Color: Theme.colors.textOutline,
-						Thickness: Theme.sizes.textStroke,
-						LineJoinMode: Enum.LineJoinMode.Round,
-					}).Parent = label;
-				}
-			}
-		} else if (theme === "hint" && label?.IsA("TextLabel")) {
-			label.TextSize = options?.textSize ?? preset.textSize;
-			label.TextColor3 = options?.textColor ?? preset.text;
-			label.TextXAlignment = Enum.TextXAlignment.Center;
-			label.TextYAlignment = Enum.TextYAlignment.Center;
-			label.TextWrapped = false;
-			label.TextTruncate = Enum.TextTruncate.AtEnd;
-		}
-
-		if (label?.IsA("TextLabel")) this.applyTextOutline(label);
-	}
-
-	private applyTextOutline(label: TextLabel): void {
-		const textColor = label.TextColor3;
-		const isBlack =
-			textColor.R <= 0.2 &&
-			textColor.G <= 0.2 &&
-			textColor.B <= 0.2;
-		label.TextStrokeColor3 = this.theme === "pet" ? Theme.overlay.pet.outline : Theme.colors.textOutline;
-		label.TextStrokeTransparency = isBlack ? 1 : 0;
-	}
-
-	private updateDividerWidths(container: Frame): void {
-		const theme = this.theme;
-		if (theme !== "pet" && theme !== "upgrade") return;
-		const preset = Theme.overlay[theme];
-
-		const scaleObject = this.Template?.FindFirstChildOfClass("UIScale");
-		const scale = scaleObject?.IsA("UIScale") ? math.max(scaleObject.Scale, 0.01) : 1;
-		let widestBlock = 0;
-
-		for (const child of container.GetChildren()) {
-			if (child.IsA("Frame") && child.Name !== "Div" && child.Visible) {
-				widestBlock = math.max(widestBlock, child.AbsoluteSize.X / scale);
-			}
-		}
-
-		if (widestBlock <= 0) return;
-
-		for (const child of container.GetChildren()) {
-			if (child.IsA("Frame") && child.Name === "Div") {
-				child.Size = UDim2.fromOffset(widestBlock, preset.dividerHeight);
-				child.Visible = true;
-			}
-		}
-	}
-
-	private configureContentSize(block: Frame): void {
-		const theme = this.theme;
-		if ((theme !== "pet" && theme !== "upgrade") || block.Name === "Div") return;
-
-		const preset = Theme.overlay[theme];
-		const maxWidth = preset.width - preset.paddingX * 2;
-		block.Size = UDim2.fromOffset(0, 0);
-		block.AutomaticSize = Enum.AutomaticSize.XY;
-
-		const row = block.FindFirstChild("Content");
-		if (row?.IsA("Frame")) {
-			row.Size = UDim2.fromOffset(0, 0);
-			row.AutomaticSize = Enum.AutomaticSize.XY;
-		}
-		const label = block.FindFirstChild("Title", true);
-		if (label?.IsA("TextLabel")) {
-			label.Size = UDim2.fromOffset(0, label.AbsoluteSize.Y);
-			label.AutomaticSize = Enum.AutomaticSize.XY;
-			label.TextWrapped = true;
-			let constraint = label.FindFirstChildOfClass("UISizeConstraint");
-			if (!constraint) {
-				constraint = create("UISizeConstraint")({});
-				constraint.Parent = label;
-			}
-			const icon = block.FindFirstChild("Icon", true);
-			const iconWidth = icon?.IsA("ImageLabel") ? icon.AbsoluteSize.X + 9 : 0;
-			constraint.MaxSize = new Vector2(math.max(1, maxWidth - iconWidth), 10000);
-		}
-
-		const container = block.Parent;
-		if (container?.IsA("Frame")) {
-			this.updateDividerWidths(container);
-			this.visibleConnections.push(
-				block.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.updateDividerWidths(container)),
-			);
-		}
 	}
 
 	public SetData(data: Record<string, unknown>): this {
@@ -501,61 +518,62 @@ export class OverlayObject {
 		return this;
 	}
 
+	/** The builder runs on every Show and fully defines the content: blocks from earlier shows are discarded first. */
 	public SetBuilder(builder: OverlayBuilder): this {
 		this.builder = builder;
 		return this;
 	}
 
+	// ---- Blocks ----------------------------------------------------------
+	private findEntry(name: string): BlockEntry | undefined {
+		for (const entry of this.entries) if (entry.name === name) return entry;
+		return undefined;
+	}
+
+	private entryVisible(entry: BlockEntry): boolean {
+		return entry.text !== "" || entry.options?.icon !== undefined;
+	}
+
+	private instantiate(entry: BlockEntry): Frame {
+		entry.frame?.Destroy();
+		entry.frame = undefined;
+		entry.label = undefined;
+		const index = this.entries.indexOf(entry);
+		const block = buildBlock(entry, this.style, this.theme, index);
+		if (entry.name !== "Div") block.Visible = this.entryVisible(entry);
+		if (this.container) block.Parent = this.container;
+		return block;
+	}
+
+	/** Dividers only appear between two visible content blocks, so empty rows never leave stray lines. */
+	private refreshDividers(): void {
+		let pending: BlockEntry | undefined;
+		let hasContent = false;
+		for (const entry of this.entries) if (entry.name === "Div" && entry.frame) entry.frame.Visible = false;
+		for (const entry of this.entries) {
+			if (entry.name === "Div") {
+				pending = entry;
+				continue;
+			}
+			if (!this.entryVisible(entry)) continue;
+			if (pending?.frame && hasContent) pending.frame.Visible = true;
+			pending = undefined;
+			hasContent = true;
+		}
+	}
+
 	public AddBlock(name: string, text = name, options?: OverlayBlockOptions): Frame {
-		if (!this.holders.has(name)) this.blockOrder.push(name);
-		this.holders.set(name, text);
-		if (options) this.blockOptions.set(name, { ...options });
-		const resolvedOptions = this.blockOptions.get(name);
-		const existing = this.blocks.get(name);
-		if (existing) {
-			const label = existing.FindFirstChild("Title", true);
-			if (label?.IsA("TextLabel")) {
-				label.Text = text;
-				if (resolvedOptions?.textSize !== undefined) label.TextSize = resolvedOptions.textSize;
-				if (resolvedOptions?.textColor !== undefined) label.TextColor3 = resolvedOptions.textColor;
-				if (resolvedOptions?.font !== undefined) label.Font = resolvedOptions.font;
-				if (this.theme) this.applyTextOutline(label);
-			}
-			const icon = existing.FindFirstChild("Icon", true);
-			if (icon?.IsA("ImageLabel") && resolvedOptions?.icon !== undefined) {
-				icon.Image = resolvedOptions.icon;
-				if (resolvedOptions.iconColor !== undefined) icon.ImageColor3 = resolvedOptions.iconColor;
-				icon.Size = UDim2.fromOffset(resolvedOptions.iconSize ?? 30, resolvedOptions.iconSize ?? 30);
-				icon.LayoutOrder = resolvedOptions.iconSide === "Right" ? 2 : 0;
-			}
-			if (resolvedOptions?.backgroundColor !== undefined) {
-				existing.BackgroundColor3 = resolvedOptions.backgroundColor;
-				existing.BackgroundTransparency = 0;
-			}
-			return existing;
+		let entry = name === "Div" ? undefined : this.findEntry(name);
+		if (entry) {
+			entry.text = text;
+			if (options) entry.options = { ...options };
+			return this.instantiate(entry);
 		}
-
-		if (!this.Template) {
-			const block = makeBlock(name, text, resolvedOptions);
-			this.applyBlockTheme(block, name, resolvedOptions);
-			this.configureContentSize(block);
-			return block;
-		}
-
-		const container = this.Template.FindFirstChild("Blocks", true);
-		if (!container?.IsA("Frame")) {
-			const block = makeBlock(name, text, resolvedOptions);
-			this.applyBlockTheme(block, name, resolvedOptions);
-			this.configureContentSize(block);
-			return block;
-		}
-
-		const block = makeBlock(name, text, resolvedOptions, this.blocks.size());
-		this.applyBlockTheme(block, name, resolvedOptions);
-		block.Parent = container;
-		this.blocks.set(name, block);
-		this.configureContentSize(block);
-		if (resolvedOptions?.textSize !== undefined) this.textSizes.set(name, resolvedOptions.textSize);
+		entry = { name, text, options: options ? { ...options } : undefined };
+		this.entries.push(entry);
+		if (!this.Template) return buildBlock(entry, this.style, this.theme, this.entries.size() - 1);
+		const block = this.instantiate(entry);
+		this.refreshDividers();
 		return block;
 	}
 
@@ -570,26 +588,32 @@ export class OverlayObject {
 	}
 
 	public GetBlock(name: string, childName?: string): Instance | undefined {
-		const block = this.blocks.get(name);
-		if (!block) return undefined;
-		return childName ? block.FindFirstChild(childName, true) ?? undefined : block;
+		const frame = this.findEntry(name)?.frame;
+		if (!frame) return undefined;
+		return childName ? frame.FindFirstChild(childName, true) ?? undefined : frame;
 	}
 
 	public SetHolder(name: string, text: string): this {
-		this.holders.set(name, text);
-		let block = this.blocks.get(name);
-		if (!block && this.Template) block = this.AddBlock(name, text);
-		const label = block?.FindFirstChild("Title", true);
-		if (label?.IsA("TextLabel")) {
-			label.Text = text;
+		let entry = this.findEntry(name);
+		if (!entry) {
+			entry = { name, text };
+			this.entries.push(entry);
+			if (this.Template) this.instantiate(entry);
+		}
+		if (entry.text !== text || (entry.label && entry.label.Text !== text)) {
+			entry.text = text;
+			if (entry.label && entry.label.Text !== text) entry.label.Text = text;
+			if (entry.frame && name !== "Div") entry.frame.Visible = this.entryVisible(entry);
+			this.refreshDividers();
 		}
 		return this;
 	}
 
 	public SetTextSize(name: string, size: number): this {
-		this.textSizes.set(name, size);
-		const label = this.GetBlock(name, "Title");
-		if (label?.IsA("TextLabel")) label.TextSize = size;
+		const entry = this.findEntry(name);
+		if (!entry) return this;
+		entry.options = { ...(entry.options ?? {}), textSize: size };
+		if (entry.label) entry.label.TextSize = size;
 		return this;
 	}
 
@@ -609,97 +633,60 @@ export class OverlayObject {
 
 	public RefreshAll(): this {
 		for (const [name] of this.dynamicText) this.RefreshHolder(name);
-
-		const container = this.Template?.FindFirstChild("Blocks", true);
-		if (container?.IsA("Frame")) {
-			task.defer(() => {
-				if (this.Template && container.Parent) this.updateDividerWidths(container);
-			});
-		}
 		return this;
 	}
 
+	// ---- Lifecycle -------------------------------------------------------
 	public Show(): this {
 		if (this.destroyed || this.Template) return this;
 		if (activeOverlay && activeOverlay !== this) activeOverlay.Hide();
 		activeOverlay = this;
 
-		const template = createHolder(this.theme, this.accentColor, this.accentGradient);
-		template.Name = "Overlay_" + this.Object.Name;
-		template.Visible = false;
-		template.Parent = getScreenGui();
-		this.Template = template;
+		this.style = resolveStyle(this.theme, this.accentColor, this.accentGradient);
+		const { holder, blocks, scale } = buildHolder(this.style);
+		holder.Name = "Overlay_" + this.Object.Name;
+		holder.Parent = getScreenGui();
+		this.Template = holder;
+		this.container = blocks;
+		this.uiScale = scale;
+		this.ready = false;
+		this.validateElapsed = 0;
+		this.pointerMode = lastPointerMode;
+		scale.Scale = getViewportScale() * CONFIG.OpenScale;
 
-		for (const name of this.blockOrder) {
-			const text = this.holders.get(name);
-			if (text !== undefined) this.AddBlock(name, text);
+		if (this.builder) {
+			this.entries = [];
+			this.dynamicText.clear();
+			this.builder(this);
+		} else {
+			for (const entry of this.entries) this.instantiate(entry);
 		}
-		for (const [name, size] of this.textSizes) this.SetTextSize(name, size);
-		this.builder?.(this);
 		this.RefreshAll();
+		this.refreshDividers();
 
 		// Tooltips are visual-only: they must never steal hover or pointer input from their source control.
-		template.Interactable = false;
-		for (const descendant of template.GetDescendants()) {
+		for (const descendant of holder.GetDescendants()) {
 			if (descendant.IsA("GuiObject")) descendant.Interactable = false;
 		}
 
-		template.Visible = true;
-		this.UpdatePosition(true);
-
-		const scale = template.FindFirstChildOfClass("UIScale");
-		if (scale?.IsA("UIScale")) {
-			const openScale = this.theme ? Theme.overlay.motion.openScale : CONFIG.OpenScale;
-			const openDuration = this.theme ? Theme.overlay.motion.openDuration : CONFIG.OpenDuration;
-			scale.Scale = openScale;
-			this.openTween?.Cancel();
-			this.openTween = TweenService.Create(
-				scale,
-				new TweenInfo(
-					openDuration,
-					this.theme ? Enum.EasingStyle.Quad : Enum.EasingStyle.Back,
-					Enum.EasingDirection.Out,
-				),
-				{ Scale: getViewportScale() },
-			);
-			this.openTween.Play();
-		}
-
-		this.visibleConnections.push(UserInputService.InputChanged.Connect((input) => {
-			if (input.UserInputType === Enum.UserInputType.MouseMovement) {
-				pointerPosition = UserInputService.GetMouseLocation();
-				this.UpdatePosition(false, true);
-			} else if (input.UserInputType === Enum.UserInputType.Touch) {
-				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
-				this.UpdatePosition(false, true);
-			}
-		}));
-		let refreshElapsed = 0;
-		this.visibleConnections.push(RunService.Heartbeat.Connect((deltaTime) => {
-			refreshElapsed += deltaTime;
-			if (refreshElapsed < 0.1) return;
-			refreshElapsed = 0;
-			this.RefreshAll();
-		}));
-		this.visibleConnections.push(template.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.UpdatePosition()));
-		if (scale && scale.IsA("UIScale")) this.visibleConnections.push(scale.GetPropertyChangedSignal("Scale").Connect(() => this.UpdatePosition(true)));
+		this.visibleConnections.push(RunService.RenderStepped.Connect((deltaTime) => this.step(deltaTime)));
 		return this;
 	}
 
 	public Hide(): this {
 		for (const connection of this.visibleConnections) connection.Disconnect();
 		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
-		this.moveTween?.Cancel();
 		this.openTween?.Cancel();
 		this.openTween = undefined;
-		this.rotationTween?.Cancel();
-		this.moveTween = undefined;
-		this.rotationTween = undefined;
-		this.rotationTarget = 0;
 		this.Template?.Destroy();
 		this.Template = undefined;
-		this.blocks.clear();
-		this.lastPointerPosition = undefined;
+		this.container = undefined;
+		this.uiScale = undefined;
+		this.ready = false;
+		for (const entry of this.entries) {
+			entry.frame = undefined;
+			entry.label = undefined;
+		}
 		if (activeOverlay === this) activeOverlay = undefined;
 		return this;
 	}
@@ -707,95 +694,118 @@ export class OverlayObject {
 	public Bind(): this {
 		if (this.destroyed || this.bound) return this;
 		this.bound = true;
-		this.bindingConnections.push(this.Object.MouseEnter.Connect(() => {
+		const object = this.Object;
+
+		this.bindingConnections.push(object.MouseEnter.Connect(() => {
+			lastPointerMode = "Mouse";
 			pointerPosition = UserInputService.GetMouseLocation();
 			this.Show();
 		}));
-		this.bindingConnections.push(this.Object.MouseLeave.Connect(() => {
+		this.bindingConnections.push(object.MouseLeave.Connect(() => {
+			// A child control can steal the hover from its parent; only hide when the pointer really left.
 			task.defer(() => {
-				if (this.destroyed || !this.Template) return;
-
-				const pointer = UserInputService.GetMouseLocation();
-				const position = this.Object.AbsolutePosition;
-				const size = this.Object.AbsoluteSize;
-				const stillInside =
-					pointer.X >= position.X &&
-					pointer.X <= position.X + size.X &&
-					pointer.Y >= position.Y &&
-					pointer.Y <= position.Y + size.Y;
-				if (!stillInside) this.Hide();
+				if (this.destroyed || !this.Template || this.pointerMode !== "Mouse") return;
+				if (!pointInside(object, UserInputService.GetMouseLocation())) this.Hide();
 			});
 		}));
-		this.bindingConnections.push(this.Object.SelectionGained.Connect(() => {
-			pointerPosition = this.Object.AbsolutePosition.add(this.Object.AbsoluteSize.mul(0.5));
+		this.bindingConnections.push(object.SelectionGained.Connect(() => {
+			lastPointerMode = "Selection";
+			pointerPosition = object.AbsolutePosition.add(object.AbsoluteSize.mul(0.5));
 			this.Show();
 		}));
-		this.bindingConnections.push(this.Object.SelectionLost.Connect(() => this.Hide()));
-		this.bindingConnections.push(this.Object.InputBegan.Connect((input) => {
+		this.bindingConnections.push(object.SelectionLost.Connect(() => this.Hide()));
+		this.bindingConnections.push(object.InputBegan.Connect((input) => {
 			if (input.UserInputType !== Enum.UserInputType.Touch) return;
+			lastPointerMode = "Touch";
 			pointerPosition = new Vector2(input.Position.X, input.Position.Y);
 			this.Show();
 		}));
-		this.bindingConnections.push(this.Object.Destroying.Connect(() => this.Destroy()));
+		this.bindingConnections.push(object.Destroying.Connect(() => this.Destroy()));
 		return this;
 	}
 
-	public UpdatePosition(instant = false, pointerMoved = false): this {
-		const template = this.Template;
+	private currentPointer(): Vector2 {
+		if (this.pointerMode === "Mouse") pointerPosition = UserInputService.GetMouseLocation();
+		return pointerPosition;
+	}
+
+	/** Pointer-relative target for the top-left corner: right/below by default, flipped when it does not fit. */
+	private computeTarget(unscaledSize: Vector2): Vector2 {
 		const camera = Workspace.CurrentCamera;
-		if (!template || !camera) return this;
+		const pointer = this.currentPointer();
+		if (!camera) return pointer;
 
 		const viewport = camera.ViewportSize;
-		const pointer = getPointerPosition();
-		const size = template.AbsoluteSize;
+		const size = unscaledSize.mul(getViewportScale());
 		const padding = CONFIG.ScreenPadding;
-		const gap = CONFIG.MousePadding;
-		const minX = padding;
-		const minY = padding;
-		const maxX = math.max(minX, viewport.X - size.X - padding);
-		const maxY = math.max(minY, viewport.Y - size.Y - padding);
+		const gap = CONFIG.PointerGap;
+		const maxX = math.max(padding, viewport.X - size.X - padding);
+		const maxY = math.max(padding, viewport.Y - size.Y - padding);
 
-		// Prefer right/below. Flip to the opposite side when it fits; if neither
-		// side fits completely, use the side with more room and clamp inside it.
 		const rightSpace = viewport.X - padding - (pointer.X + gap);
 		const leftSpace = pointer.X - gap - padding;
 		let x: number;
 		if (size.X <= rightSpace) x = pointer.X + gap;
-		else if (size.X <= leftSpace) x = pointer.X - size.X - gap;
-		else if (rightSpace >= leftSpace) x = pointer.X + gap;
-		else x = pointer.X - size.X - gap;
-		x = math.clamp(x, minX, maxX);
+		else if (size.X <= leftSpace || leftSpace > rightSpace) x = pointer.X - size.X - gap;
+		else x = pointer.X + gap;
 
 		const belowSpace = viewport.Y - padding - (pointer.Y + gap);
 		const aboveSpace = pointer.Y - gap - padding;
 		let y: number;
 		if (size.Y <= belowSpace) y = pointer.Y + gap;
-		else if (size.Y <= aboveSpace) y = pointer.Y - size.Y - gap;
-		else if (belowSpace >= aboveSpace) y = pointer.Y + gap;
-		else y = pointer.Y - size.Y - gap;
-		y = math.clamp(y, minY, maxY);
+		else if (size.Y <= aboveSpace || aboveSpace > belowSpace) y = pointer.Y - size.Y - gap;
+		else y = pointer.Y + gap;
 
-		const target = UDim2.fromOffset(x, y);
-		if (instant) template.Position = target;
-		this.moveTween?.Cancel();
-		this.moveTween = TweenService.Create(template, new TweenInfo(CONFIG.MoveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position: target,
-		});
-		this.moveTween.Play();
+		return new Vector2(math.clamp(x, padding, maxX), math.clamp(y, padding, maxY));
+	}
 
-		if (pointerMoved && this.lastPointerPosition) {
-			const delta = pointer.X - this.lastPointerPosition.X;
-			const targetRotation = math.abs(delta) > 0.25 ? (delta > 0 ? 5 : -5) : 0;
-			if (targetRotation !== this.rotationTarget) {
-				this.rotationTarget = targetRotation;
-				this.rotationTween?.Cancel();
-				this.rotationTween = TweenService.Create(template, new TweenInfo(CONFIG.RotationDuration, Enum.EasingStyle.Quad), {
-					Rotation: targetRotation,
-				});
-				this.rotationTween.Play();
-			}
+	private step(deltaTime: number): void {
+		const template = this.Template;
+		const scale = this.uiScale;
+		if (!template || !scale) return;
+
+		const currentScale = math.max(scale.Scale, 0.01);
+		const unscaled = template.AbsoluteSize.div(currentScale);
+
+		if (!this.ready) {
+			// AutomaticSize needs a layout pass before the real size is known; stay offscreen until then.
+			if (unscaled.X <= 1 || unscaled.Y <= 1) return;
+			this.ready = true;
+			this.currentPosition = this.computeTarget(unscaled);
+			template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
+			this.openTween = TweenService.Create(
+				scale,
+				new TweenInfo(CONFIG.OpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale: getViewportScale() },
+			);
+			this.openTween.Play();
+			return;
 		}
-		this.lastPointerPosition = pointer;
+
+		this.UpdatePosition(false, deltaTime);
+
+		this.validateElapsed += deltaTime;
+		if (this.validateElapsed >= CONFIG.ValidateInterval) {
+			this.validateElapsed = 0;
+			if (!isObjectShown(this.Object) || (this.pointerMode === "Mouse" && !pointInside(this.Object, this.currentPointer()))) {
+				this.Hide();
+				return;
+			}
+			this.RefreshAll();
+		}
+	}
+
+	/** Moves the tooltip toward the pointer. `instant` skips smoothing. */
+	public UpdatePosition(instant = false, deltaTime = 1 / 60): this {
+		const template = this.Template;
+		const scale = this.uiScale;
+		if (!template || !scale || !this.ready) return this;
+
+		const unscaled = template.AbsoluteSize.div(math.max(scale.Scale, 0.01));
+		const target = this.computeTarget(unscaled);
+		if (instant) this.currentPosition = target;
+		else this.currentPosition = this.currentPosition.Lerp(target, 1 - math.exp(-deltaTime * CONFIG.FollowSharpness));
+		template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
 		return this;
 	}
 
@@ -805,13 +815,17 @@ export class OverlayObject {
 		for (const connection of this.bindingConnections) connection.Disconnect();
 		while (this.bindingConnections.size() > 0) this.bindingConnections.pop();
 		this.destroyed = true;
-		this.holders.clear();
-		this.blockOrder = [];
-		this.textSizes.clear();
-		this.blockOptions.clear();
+		this.entries = [];
 		this.dynamicText.clear();
 		objects.delete(this.Object);
 	}
+}
+
+// ---------------------------------------------------------------------------
+// Service
+// ---------------------------------------------------------------------------
+function hideAll(): void {
+	activeOverlay?.Hide();
 }
 
 export const OverlayController: ServiceModule & {
@@ -825,6 +839,7 @@ export const OverlayController: ServiceModule & {
 	Init() {
 		UserInputService.InputChanged.Connect((input) => {
 			if (input.UserInputType === Enum.UserInputType.MouseMovement) {
+				lastPointerMode = "Mouse";
 				pointerPosition = UserInputService.GetMouseLocation();
 			} else if (input.UserInputType === Enum.UserInputType.Touch) {
 				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
@@ -837,17 +852,9 @@ export const OverlayController: ServiceModule & {
 
 			const point = new Vector2(input.Position.X, input.Position.Y);
 			pointerPosition = point;
-			const object = active.Object;
-			const position = object.AbsolutePosition;
-			const size = object.AbsoluteSize;
-			const inside =
-				point.X >= position.X &&
-				point.X <= position.X + size.X &&
-				point.Y >= position.Y &&
-				point.Y <= position.Y + size.Y;
-			if (!inside) active.Hide();
+			if (!pointInside(active.Object, point)) active.Hide();
 		});
-		UserInputService.WindowFocusReleased.Connect(() => this.HideAll());
+		UserInputService.WindowFocusReleased.Connect(hideAll);
 	},
 
 	Create(object: GuiObject, data?: Record<string, unknown>) {
@@ -869,7 +876,7 @@ export const OverlayController: ServiceModule & {
 	},
 
 	HideAll() {
-		activeOverlay?.Hide();
+		hideAll();
 	},
 
 	GetHoverGui() {

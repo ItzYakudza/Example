@@ -185,7 +185,7 @@ export function Currencies() {
 			false,
 			undefined,
 			rebirths.pulse,
-			false,
+			true,
 		),
 		outlinedText(
 			"Caption",
@@ -197,7 +197,7 @@ export function Currencies() {
 			false,
 			undefined,
 			undefined,
-			false,
+			true,
 		),
 	]);
 	const clicksTextGroup = create("Frame")({
