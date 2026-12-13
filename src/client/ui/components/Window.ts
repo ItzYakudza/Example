@@ -25,8 +25,7 @@ export interface WindowProps {
 	titlePosition?: UDim2;
 	titleSize?: UDim2;
 	titleAnchorPoint?: Vector2;
-	titleTextSize?: number;
-	titleTextColor?: Color3;
+		titleTextColor?: Color3;
 	titleTextXAlignment?: Enum.TextXAlignment;
 	titleRotation?: number;
 	titleStrokeColor?: Color3;
