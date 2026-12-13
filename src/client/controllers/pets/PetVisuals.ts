@@ -319,7 +319,7 @@ export function addPetInfo(instance: Model, petId: string): BillboardGui | undef
 	if (!primary) return undefined;
 	const existing = primary.FindFirstChild("PetInfo");
 	if (existing && existing.IsA("BillboardGui")) {
-		registerBillboardStrokeScaling(existing, { baseDistance: 15 });
+		registerBillboardStrokeScaling(existing);
 		return existing;
 	}
 
@@ -371,7 +371,7 @@ export function addPetInfo(instance: Model, petId: string): BillboardGui | undef
 	rarityStroke.Thickness = 2.5;
 	rarityStroke.Parent = rarity;
 	rarity.Parent = billboard;
-	registerBillboardStrokeScaling(billboard, { baseDistance: 15 });
+	registerBillboardStrokeScaling(billboard);
 	return billboard;
 }
 
