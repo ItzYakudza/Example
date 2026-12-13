@@ -76,8 +76,11 @@ function getNextThickness(
 ): number {
 	const fovFactor = math.tan(math.rad(options.referenceFov) / 2) / math.tan(math.rad(fieldOfView) / 2);
 	const scale = (options.baseDistance / math.max(distance, 1)) * fovFactor;
-	const scaled = entry.BaseThickness * math.clamp(scale, 0, options.maxScale);
-	return math.max(options.minThickness, scaled);
+	return math.clamp(
+		entry.BaseThickness * scale,
+		options.minThickness,
+		entry.BaseThickness * options.maxScale,
+	);
 }
 
 function updateStroke(
@@ -129,6 +132,15 @@ function collectStroke(entry: BillboardEntry, instance: Instance) {
 	entry.Strokes.set(instance, { BaseThickness: getBaseThickness(instance) });
 }
 
+function isInsideRegisteredBillboard(stroke: UIStroke): boolean {
+	let current = stroke.Parent;
+	while (current) {
+		if (current.IsA("BillboardGui")) return billboards.has(current);
+		current = current.Parent;
+	}
+	return false;
+}
+
 function updateAll() {
 	const camera = Workspace.CurrentCamera;
 	if (!camera) return;
@@ -158,6 +170,7 @@ function updateAll() {
 
 	const options = defaultOptions();
 	for (const [stroke, state] of taggedStrokes) {
+		if (isInsideRegisteredBillboard(stroke)) continue;
 		if (!stroke.Parent || !CollectionService.HasTag(stroke, SCALED_STROKE_TAG)) {
 			taggedStrokes.delete(stroke);
 			continue;
