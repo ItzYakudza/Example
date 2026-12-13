@@ -186,12 +186,16 @@ function pointInside(object: GuiObject, point: Vector2): boolean {
 	return relative.X >= position.X && relative.X <= position.X + size.X && relative.Y >= position.Y && relative.Y <= position.Y + size.Y;
 }
 
-/** Treats descendants of a control as part of its hover area (labels/icons often receive the hit). */
+/** Treats the control and its visible descendants as one hover area. */
 function pointerOverObject(object: GuiObject, point: Vector2): boolean {
-	for (const hit of (player.WaitForChild("PlayerGui") as PlayerGui).GetGuiObjectsAtPosition(point.X, point.Y)) {
-		if (hit === object || hit.IsDescendantOf(object)) return true;
+	if (pointInside(object, point)) return true;
+
+	for (const descendant of object.GetDescendants()) {
+		if (!descendant.IsA("GuiObject") || !descendant.Visible) continue;
+		if (pointInside(descendant, point)) return true;
 	}
-	return pointInside(object, point);
+
+	return false;
 }
 
 /** False when the source control was destroyed or one of its ancestors is hidden (for example, a closed window). */
