@@ -107,7 +107,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(150, 255, 170),
 			Visible: isDone,
-			ZIndex: 4,
+			ZIndex: 2,
 
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cardCorner) }),
 		}),
