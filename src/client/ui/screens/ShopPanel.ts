@@ -364,16 +364,10 @@ export function ShopPanel() {
 		instantClose: UiStore.isInstantClosing("shop"),
 
 		children: [
-			create("UIListLayout")({
-				Padding: new UDim(0, Theme.sizes.padding),
-				SortOrder: Enum.SortOrder.LayoutOrder,
-				HorizontalAlignment: Enum.HorizontalAlignment.Center,
-				VerticalAlignment: Enum.VerticalAlignment.Top,
-			}),
 			create("Frame")({
 				Name: "Tabs",
 				Size: new UDim2(1, 0, 0, 48),
-				LayoutOrder: 1,
+				Position: UDim2.fromOffset(0, 0),
 				BackgroundTransparency: 1,
 
 				[0]: create("UIListLayout")({
@@ -391,7 +385,7 @@ export function ShopPanel() {
 			create("TextLabel")({
 				Name: "Wallet",
 				Size: new UDim2(1, 0, 0, 30),
-				LayoutOrder: 2,
+				Position: UDim2.fromOffset(0, 60),
 				BackgroundTransparency: 1,
 				Text: () =>
 					"YOUR BALANCE  •  " +
@@ -410,7 +404,7 @@ export function ShopPanel() {
 			create("TextLabel")({
 				Name: "Status",
 				Size: new UDim2(1, 0, 0, 30),
-				LayoutOrder: 3,
+				Position: UDim2.fromOffset(0, 102),
 				BackgroundTransparency: 1,
 				Text: status,
 				TextSize: 18,
@@ -421,7 +415,7 @@ export function ShopPanel() {
 			create("ScrollingFrame")({
 				Name: "Offers",
 				Size: new UDim2(1, 0, 0, 470),
-				LayoutOrder: 4,
+				Position: UDim2.fromOffset(0, 144),
 				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				ScrollBarThickness: 8,
