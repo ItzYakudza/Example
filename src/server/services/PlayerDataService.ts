@@ -315,7 +315,7 @@ export const PlayerDataService: ServiceModule & {
         const action = createDataSet(path, value, oldValue);
         const isArrayPath = path[0] === "Pets" || hasNumericKeys(oldValue) || hasNumericKeys(value);
         if (isArrayPath) {
-            const patch = createDataArrayPatch(path, oldValue as unknown[], value as unknown[]);
+            const patch = createDataArrayPatch(path, oldValue as defined[], value as defined[]);
             // Never send the full array in an incremental DataUpdate.
             if (patch.Changes.size() > 0) Network.fireClient("DataUpdate", player, patch);
         } else {
