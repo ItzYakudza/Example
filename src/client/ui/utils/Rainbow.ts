@@ -15,9 +15,9 @@ const SAMPLE_COUNT = 24;
 
 function sampleColor(sequence: ColorSequence, time: number): Color3 {
 	const keypoints = sequence.Keypoints;
-	const position = time % 1;
+	const position = ((time % 1) + 1) % 1;
 
-	for (let index = 1; index < keypoints.size(); index++) {
+	for (let index = 1; index < keypoints.length; index++) {
 		const previous = keypoints[index - 1];
 		const next = keypoints[index];
 
@@ -35,7 +35,7 @@ function updateGradient(effect: RainbowEffect): void {
 
 	for (let index = 0; index <= SAMPLE_COUNT; index++) {
 		const position = index / SAMPLE_COUNT;
-		const color = sampleColor(Theme.gradients.rainbow, position + effect.phase);
+		const color = sampleColor(Theme.gradients.rainbow, position - effect.phase);
 		keypoints.push(new ColorSequenceKeypoint(position, color));
 	}
 
