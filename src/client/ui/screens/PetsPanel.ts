@@ -315,6 +315,7 @@ export function PetsPanel() {
 			Name: "PetCard",
 			Size: UDim2.fromOffset(cardSize, cardSize),
 			LayoutOrder: index,
+			ClipsDescendants: true,
 			BackgroundColor3: WHITE,
 			BorderSizePixel: 0,
 			0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
