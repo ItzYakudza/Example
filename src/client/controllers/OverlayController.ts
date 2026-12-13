@@ -42,6 +42,64 @@ const CONFIG = {
 	Offscreen: -10000,
 };
 
+const OVERLAY_PRESETS = {
+	/** Pet Simulator 99 style tooltip: light panel, thick black outline and bold text. */
+	pet: {
+		backgroundTop: Color3.fromRGB(255, 255, 255),
+		backgroundBottom: Color3.fromRGB(222, 228, 244),
+		outline: Color3.fromRGB(0, 0, 0),
+		strokeThickness: 4,
+		cornerRadius: 14,
+		paddingX: 18,
+		paddingY: 12,
+		blockGap: 3,
+		width: 300,
+		titleSize: 30,
+		textSize: 20,
+		textStroke: Color3.fromRGB(0, 0, 0),
+		dividerColor: Color3.fromRGB(196, 203, 224),
+		dividerHeight: 3,
+		defaultAccent: Color3.fromRGB(155, 165, 185),
+		power: Color3.fromRGB(255, 176, 38),
+		equipped: Color3.fromRGB(92, 222, 106),
+		neutral: Color3.fromRGB(150, 158, 182),
+		locked: Color3.fromRGB(255, 200, 66),
+		shiny: Color3.fromRGB(96, 214, 255),
+		exist: Color3.fromRGB(128, 138, 170),
+	},
+	upgrade: {
+		background: Color3.fromRGB(16, 20, 34),
+		defaultAccent: Color3.fromRGB(75, 160, 245),
+		text: Color3.fromRGB(248, 249, 252),
+		textSize: 16,
+		dividerHeight: 1,
+		divider: Color3.fromRGB(85, 105, 145),
+		strokeThickness: 3,
+		innerStrokeTransparency: 1,
+		cornerRadius: 14,
+		paddingX: 16,
+		paddingY: 9,
+		blockGap: 3,
+		width: 302,
+		minHeight: 0,
+	},
+	hint: {
+		background: Color3.fromRGB(25, 30, 44),
+		defaultAccent: Color3.fromRGB(105, 125, 160),
+		text: Color3.fromRGB(248, 250, 255),
+		textSize: 16,
+		dividerHeight: 0,
+		strokeThickness: 1.5,
+		innerStrokeTransparency: 1,
+		cornerRadius: 13,
+		paddingX: 9,
+		paddingY: 7,
+		blockGap: 0,
+		width: 238,
+		minHeight: 0,
+	},
+};
+
 const WHITE = Color3.fromRGB(255, 255, 255);
 const BLACK = Color3.fromRGB(0, 0, 0);
 
@@ -142,7 +200,7 @@ function isObjectShown(object: GuiObject): boolean {
 
 function resolveStyle(theme: OverlayTheme | undefined, accent?: Color3, accentGradient?: ColorSequence): OverlayStyle {
 	if (theme === "pet") {
-		const preset = Theme.overlay.pet;
+		const preset = OVERLAY_PRESETS.pet;
 		return {
 			background: preset.backgroundTop,
 			backgroundBottom: preset.backgroundBottom,
@@ -168,7 +226,7 @@ function resolveStyle(theme: OverlayTheme | undefined, accent?: Color3, accentGr
 		};
 	}
 	if (theme === "upgrade") {
-		const preset = Theme.overlay.upgrade;
+		const preset = OVERLAY_PRESETS.upgrade;
 		return {
 			background: preset.background,
 			strokeColor: accent ?? preset.defaultAccent,
@@ -194,7 +252,7 @@ function resolveStyle(theme: OverlayTheme | undefined, accent?: Color3, accentGr
 		};
 	}
 	if (theme === "hint") {
-		const preset = Theme.overlay.hint;
+		const preset = OVERLAY_PRESETS.hint;
 		return {
 			background: preset.background,
 			strokeColor: accent ?? preset.defaultAccent,
