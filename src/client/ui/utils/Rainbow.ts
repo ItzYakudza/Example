@@ -17,17 +17,24 @@ function sampleColor(sequence: ColorSequence, time: number): Color3 {
 	const keypoints = sequence.Keypoints;
 	const position = ((time % 1) + 1) % 1;
 
-	for (let index = 1; index < keypoints.length; index++) {
-		const previous = keypoints[index - 1];
-		const next = keypoints[index];
+	let previous = keypoints[0];
+	let isFirst = true;
+
+	for (const next of keypoints) {
+		if (isFirst) {
+			isFirst = false;
+			continue;
+		}
 
 		if (position <= next.Time) {
 			const alpha = (position - previous.Time) / (next.Time - previous.Time);
 			return previous.Value.Lerp(next.Value, alpha);
 		}
+
+		previous = next;
 	}
 
-	return keypoints[keypoints.length - 1].Value;
+	return previous.Value;
 }
 
 function updateGradient(effect: RainbowEffect): void {
