@@ -281,8 +281,8 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 		const iconWidth = iconSize + 8;
 		const row = create("Frame")({
 			Name: "Content",
-			Size: UDim2.fromOffset(maxTextWidth, 0),
-			AutomaticSize: Enum.AutomaticSize.Y,
+			Size: UDim2.fromOffset(0, 0),
+			AutomaticSize: Enum.AutomaticSize.XY,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			ZIndex: 2,
@@ -311,24 +311,13 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 		label.LayoutOrder = options.iconSide === "Right" ? 0 : 1;
 		label.Parent = row;
 		row.Parent = block;
-		if (options.shineAnimation) {
-			block.ClipsDescendants = true;
-			const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
-			shine.Size = new UDim2(0.42, 0, 1.35, 0);
-			shine.ZIndex = 4;
-			shine.Parent = block;
-		}
+
 		entry.label = label;
 	} else {
 		const label = buildLabel(entry, style, maxTextWidth);
 		label.Parent = block;
 		entry.label = label;
-		if (options?.shineAnimation) {
-			block.ClipsDescendants = true;
-			const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
-			shine.ZIndex = 4;
-			shine.Parent = block;
-		}
+
 	}
 
 	entry.frame = block;
@@ -675,6 +664,16 @@ export class OverlayObject {
 		}
 		this.RefreshAll();
 		this.refreshDividers();
+
+		if (this.entries.some(entry => entry.options?.shineAnimation === true)) {
+			const surface = holder.FindFirstChild("Surface");
+			if (surface?.IsA("Frame")) {
+				surface.ClipsDescendants = true;
+				const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
+				shine.ZIndex = 4;
+				shine.Parent = surface;
+			}
+		}
 
 		// Tooltips are visual-only: they must never steal hover or pointer input from their source control.
 		for (const descendant of holder.GetDescendants()) {

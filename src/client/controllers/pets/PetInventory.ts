@@ -26,10 +26,12 @@ const clicks = source(0);
 const eggLevel = source(0);
 const equippedLimit = source(BASE_EQUIPPED_PETS);
 const storageLimit = source(BASE_PET_INVENTORY);
+const newPetCount = source(0);
 type StringListSource = typeof petIds;
 
 const recordsById = new Map<string, PetRecordSource>();
 const visualsById = new Map<string, PetVisualSource>();
+let hasInitialSnapshot = false;
 
 function sameRecord(left: PetRecord, right: PetRecord): boolean {
 	return (
@@ -59,8 +61,9 @@ function setIds(target: StringListSource, updatedIds: string[]) {
 }
 
 /** Incrementally reconcile the authoritative array received through DataUpdate. */
-function syncPets(nextPets: PetRecord[]) {
+function syncPets(nextPets: PetRecord[], countNewPets = false) {
 	const nextIds: string[] = [];
+	let addedCount = 0;
 	const nextEquippedIds: string[] = [];
 	const nextInventoryIds: string[] = [];
 	const retained = new Set<string>();
@@ -81,10 +84,13 @@ function syncPets(nextPets: PetRecord[]) {
 			const previousVisual = existingVisual?.();
 			if (existingVisual && (!previousVisual || !sameVisual(previousVisual, nextVisual))) existingVisual(nextVisual);
 		} else {
+			if (countNewPets) addedCount++;
 			recordsById.set(record.Id, source<PetRecord | undefined>(record));
 			visualsById.set(record.Id, source<PetVisualData | undefined>(visualData(record)));
 		}
 	}
+
+	if (addedCount > 0) newPetCount(newPetCount() + addedCount);
 
 	for (const [id] of recordsById) {
 		if (retained.has(id)) continue;
@@ -105,6 +111,7 @@ function getPetVisual(id: string): PetVisualData | undefined { return visualsByI
 
 function applyAll(data: PlayerData) {
 	syncPets(data.Pets ?? []);
+	hasInitialSnapshot = true;
 	clicks(data.Clicks ?? 0);
 	eggLevel(getUpgradeLevel(data, "EggOpenAmount"));
 	equippedLimit(equippedPetLimit(getUpgradeLevel(data, "EquipPets")));
@@ -117,7 +124,7 @@ function init() {
 	connected = true;
 	PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") applyAll(data);
-		else if (action.Path[0] === "Pets") syncPets(data.Pets ?? []);
+		else if (action.Path[0] === "Pets") syncPets(data.Pets ?? [], hasInitialSnapshot);
 		else if (action.Path[0] === "Clicks") clicks(data.Clicks ?? 0);
 		else if (action.Path[0] === "Upgrades") {
 			eggLevel(getUpgradeLevel(data, "EggOpenAmount"));
@@ -131,5 +138,7 @@ function init() {
 
 export const PetInventory = {
 	pets, petIds, equippedPetIds, inventoryPetIds, clicks, eggLevel, equippedLimit, storageLimit,
-	getPet, getPetVisual, init,
+	getPet, getPetVisual, newPetCount,
+	clearNewPetCount() { newPetCount(0); },
+	init,
 };

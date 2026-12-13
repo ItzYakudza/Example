@@ -14,6 +14,8 @@ export const PetController: ServiceModule & {
 	clicks: typeof PetInventory.clicks;
 	equippedLimit: typeof PetInventory.equippedLimit;
 	storageLimit: typeof PetInventory.storageLimit;
+	newPetCount: typeof PetInventory.newPetCount;
+	clearNewPetCount(): void;
 	selectedEgg: typeof PetHatchController.selectedEgg;
 	busy: typeof PetHatchController.busy;
 	revealing: typeof PetHatchController.revealing;
@@ -45,6 +47,7 @@ export const PetController: ServiceModule & {
 	clicks: PetInventory.clicks,
 	equippedLimit: PetInventory.equippedLimit,
 	storageLimit: PetInventory.storageLimit,
+	newPetCount: PetInventory.newPetCount,
 	selectedEgg: PetHatchController.selectedEgg,
 	busy: PetHatchController.busy,
 	revealing: PetHatchController.revealing,
@@ -72,4 +75,5 @@ export const PetController: ServiceModule & {
 	startAutoHatch() { PetHatchController.startAutoHatch(); },
 	stopAutoHatch() { PetHatchController.stopAutoHatch(); },
 	setMessage(message: string) { PetHatchController.setMessage(message); },
+	clearNewPetCount() { PetInventory.clearNewPetCount(); },
 };

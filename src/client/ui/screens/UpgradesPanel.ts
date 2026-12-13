@@ -546,7 +546,8 @@ function UpgradeNodeCard(
 		);
 	});
 	upgradeOverlay.SetBackgroundColor(Color3.fromRGB(16, 20, 34));
-	upgradeOverlay.SetOutlineColor(colors.glow);
+	upgradeOverlay.SetOutlineColor(Color3.fromRGB(255, 255, 255));
+	upgradeOverlay.SetRarityColor(colors.glow);
 
 	cleanup(() => upgradeOverlay.Destroy());
 

@@ -1,5 +1,6 @@
 import { create } from "@rbxts/vide";
 import { IconButton } from "client/ui/components/IconButton";
+import { PetController } from "client/controllers/PetController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
@@ -164,7 +165,11 @@ export function Hud() {
 				name: "PetsButton",
 				image: Assets.pets,
 				label: "Pets",
-				onClick: () => UiStore.toggle("pets"),
+				badgeCount: PetController.newPetCount,
+				onClick: () => {
+					const wasOpen = petsOpen();
+					if (UiStore.toggle("pets") && !wasOpen) PetController.clearNewPetCount();
+				},
 			}),
 		}),
 	});
