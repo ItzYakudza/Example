@@ -438,6 +438,7 @@ export class OverlayObject {
 	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
+	private shineClip?: Frame;
 	private openTween?: Tween;
 	private positionTween?: Tween;
 	private positionTweenTarget?: Vector2;
@@ -670,12 +671,21 @@ export class OverlayObject {
 		if (this.entries.some(entry => entry.options?.shineAnimation === true)) {
 			const surface = holder.FindFirstChild("Surface");
 			if (surface?.IsA("Frame")) {
-				surface.ClipsDescendants = true;
+				// Keep the animated sweep outside the AutomaticSize hierarchy.
+				const clip = create("Frame")({
+					Name: "ShineClip",
+					Size: UDim2.fromOffset(surface.AbsoluteSize.X, surface.AbsoluteSize.Y),
+					BackgroundTransparency: 1,
+					BorderSizePixel: 0,
+					ClipsDescendants: true,
+					ZIndex: 4,
+				});
+				clip.Parent = getScreenGui();
 				const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
-				// Keep the sweep within the surface bounds so it cannot affect AutomaticSize.
 				shine.Size = new UDim2(0.42, 0, 1, 0);
-				shine.ZIndex = 4;
-				shine.Parent = surface;
+				shine.ZIndex = 1;
+				shine.Parent = clip;
+				this.shineClip = clip;
 			}
 		}
 
@@ -702,6 +712,8 @@ export class OverlayObject {
 		this.positionTween?.Destroy();
 		this.positionTween = undefined;
 		this.positionTweenTarget = undefined;
+		this.shineClip?.Destroy();
+		this.shineClip = undefined;
 		this.Template?.Destroy();
 		this.Template = undefined;
 		this.container = undefined;
@@ -794,6 +806,16 @@ export class OverlayObject {
 
 		const currentScale = math.max(scale.Scale, 0.01);
 		const unscaled = template.AbsoluteSize.div(currentScale);
+
+		const surface = template.FindFirstChild("Surface");
+		if (this.shineClip && surface?.IsA("Frame")) {
+			const position = template.Position;
+			this.shineClip.Position = UDim2.fromOffset(
+				position.X.Offset - template.AnchorPoint.X * template.AbsoluteSize.X,
+				position.Y.Offset - template.AnchorPoint.Y * template.AbsoluteSize.Y,
+			);
+			this.shineClip.Size = UDim2.fromOffset(surface.AbsoluteSize.X, surface.AbsoluteSize.Y);
+		}
 
 		if (!this.ready) {
 			// AutomaticSize needs a layout pass before the real size is known; stay offscreen until then.
