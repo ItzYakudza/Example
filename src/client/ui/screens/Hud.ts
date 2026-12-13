@@ -62,11 +62,13 @@ export function Hud() {
 	};
 	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0);
 	const isAdmin = isPrivilegedUser(Players.LocalPlayer.UserId);
+	const petsOpen = UiStore.isOpen("pets");
 
 	return create("Frame")({
 		Name: "Hud",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
+		Visible: () => !petsOpen(),
 
 		[0]: Column("LeftButtons", new UDim2(0.5, 0, 0, 24), new Vector2(0.5, 0), [
 			IconButton({
