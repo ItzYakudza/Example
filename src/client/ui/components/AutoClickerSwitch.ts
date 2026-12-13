@@ -4,7 +4,7 @@ import { UpgradeController } from "client/controllers/UpgradeController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
-import { clickAreaPosition, CLICK_AREA_WIDTH } from "client/ui/utils/ClickAreaPosition";
+import { clickAreaPosition, CLICK_AREA_WIDTH, CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET } from "client/ui/utils/ClickAreaPosition";
 import { createSwitchRotation } from "client/ui/utils/switchRotation";
 
 /** Иконка переключения обычного автокликера рядом с кнопкой клика. */
@@ -33,7 +33,7 @@ export function AutoClickerSwitch() {
     clickPosition.X.Scale,
     clickPosition.X.Offset + CLICK_AREA_WIDTH / 2 + 34 + 52.5,
     clickPosition.Y.Scale,
-    clickPosition.Y.Offset - CLICK_AREA_WIDTH / 2 + 24,
+    clickPosition.Y.Offset + CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET,
    );
   },
   AnchorPoint: new Vector2(0.5, 0.5),
