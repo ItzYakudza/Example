@@ -247,7 +247,7 @@ export function PetViewport(props: PetViewportProps, petId?: string, variant: Pe
 		Size: props.size,
 		Position: props.position,
 		AnchorPoint: props.anchorPoint,
-		BackgroundColor3: props.backgroundColor ?? Theme.colors.windowBottom,
+		BackgroundColor3: props.backgroundColor ?? Color3.fromRGB(26, 30, 68),
 		BackgroundTransparency: props.backgroundTransparency ?? 0,
 		BorderSizePixel: 0,
 		ZIndex: props.zIndex,
