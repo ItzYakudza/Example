@@ -243,7 +243,6 @@ export function PetsPanel() {
 				size: UDim2.fromOffset(92, 92),
 				position: new UDim2(0.5, 0, 0, 8),
 				anchorPoint: new Vector2(0.5, 0),
-				zIndex: 2,
 			}, record()?.PetId ?? "", record()?.Variant ?? "Normal"),
 			// Множитель силы снизу (как в PS99)
 			6: create("TextLabel")({
