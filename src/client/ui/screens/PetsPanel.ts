@@ -4,6 +4,7 @@ import { Network } from "shared/network/Network";
 import { OverlayController } from "client/controllers/OverlayController";
 import { fillViewport, PetViewport } from "client/controllers/pets/PetVisuals";
 import { FeatureButton } from "client/ui/components/FeatureButton";
+import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import {
@@ -474,23 +475,6 @@ export function PetsPanel() {
 			gradient: () => quickFilter() === "Shiny" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140)),
 			onClick: () => quickFilter("Shiny"),
 		}),
-	});
-	const closeButton = FeatureButton({
-		name: "PetsClose",
-		text: "X",
-		size: UDim2.fromOffset(48, 48),
-		position: new UDim2(1, -12, 0, -12),
-		anchorPoint: new Vector2(1, 0),
-		gradient: Theme.gradients.windowClose,
-		outlineColor: OUTLINE,
-		outlineThickness: 3,
-		cornerRadius: 11,
-		lipHeight: 6,
-		textSize: 30,
-		zIndex: 20,
-		onClick: () => {
-			if (!UiStore.isTransitioning()) UiStore.close("pets");
-		},
 	});
 
 	const teamPower = create("TextLabel")({
@@ -968,44 +952,47 @@ export function PetsPanel() {
 		5: previewContent,
 	});
 
-	const root = create("Frame")({
-		Name: "PetsPanelLayer",
-		Size: UDim2.fromScale(1, 1),
+	const panels = create("Frame")({
+		Name: "Panels",
+			Size: UDim2.fromOffset(1028, 580),
+		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		Visible: open,
-		Active: false,
-		ZIndex: 1,
-		0: create("Frame")({
-			Name: "DimOverlay",
-			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: BLACK,
-			BackgroundTransparency: 0.52,
-			BorderSizePixel: 0,
-			Visible: open,
-			ZIndex: Theme.layers.modalOverlay,
-		}),
-		1: create("Frame")({
-			Name: "Panels",
-			Size: UDim2.fromOffset(1028, 580),
-			Position: UDim2.fromScale(0.5, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			BorderSizePixel: 0,
-			ZIndex: Theme.layers.window + 1,
-			0: leftPanel,
-			1: previewPanel,
-		}),
+		ZIndex: Theme.layers.window + 1,
+		0: leftPanel,
+		1: previewPanel,
 	});
-	for (const descendant of root.GetDescendants()) {
-		if (descendant.IsA("GuiObject")) descendant.ZIndex += Theme.layers.window;
-	}
 
-	effect(() => {
-		if (open()) UiStore.setFullyOpen(true);
+	return Window({
+		name: "PetsPanel",
+		title: "PETS",
+		size: UDim2.fromOffset(1028, 580),
+		visible: open,
+		onClose: () => UiStore.close("pets"),
+		instantClose: UiStore.isInstantClosing("pets"),
+		isFully: true,
+		backgroundVisible: false,
+		backgroundTransparency: 1,
+		titlePosition: UDim2.fromOffset(20, -19),
+		titleSize: UDim2.fromOffset(190, 54),
+		titleAnchorPoint: new Vector2(0, 0),
+		titleTextSize: 38,
+		titleTextColor: Color3.fromRGB(95, 195, 255),
+		titleTextXAlignment: Enum.TextXAlignment.Left,
+		titleRotation: 0,
+		titleStrokeColor: BLACK,
+		titleStrokeThickness: 4,
+		closeSize: UDim2.fromOffset(48, 48),
+		closePosition: new UDim2(1, -12, 0, -12),
+		closeAnchorPoint: new Vector2(1, 0),
+		closeTextSize: 30,
+		closeOutlineThickness: 3,
+		closeCornerRadius: 11,
+		closeLipHeight: 6,
+		closeZIndex: 20,
+		contentPosition: UDim2.fromOffset(0, 0),
+		contentSize: UDim2.fromScale(1, 1),
+		contentLayout: false,
+		children: [panels],
 	});
-	cleanup(() => {
-		UiStore.setFullyOpen(false);
-	});
-	return root;
 }
