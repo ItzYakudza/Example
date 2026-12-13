@@ -142,6 +142,7 @@ function makePill(name: string, text: string | (() => string), color: Color3 | (
 		BorderSizePixel: 0,
 		Visible: visible,
 		0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+		1: gradient ? create("UIGradient")({ Color: gradient, Rotation: 90 }) : undefined,
 		1: create("TextLabel")({
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
@@ -386,7 +387,7 @@ export function PetsPanel() {
 				Size: UDim2.fromOffset(54, 14),
 				Position: new UDim2(0.5, 0, 0, 4),
 				AnchorPoint: new Vector2(0.5, 0),
-				BackgroundColor3: () => record()?.Variant === "Gold" ? Color3.fromRGB(255, 190, 45) : Color3.fromRGB(165, 85, 245),
+				BackgroundColor3: WHITE,
 				BorderSizePixel: 0,
 				Visible: () => record()?.Variant === "Gold" || record()?.Variant === "Rainbow",
 				Text: () => record()?.Variant === "Gold" ? "GOLD" : "RAINBOW",
@@ -395,7 +396,8 @@ export function PetsPanel() {
 				TextColor3: WHITE,
 				ZIndex: 2,
 				0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				1: create("UIStroke")({ Color: BLACK, Thickness: 1 }),
+				1: create("UIGradient")({ Color: () => record()?.Variant === "Gold" ? GOLD_GRADIENT : new ColorSequence(Color3.fromRGB(205, 155, 255), Color3.fromRGB(125, 65, 205)), Rotation: 90 }),
+				2: create("UIStroke")({ Color: BLACK, Thickness: 1 }),
 			}),
 			7: create("ImageLabel")({
 				Name: "LockBadge",
@@ -429,6 +431,7 @@ export function PetsPanel() {
 				Position: new UDim2(1, -4, 0, 22), AnchorPoint: new Vector2(1, 0),
 				BackgroundTransparency: 1, Text: "✨", TextSize: 15,
 				FontFace: Theme.fonts.bold, TextColor3: WHITE,
+				0: create("UIGradient")({ Color: SHINY_GRADIENT, Rotation: 90 }),
 				Visible: () => record()?.Shiny === true, ZIndex: 3,
 			}),
 			9: create("Frame")({
