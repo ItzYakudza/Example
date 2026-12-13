@@ -144,7 +144,7 @@ function makePill(name: string, text: string | (() => string), color: Color3 | (
 		Visible: visible,
 		0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 		1: create("UIGradient")({ Color: () => gradient ?? new ColorSequence(resolveColor().Lerp(WHITE, 0.18), resolveColor()), Rotation: 90 }),
-		1: create("TextLabel")({
+		2: create("TextLabel")({
 			Size: UDim2.fromScale(1, 1),
 			BackgroundTransparency: 1,
 			Text: text,
