@@ -247,6 +247,7 @@ export function addPetOutline(instance: Model): Highlight {
 	if (existing && existing.IsA("Highlight")) {
 		existing.Adornee = instance;
 		existing.OutlineColor = Color3.fromRGB(0, 0, 0);
+		existing.FillTransparency = 1;
 		existing.OutlineTransparency = 0.6;
 		return existing;
 	}
@@ -256,6 +257,7 @@ export function addPetOutline(instance: Model): Highlight {
 	highlight.Adornee = instance;
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded;
 	highlight.OutlineColor = Color3.fromRGB(0, 0, 0);
+	highlight.FillTransparency = 1;
 	highlight.OutlineTransparency = 0.6;
 	highlight.Parent = instance;
 	return highlight;
@@ -293,8 +295,11 @@ export function addPetInfo(instance: Model, petId: string): BillboardGui | undef
 	name.TextColor3 = WHITE;
 	name.TextScaled = true;
 	name.TextWrapped = true;
-	name.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
-	name.TextStrokeTransparency = 0;
+	name.TextStrokeTransparency = 1;
+	const nameStroke = new Instance("UIStroke");
+	nameStroke.Color = Theme.colors.textOutline;
+	nameStroke.Thickness = 2.5;
+	nameStroke.Parent = name;
 	name.Parent = billboard;
 
 	const rarity = new Instance("TextLabel");
@@ -307,8 +312,11 @@ export function addPetInfo(instance: Model, petId: string): BillboardGui | undef
 	rarity.TextColor3 = Theme.rarity[definition.Rarity];
 	rarity.TextScaled = true;
 	rarity.TextWrapped = true;
-	rarity.TextStrokeColor3 = Color3.fromRGB(0, 0, 0);
-	rarity.TextStrokeTransparency = 0;
+	rarity.TextStrokeTransparency = 1;
+	const rarityStroke = new Instance("UIStroke");
+	rarityStroke.Color = Theme.colors.textOutline;
+	rarityStroke.Thickness = 2.5;
+	rarityStroke.Parent = rarity;
 	rarity.Parent = billboard;
 	return billboard;
 }
