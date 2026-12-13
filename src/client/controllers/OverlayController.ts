@@ -24,7 +24,6 @@ export interface OverlayBlockOptions {
 	strokeThickness?: number;
 }
 
-export type OverlayTheme = "pet" | "upgrade" | "hint";
 export type OverlayBuilder = (overlay: OverlayObject) => void;
 export type DynamicTextUpdater = () => string;
 
@@ -44,64 +43,6 @@ const CONFIG = {
 	Offscreen: -10000,
 };
 
-const OVERLAY_PRESETS = {
-	/** Pet Simulator 99 style tooltip: light panel, thick black outline and bold text. */
-	pet: {
-		backgroundTop: Color3.fromRGB(255, 255, 255),
-		backgroundBottom: Color3.fromRGB(222, 228, 244),
-		outline: Color3.fromRGB(0, 0, 0),
-		strokeThickness: 4,
-		cornerRadius: 14,
-		paddingX: 18,
-		paddingY: 12,
-		blockGap: 3,
-		width: 300,
-		titleSize: 30,
-		textSize: 20,
-		textStroke: Color3.fromRGB(0, 0, 0),
-		dividerColor: Color3.fromRGB(196, 203, 224),
-		dividerHeight: 3,
-		defaultAccent: Color3.fromRGB(155, 165, 185),
-		power: Color3.fromRGB(255, 176, 38),
-		equipped: Color3.fromRGB(92, 222, 106),
-		neutral: Color3.fromRGB(150, 158, 182),
-		locked: Color3.fromRGB(255, 200, 66),
-		shiny: Color3.fromRGB(96, 214, 255),
-		exist: Color3.fromRGB(128, 138, 170),
-	},
-	upgrade: {
-		background: Color3.fromRGB(16, 20, 34),
-		defaultAccent: Color3.fromRGB(75, 160, 245),
-		text: Color3.fromRGB(248, 249, 252),
-		textSize: 16,
-		dividerHeight: 1,
-		divider: Color3.fromRGB(85, 105, 145),
-		strokeThickness: 3,
-		innerStrokeTransparency: 1,
-		cornerRadius: 14,
-		paddingX: 16,
-		paddingY: 9,
-		blockGap: 3,
-		width: 302,
-		minHeight: 0,
-	},
-	hint: {
-		background: Color3.fromRGB(25, 30, 44),
-		defaultAccent: Color3.fromRGB(105, 125, 160),
-		text: Color3.fromRGB(248, 250, 255),
-		textSize: 16,
-		dividerHeight: 0,
-		strokeThickness: 1.5,
-		innerStrokeTransparency: 1,
-		cornerRadius: 13,
-		paddingX: 9,
-		paddingY: 7,
-		blockGap: 0,
-		width: 238,
-		minHeight: 0,
-	},
-};
-
 const WHITE = Color3.fromRGB(255, 255, 255);
 const BLACK = Color3.fromRGB(0, 0, 0);
 
@@ -109,9 +50,7 @@ type PointerMode = "Mouse" | "Touch" | "Selection";
 
 interface OverlayStyle {
 	background: Color3;
-	backgroundBottom?: Color3;
 	strokeColor: Color3;
-	strokeGradient?: ColorSequence;
 	strokeThickness: number;
 	corner: number;
 	paddingX: number;
@@ -208,107 +147,28 @@ function isObjectShown(object: GuiObject): boolean {
 	return true;
 }
 
-function resolveStyle(theme: OverlayTheme | undefined, accent?: Color3, accentGradient?: ColorSequence): OverlayStyle {
-	if (theme === "pet") {
-		const preset = OVERLAY_PRESETS.pet;
-		return {
-			background: preset.backgroundTop,
-			backgroundBottom: preset.backgroundBottom,
-			strokeColor: preset.outline,
-			strokeThickness: preset.strokeThickness,
-			corner: preset.cornerRadius,
-			paddingX: preset.paddingX,
-			paddingY: preset.paddingY,
-			gap: preset.blockGap,
-			maxWidth: preset.width,
-			dividerColor: preset.dividerColor,
-			dividerHeight: preset.dividerHeight,
-			textColor: WHITE,
-			textSize: preset.textSize,
-			titleSize: preset.titleSize,
-			textStroke: preset.textStroke,
-			shadow: false,
-			wrap: true,
-			truncate: false,
-			centered: true,
-			font: Theme.fonts.display,
-			titleFont: Theme.fonts.display,
-		};
-	}
-	if (theme === "upgrade") {
-		const preset = OVERLAY_PRESETS.upgrade;
-		return {
-			background: preset.background,
-			strokeColor: accent ?? preset.defaultAccent,
-			strokeGradient: accentGradient,
-			strokeThickness: preset.strokeThickness,
-			corner: preset.cornerRadius,
-			paddingX: preset.paddingX,
-			paddingY: preset.paddingY,
-			gap: preset.blockGap,
-			maxWidth: preset.width,
-			dividerColor: preset.divider,
-			dividerHeight: preset.dividerHeight,
-			textColor: preset.text,
-			textSize: preset.textSize,
-			titleSize: 26,
-			textStroke: Theme.colors.textOutline,
-			shadow: true,
-			wrap: true,
-			truncate: false,
-			centered: true,
-			font: Theme.fonts.bold,
-			titleFont: Theme.fonts.bold,
-		};
-	}
-	if (theme === "hint") {
-		const preset = OVERLAY_PRESETS.hint;
-		return {
-			background: preset.background,
-			strokeColor: accent ?? preset.defaultAccent,
-			strokeGradient: accentGradient,
-			strokeThickness: preset.strokeThickness,
-			corner: preset.cornerRadius,
-			paddingX: preset.paddingX,
-			paddingY: preset.paddingY,
-			gap: preset.blockGap,
-			maxWidth: preset.width,
-			dividerColor: preset.defaultAccent,
-			dividerHeight: 0,
-			textColor: preset.text,
-			textSize: preset.textSize,
-			titleSize: preset.textSize,
-			textStroke: undefined,
-			shadow: true,
-			wrap: false,
-			truncate: true,
-			centered: true,
-			font: Theme.fonts.bold,
-			titleFont: Theme.fonts.bold,
-		};
-	}
+function resolveStyle(background: Color3, outline: Color3, rarity?: Color3): OverlayStyle {
 	return {
-		background: Color3.fromRGB(25, 28, 38),
-		strokeColor: accent ?? Theme.colors.outline,
-		strokeGradient: accentGradient,
+		background,
+		strokeColor: rarity ?? outline,
 		strokeThickness: 4,
-		corner: 15,
+		corner: 14,
 		paddingX: 16,
-		paddingY: 8,
+		paddingY: 9,
 		gap: 3,
 		maxWidth: CONFIG.DefaultWidth,
-		dividerColor: Color3.fromRGB(85, 105, 145),
+		dividerColor: Color3.fromRGB(196, 203, 224),
 		dividerHeight: 2,
-		textColor: Color3.fromRGB(218, 223, 233),
+		textColor: Color3.fromRGB(40, 40, 40),
 		textSize: 20,
 		titleSize: 28,
 		textStroke: undefined,
 		shadow: true,
 		wrap: true,
 		truncate: false,
-		centered: false,
+		centered: true,
 		font: Theme.fonts.bold,
-		titleFont: Theme.fonts.bold,
+		titleFont: Theme.fonts.display,
 	};
 }
 
@@ -336,15 +196,14 @@ function buildDivider(style: OverlayStyle): Frame {
 	});
 }
 
-function buildLabel(entry: BlockEntry, style: OverlayStyle, theme: OverlayTheme | undefined, maxTextWidth: number): TextLabel {
+function buildLabel(entry: BlockEntry, style: OverlayStyle, maxTextWidth: number): TextLabel {
 	const options = entry.options;
 	const isTitle = entry.name === "Title";
 	const size = options?.textSize ?? (isTitle ? style.titleSize : style.textSize);
 	const font = options?.font !== undefined ? Font.fromEnum(options.font) : isTitle ? style.titleFont : style.font;
 	const textColor = options?.textColor ?? style.textColor;
 
-	// Upgrade costs keep their signature gem tint.
-	const gradient = options?.gradient ?? (theme === "upgrade" && entry.name === "Cost" ? Theme.gradients.gems : undefined);
+	const gradient = options?.gradient;
 
 	const strokeColor = options?.strokeColor ?? style.textStroke;
 	const defaultThickness = style.textStroke !== undefined ? math.max(1.5, size * 0.1) : 0;
@@ -383,7 +242,7 @@ function buildLabel(entry: BlockEntry, style: OverlayStyle, theme: OverlayTheme 
 	return label;
 }
 
-function buildBlock(entry: BlockEntry, style: OverlayStyle, theme: OverlayTheme | undefined, order: number): Frame {
+function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Frame {
 	if (entry.name === "Div") {
 		const divider = buildDivider(style);
 		divider.LayoutOrder = order;
@@ -432,13 +291,13 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, theme: OverlayTheme 
 				ZIndex: 2,
 			}),
 		});
-		const label = buildLabel(entry, style, theme, maxTextWidth - iconWidth);
+		const label = buildLabel(entry, style, maxTextWidth - iconWidth);
 		label.LayoutOrder = options.iconSide === "Right" ? 0 : 1;
 		label.Parent = row;
 		row.Parent = block;
 		entry.label = label;
 	} else {
-		const label = buildLabel(entry, style, theme, maxTextWidth);
+		const label = buildLabel(entry, style, maxTextWidth);
 		label.Parent = block;
 		entry.label = label;
 	}
@@ -469,9 +328,6 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		Color: style.strokeColor,
 		Thickness: style.strokeThickness,
 	});
-	if (style.strokeGradient !== undefined) {
-		create("UIGradient")({ Color: style.strokeGradient }).Parent = stroke;
-	}
 
 	const surface = create("Frame")({
 		Name: "Surface",
@@ -482,10 +338,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		ZIndex: 1,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, style.corner) }),
 		[1]: stroke,
-		[2]: create("UIGradient")({
-			Color: new ColorSequence(style.background, style.backgroundBottom ?? style.background),
-			Rotation: 90,
-		}),
+		[2]: create("UIGradient")({ Color: new ColorSequence(style.background, style.background), Rotation: 90 }),
 	});
 
 	// Children live in their own transparent frame so the surface gradient never tints text.
@@ -549,13 +402,13 @@ export class OverlayObject {
 	private readonly bindingConnections: RBXScriptConnection[] = [];
 	private readonly visibleConnections: RBXScriptConnection[] = [];
 	private builder?: OverlayBuilder;
-	private theme?: OverlayTheme;
-	private accentColor?: Color3;
-	private accentGradient?: ColorSequence;
+	private backgroundColor = WHITE;
+	private outlineColor = BLACK;
+	private rarityColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
 	private openTween?: Tween;
-	private style: OverlayStyle = resolveStyle(undefined);
+	private style: OverlayStyle = resolveStyle(WHITE, BLACK);
 	private pointerMode: PointerMode = "Mouse";
 	private ready = false;
 	private quickSwitch = false;
@@ -569,11 +422,22 @@ export class OverlayObject {
 		this.Data = data ?? {};
 	}
 
-	/** Selects a visual preset. Takes effect the next time the overlay is shown. */
-	public SetTheme(theme: OverlayTheme, accentColor?: Color3, accentGradient?: ColorSequence): this {
-		this.theme = theme;
-		this.accentColor = accentColor;
-		this.accentGradient = accentGradient;
+	/** Sets the tooltip surface color. Defaults to white. */
+	public SetBackgroundColor(color: Color3 = WHITE): this {
+		this.backgroundColor = color;
+		return this;
+	}
+
+	/** Sets the standard outer outline color. Defaults to black and clears the rarity override. */
+	public SetOutlineColor(color: Color3 = BLACK): this {
+		this.outlineColor = color;
+		this.rarityColor = undefined;
+		return this;
+	}
+
+	/** Overrides the outer outline with a rarity color. Defaults to white. */
+	public SetRarityColor(color: Color3 = WHITE): this {
+		this.rarityColor = color;
 		return this;
 	}
 
@@ -608,7 +472,7 @@ export class OverlayObject {
 		entry.frame = undefined;
 		entry.label = undefined;
 		const index = this.entries.indexOf(entry);
-		const block = buildBlock(entry, this.style, this.theme, index);
+		const block = buildBlock(entry, this.style, index);
 		if (entry.name !== "Div") block.Visible = this.entryVisible(entry);
 		if (this.container) block.Parent = this.container;
 		return block;
@@ -652,7 +516,7 @@ export class OverlayObject {
 		}
 		entry = { name, text, options: options ? { ...options } : undefined };
 		this.entries.push(entry);
-		if (!this.Template) return buildBlock(entry, this.style, this.theme, this.entries.size() - 1);
+		if (!this.Template) return buildBlock(entry, this.style, this.entries.size() - 1);
 		const block = this.instantiate(entry);
 		this.refreshDividers();
 		return block;
@@ -723,7 +587,7 @@ export class OverlayObject {
 		if (activeOverlay && activeOverlay !== this) activeOverlay.Hide();
 		activeOverlay = this;
 
-		this.style = resolveStyle(this.theme, this.accentColor, this.accentGradient);
+		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor);
 		const { holder, blocks, scale } = buildHolder(this.style);
 		holder.Name = "Overlay_" + this.Object.Name;
 		holder.Parent = getScreenGui();
