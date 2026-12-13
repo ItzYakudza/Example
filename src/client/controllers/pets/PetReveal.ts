@@ -616,7 +616,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const effect = HATCH_EMPHASIS[effectRarity];
 			const accent = record.Variant !== "Normal" ? variantColor(record.Variant)
 				: definition ? Theme.rarity[definition.Rarity] : variantColor("Normal");
-			addHighlight(model, accent, 0.72, true, REVEAL_HIGHLIGHT_LIMIT);
+			addHighlight(model, true, REVEAL_HIGHLIGHT_LIMIT);
 			addPetGlow(model, accent, effect.Sparkles);
 
 			const pet: HatchedPet = {

@@ -68,7 +68,7 @@ function rebuildRayFilter() {
 function ensureOwner(player: Player): OwnerState {
 	let state = owners.get(player.UserId);
 	if (state && state.Model.Parent) {
-		if (!state.Model.FindFirstChild("PetOutline")) addPetOutline(state.Model, 0.82);
+		if (!state.Model.FindFirstChild("PetOutline")) addPetOutline(state.Model);
 		return state;
 	}
 
@@ -78,7 +78,7 @@ function ensureOwner(player: Player): OwnerState {
 	const model = new Instance("Model");
 	model.Name = tostring(player.UserId);
 	model.Parent = root;
-	addPetOutline(model, 0.82);
+	addPetOutline(model);
 
 	if (state) {
 		state.Model = model;

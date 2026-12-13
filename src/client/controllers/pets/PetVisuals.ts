@@ -232,14 +232,12 @@ export function applyVariantOverlay(instance: Model, variant: PetVariant | undef
 }
 
 /** Adds the common translucent white fill and black contour to every pet in the adorned model. */
-export function addPetOutline(instance: Model, fillTransparency = 0.82): Highlight {
+export function addPetOutline(instance: Model): Highlight {
 	const existing = instance.FindFirstChild(PET_OUTLINE);
 	if (existing && existing.IsA("Highlight")) {
 		existing.Adornee = instance;
-		existing.FillColor = WHITE;
-		existing.FillTransparency = fillTransparency;
 		existing.OutlineColor = Color3.fromRGB(0, 0, 0);
-		existing.OutlineTransparency = 0.02;
+		existing.OutlineTransparency = 0.6;
 		return existing;
 	}
 
@@ -247,10 +245,8 @@ export function addPetOutline(instance: Model, fillTransparency = 0.82): Highlig
 	highlight.Name = PET_OUTLINE;
 	highlight.Adornee = instance;
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded;
-	highlight.FillColor = WHITE;
-	highlight.FillTransparency = fillTransparency;
 	highlight.OutlineColor = Color3.fromRGB(0, 0, 0);
-	highlight.OutlineTransparency = 0.02;
+	highlight.OutlineTransparency = 0.6;
 	highlight.Parent = instance;
 	return highlight;
 }
@@ -266,14 +262,12 @@ export function clearLook(instance: Instance) {
 	for (const child of instance.GetDescendants()) if (child.Name === LOOK_SPARKLES) child.Destroy();
 }
 
-export function addHighlight(instance: Instance, color: Color3, fill: number, alwaysOnTop: boolean, limit: number) {
+export function addHighlight(instance: Instance, alwaysOnTop: boolean, limit: number) {
 	if (activeHighlights >= limit) return;
 	const highlight = new Instance("Highlight");
 	highlight.Name = LOOK_HIGHLIGHT;
 	highlight.DepthMode = alwaysOnTop ? Enum.HighlightDepthMode.AlwaysOnTop : Enum.HighlightDepthMode.Occluded;
-	highlight.FillTransparency = fill;
-	highlight.OutlineTransparency = 0.02;
-	highlight.FillColor = color;
+	highlight.OutlineTransparency = 0.6;
 	highlight.OutlineColor = Color3.fromRGB(0, 0, 0);
 	activeHighlights++;
 	highlight.Destroying.Once(() => {
