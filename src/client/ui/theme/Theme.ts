@@ -7,11 +7,8 @@ export const Theme = {
 		gameplay: 2,
 		hud: 10,
 		effectsWrapper: 25,
-		effects: 50,
-		modalOverlay: 100,
 		window: 110,
 		overlays: 120,
-		tutorial: 10000,
 	},
 	colors: {
 		outline: Color3.fromRGB(15, 16, 32),
@@ -45,21 +42,6 @@ export const Theme = {
 		green: new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45)),
 		blue: new ColorSequence(Color3.fromRGB(74, 214, 255), Color3.fromRGB(20, 153, 204)),
 		solidWhite: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
-	},
-	petCard: {
-		size: 128,
-		gap: 10,
-		stroke: 3,
-		strokeSelected: 5,
-		selected: Color3.fromRGB(255, 255, 255),
-		equipped: Color3.fromRGB(92, 222, 106),
-		panel: Color3.fromRGB(26, 30, 68),
-		panelDark: Color3.fromRGB(19, 22, 52),
-		gold: new ColorSequence(Color3.fromRGB(255, 232, 130), Color3.fromRGB(224, 146, 26)),
-	},
-	petVariants: {
-		gold: Color3.fromRGB(245, 180, 55),
-		rainbow: Color3.fromRGB(178, 105, 245),
 	},
 	symbols: {
 		robux: "\u{E002}",
@@ -95,19 +77,9 @@ export const Theme = {
 	motion: {
 		buttonAnimationDuration: 0.1,
 		buttonPressDuration: 0.08,
-		upgradeNodeRevealDuration: 0.2,
-		upgradePurchaseEffectDuration: 0.45,
-		// Legacy aliases retained for any older UI callers.
-		upgradeNodeRevealSpeed: 0.18,
-		upgradePurchaseEffectSpeed: 0.04,
 		buttonHoverScale: 1.07,
 		buttonPressScale: 0.92,
 		iconHoverScale: 1.1,
 		iconPressScale: 0.9,
-		windowAnimationSpeed: 0.24,
-		windowOpenDuration: 0.14,
-		windowBounceSettleDuration: 0.055,
-		windowCloseDuration: 0.12,
-		windowCameraDuration: 0.16,
 	},
 } as const;

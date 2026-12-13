@@ -97,7 +97,6 @@ function HatchOption(
 			strokeThickness: 3,
 			position: UDim2.fromScale(0.5, 0.16),
 			visible: isVisible,
-			zIndex: 6,
 		}),
 		[1]: FeatureButton({
 			name: "HatchChoice" + choice,
@@ -107,7 +106,6 @@ function HatchOption(
 			anchorPoint: new Vector2(0, 0.5),
 			gradient: Theme.gradients.green,
 			textSize: 35,
-			zIndex: 113,
 			visible: isVisible,
 			onClick: () => props.onHatch(choice),
 		}),
@@ -129,7 +127,7 @@ function EggOpenButton(props: EggBillboardProps) {
 			Size: UDim2.fromScale(1, 1),
 			BackgroundColor3: Color3.fromRGB(255, 255, 255),
 			BorderSizePixel: 0,
-			ZIndex: 1,
+			ZIndex: 0,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 38) }),
 			[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 2 }),
 			[2]: create("TextButton")({
@@ -144,8 +142,7 @@ function EggOpenButton(props: EggBillboardProps) {
 				TextSize: () => (getDevice() === "Mobile" ? 25 : 36),
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(255, 255, 255),
-				ZIndex: 2,
-				Activated: props.onOpenPanel,
+						Activated: props.onOpenPanel,
 				MouseEnter: animation.mouseEnter,
 				MouseLeave: animation.mouseLeave,
 				InputBegan: animation.inputBegan,
@@ -257,7 +254,6 @@ export function EggHatchWindow(props: EggBillboardProps) {
 		Size: new UDim2(1, 0, 0, 116),
 		Position: UDim2.fromOffset(0, 330),
 		BackgroundTransparency: 1,
-		ZIndex: 1,
 		[0]: HatchOption(props, 1, displayedOptions[0], displayedIndices[0], displayedCount, selectionVisible),
 		[1]: HatchOption(props, 2, displayedOptions[1], displayedIndices[1], displayedCount, selectionVisible),
 		[2]: HatchOption(props, 3, displayedOptions[2], displayedIndices[2], displayedCount, selectionVisible),
@@ -291,7 +287,6 @@ export function EggHatchWindow(props: EggBillboardProps) {
 		FontFace: Theme.fonts.display,
 		TextColor3: Color3.fromRGB(255, 255, 255),
 		TextXAlignment: Enum.TextXAlignment.Center,
-		ZIndex: 3,
 		[0]: create("UIStroke")({ Color: Color3.fromRGB(0, 0, 0), Thickness: Theme.sizes.textStrokeStrong + 0.5 }),
 	});
 	return Window({

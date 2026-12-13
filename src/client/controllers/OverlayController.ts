@@ -356,7 +356,7 @@ function buildLabel(entry: BlockEntry, style: OverlayStyle, theme: OverlayTheme 
 		TextColor3: textColor,
 		TextXAlignment: Enum.TextXAlignment.Center,
 		TextYAlignment: Enum.TextYAlignment.Center,
-		ZIndex: 3,
+		ZIndex: 2,
 		[0]: create("UISizeConstraint")({ MaxSize: new Vector2(math.max(1, options?.maxWidth ?? maxTextWidth), 10000) }),
 	});
 	if (hasStroke) {
@@ -419,7 +419,7 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, theme: OverlayTheme 
 				ImageColor3: options.iconColor ?? WHITE,
 				ScaleType: Enum.ScaleType.Fit,
 				LayoutOrder: options.iconSide === "Right" ? 2 : 0,
-				ZIndex: 3,
+				ZIndex: 2,
 			}),
 		});
 		const label = buildLabel(entry, style, theme, maxTextWidth - iconWidth);

@@ -1,5 +1,5 @@
 import { source } from "@rbxts/vide";
-import { Theme } from "client/ui/theme/Theme";
+import { WINDOW_MOTION } from "client/ui/components/WindowMotion";
 
 export type PanelId = "rebirth" | "stats" | "upgrades" | "codes" | "spin" | "daily" | "pets" | "shop" | "admin" | "egg";
 
@@ -25,8 +25,8 @@ let transitionGeneration = 0;
 
 function getTransitionDuration() {
     return math.max(
-        Theme.motion.windowOpenDuration + Theme.motion.windowBounceSettleDuration,
-        Theme.motion.windowCameraDuration,
+        WINDOW_MOTION.openDuration + WINDOW_MOTION.bounceSettleDuration,
+        WINDOW_MOTION.cameraDuration,
     );
 }
 

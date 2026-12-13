@@ -103,7 +103,6 @@ function outlinedText(
 		TextXAlignment: Enum.TextXAlignment.Left,
 		TextYAlignment: Enum.TextYAlignment.Center,
 		Rotation: -1,
-		ZIndex: Theme.layers.hud,
 		...children,
 	});
 }
@@ -117,7 +116,6 @@ function currencyRow(name: string, icon: string, height: number, layoutOrder: nu
 			BackgroundTransparency: 1,
 			Image: icon,
 			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 10,
 		}),
 	};
 	let index = 1;
@@ -131,7 +129,6 @@ function currencyRow(name: string, icon: string, height: number, layoutOrder: nu
 		Size: UDim2.fromOffset(600, height),
 		BackgroundTransparency: 1,
 		LayoutOrder: layoutOrder,
-		ZIndex: 10,
 		...kids,
 	});
 }
@@ -207,7 +204,6 @@ export function Currencies() {
 		Size: UDim2.fromOffset(500, 88),
 		Position: UDim2.fromOffset(100, 0),
 		BackgroundTransparency: 1,
-		ZIndex: 10,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
 			HorizontalAlignment: Enum.HorizontalAlignment.Left,
@@ -244,7 +240,6 @@ export function Currencies() {
 		Position: new UDim2(0, 36, 1, -36),
 		AnchorPoint: new Vector2(0, 1),
 		BackgroundTransparency: 1,
-		ZIndex: 10,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Vertical,
 			HorizontalAlignment: Enum.HorizontalAlignment.Left,

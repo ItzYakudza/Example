@@ -12,17 +12,14 @@ export interface ProgressBarProps {
 	position?: UDim2;
 	anchorPoint?: Vector2;
 	layoutOrder?: number;
-	zIndex?: number;
 }
 
 /** Rounded progress bar without CanvasGroup or custom end-cap geometry. */
 export function ProgressBar(props: ProgressBarProps) {
 	const [smooth] = tween(() => math.clamp(props.fraction(), 0, 1), 0.22);
-	const baseZ = props.zIndex ?? 1;
 
 	return create("Frame")({
 		Name: "ProgressBar",
-		ZIndex: baseZ,
 		Size: props.size,
 		Position: props.position,
 		AnchorPoint: props.anchorPoint,
@@ -36,13 +33,12 @@ export function ProgressBar(props: ProgressBarProps) {
 			BackgroundTransparency: 0.38,
 			BorderSizePixel: 0,
 			ClipsDescendants: true,
-			ZIndex: baseZ,
+			ZIndex: 0,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({
 				Color: Theme.colors.outline,
 				Thickness: 3,
 				ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-				ZIndex: baseZ + 2,
 			}),
 			[2]: create("Frame")({
 				Name: "Fill",
@@ -50,7 +46,7 @@ export function ProgressBar(props: ProgressBarProps) {
 				BackgroundColor3: Color3.fromRGB(255, 255, 255),
 				BorderSizePixel: 0,
 				Visible: () => smooth() > 0.004,
-				ZIndex: baseZ + 1,
+				ZIndex: 1,
 				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				[1]: create("UIGradient")({
 					Color: () => new ColorSequence(props.top(), props.bottom()),
@@ -68,7 +64,7 @@ export function ProgressBar(props: ProgressBarProps) {
 			TextSize: props.textSize ?? 20,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
-			ZIndex: baseZ + 3,
+			ZIndex: 2,
 			[0]: create("UIStroke")({
 				Color: Theme.colors.textOutline,
 				Thickness: 3,

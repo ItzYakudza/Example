@@ -277,10 +277,10 @@ export function PetsPanel() {
 			outlineThickness: 0,
 			hoverScale: 1.04,
 			pressScale: 0.97,
-			zIndex: 10,
 			content: create("Frame")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }),
 			onClick: () => onCardClick(id),
 		});
+		action.ZIndex = 2;
 		const viewport = PetViewport({
 			name: "PetModel",
 			size: UDim2.fromOffset(viewportSize, viewportSize),
@@ -289,9 +289,7 @@ export function PetsPanel() {
 			backgroundColor: WHITE,
 			backgroundTransparency: 1,
 			cornerRadius: 12,
-			zIndex: 3,
 		}, record()?.PetId ?? "", record()?.Variant ?? "Normal");
-		viewport.ZIndex = 3;
 		effect(() => {
 			const current = record();
 			fillViewport(viewport, current?.PetId, current?.Variant ?? "Normal");
@@ -303,7 +301,6 @@ export function PetsPanel() {
 			LayoutOrder: index,
 			BackgroundColor3: WHITE,
 			BorderSizePixel: 0,
-			ZIndex: () => (isSelected() ? 5 : 1),
 			0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 			1: create("UIGradient")({ Color: background, Rotation: () => record()?.Variant === "Rainbow" ? 35 : 90 }),
 			2: create("UIStroke")({
@@ -326,7 +323,7 @@ export function PetsPanel() {
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
 				TextXAlignment: Enum.TextXAlignment.Left,
-				ZIndex: 5,
+				ZIndex: 2,
 				0: create("UIStroke")({ Color: BLACK, Thickness: 2.5 }),
 			}),
 			5: create("TextLabel")({
@@ -342,7 +339,7 @@ export function PetsPanel() {
 				TextSize: 9,
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
-				ZIndex: 6,
+				ZIndex: 2,
 				0: create("UIStroke")({ Color: BLACK, Thickness: 1 }),
 			}),
 			6: create("ImageLabel")({
@@ -354,7 +351,7 @@ export function PetsPanel() {
 				ImageColor3: WHITE,
 				ScaleType: Enum.ScaleType.Fit,
 				Visible: () => record()?.Locked === true,
-				ZIndex: 6,
+				ZIndex: 2,
 			}),
 			7: create("TextLabel")({
 				Name: "EquippedCheck",
@@ -368,7 +365,7 @@ export function PetsPanel() {
 				TextSize: 17,
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
-				ZIndex: 7,
+				ZIndex: 2,
 				0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				1: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
 
@@ -380,7 +377,7 @@ export function PetsPanel() {
 				BackgroundTransparency: 0.42,
 				BorderSizePixel: 0,
 				Visible: () => isChecked(id),
-				ZIndex: 4,
+				ZIndex: 2,
 				0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 				1: create("TextLabel")({
 					Size: UDim2.fromScale(1, 1),
@@ -389,7 +386,7 @@ export function PetsPanel() {
 					TextSize: 38,
 					FontFace: Theme.fonts.display,
 					TextColor3: WHITE,
-					ZIndex: 5,
+					ZIndex: 2,
 					0: create("UIStroke")({ Color: BLACK, Thickness: 3 }),
 				}),
 			}),
@@ -602,7 +599,6 @@ export function PetsPanel() {
 		backgroundColor: Color3.fromRGB(55, 145, 235),
 		backgroundTransparency: 1,
 		cornerRadius: 18,
-		zIndex: 3,
 	});
 	effect(() => {
 		const current = selected();
@@ -737,7 +733,7 @@ export function PetsPanel() {
 			Position: UDim2.fromOffset(62, -17),
 			BackgroundColor3: Color3.fromRGB(55, 205, 85),
 			BorderSizePixel: 0,
-			ZIndex: 4,
+			ZIndex: 2,
 			0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			1: create("TextLabel")({
 				Size: UDim2.fromScale(1, 1),
@@ -746,7 +742,7 @@ export function PetsPanel() {
 				TextSize: 12,
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
-				ZIndex: 5,
+				ZIndex: 2,
 				0: create("UIStroke")({ Color: BLACK, Thickness: 1.5 }),
 			}),
 		}),
@@ -834,7 +830,6 @@ export function PetsPanel() {
 		BackgroundColor3: WHITE,
 		BorderSizePixel: 0,
 		ClipsDescendants: false,
-		ZIndex: Theme.layers.window + 1,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
 		1: create("UIStroke")({ Color: OUTLINE, Thickness: 4, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
 		3: searchBox,
@@ -854,7 +849,6 @@ export function PetsPanel() {
 		BackgroundColor3: Color3.fromRGB(65, 165, 245),
 		BorderSizePixel: 0,
 		Rotation: 2,
-		ZIndex: Theme.layers.window + 1,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
 		1: create("UIGradient")({ Color: selectedBackground, Rotation: 90 }),
 		2: create("UIStroke")({ Color: OUTLINE, Thickness: 4, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
@@ -869,7 +863,6 @@ export function PetsPanel() {
 		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		ZIndex: Theme.layers.window + 1,
 		0: leftPanel,
 		1: previewPanel,
 	});
@@ -884,7 +877,6 @@ export function PetsPanel() {
 		FontFace: Theme.fonts.display,
 		TextColor3: Color3.fromRGB(85, 190, 255),
 		TextXAlignment: Enum.TextXAlignment.Left,
-		ZIndex: 100,
 		[0]: create("UIStroke")({ Color: BLACK, Thickness: 4 }),
 	});
 	const close = FeatureButton({
@@ -898,7 +890,6 @@ export function PetsPanel() {
 		cornerRadius: 14,
 		lipHeight: 7,
 		textSize: 36,
-		zIndex: 100,
 		onClick: () => { if (!UiStore.isTransitioning()) UiStore.close("pets"); },
 	});
 

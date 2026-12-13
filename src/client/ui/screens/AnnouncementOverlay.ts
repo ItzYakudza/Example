@@ -37,7 +37,6 @@ export function AnnouncementOverlay() {
 
 		children[index + 1] = create("Frame")({
 			Name: `Announcement${index + 1}`,
-			ZIndex: 501,
 			Size: UDim2.fromOffset(650, 82),
 			BackgroundColor3: Color3.fromRGB(25, 28, 48),
 			BackgroundTransparency: () => 1 - slot.scale() * 0.92,
@@ -57,7 +56,6 @@ export function AnnouncementOverlay() {
 			}),
 			[4]: create("TextLabel")({
 				Name: "AdminName",
-				ZIndex: 502,
 				Size: new UDim2(1, -28, 0, 24),
 				Position: UDim2.fromOffset(14, 4),
 				BackgroundTransparency: 1,
@@ -71,7 +69,6 @@ export function AnnouncementOverlay() {
 			}),
 			[5]: create("TextLabel")({
 				Name: "AnnouncementText",
-				ZIndex: 502,
 				Size: new UDim2(1, -28, 0, 48),
 				Position: UDim2.fromOffset(14, 29),
 				BackgroundTransparency: 1,
@@ -109,7 +106,6 @@ export function AnnouncementOverlay() {
 		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		ZIndex: 500,
 		...children,
 	});
 }

@@ -45,7 +45,6 @@ export interface FeatureButtonProps {
 	textScaled?: boolean;
 	cornerRadius?: number;
 	layoutOrder?: number;
-	zIndex?: number;
 	disabled?: () => boolean;
 	visible?: () => boolean;
 	shine?: boolean;
@@ -85,7 +84,6 @@ export function FeatureButton(props: FeatureButtonProps) {
 		const color = props.outlineColor;
 		return typeIs(color, "function") ? color() : color ?? Theme.colors.outline;
 	};
-	const zIndex = props.zIndex ?? 1;
 	const cornerPx = props.cornerRadius ?? math.min(12, Theme.sizes.cornerButton);
 	const radius = new UDim(0, cornerPx);
 	const innerRadius = new UDim(0, math.max(4, cornerPx - 1));
@@ -160,7 +158,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Name: "Content",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
-		ZIndex: zIndex + 4,
+		ZIndex: 2,
 		...(hasIcon
 			? {
 				0: create("ImageLabel")({
@@ -171,7 +169,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 					BackgroundTransparency: 1,
 					Image: props.icon ?? "",
 					ScaleType: Enum.ScaleType.Fit,
-					ZIndex: zIndex + 4,
+					ZIndex: 2,
 				}),
 			}
 			: {}),
@@ -188,7 +186,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			TextYAlignment: Enum.TextYAlignment.Center,
 			FontFace: Theme.fonts.display,
 			TextColor3: WHITE,
-			ZIndex: zIndex + 4,
+			ZIndex: 2,
 			0: create("UIStroke")({
 				Color: Theme.colors.textOutline,
 				Thickness: Theme.sizes.textStrokeStrong,
@@ -208,7 +206,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			BackgroundColor3: WHITE,
 			BackgroundTransparency: STYLE.ShineTransparency,
 			BorderSizePixel: 0,
-			ZIndex: zIndex + 3,
+			ZIndex: 2,
 		}) as Frame;
 		const sweep = TweenService.Create(
 			bar,
@@ -223,7 +221,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			BackgroundTransparency: 1,
 			ClipsDescendants: true,
 			Visible: () => !isDisabled(),
-			ZIndex: zIndex + 3,
+			ZIndex: 2,
 			0: bar,
 		}) as Frame;
 	}
@@ -240,7 +238,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		AutoButtonColor: false,
 		Active: true,
 		Selectable: true,
-		ZIndex: zIndex + 1,
+		ZIndex: 1,
 
 		Activated: () => {
 			if (!isDisabled()) props.onClick();
@@ -272,7 +270,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		BackgroundTransparency: props.faceTransparency ?? 0,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
-		ZIndex: zIndex,
+		ZIndex: 0,
 		0: create("UICorner")({ CornerRadius: radius }),
 		1: create("UIStroke")({
 			Color: outlineColor,
@@ -291,7 +289,6 @@ export function FeatureButton(props: FeatureButtonProps) {
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		LayoutOrder: props.layoutOrder,
-		ZIndex: zIndex,
 		Visible: props.visible,
 		MouseEnter: () => {
 			isHovered = true;

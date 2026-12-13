@@ -164,8 +164,7 @@ export function Hud() {
 			},
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
-			ZIndex: Theme.layers.hud,
-			[0]: IconButton({
+				[0]: IconButton({
 				name: "PetsButton",
 				image: Assets.pets,
 				label: "Pets",

@@ -47,7 +47,6 @@ export function Clicks() {
 			TextSize: 38,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(255, 255, 255),
-			ZIndex: 3,
 
 			[0]: create("UIStroke")({
 				Color: Color3.fromRGB(35, 25, 55),
@@ -68,7 +67,6 @@ export function Clicks() {
 			outlineThickness: 5,
 			hoverScale: 1.08,
 			pressScale: 0.9,
-			zIndex: 2,
 			content: create("ImageLabel")({
 				Name: "ClickIcon",
 				Size: UDim2.fromOffset(142, 142),
@@ -77,7 +75,6 @@ export function Clicks() {
 				BackgroundTransparency: 1,
 				Image: Assets.clickButton,
 				ScaleType: Enum.ScaleType.Fit,
-				ZIndex: 6,
 			}),
 			onPressStart: (input) => {
 				isPressingButton = true;

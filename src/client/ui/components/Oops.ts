@@ -47,7 +47,6 @@ export function Oops(props: OopsProps) {
 			anchorPoint: new Vector2(0.5, 0.5),
 			gradient: Theme.gradients.green,
 			textSize: 40,
-			zIndex: 3,
 			onClick: () => {
 				if (!UiStore.isTransitioning()) props.onClose();
 			},
@@ -67,7 +66,6 @@ export function Oops(props: OopsProps) {
 			Size: new UDim2(1, 0, 0, 68),
 			BackgroundColor3: Color3.fromRGB(55, 175, 235),
 			BorderSizePixel: 0,
-			ZIndex: 1,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
 			[1]: create("Frame")({
 				Size: new UDim2(1, 0, 0, 20),
@@ -75,7 +73,6 @@ export function Oops(props: OopsProps) {
 				AnchorPoint: new Vector2(0, 1),
 				BackgroundColor3: Color3.fromRGB(55, 175, 235),
 				BorderSizePixel: 0,
-				ZIndex: 1,
 			}),
 		}),
 	});
@@ -90,7 +87,6 @@ export function Oops(props: OopsProps) {
 		TextWrapped: true,
 		FontFace: Theme.fonts.display,
 		TextColor3: Color3.fromRGB(255, 255, 255),
-		ZIndex: 3,
 		[0]: create("UIStroke")({ Color: Color3.fromRGB(0, 0, 0), Thickness: Theme.sizes.textStrokeStrong + 0.5 }),
 	});
 	return Window({
