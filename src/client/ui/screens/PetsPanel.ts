@@ -792,7 +792,7 @@ export function PetsPanel() {
 				else PetController.equipBest();
 			},
 		}),
-		2: makeIconButton("BulkDelete", () => actionMode() === "Delete" && checkedIds().size() > 0 ? (confirmKey() === "MULTI_DEL" ? "✓" : "×") : "×", UDim2.fromOffset(46, 46), Theme.gradients.red, () => {
+		2: makeIconButton("BulkDelete", () => actionMode() !== "Delete" ? "×" : checkedIds().size() === 0 ? "✓" : confirmKey() === "MULTI_DEL" ? "!" : "×", UDim2.fromOffset(46, 46), Theme.gradients.red, () => {
 			if (actionMode() !== "Delete") { switchMode("Delete"); return; }
 			const ids = checkedIds();
 			if (ids.size() === 0) { switchMode("Equip"); return; }
