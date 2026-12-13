@@ -43,6 +43,7 @@ const CONFIG = {
 	DefaultWidth: 302,
 	PointerGap: 14,
 	ScreenPadding: 10,
+<<<<<<< HEAD
 	/** Pop-in starts small and springs past 1.0 before settling (the bouncy Pet Simulator feel). */
 	OpenScale: 0.55,
 	SwitchScale: 0.9,
@@ -64,6 +65,13 @@ const CONFIG = {
 	ExitDuration: 0.1,
 	ExitScale: 0.78,
 	ExitTilt: 3,
+=======
+	OpenScale: 0.9,
+	OpenDuration: 0.09,
+	SwitchScale: 0.94,
+	SwitchDuration: 0.075,
+	FollowDuration: 0.08,
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 	ValidateInterval: 0.15,
 	Offscreen: -10000,
 };
@@ -506,10 +514,18 @@ export class OverlayObject {
 	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
+<<<<<<< HEAD
+=======
+	private shineClip?: Frame;
+	private openTween?: Tween;
+	private positionTween?: Tween;
+	private positionTweenTarget?: Vector2;
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 	private style: OverlayStyle = resolveStyle(WHITE, BLACK, WHITE);
 	private pointerMode: PointerMode = "Mouse";
 	private ready = false;
 	private quickSwitch = false;
+<<<<<<< HEAD
 	private currentPosition = Vector2.zero;
 	private anchorX = 0;
 	private lastBumpAt = -math.huge;
@@ -518,6 +534,8 @@ export class OverlayObject {
 	private readonly posY: SpringState = { value: 0, velocity: 0, target: 0 };
 	private readonly scaleSpring: SpringState = { value: 1, velocity: 0, target: 1 };
 	private readonly tiltSpring: SpringState = { value: 0, velocity: 0, target: 0 };
+=======
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 	private validateElapsed = 0;
 	private waitFrames = 0;
 	private destroyed = false;
@@ -755,12 +773,25 @@ export class OverlayObject {
 		if (this.entries.some(entry => entry.options?.shineAnimation === true)) {
 			const surface = holder.FindFirstChild("Surface");
 			if (surface?.IsA("Frame")) {
-				surface.ClipsDescendants = true;
+				// Keep the animated sweep outside the AutomaticSize hierarchy.
+				const clip = create("Frame")({
+					Name: "ShineClip",
+					Size: UDim2.fromOffset(surface.AbsoluteSize.X, surface.AbsoluteSize.Y),
+					BackgroundTransparency: 1,
+					BorderSizePixel: 0,
+					ClipsDescendants: true,
+					Interactable: false,
+					Active: false,
+					ZIndex: 4,
+				});
+				clip.Parent = getScreenGui();
 				const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
-				// Keep the sweep within the surface bounds so it cannot affect AutomaticSize.
 				shine.Size = new UDim2(0.42, 0, 1, 0);
-				shine.ZIndex = 4;
-				shine.Parent = surface;
+				shine.ZIndex = 1;
+				shine.Interactable = false;
+				shine.Active = false;
+				shine.Parent = clip;
+				this.shineClip = clip;
 			}
 		}
 
@@ -777,6 +808,7 @@ export class OverlayObject {
 	public Hide(instant = false): this {
 		for (const connection of this.visibleConnections) connection.Disconnect();
 		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
+<<<<<<< HEAD
 		const template = this.Template;
 		const scale = this.uiScale;
 		if (template && this.ready) {
@@ -788,6 +820,22 @@ export class OverlayObject {
 		} else {
 			template?.Destroy();
 		}
+=======
+		this.openTween?.Cancel();
+		this.openTween = undefined;
+		if (this.Template && this.ready) {
+			const position = this.Template.Position;
+			lastHiddenPosition = new Vector2(position.X.Offset, position.Y.Offset);
+			lastHiddenAt = os.clock();
+		}
+		this.positionTween?.Cancel();
+		this.positionTween?.Destroy();
+		this.positionTween = undefined;
+		this.positionTweenTarget = undefined;
+		this.shineClip?.Destroy();
+		this.shineClip = undefined;
+		this.Template?.Destroy();
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 		this.Template = undefined;
 		this.container = undefined;
 		this.uiScale = undefined;
@@ -876,6 +924,16 @@ export class OverlayObject {
 		const currentScale = math.max(scale.Scale, 0.01);
 		const unscaled = template.AbsoluteSize.div(currentScale);
 
+		const surface = template.FindFirstChild("Surface");
+		if (this.shineClip && surface?.IsA("Frame")) {
+			const position = template.Position;
+			this.shineClip.Position = UDim2.fromOffset(
+				position.X.Offset - template.AnchorPoint.X * template.AbsoluteSize.X,
+				position.Y.Offset - template.AnchorPoint.Y * template.AbsoluteSize.Y,
+			);
+			this.shineClip.Size = UDim2.fromOffset(surface.AbsoluteSize.X, surface.AbsoluteSize.Y);
+		}
+
 		if (!this.ready) {
 			// AutomaticSize needs a layout pass before the real size is known; stay offscreen until then.
 			if (unscaled.X <= 1 || unscaled.Y <= 1) {
@@ -892,6 +950,7 @@ export class OverlayObject {
 			this.anchorX = target.anchorPoint.X;
 			this.anchorY = target.anchorPoint.Y;
 			template.AnchorPoint = target.anchorPoint;
+<<<<<<< HEAD
 			const start = this.quickSwitch ? lastHiddenPosition : target.position;
 			this.posX.value = start.X;
 			this.posY.value = start.Y;
@@ -904,11 +963,15 @@ export class OverlayObject {
 			this.currentPosition = new Vector2(this.posX.value, this.posY.value);
 			template.Position = UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y);
 			template.Rotation = this.tiltSpring.value;
+=======
+			const initialPosition = this.quickSwitch ? lastHiddenPosition : target.position;
+			template.Position = UDim2.fromOffset(initialPosition.X, initialPosition.Y);
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 			this.refreshDividers();
 			return;
 		}
 
-		this.UpdatePosition(false, deltaTime);
+		this.UpdatePosition(false);
 
 		this.validateElapsed += deltaTime;
 		if (this.validateElapsed >= CONFIG.ValidateInterval) {
@@ -923,14 +986,20 @@ export class OverlayObject {
 		}
 	}
 
+<<<<<<< HEAD
 	/** Springs the tooltip toward the pointer and leans it into the movement. `instant` skips smoothing. */
 	public UpdatePosition(instant = false, deltaTime = 1 / 60): this {
+=======
+	/** Moves the tooltip toward the pointer with a cancellable TweenService animation. */
+	public UpdatePosition(instant = false): this {
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 		const template = this.Template;
 		const scale = this.uiScale;
 		if (!template || !scale || !this.ready) return this;
 
 		const unscaled = template.AbsoluteSize.div(math.max(scale.Scale, 0.01));
 		const target = this.computeTarget(unscaled);
+<<<<<<< HEAD
 
 		// Flipping to the other side of the pointer changes the anchor corner. Snap there (a glide would
 		// slide the card across the cursor) and bump the scale so the jump reads as a deliberate re-pop.
@@ -971,6 +1040,37 @@ export class OverlayObject {
 		template.Position = moving
 			? UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y)
 			: UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
+=======
+		template.AnchorPoint = target.anchorPoint;
+
+		if (instant) {
+			this.positionTween?.Cancel();
+			this.positionTween?.Destroy();
+			this.positionTween = undefined;
+			this.positionTweenTarget = undefined;
+			template.Position = UDim2.fromOffset(math.round(target.position.X), math.round(target.position.Y));
+			return this;
+		}
+
+		const previousTarget = this.positionTweenTarget;
+		if (previousTarget && target.position.sub(previousTarget).Magnitude < 2) return this;
+
+		this.positionTween?.Cancel();
+		this.positionTween?.Destroy();
+		this.positionTweenTarget = target.position;
+		const tween = TweenService.Create(
+			template,
+			new TweenInfo(CONFIG.FollowDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position: UDim2.fromOffset(math.round(target.position.X), math.round(target.position.Y)) },
+		);
+		this.positionTween = tween;
+		tween.Completed.Once(() => {
+			if (this.positionTween !== tween) return;
+			this.positionTween = undefined;
+			tween.Destroy();
+		});
+		tween.Play();
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 		return this;
 	}
 

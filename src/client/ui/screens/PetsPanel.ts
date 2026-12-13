@@ -451,20 +451,42 @@ export function PetsPanel() {
 			backgroundTransparency: 1,
 			cornerRadius: 12,
 		}, undefined);
+<<<<<<< HEAD
 		// Inventory cards only build their 3D model while their row is on (or next to) the screen.
 		const nearView = derive(() => {
 			if (equippedCard) return true;
 			const row = math.floor(math.max(index() - 1, 0) / INVENTORY_COLUMNS);
 			const first = firstVisibleRow();
 			return row >= first - 1 && row <= first + INVENTORY_VISIBLE_ROWS + 1;
+=======
+		const petIcon = create("ImageLabel")({
+			Name: "PetIcon",
+			Size: UDim2.fromOffset(viewportSize, viewportSize),
+			Position: UDim2.fromScale(0.5, 0.36),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: "",
+			ScaleType: Enum.ScaleType.Fit,
+			Visible: false,
+			ZIndex: 2,
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 		});
 		effect(() => {
+			const current = record();
+			const definitionIcon = current ? getPet(current.PetId)?.Icon : undefined;
 			const visual = PetController.getPetVisual(id);
+<<<<<<< HEAD
 			if (!nearView()) {
 				fillViewport(viewport, undefined);
 				return;
 			}
 			fillViewport(viewport, visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
+=======
+			petIcon.Visible = definitionIcon !== undefined && definitionIcon !== "";
+			petIcon.Image = definitionIcon ?? "";
+			viewport.Visible = definitionIcon === undefined || definitionIcon === "";
+			fillViewport(viewport, definitionIcon ? undefined : visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 		});
 
 		const shiny = record()?.Shiny === true;
@@ -521,6 +543,7 @@ export function PetsPanel() {
 			1: create("UIGradient")({ Color: background, Rotation: () => record()?.Variant === "Rainbow" ? 35 : 90 }),
 			2: cardOutline,
 			3: viewport,
+			13: petIcon,
 			11: shine,
 			4: petNameLabel,
 			5: create("TextLabel")({
@@ -587,10 +610,11 @@ export function PetsPanel() {
 				2: usePop(() => record()?.Equipped === true),
 			}),
 			12: create("TextLabel")({
-				Name: "ShinyBadge", Size: UDim2.fromOffset(20, 18),
+				Name: "ShinyBadge", Size: UDim2.fromOffset(38, 16),
 				Position: new UDim2(1, -4, 0, 22), AnchorPoint: new Vector2(1, 0),
-				BackgroundTransparency: 1, Text: "✨", TextSize: 15,
-				FontFace: Theme.fonts.bold, TextColor3: WHITE,
+				BackgroundTransparency: 1, Text: "SHINY", TextSize: 9,
+				FontFace: Theme.fonts.display, TextColor3: WHITE,
+				TextStrokeColor3: BLACK, TextStrokeTransparency: 0.25,
 				0: create("UIGradient")({ Color: SHINY_GRADIENT, Rotation: 90 }),
 				Visible: () => record()?.Shiny === true, ZIndex: 3,
 			}),
@@ -999,21 +1023,41 @@ export function PetsPanel() {
 
 	const previewViewport = PetViewport({
 		name: "SelectedPetViewport",
-		size: UDim2.fromOffset(205, 205),
-		position: UDim2.fromOffset(67, 70),
+		size: UDim2.fromScale(1, 1),
 		backgroundColor: Color3.fromRGB(55, 145, 235),
 		backgroundTransparency: 1,
 		cornerRadius: 18,
 	});
+<<<<<<< HEAD
 	previewViewport.ZIndex = 2;
 	const previewPopScale = create("UIScale")({ Scale: 1 }) as UIScale;
 	previewPopScale.Parent = previewViewport;
 	const previewPop = createSpring(1, 30, 0.42, (value) => { previewPopScale.Scale = math.max(value, 0.05); });
 	cleanup(() => previewPop.destroy());
 	let previewReady = false;
+=======
+	const previewIcon = create("ImageLabel")({
+		Name: "SelectedPetIcon",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundTransparency: 1,
+		Image: "",
+		ScaleType: Enum.ScaleType.Fit,
+		Visible: false,
+	});
+	const previewVisual = create("Frame")({
+		Name: "SelectedPetVisual",
+		Size: UDim2.fromOffset(205, 205),
+		Position: UDim2.fromOffset(67, 70),
+		BackgroundTransparency: 1,
+		[0]: previewViewport,
+		[1]: previewIcon,
+	});
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 	effect(() => {
 		const id = selectedId();
+		const current = id ? PetController.getPet(id) : undefined;
 		const visual = id ? PetController.getPetVisual(id) : undefined;
+<<<<<<< HEAD
 		fillViewport(previewViewport, visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
 		// A new pet pops into the stage instead of swapping silently.
 		if (previewReady && id !== undefined) {
@@ -1021,6 +1065,13 @@ export function PetsPanel() {
 			previewPop.set(1);
 		}
 		previewReady = true;
+=======
+		const icon = current ? getPet(current.PetId)?.Icon : undefined;
+		previewIcon.Visible = icon !== undefined && icon !== "";
+		previewIcon.Image = icon ?? "";
+		previewViewport.Visible = icon === undefined || icon === "";
+		fillViewport(previewViewport, icon ? undefined : visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 	});
 
 	// Idle animation: the pet bobs and looks around; poking it makes it hop and spin.
@@ -1189,10 +1240,15 @@ export function PetsPanel() {
 			0: create("UIGradient")({ Color: () => rarityGradient(selectedRarityColor()), Rotation: 90 }),
 			1: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
 		}),
+<<<<<<< HEAD
 		2: halo,
 		3: previewViewport,
 		4: pokeButton,
 		5: create("Frame")({
+=======
+		2: previewVisual,
+		3: create("Frame")({
+>>>>>>> b2c3563afc54031aebf907085c1c0b0fe4fbce4e
 			Name: "VariantPills",
 			Size: new UDim2(1, -20, 0, 26),
 			Position: UDim2.fromOffset(10, 280),
@@ -1211,7 +1267,7 @@ export function PetsPanel() {
 				undefined,
 				selectedPillGradient,
 			),
-			2: makePill("ShinyPill", "✦ SHINY", Color3.fromRGB(115, 175, 205), 82, () => selected()?.Shiny === true, SHINY_GRADIENT),
+			2: makePill("ShinyPill", "SHINY", Color3.fromRGB(115, 175, 205), 82, () => selected()?.Shiny === true, SHINY_GRADIENT),
 			3: makePill("LockedPill", "LOCKED", Color3.fromRGB(165, 115, 35), 78, () => selected()?.Locked === true),
 		}),
 		6: create("Frame")({
@@ -1408,32 +1464,6 @@ export function PetsPanel() {
 		1: previewPanel,
 	});
 
-	const title = create("TextLabel")({
-		Name: "PetsTitle",
-		Size: UDim2.fromOffset(230, 64),
-		Position: UDim2.fromOffset(26, -24),
-		BackgroundTransparency: 1,
-		Text: "PETS",
-		TextSize: 48,
-		FontFace: Theme.fonts.display,
-		TextColor3: Color3.fromRGB(85, 190, 255),
-		TextXAlignment: Enum.TextXAlignment.Left,
-		[0]: create("UIStroke")({ Color: BLACK, Thickness: 4 }),
-	});
-	const close = FeatureButton({
-		name: "PetsClose",
-		text: "X",
-		size: UDim2.fromOffset(58, 58),
-		position: UDim2.fromOffset(920, 0),
-		gradient: Theme.gradients.windowClose,
-		outlineColor: BLACK,
-		outlineThickness: 4,
-		cornerRadius: 14,
-		lipHeight: 7,
-		textSize: 36,
-		onClick: () => { if (!UiStore.isTransitioning()) UiStore.close("pets"); },
-	});
-
 	return Window({
 		name: "PetsPanel",
 		size: UDim2.fromOffset(1280, 720),
@@ -1442,8 +1472,7 @@ export function PetsPanel() {
 		instantClose: UiStore.isInstantClosing("pets"),
 		isFully: true,
 		background: false,
-		title,
-		close,
+		title: "PETS",
 		content: panels,
 	});
 }

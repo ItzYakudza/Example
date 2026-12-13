@@ -15,14 +15,14 @@ export function ShineEffect(props: ShineEffectProps = {}): Frame {
 		Size: new UDim2(0.42, 0, 1.35, 0),
 		Position: UDim2.fromScale(-0.5, 0.5),
 		AnchorPoint: new Vector2(0.5, 0.5),
-		Rotation: 18,
+		Rotation: 0,
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency: 0.72,
 		BorderSizePixel: 0,
 		Visible: visible,
 		ZIndex: 2,
 		0: create("UIGradient")({
-			Rotation: 0,
+			Rotation: 18,
 			Transparency: new NumberSequence([
 				new NumberSequenceKeypoint(0, 1),
 				new NumberSequenceKeypoint(0.5, 0.18),

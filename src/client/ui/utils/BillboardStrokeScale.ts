@@ -3,11 +3,13 @@ import { CollectionService, RunService, Workspace } from "@rbxts/services";
 const SCALED_STROKE_TAG = "ScaledStroke";
 const BASE_THICKNESS_ATTRIBUTE = "BaseThickness";
 const DEFAULT_REFERENCE_FOV = 70;
+const DEFAULT_REFERENCE_DISTANCE = 15;
 const MIN_THICKNESS = 0.35;
 const CHANGE_THRESHOLD = 0.05;
 
 export interface BillboardStrokeScaleOptions {
 	referenceFov?: number;
+	referenceDistance?: number;
 	minThickness?: number;
 }
 
@@ -69,7 +71,7 @@ function getNextThickness(
 	options: Required<BillboardStrokeScaleOptions>,
 ): number {
 	const fovFactor = math.tan(math.rad(options.referenceFov) / 2) / math.tan(math.rad(fieldOfView) / 2);
-	const scale = fovFactor / math.max(distance, 1);
+	const scale = (options.referenceDistance * fovFactor) / math.max(distance, 1);
 	return math.clamp(
 		entry.BaseThickness * scale,
 		math.min(options.minThickness, entry.BaseThickness),
@@ -94,6 +96,7 @@ function updateStroke(
 function defaultOptions(): Required<BillboardStrokeScaleOptions> {
 	return {
 		referenceFov: DEFAULT_REFERENCE_FOV,
+		referenceDistance: DEFAULT_REFERENCE_DISTANCE,
 		minThickness: MIN_THICKNESS,
 	};
 }
@@ -210,6 +213,7 @@ export function registerBillboardStrokeScaling(
 		Strokes: new Map<UIStroke, StrokeEntry>(),
 		Options: {
 			referenceFov: options.referenceFov ?? DEFAULT_REFERENCE_FOV,
+			referenceDistance: options.referenceDistance ?? DEFAULT_REFERENCE_DISTANCE,
 			minThickness: options.minThickness ?? MIN_THICKNESS,
 		},
 		AddedConnection: undefined as unknown as RBXScriptConnection,

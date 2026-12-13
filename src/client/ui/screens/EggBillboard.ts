@@ -34,18 +34,29 @@ export interface EggBillboardProps {
 }
 
 function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
-	return create("Frame")({
-		Name: pet.Id,
-		Size: UDim2.fromOffset(72, 100),
-		BackgroundTransparency: 1,
-		LayoutOrder: egg.Pets.indexOf(pet),
-		[0]: PetViewport({
+	const visual = pet.Icon
+		? create("ImageLabel")({
+			Name: pet.Id + "Icon",
+			Size: UDim2.fromOffset(70, 72),
+			Position: UDim2.fromOffset(1, 0),
+			BackgroundTransparency: 1,
+			Image: pet.Icon,
+			ScaleType: Enum.ScaleType.Fit,
+		})
+		: PetViewport({
 			name: pet.Id + "Preview",
 			size: UDim2.fromOffset(70, 72),
 			position: UDim2.fromOffset(1, 0),
 			backgroundColor: Color3.fromRGB(255, 255, 255),
 			cornerRadius: 8,
-		}, pet.Id),
+		}, pet.Id);
+
+	return create("Frame")({
+		Name: pet.Id,
+		Size: UDim2.fromOffset(72, 100),
+		BackgroundTransparency: 1,
+		LayoutOrder: egg.Pets.indexOf(pet),
+		[0]: visual,
 		[1]: create("TextLabel")({
 			Name: "Chance",
 			Size: UDim2.fromOffset(72, 24),
