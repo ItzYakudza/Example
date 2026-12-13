@@ -641,7 +641,7 @@ function UpgradeNodeCard(
 			Color3.fromRGB(8, 10, 18),
 			0.45,
 			() => !state.parentPurchased(),
-			7,
+			2,
 		),
 		6: create("ImageLabel")({
 			Name: "LockIcon",
@@ -807,7 +807,6 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 			Color3.fromRGB(85, 90, 110),
 			undefined,
 			0,
-			2,
 		),
 		2: create("TextLabel")({
 			Name: "MysteryText",
