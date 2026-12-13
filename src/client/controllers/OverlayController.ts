@@ -188,7 +188,7 @@ function pointInside(object: GuiObject, point: Vector2): boolean {
 
 /** Treats descendants of a control as part of its hover area (labels/icons often receive the hit). */
 function pointerOverObject(object: GuiObject, point: Vector2): boolean {
-	for (const hit of GuiService.GetGuiObjectsAtPosition(point.X, point.Y)) {
+	for (const hit of (player.WaitForChild("PlayerGui") as PlayerGui).GetGuiObjectsAtPosition(point.X, point.Y)) {
 		if (hit === object || hit.IsDescendantOf(object)) return true;
 	}
 	return pointInside(object, point);
