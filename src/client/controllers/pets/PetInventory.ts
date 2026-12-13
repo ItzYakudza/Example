@@ -1,7 +1,6 @@
 import { source } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord, PlayerData } from "shared/data/PlayerData";
-import { DataArrayPatch } from "shared/network/Actions";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { BASE_EQUIPPED_PETS, BASE_PET_INVENTORY, equippedPetLimit, petInventoryLimit } from "shared/config/Pets";
 
@@ -11,9 +10,8 @@ export interface PetVisualData {
 	Shiny: boolean;
 }
 
-type PetRecordSource = ReturnType<typeof source<PetRecord>>;
-type PetVisualSource = ReturnType<typeof source<PetVisualData>>;
-type StringListSource = ReturnType<typeof source<string[]>>;
+type PetRecordSource = ReturnType<typeof source<PetRecord | undefined>>;
+type PetVisualSource = ReturnType<typeof source<PetVisualData | undefined>>;
 
 /**
  * Reactive inventory snapshot plus per-pet sources.
@@ -28,6 +26,7 @@ const clicks = source(0);
 const eggLevel = source(0);
 const equippedLimit = source(BASE_EQUIPPED_PETS);
 const storageLimit = source(BASE_PET_INVENTORY);
+type StringListSource = typeof petIds;
 
 const recordsById = new Map<string, PetRecordSource>();
 const visualsById = new Map<string, PetVisualSource>();
@@ -54,7 +53,7 @@ function sameVisual(left: PetVisualData, right: PetVisualData): boolean {
 }
 
 function setIds(target: StringListSource, next: string[]) {
-	const current = target();
+	const current = target() ?? [];
 	if (current.size() === next.size() && current.every((id, index) => id === next[index])) return;
 	target(next);
 }
@@ -75,14 +74,15 @@ function syncPets(nextPets: PetRecord[]) {
 		const existingRecord = recordsById.get(record.Id);
 		if (existingRecord) {
 			const previous = existingRecord();
-			if (!sameRecord(previous, record)) existingRecord(record);
+			if (!previous || !sameRecord(previous, record)) existingRecord(record);
 
 			const nextVisual = visualData(record);
 			const existingVisual = visualsById.get(record.Id);
-			if (existingVisual && !sameVisual(existingVisual(), nextVisual)) existingVisual(nextVisual);
+			const previousVisual = existingVisual?.();
+			if (existingVisual && (!previousVisual || !sameVisual(previousVisual, nextVisual))) existingVisual(nextVisual);
 		} else {
-			recordsById.set(record.Id, source(record));
-			visualsById.set(record.Id, source(visualData(record)));
+			recordsById.set(record.Id, source<PetRecord | undefined>(record));
+			visualsById.set(record.Id, source<PetVisualData | undefined>(visualData(record)));
 		}
 	}
 
@@ -103,12 +103,6 @@ function syncPets(nextPets: PetRecord[]) {
 function getPet(id: string): PetRecord | undefined { return recordsById.get(id)?.(); }
 function getPetVisual(id: string): PetVisualData | undefined { return visualsById.get(id)?.(); }
 
-function applyPetPatch(data: PlayerData, _patch: DataArrayPatch) {
-	// PlayerDataController has already patched data.Pets in place. Reconcile by Id so existing
-	// per-pet sources (and therefore the existing card instances) survive this update.
-	syncPets(data.Pets ?? []);
-}
-
 function applyAll(data: PlayerData) {
 	syncPets(data.Pets ?? []);
 	clicks(data.Clicks ?? 0);
@@ -123,7 +117,6 @@ function init() {
 	connected = true;
 	PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") applyAll(data);
-		else if (action.Type === "ArrayPatch" && action.Path[0] === "Pets") applyPetPatch(data, action);
 		else if (action.Path[0] === "Pets") syncPets(data.Pets ?? []);
 		else if (action.Path[0] === "Clicks") clicks(data.Clicks ?? 0);
 		else if (action.Path[0] === "Upgrades") {

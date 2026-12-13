@@ -152,9 +152,10 @@ function sameEquippedPets(before: PetRecord[] | undefined, after: PetRecord[] | 
 	const left = (before ?? []).filter(pet => pet.Equipped);
 	const right = (after ?? []).filter(pet => pet.Equipped);
 	const compareOrder = (a: PetRecord, b: PetRecord) => {
-		const order = (a.EquippedAt ?? 0) - (b.EquippedAt ?? 0);
-		if (order !== 0) return order;
-		return a.Id < b.Id ? -1 : a.Id > b.Id ? 1 : 0;
+		const leftOrder = a.EquippedAt ?? 0;
+		const rightOrder = b.EquippedAt ?? 0;
+		if (leftOrder !== rightOrder) return leftOrder < rightOrder;
+		return a.Id < b.Id;
 	};
 	left.sort(compareOrder);
 	right.sort(compareOrder);

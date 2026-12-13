@@ -8,13 +8,13 @@ export function createDataSet(path: Path, value: unknown, oldValue: unknown, del
 	return action;
 }
 
-function recordId(value: unknown): string | undefined {
+function recordId(value: defined): string | undefined {
 	if (!typeIs(value, "table")) return undefined;
 	const id = (value as Record<string, unknown>).Id;
 	return typeIs(id, "string") ? id : undefined;
 }
 
-function insertAt<T>(array: T[], index: number, value: T) {
+function insertAt<T extends defined>(array: T[], index: number, value: T) {
 	const target = math.clamp(math.floor(index), 0, array.size());
 	array.push(value);
 	for (let cursor = array.size() - 1; cursor > target; cursor--) array[cursor] = array[cursor - 1];
@@ -37,13 +37,13 @@ function changedFields(before: Record<string, unknown>, after: Record<string, un
  * Builds a compact patch. Records with stable Ids use insert/remove/move and changed-field
  * operations; other arrays use per-index replacement and tail insert/remove operations.
  */
-export function createDataArrayPatch(path: Path, before: unknown[], after: unknown[]): DataArrayPatch {
+export function createDataArrayPatch(path: Path, before: defined[], after: defined[]): DataArrayPatch {
 	const changes: DataArrayChange[] = [];
-	const hasStableIds = (items: unknown[]) => items.every(item => recordId(item) !== undefined);
+	const hasStableIds = (items: defined[]) => items.every(item => recordId(item) !== undefined);
 	const keyed = hasStableIds(before) && hasStableIds(after) && (before.size() > 0 || after.size() > 0);
 
 	if (keyed) {
-		const working: unknown[] = [];
+		const working: defined[] = [];
 		for (const item of before) working.push(item);
 		const wanted = new Set<string>();
 		for (const item of after) wanted.add(recordId(item)!);
@@ -102,13 +102,13 @@ export function createDataArrayPatch(path: Path, before: unknown[], after: unkno
 }
 
 export function applyDataArrayPatch(root: unknown, action: DataArrayPatch): boolean {
-	const array = getFromPath<unknown[]>(root, action.Path);
+	const array = getFromPath<defined[]>(root, action.Path);
 	if (!array) return false;
 
 	for (const change of action.Changes) {
 		switch (change.Type) {
 			case "Insert":
-				insertAt(array, change.Index, change.Value);
+				insertAt(array, change.Index, change.Value as defined);
 				break;
 			case "Remove": {
 				const index = change.Id !== undefined
@@ -134,7 +134,7 @@ export function applyDataArrayPatch(root: unknown, action: DataArrayPatch): bool
 				break;
 			}
 			case "Set":
-				if (change.Index >= 0 && change.Index < array.size()) array[change.Index] = change.Value;
+				if (change.Index >= 0 && change.Index < array.size()) array[change.Index] = change.Value as defined;
 				break;
 		}
 	}
