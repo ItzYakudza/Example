@@ -273,12 +273,21 @@ export function applyLook(instance: Model, record: { Variant?: PetVariant; Shiny
 		if (!primary) return;
 		const sparkles = new Instance("ParticleEmitter");
 		sparkles.Name = LOOK_SPARKLES;
-		sparkles.Rate = 4;
+		sparkles.Texture = "rbxasset://textures/particles/sparkles_main.dds";
+		sparkles.Rate = 3;
 		sparkles.Lifetime = new NumberRange(0.8, 1.3);
 		sparkles.Speed = new NumberRange(0.5, 1.2);
 		sparkles.SpreadAngle = new Vector2(180, 180);
 		sparkles.Size = new NumberSequence([new NumberSequenceKeypoint(0, 0.35), new NumberSequenceKeypoint(1, 0)]);
 		sparkles.LightEmission = 1;
+		sparkles.Rotation = new NumberRange(0, 360);
+		sparkles.RotSpeed = new NumberRange(-90, 90);
+		sparkles.Transparency = new NumberSequence([
+			new NumberSequenceKeypoint(0, 1),
+			new NumberSequenceKeypoint(0.18, 0.05),
+			new NumberSequenceKeypoint(0.72, 0.05),
+			new NumberSequenceKeypoint(1, 1),
+		]);
 		sparkles.Color = new ColorSequence(Color3.fromRGB(255, 250, 190));
 		sparkles.Parent = primary;
 	}
