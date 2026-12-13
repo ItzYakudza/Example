@@ -241,11 +241,8 @@ function getNodeState(
 	};
 }
 
-function raiseZIndex(instance: Instance, value: number) {
+function raiseZIndex(instance: Instance, value: 0 | 1 | 2) {
 	if (instance.IsA("GuiObject")) instance.ZIndex = value;
-	for (const child of instance.GetDescendants()) {
-		if (child.IsA("GuiObject")) child.ZIndex = value;
-	}
 }
 
 /**
@@ -258,8 +255,8 @@ function createSolidHexLayer(
 	color: Color3 | (() => Color3),
 	transparency = 0,
 	visible?: () => boolean,
-	zIndex = 3,
-) {
+	layer: 0 | 1 | 2 = 0,
+)
 	// Для правильного шестиугольника с высотой H:
 	// ширина центрального прямоугольника (сторона шестиугольника) = H / sqrt(3)
 	const rectWidth = height / math.sqrt(3);
@@ -277,7 +274,7 @@ function createSolidHexLayer(
 			BackgroundColor3: color,
 			BackgroundTransparency: transparency,
 			BorderSizePixel: 0,
-			ZIndex: zIndex,
+			ZIndex: layer,
 		});
 	}
 
@@ -288,7 +285,7 @@ function createSolidHexLayer(
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
 		Visible: visible ?? true,
-		ZIndex: zIndex,
+		ZIndex: 1,
 		...parts,
 	});
 }
@@ -301,7 +298,7 @@ function createHexagon(
 	outline: Color3,
 	_glow?: Color3,
 	fillTransparency = 0,
-	zIndex = 3,
+	
 ) {
 	const getFillColor = () => {
 		const seq = typeIs(gradient, "function") ? gradient() : gradient;
@@ -320,8 +317,8 @@ function createHexagon(
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
 		ZIndex: zIndex,
-		0: createSolidHexLayer("Outline", height, outline, 0, undefined, zIndex),
-		1: createSolidHexLayer("Fill", height - borderThickness, getFillColor, fillTransparency, undefined, zIndex + 1),
+		0: createSolidHexLayer("Outline", height, outline, 0, undefined, 0),
+		1: createSolidHexLayer("Fill", height - borderThickness, getFillColor, fillTransparency, undefined, 1),
 	});
 }
 
@@ -485,7 +482,6 @@ function UpgradeNodeCard(
 		outlineThickness: 0,
 		hoverScale: 1,
 		pressScale: 1,
-		zIndex: 10,
 		onClick: () => {
 			if (!canSelect()) return;
 			const touchInput = UserInputService.GetLastInputType() === Enum.UserInputType.Touch;
@@ -556,7 +552,6 @@ function UpgradeNodeCard(
 		},
 		textSize: 22,
 		font: UI_FONT,
-		zIndex: 15,
 	});
 
 	const nodeFrame = create("Frame")({
@@ -570,7 +565,7 @@ function UpgradeNodeCard(
 			),
 		BackgroundTransparency: 1,
 		Visible: state.visible,
-		ZIndex: () => (isHovered() ? 20 : 2),
+		ZIndex: () => (isHovered() ? 2 : 1),
 		0: create("UIScale")({ Scale: () => revealProgress() * buttonAnimation.scale() }),
 		1: createHexagon(
 			"Hexagon",
@@ -588,7 +583,6 @@ function UpgradeNodeCard(
 			Image: nodeIcon,
 			ScaleType: Enum.ScaleType.Fit,
 			ImageColor3: Color3.fromRGB(250, 250, 255),
-			ZIndex: 6,
 		}),
 		3: create("TextLabel")({
 			Name: "UpgradeName",
@@ -603,7 +597,6 @@ function UpgradeNodeCard(
 			TextWrapped: true,
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
-			ZIndex: 11,
 			0: create("UIScale")({ Scale: 1 }),
 			1: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
 		}),
@@ -621,14 +614,12 @@ function UpgradeNodeCard(
 						FontFace: UI_FONT,
 						TextXAlignment: Enum.TextXAlignment.Center,
 						TextYAlignment: Enum.TextYAlignment.Center,
-						ZIndex: 12,
 						0: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
 					})
 				: applyGemPriceGradient(
 						Price({
 							name: "UpgradePrice",
-							zIndex: 12,
-							position: new UDim2(0.5, 0, 0.5, 48),
+											position: new UDim2(0.5, 0, 0.5, 48),
 							icon: Assets.gem,
 							value: () => (state.cost() === 0 ? 0 : formatCompact(state.cost())),
 							height: 28,
@@ -695,7 +686,7 @@ function UpgradeNodeCard(
 			BackgroundTransparency: particleProgress,
 			BorderSizePixel: 0,
 			Rotation: () => i * 19 + 150 * particleProgress(),
-			ZIndex: 20,
+			ZIndex: 2,
 		});
 		particle.Parent = nodeFrame;
 		create("UIStroke")({
@@ -727,7 +718,7 @@ function UpgradeNodeCard(
 		TextTransparency: textProgress,
 		TextStrokeColor3: Theme.colors.textOutline,
 		TextStrokeTransparency: textProgress,
-		ZIndex: 21,
+		ZIndex: 2,
 	});
 	floatingText.Parent = nodeFrame;
 
@@ -829,7 +820,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 			FontFace: UI_FONT,
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
-			ZIndex: 4,
+			ZIndex: 2,
 			0: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2 }),
 		}),
 	});
@@ -946,7 +937,7 @@ function buildMap(
 			AnchorPoint: new Vector2(0.5, 0.5),
 			Position: UDim2.fromOffset(hubCenterX, hubCenterY),
 			BackgroundTransparency: 1,
-			ZIndex: 5,
+			ZIndex: 2,
 
 			0: create("UIScale")({ Scale: hubButtonAnimation.scale }),
 			1: createHexagon(
@@ -974,7 +965,7 @@ function buildMap(
 				TextStrokeColor3: Theme.colors.textOutline,
 				TextStrokeTransparency: 0,
 				Active: () => !UiStore.isTransitioning(),
-				ZIndex: 12,
+				ZIndex: 2,
 				Activated: onHubActivated,
 				MouseEnter: hubButtonAnimation.mouseEnter,
 				MouseLeave: hubButtonAnimation.mouseLeave,
@@ -1183,7 +1174,7 @@ export function UpgradesPanel() {
 		Position: new UDim2(0.5, 0, 0, 18),
 		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundTransparency: 1,
-		ZIndex: 30,
+		ZIndex: 2,
 		0: create("UIScale")({ Scale: 0.68 }),
 		1: CounterDisplay({
 			name: "GemCounterDisplay",
@@ -1221,7 +1212,7 @@ export function UpgradesPanel() {
 		},
 	});
 
-	raiseZIndex(bottomClose, 30);
+	raiseZIndex(bottomClose, 2);
 
 	let disposeMap: (() => void) | undefined;
 	let mapGeneration = 0;
@@ -1538,7 +1529,6 @@ export function UpgradesPanel() {
 			ImageTransparency: 0.94,
 			ScaleType: Enum.ScaleType.Tile,
 			TileSize: UDim2.fromOffset(110, 110),
-			ZIndex: 0,
 		}),
 	});
 
