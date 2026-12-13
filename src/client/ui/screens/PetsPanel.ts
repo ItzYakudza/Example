@@ -253,8 +253,10 @@ export function PetsPanel() {
 			size: UDim2.fromOffset(viewportSize, viewportSize),
 			position: UDim2.fromScale(0.5, 0.42),
 			anchorPoint: new Vector2(0.5, 0.5),
-			backgroundColor: Color3.fromRGB(255, 255, 255),
+			backgroundColor: WHITE,
+			backgroundTransparency: 1,
 			cornerRadius: 9,
+			zIndex: 3,
 		}, record()?.PetId ?? "", record()?.Variant ?? "Normal");
 		viewport.ZIndex = 3;
 
@@ -610,7 +612,9 @@ export function PetsPanel() {
 		size: UDim2.fromOffset(155, 155),
 		position: UDim2.fromOffset(57, 82),
 		backgroundColor: Color3.fromRGB(55, 145, 235),
+		backgroundTransparency: 1,
 		cornerRadius: 18,
+		zIndex: 3,
 	});
 	effect(() => {
 		const current = selected();
