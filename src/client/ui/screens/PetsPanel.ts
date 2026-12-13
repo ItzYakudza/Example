@@ -441,55 +441,20 @@ export function PetsPanel() {
 	}) as TextBox;
 	cleanup(searchBox.GetPropertyChangedSignal("Text").Connect(() => query(searchBox.Text)));
 
-	const searchButton = FeatureButton({
-		name: "SearchToggle",
-		text: "⌕",
-		size: UDim2.fromOffset(42, 42),
-		position: new UDim2(1, -222, 0, 10),
-		anchorPoint: new Vector2(1, 0),
-		textSize: 29,
-		cornerRadius: 12,
-		gradient: Theme.gradients.blue,
-		onClick: () => {
-			const shouldShowSearch = !searchVisible();
-			searchVisible(shouldShowSearch);
-			if (shouldShowSearch) task.defer(() => searchBox.CaptureFocus());
-			else {
-				searchBox.ReleaseFocus();
-				searchBox.Text = "";
-				query("");
-			}
-		},
-	});
+	const searchButton = makeIconButton("SearchToggle", "⌕", UDim2.fromOffset(42, 42), Theme.gradients.blue, () => {
+		const shouldShowSearch = !searchVisible();
+		searchVisible(shouldShowSearch);
+		if (shouldShowSearch) task.defer(() => searchBox.CaptureFocus());
+		else { searchBox.ReleaseFocus(); searchBox.Text = ""; query(""); }
+	}, { position: new UDim2(1, -222, 0, 10), anchorPoint: new Vector2(1, 0), cornerRadius: 11 });
 	const filterButtons = create("Frame")({
-		Name: "QuickFilters",
-		Size: UDim2.fromOffset(126, 42),
-		Position: new UDim2(1, -90, 0, 10),
-		AnchorPoint: new Vector2(1, 0),
-		BackgroundTransparency: 1,
-		0: create("UIListLayout")({
-			FillDirection: Enum.FillDirection.Horizontal,
-			HorizontalAlignment: Enum.HorizontalAlignment.Right,
-			VerticalAlignment: Enum.VerticalAlignment.Center,
-			Padding: new UDim(0, 3),
-		}),
-		1: FeatureButton({
-			name: "FilterAll", text: "ALL", size: UDim2.fromOffset(38, 38), textSize: 12, cornerRadius: 9,
-			gradient: () => quickFilter() === "All" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140)),
-			onClick: () => quickFilter("All"),
-		}),
-		2: FeatureButton({
-			name: "FilterLocked", text: "", icon: Assets.lock, size: UDim2.fromOffset(38, 38), textSize: 15, cornerRadius: 9,
-			gradient: () => quickFilter() === "Locked" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140)),
-			onClick: () => quickFilter("Locked"),
-		}),
-		3: FeatureButton({
-			name: "FilterShiny", text: "✦", size: UDim2.fromOffset(38, 38), textSize: 22, cornerRadius: 9,
-			gradient: () => quickFilter() === "Shiny" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140)),
-			onClick: () => quickFilter("Shiny"),
-		}),
+		Name: "QuickFilters", Size: UDim2.fromOffset(126, 42), Position: new UDim2(1, -90, 0, 10),
+		AnchorPoint: new Vector2(1, 0), BackgroundTransparency: 1,
+		0: create("UIListLayout")({ FillDirection: Enum.FillDirection.Horizontal, HorizontalAlignment: Enum.HorizontalAlignment.Right, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 3) }),
+		1: makeIconButton("FilterAll", "ALL", UDim2.fromOffset(38, 38), () => quickFilter() === "All" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140)), () => quickFilter("All"), { layoutOrder: 1, cornerRadius: 9 }),
+		2: makeIconButton("FilterLocked", "", UDim2.fromOffset(38, 38), () => quickFilter() === "Locked" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140)), () => quickFilter("Locked"), { icon: Assets.lock, layoutOrder: 2, cornerRadius: 9 }),
+		3: makeIconButton("FilterShiny", "✦", UDim2.fromOffset(38, 38), () => quickFilter() === "Shiny" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140)), () => quickFilter("Shiny"), { layoutOrder: 3, cornerRadius: 9 }),
 	});
-
 	const teamPower = create("TextLabel")({
 		Name: "TeamPower",
 		Size: new UDim2(1, 0, 0, 34),
