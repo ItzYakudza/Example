@@ -315,7 +315,7 @@ function buildDivider(style: OverlayStyle): Frame {
 	const lineHeight = math.max(1, style.dividerHeight);
 	return create("Frame")({
 		Name: "Div",
-		Size: new UDim2(1, 0, 0, lineHeight + 4),
+		Size: UDim2.fromOffset(140, lineHeight + 4),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 2,
@@ -613,9 +613,21 @@ export class OverlayObject {
 	private refreshDividers(): void {
 		let pending: BlockEntry | undefined;
 		let hasContent = false;
-		for (const entry of this.entries) if (entry.name === "Div" && entry.frame) entry.frame.Visible = false;
+		let maxRowWidth = 140;
+		const scale = math.max(this.uiScale?.Scale ?? getViewportScale(), 0.01);
+
+		for (const entry of this.entries) {
+			if (entry.name !== "Div" && this.entryVisible(entry) && entry.frame) {
+				maxRowWidth = math.max(maxRowWidth, entry.frame.AbsoluteSize.X / scale);
+			}
+		}
+
 		for (const entry of this.entries) {
 			if (entry.name === "Div") {
+				if (entry.frame) {
+					entry.frame.Visible = false;
+					entry.frame.Size = UDim2.fromOffset(maxRowWidth, entry.frame.Size.Y.Offset);
+				}
 				pending = entry;
 				continue;
 			}
@@ -716,6 +728,12 @@ export class OverlayObject {
 		this.ready = false;
 		this.validateElapsed = 0;
 		this.pointerMode = lastPointerMode;
+		if (this.pointerMode === "Mouse") pointerPosition = UserInputService.GetMouseLocation();
+		const initialPointer = this.currentPointer();
+		holder.Position = UDim2.fromOffset(
+			math.round(initialPointer.X + CONFIG.PointerGap),
+			math.round(initialPointer.Y + CONFIG.PointerGap),
+		);
 		scale.Scale = getViewportScale() * CONFIG.OpenScale;
 
 		if (this.builder) {
@@ -839,8 +857,11 @@ export class OverlayObject {
 			// AutomaticSize needs a layout pass before the real size is known; stay offscreen until then.
 			if (unscaled.X <= 1 || unscaled.Y <= 1) return;
 			this.ready = true;
+			// Position once the first AutomaticSize layout pass has produced the real dimensions.
+			// unscaled removes the opening UIScale, so the target is based on the final viewport scale.
 			this.currentPosition = this.computeTarget(unscaled);
 			template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
+			this.refreshDividers();
 			this.openTween = TweenService.Create(
 				scale,
 				new TweenInfo(CONFIG.OpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
