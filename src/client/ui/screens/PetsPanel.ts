@@ -314,13 +314,15 @@ export function PetsPanel() {
 				ZIndex: 6,
 				0: create("UIStroke")({ Color: BLACK, Thickness: 1 }),
 			}),
-			6: create("TextLabel")({
+			6: create("ImageLabel")({
 				Name: "LockBadge",
-				Size: UDim2.fromOffset(20, 20),
-				Position: UDim2.fromOffset(4, 4),
+				Size: UDim2.fromOffset(19, 19),
+				Position: UDim2.fromOffset(5, 5),
 				BackgroundTransparency: 1,
-				Text: () => record()?.Locked ? "●" : "",
-				TextSize: 14,
+				Image: Assets.lock,
+				ImageColor3: WHITE,
+				ScaleType: Enum.ScaleType.Fit,
+				Visible: () => record()?.Locked === true,
 				ZIndex: 6,
 			}),
 			7: create("TextLabel")({
@@ -431,12 +433,12 @@ export function PetsPanel() {
 
 	const searchButton = FeatureButton({
 		name: "SearchToggle",
-		text: "🔍",
+		text: "⌕",
 		size: UDim2.fromOffset(42, 42),
 		position: new UDim2(1, -222, 0, 10),
 		anchorPoint: new Vector2(1, 0),
-		textSize: 21,
-		cornerRadius: 11,
+		textSize: 29,
+		cornerRadius: 12,
 		gradient: Theme.gradients.blue,
 		onClick: () => {
 			const shouldShowSearch = !searchVisible();
@@ -472,7 +474,7 @@ export function PetsPanel() {
 			onClick: () => quickFilter("Locked"),
 		}),
 		3: FeatureButton({
-			name: "FilterShiny", text: "✨", size: UDim2.fromOffset(38, 38), textSize: 15, cornerRadius: 9,
+			name: "FilterShiny", text: "✦", size: UDim2.fromOffset(38, 38), textSize: 22, cornerRadius: 9,
 			gradient: () => quickFilter() === "Shiny" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140)),
 			onClick: () => quickFilter("Shiny"),
 		}),
@@ -582,13 +584,7 @@ export function PetsPanel() {
 		const definition = current ? getPet(current.PetId) : undefined;
 		return definition ? Theme.rarity[definition.Rarity] : WHITE;
 	};
-	const selectedBackground = () => {
-		const current = selected();
-		if (!current) return BLUE_PANEL;
-		if (current.Variant === "Gold") return Theme.petCard.gold;
-		if (current.Variant === "Rainbow") return Theme.gradients.rainbow;
-		return rarityGradient(selectedRarityColor());
-	};
+	const selectedBackground = () => BLUE_PANEL;
 	const selectedExist = () => {
 		existVersion();
 		const current = selected();
@@ -671,8 +667,8 @@ export function PetsPanel() {
 		}),
 		4: create("Frame")({
 			Name: "StatsBox",
-			Size: new UDim2(1, -24, 0, 104),
-			Position: UDim2.fromOffset(12, 278),
+			Size: new UDim2(1, -28, 0, 112),
+			Position: UDim2.fromOffset(14, 286),
 			BackgroundColor3: Color3.fromRGB(15, 20, 32),
 			BackgroundTransparency: 0.45,
 			BorderSizePixel: 0,
@@ -696,7 +692,7 @@ export function PetsPanel() {
 				Size: new UDim2(1, -18, 0, 25),
 				Position: UDim2.fromOffset(9, 34),
 				BackgroundTransparency: 1,
-				Text: () => "🌐 Exist: " + selectedExist(),
+				Text: () => "EXIST     " + selectedExist(),
 				TextSize: 16,
 				FontFace: Theme.fonts.bold,
 				TextColor3: WHITE,
@@ -709,7 +705,7 @@ export function PetsPanel() {
 				Text: () => {
 					const current = selected();
 					if (!current) return "";
-					return (current.Equipped ? "✓ Equipped" : "○ Not Equipped") + (current.Locked ? "   🔒 Locked" : "");
+					return (current.Equipped ? "✓ EQUIPPED" : "○ NOT EQUIPPED") + (current.Locked ? "   • LOCKED" : "");
 				},
 				TextSize: 14,
 				FontFace: Theme.fonts.display,
@@ -721,7 +717,7 @@ export function PetsPanel() {
 		5: create("Frame")({
 			Name: "PreviewActions",
 			Size: new UDim2(1, -28, 0, 62),
-			Position: UDim2.fromOffset(14, 536),
+			Position: UDim2.fromOffset(14, 548),
 			BackgroundTransparency: 1,
 			0: create("UIListLayout")({
 				FillDirection: Enum.FillDirection.Horizontal,
@@ -822,8 +818,8 @@ export function PetsPanel() {
 		2: FeatureButton({
 			name: "BulkDelete",
 			text: () => actionMode() === "Delete" && checkedIds().size() > 0
-				? confirmKey() === "MULTI_DEL" ? "✓" : "🗑️"
-				: "🗑️",
+				? confirmKey() === "MULTI_DEL" ? "✓" : "×"
+				: "×",
 			size: UDim2.fromOffset(46, 46),
 			position: UDim2.fromOffset(222, 27),
 			anchorPoint: new Vector2(0.5, 0.5),
@@ -930,9 +926,9 @@ export function PetsPanel() {
 
 	const previewPanel = create("Frame")({
 		Name: "PetPreviewPanel",
-		Size: UDim2.fromOffset(340, 620),
-		Position: UDim2.fromOffset(940, 50),
-		BackgroundColor3: WHITE,
+		Size: UDim2.fromOffset(340, 650),
+		Position: UDim2.fromOffset(940, 40),
+		BackgroundColor3: Color3.fromRGB(65, 165, 245),
 		BorderSizePixel: 0,
 		ZIndex: Theme.layers.window + 1,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
@@ -975,7 +971,7 @@ export function PetsPanel() {
 		titleStrokeThickness: 4,
 		titleZIndex: 100,
 		closeSize: UDim2.fromOffset(58, 58),
-		closePosition: UDim2.fromOffset(926, -16),
+		closePosition: UDim2.fromOffset(1262, -16),
 		closeAnchorPoint: new Vector2(1, 0),
 		closeTextSize: 36,
 		closeOutlineThickness: 4,
