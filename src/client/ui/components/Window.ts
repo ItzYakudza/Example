@@ -21,6 +21,34 @@ export interface WindowProps {
 	titleTextSize?: number;
 	backgroundColor?: Color3;
 	backgroundGradient?: ColorSequence;
+	backgroundVisible?: boolean;
+	titlePosition?: UDim2;
+	titleSize?: UDim2;
+	titleAnchorPoint?: Vector2;
+	titleTextSize?: number;
+	titleTextColor?: Color3;
+	titleTextXAlignment?: Enum.TextXAlignment;
+	titleRotation?: number;
+	titleStrokeColor?: Color3;
+	titleStrokeThickness?: number;
+	titleZIndex?: number;
+	closePosition?: UDim2;
+	closeSize?: UDim2;
+	closeAnchorPoint?: Vector2;
+	closeTextSize?: number;
+	closeOutlineThickness?: number;
+	closeCornerRadius?: number;
+	closeLipHeight?: number;
+	closeHoverScale?: number;
+	closePressScale?: number;
+	closeZIndex?: number;
+	contentPosition?: UDim2;
+	contentSize?: UDim2;
+	contentLayout?: boolean;
+	contentPadding?: number;
+	contentHorizontalAlignment?: Enum.HorizontalAlignment;
+	contentVerticalAlignment?: Enum.VerticalAlignment;
+	contentClipsDescendants?: boolean;
 }
 
 export function Window(props: WindowProps) {
@@ -187,7 +215,7 @@ export function Window(props: WindowProps) {
 			TextColor3: props.titleTextColor ?? Color3.fromRGB(255, 255, 255),
 			TextXAlignment: props.titleTextXAlignment ?? Enum.TextXAlignment.Center,
 			Rotation: props.titleRotation ?? -1.5,
-			ZIndex: 3,
+			ZIndex: props.titleZIndex ?? 3,
 			[0]: create("UIStroke")({
 				Color: props.titleStrokeColor ?? Color3.fromRGB(0, 0, 0),
 				Thickness: props.titleStrokeThickness ?? Theme.sizes.textStrokeStrong + 0.5,
