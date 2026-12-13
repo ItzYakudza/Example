@@ -17,7 +17,7 @@ export const Assets = {
 	codes: "rbxassetid://77783874858780",
 	clock: "rbxassetid://93927682673344",
 	dice: "rbxassetid://72736071404461",
-	shop: "rbxassetid://119750023198719",
+	shop: "rbxassetid://135379317025970",
 	hearth: "rbxassetid://79681314662118",
 	lock: "rbxassetid://118192053021137",
 	calendar: "rbxassetid://106434982638899",
