@@ -4,6 +4,7 @@ import { PET_MODELS_FOLDER, getPet } from "shared/config/Pets";
 import { PetRecord, PetVariant } from "shared/data/PlayerData";
 import { Theme } from "client/ui/theme/Theme";
 import { weldModelToPrimaryPart } from "shared/utils/ModelUtils";
+import { registerBillboardStrokeScaling } from "client/ui/utils/BillboardStrokeScale";
 
 const LOOK_HIGHLIGHT = "PetLookHighlight";
 const LOOK_SPARKLES = "PetShinyFX";
@@ -26,6 +27,7 @@ interface RainbowPartState { Phase: number; OriginalColor: Color3; }
 
 const baseAppearances = new Map<BasePart, PetBaseAppearance>();
 const rainbowParts = new Map<BasePart, RainbowPartState>();
+const rainbowGlowLights = new Map<PointLight, number>();
 let variantAnimationConnection: RBXScriptConnection | undefined;
 let variantAnimationTime = 0;
 const GOLD = Color3.fromRGB(255, 200, 45);
@@ -164,7 +166,7 @@ export function createPetModel(petId: string, _variant: PetVariant = "Normal"): 
 // Look (shared outline + material variants + shiny sparkles)
 // ---------------------------------------------------------------------------
 function stopVariantAnimationWhenIdle() {
-	if (rainbowParts.size() > 0) return;
+	if (rainbowParts.size() > 0 || rainbowGlowLights.size() > 0) return;
 	variantAnimationConnection?.Disconnect();
 	variantAnimationConnection = undefined;
 	variantAnimationTime = 0;
@@ -223,6 +225,10 @@ function startRainbow(instance: Model) {
 	variantAnimationConnection = RunService.PreRender.Connect((deltaTime) => {
 		variantAnimationTime += deltaTime;
 		const stale: BasePart[] = [];
+		for (const [light, phase] of rainbowGlowLights) {
+			if (!light.Parent) { rainbowGlowLights.delete(light); continue; }
+			light.Color = Color3.fromHSV((variantAnimationTime * 0.09 + phase) % 1, 0.85, 1);
+		}
 		for (const [part, state] of rainbowParts) {
 			if (!part.Parent) { stale.push(part); continue; }
 			const hue = (variantAnimationTime * 0.09 + state.Phase) % 1;
@@ -233,12 +239,60 @@ function startRainbow(instance: Model) {
 		stopVariantAnimationWhenIdle();
 	});
 }
+function removeVariantGlow(instance: Model) {
+	const primary = getPrimary(instance);
+	const existing = primary?.FindFirstChild("PetVariantGlow");
+	if (existing && existing.IsA("PointLight")) {
+		rainbowGlowLights.delete(existing);
+		existing.Destroy();
+	}
+	stopVariantAnimationWhenIdle();
+}
+
+function addVariantGlow(instance: Model, variant: "Gold" | "Rainbow") {
+	const primary = getPrimary(instance);
+	if (!primary) return;
+	const light = new Instance("PointLight");
+	light.Name = "PetVariantGlow";
+	light.Range = 9;
+	light.Brightness = 1.15;
+	light.Shadows = false;
+	light.Color = variant === "Gold" ? Color3.fromRGB(255, 195, 65) : Color3.fromRGB(190, 105, 255);
+	light.Parent = primary;
+	if (variant === "Rainbow") {
+		rainbowGlowLights.set(light, 0.08);
+		if (!variantAnimationConnection) {
+			variantAnimationConnection = RunService.PreRender.Connect((deltaTime) => {
+				variantAnimationTime += deltaTime;
+				const stale: BasePart[] = [];
+				for (const [glow, phase] of rainbowGlowLights) {
+					if (!glow.Parent) { rainbowGlowLights.delete(glow); continue; }
+					glow.Color = Color3.fromHSV((variantAnimationTime * 0.09 + phase) % 1, 0.85, 1);
+				}
+				for (const [part, state] of rainbowParts) {
+					if (!part.Parent) { stale.push(part); continue; }
+					const hue = (variantAnimationTime * 0.09 + state.Phase) % 1;
+					part.Color = state.OriginalColor.Lerp(Color3.fromHSV(hue, 1, 1), 0.88);
+				}
+				for (const part of stale) { rainbowParts.delete(part); baseAppearances.delete(part); }
+				stopVariantAnimationWhenIdle();
+			});
+		}
+	}
+}
+
 /** Applies a variant directly to the base model; original geometry and texture assets remain intact. */
 export function applyVariantOverlay(instance: Model, variant: PetVariant | undefined) {
 	const resolved = variant ?? "Normal";
 	stopRainbow(instance);
-	if (resolved === "Gold") applyGolden(instance);
-	else if (resolved === "Rainbow") startRainbow(instance);
+	removeVariantGlow(instance);
+	if (resolved === "Gold") {
+		applyGolden(instance);
+		addVariantGlow(instance, "Gold");
+	} else if (resolved === "Rainbow") {
+		startRainbow(instance);
+		addVariantGlow(instance, "Rainbow");
+	}
 }
 
 /** Adds the common translucent white fill and black contour to every pet in the adorned model. */
@@ -268,7 +322,10 @@ export function addPetInfo(instance: Model, petId: string): BillboardGui | undef
 	const primary = getPrimary(instance);
 	if (!primary) return undefined;
 	const existing = primary.FindFirstChild("PetInfo");
-	if (existing && existing.IsA("BillboardGui")) return existing;
+	if (existing && existing.IsA("BillboardGui")) {
+		registerBillboardStrokeScaling(existing, { referenceDistance: 12, minScale: 0.3, maxScale: 1 });
+		return existing;
+	}
 
 	const definition = getPet(petId);
 	if (!definition) return undefined;
@@ -318,6 +375,7 @@ export function addPetInfo(instance: Model, petId: string): BillboardGui | undef
 	rarityStroke.Thickness = 2.5;
 	rarityStroke.Parent = rarity;
 	rarity.Parent = billboard;
+	registerBillboardStrokeScaling(billboard, { referenceDistance: 12, minScale: 0.3, maxScale: 1 });
 	return billboard;
 }
 
