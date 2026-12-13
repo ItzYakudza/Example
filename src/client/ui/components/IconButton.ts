@@ -27,7 +27,6 @@ export function IconButton(props: IconButtonProps) {
      BackgroundTransparency: 1,
      Image: props.image,
      ScaleType: Enum.ScaleType.Fit,
-     ZIndex: 5,
     })
   : create("Frame")({
      Name: "GlyphTile",
@@ -36,7 +35,6 @@ export function IconButton(props: IconButtonProps) {
      AnchorPoint: new Vector2(0.5, 0),
      BackgroundColor3: props.tint ?? Color3.fromRGB(40, 120, 255),
      BorderSizePixel: 0,
-     ZIndex: 5,
      [0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerIcon) }),
      [1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.iconStroke }),
      [2]: create("UIGradient")({
@@ -50,7 +48,7 @@ export function IconButton(props: IconButtonProps) {
       TextSize: 30,
       FontFace: Theme.fonts.display,
       TextColor3: Color3.fromRGB(255, 255, 255),
-      ZIndex: 6,
+      ZIndex: 2,
       [0]: create("UIStroke")({
        Color: Theme.colors.textOutline,
        Thickness: Theme.sizes.textStrokeStrong,
@@ -72,7 +70,6 @@ export function IconButton(props: IconButtonProps) {
    TextSize: props.label.size() > 9 ? 20 : 28,
    FontFace: Theme.fonts.display,
    TextColor3: Color3.fromRGB(255, 255, 255),
-   ZIndex: 5,
    [0]: create("UIStroke")({
     Color: Theme.colors.textOutline,
     Thickness: Theme.sizes.textStroke,
@@ -105,7 +102,6 @@ export function IconButton(props: IconButtonProps) {
     return props.badgeCount?.() ?? false;
    },
    textSize: 24,
-   zIndex: 8,
   });
  }
  return create("Frame")({
