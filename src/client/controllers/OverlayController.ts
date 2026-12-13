@@ -783,7 +783,13 @@ export class OverlayObject {
 		for (const connection of this.visibleConnections) connection.Disconnect();
 		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
 
-		if (this.isClosing) return this;
+		if (this.isClosing) {
+			if (!instant) return this;
+			this.cancelCloseTweens();
+			this.disposeTemplate();
+			if (activeOverlay === this) activeOverlay = undefined;
+			return this;
+		}
 		const template = this.Template;
 		const scale = this.uiScale;
 		const surface = this.surface;
