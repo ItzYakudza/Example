@@ -379,6 +379,12 @@ export function RebirthPanel() {
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("rebirth"),
 		children: [
+			create("UIListLayout")({
+				Padding: new UDim(0, Theme.sizes.padding),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				VerticalAlignment: Enum.VerticalAlignment.Top,
+			}),
 			create("TextLabel")({
 				Name: "Summary",
 				Size: new UDim2(1, 0, 0, 36),
