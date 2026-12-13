@@ -416,7 +416,7 @@ export function PetsPanel() {
 	const searchBox = create("TextBox")({
 		Name: "SearchInput",
 		Size: UDim2.fromOffset(174, 38),
-		Position: new UDim2(1, -258, 0, 12),
+		Position: new UDim2(1, -270, 0, 12),
 		BackgroundColor3: Color3.fromRGB(242, 246, 255),
 		BorderSizePixel: 0,
 		Visible: searchVisible,
@@ -980,7 +980,7 @@ export function PetsPanel() {
 		BorderSizePixel: 0,
 		Visible: open,
 		Active: false,
-		ZIndex: Theme.layers.window,
+		ZIndex: 1,
 		0: create("Frame")({
 			Name: "DimOverlay",
 			Size: UDim2.fromScale(1, 1),
@@ -1002,6 +1002,9 @@ export function PetsPanel() {
 			1: previewPanel,
 		}),
 	});
+	for (const descendant of root.GetDescendants()) {
+		if (descendant.IsA("GuiObject")) descendant.ZIndex += Theme.layers.window;
+	}
 
 	effect(() => {
 		if (open()) UiStore.setFullyOpen(true);
