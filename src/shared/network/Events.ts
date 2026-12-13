@@ -18,7 +18,7 @@ export interface ClientEvents {
 	CritClick: [amount: number];
 	ClickPopup: [amount: number, auto: boolean, crit: boolean];
 	PetVisualsUpdate: [userId: number, username: string, pets: PetRecord[]];
-	PetHatchResult: [success: boolean, message: string, pets: PetRecord[], eggId: string];
+	PetHatchResult: [success: boolean, message: string, petIds: string[], eggId: string];
 	PetNotice: [message: string];
 	ShopPurchaseResult: [success: boolean, message: string];
 	Announce: [adminName: string, message: string];

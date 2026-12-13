@@ -307,8 +307,12 @@ export const PlayerDataService: ServiceModule & {
         const oldValue = getFromPath<unknown>(data, path);
         if (!setFromPath(data, path, value)) return false;
         const action = createDataSet(path, value, oldValue);
+        // Pets is a large array. The client already has its previous value, so do not send it again.
+        const replicatedAction: DataAction = path[0] === "Pets"
+            ? { Type: "Set", Path: path, Value: value }
+            : action;
 
-        Network.fireClient("DataUpdate", player, action);
+        Network.fireClient("DataUpdate", player, replicatedAction);
         this.onChanged.fire(player, action);
         return true;
     },
