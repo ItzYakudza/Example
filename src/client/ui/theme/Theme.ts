@@ -18,6 +18,7 @@ export const Theme = {
 	rarity: {
 		Common: Color3.fromRGB(75, 170, 245),
 		Uncommon: Color3.fromRGB(80, 205, 120),
+		Rare: Color3.fromRGB(75, 170, 245),
 		Epic: Color3.fromRGB(185, 100, 245),
 		Legendary: Color3.fromRGB(255, 190, 65),
 	},
