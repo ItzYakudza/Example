@@ -437,9 +437,9 @@ export function PetsPanel() {
 		cornerRadius: 11,
 		gradient: Theme.gradients.blue,
 		onClick: () => {
-			const next = !searchVisible();
-			searchVisible(next);
-			if (next) task.defer(() => searchBox.CaptureFocus());
+			const shouldShowSearch = !searchVisible();
+			searchVisible(shouldShowSearch);
+			if (shouldShowSearch) task.defer(() => searchBox.CaptureFocus());
 			else {
 				searchBox.ReleaseFocus();
 				searchBox.Text = "";
