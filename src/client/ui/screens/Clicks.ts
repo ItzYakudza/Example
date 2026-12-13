@@ -67,7 +67,6 @@ export function Clicks() {
 			outlineThickness: 5,
 			hoverScale: 1.08,
 			pressScale: 0.9,
-			zIndex: 2,
 			content: create("ImageLabel")({
 				Name: "ClickIcon",
 				Size: UDim2.fromOffset(142, 142),
