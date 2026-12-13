@@ -259,6 +259,10 @@ export function PetsPanel() {
 			zIndex: 3,
 		}, record()?.PetId ?? "", record()?.Variant ?? "Normal");
 		viewport.ZIndex = 3;
+		effect(() => {
+			const current = record();
+			fillViewport(viewport, current?.PetId, current?.Variant ?? "Normal");
+		});
 
 		const card = create("Frame")({
 			Name: "PetCard",
