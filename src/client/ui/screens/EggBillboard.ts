@@ -254,7 +254,6 @@ export function EggHatchWindow(props: EggBillboardProps) {
 		Size: new UDim2(1, 0, 0, 116),
 		Position: UDim2.fromOffset(0, 330),
 		BackgroundTransparency: 1,
-		ZIndex: 1,
 		[0]: HatchOption(props, 1, displayedOptions[0], displayedIndices[0], displayedCount, selectionVisible),
 		[1]: HatchOption(props, 2, displayedOptions[1], displayedIndices[1], displayedCount, selectionVisible),
 		[2]: HatchOption(props, 3, displayedOptions[2], displayedIndices[2], displayedCount, selectionVisible),
