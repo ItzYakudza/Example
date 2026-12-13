@@ -394,7 +394,7 @@ export function RebirthPanel() {
 
 				[0]: create("UIStroke")({
 					Color: Theme.colors.textOutline,
-					Thickness: 4,
+					Thickness: 3,
 					LineJoinMode: Enum.LineJoinMode.Bevel,
 				}),
 			}),
