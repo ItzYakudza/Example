@@ -42,11 +42,15 @@ const CONFIG = {
 	DefaultWidth: 302,
 	PointerGap: 14,
 	ScreenPadding: 10,
-	OpenScale: 0.9,
-	OpenDuration: 0.09,
-	SwitchScale: 0.94,
-	SwitchDuration: 0.075,
-	FollowSharpness: 55,
+	OpenScale: 0.84,
+	OpenDuration: 0.19,
+	SwitchScale: 0.92,
+	SwitchDuration: 0.14,
+	CloseScale: 0.88,
+	CloseDuration: 0.12,
+	OpenOffset: 7,
+	CloseOffset: 3,
+	FollowFrequency: 26,
 	ValidateInterval: 0.15,
 	Offscreen: -10000,
 };
@@ -324,7 +328,7 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 	return block;
 }
 
-function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale } {
+function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; surface: CanvasGroup; shadow: ImageLabel } {
 	const layout = create("UIListLayout")({
 		FillDirection: Enum.FillDirection.Vertical,
 		HorizontalAlignment: style.centered ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
@@ -356,11 +360,13 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		ZIndex: 0,
 	});
 
-	const surface = create("Frame")({
+	const surface = create("CanvasGroup")({
 		Name: "Surface",
 		Size: UDim2.fromOffset(0, 0),
 		AutomaticSize: Enum.AutomaticSize.XY,
 		BackgroundColor3: WHITE,
+		BackgroundTransparency: 0,
+		GroupTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 1,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, style.corner) }),
@@ -392,7 +398,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		ZIndex: 0,
 		Image: "rbxassetid://99352353272025",
 		ImageColor3: BLACK,
-		ImageTransparency: 0.68,
+		ImageTransparency: 1,
 		ScaleType: Enum.ScaleType.Slice,
 		SliceCenter: new Rect(50, 50, 150, 150),
 		SliceScale: 0.8,
@@ -414,7 +420,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		[2]: surface,
 	});
 	blocks.Parent = surface;
-	return { holder, blocks, scale };
+	return { holder, blocks, scale, surface, shadow };
 }
 
 // ---------------------------------------------------------------------------
@@ -438,7 +444,15 @@ export class OverlayObject {
 	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
+	private surface?: CanvasGroup;
+	private shadow?: ImageLabel;
 	private openTween?: Tween;
+	private fadeTween?: Tween;
+	private shadowTween?: Tween;
+	private closeTweens: Tween[] = [];
+	private animationGeneration = 0;
+	private positionVelocity = Vector2.zero;
+	private isClosing = false;
 	private style: OverlayStyle = resolveStyle(WHITE, BLACK, WHITE);
 	private pointerMode: PointerMode = "Mouse";
 	private ready = false;
@@ -630,19 +644,98 @@ export class OverlayObject {
 	}
 
 	// ---- Lifecycle -------------------------------------------------------
+	private cancelOpenTweens(): void {
+		this.openTween?.Cancel();
+		this.fadeTween?.Cancel();
+		this.shadowTween?.Cancel();
+		this.openTween = undefined;
+		this.fadeTween = undefined;
+		this.shadowTween = undefined;
+	}
+
+	private cancelCloseTweens(): void {
+		this.animationGeneration++;
+		for (const tween of this.closeTweens) tween.Cancel();
+		this.closeTweens = [];
+		this.isClosing = false;
+	}
+
+	private animateIn(duration: number): void {
+		const scale = this.uiScale;
+		const surface = this.surface;
+		const shadow = this.shadow;
+		if (!scale || !surface || !shadow) return;
+
+		this.cancelOpenTweens();
+		this.openTween = TweenService.Create(
+			scale,
+			new TweenInfo(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale: getViewportScale() },
+		);
+		this.fadeTween = TweenService.Create(
+			surface,
+			new TweenInfo(duration * 0.78, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			{ GroupTransparency: 0 },
+		);
+		this.shadowTween = TweenService.Create(
+			shadow,
+			new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ ImageTransparency: this.style.shadow ? 0.68 : 1 },
+		);
+		this.openTween.Play();
+		this.fadeTween.Play();
+		this.shadowTween.Play();
+	}
+
+	private disposeTemplate(): void {
+		this.animationGeneration++;
+		this.cancelOpenTweens();
+		for (const tween of this.closeTweens) tween.Cancel();
+		this.closeTweens = [];
+		this.Template?.Destroy();
+		this.Template = undefined;
+		this.container = undefined;
+		this.uiScale = undefined;
+		this.surface = undefined;
+		this.shadow = undefined;
+		this.ready = false;
+		this.isClosing = false;
+		this.positionVelocity = Vector2.zero;
+		for (const entry of this.entries) {
+			entry.frame = undefined;
+			entry.label = undefined;
+		}
+	}
+
 	public Show(): this {
-		if (this.destroyed || this.Template) return this;
+		if (this.destroyed) return this;
 		if (activeOverlay && activeOverlay !== this) activeOverlay.Hide();
 		activeOverlay = this;
 
+		if (this.Template) {
+			if (!this.isClosing) return this;
+			this.cancelCloseTweens();
+			this.pointerMode = lastPointerMode;
+			if (this.pointerMode === "Mouse") pointerPosition = UserInputService.GetMouseLocation();
+			this.validateElapsed = 0;
+			this.positionVelocity = Vector2.zero;
+			this.RefreshAll();
+			this.animateIn(CONFIG.SwitchDuration);
+			this.visibleConnections.push(RunService.RenderStepped.Connect((deltaTime) => this.step(deltaTime)));
+			return this;
+		}
+
 		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.shadowEnabled, this.textOutlineColor);
-		const { holder, blocks, scale } = buildHolder(this.style);
+		const { holder, blocks, scale, surface, shadow } = buildHolder(this.style);
 		holder.Name = "Overlay_" + this.Object.Name;
 		holder.Parent = getScreenGui();
 		this.Template = holder;
 		this.container = blocks;
 		this.uiScale = scale;
+		this.surface = surface;
+		this.shadow = shadow;
 		this.ready = false;
+		this.isClosing = false;
 		this.validateElapsed = 0;
 		this.pointerMode = lastPointerMode;
 		if (this.pointerMode === "Mouse") pointerPosition = UserInputService.GetMouseLocation();
@@ -652,8 +745,10 @@ export class OverlayObject {
 			math.round(initialPointer.X + CONFIG.PointerGap),
 			math.round(initialPointer.Y + CONFIG.PointerGap),
 		);
-		this.quickSwitch = os.clock() - lastHiddenAt < 0.1;
+		this.quickSwitch = os.clock() - lastHiddenAt < 0.14;
 		scale.Scale = getViewportScale() * (this.quickSwitch ? CONFIG.SwitchScale : CONFIG.OpenScale);
+		surface.GroupTransparency = 1;
+		shadow.ImageTransparency = 1;
 
 		if (this.builder) {
 			this.entries = [];
@@ -667,7 +762,7 @@ export class OverlayObject {
 
 		if (this.entries.some(entry => entry.options?.shineAnimation === true)) {
 			const surface = holder.FindFirstChild("Surface");
-			if (surface?.IsA("Frame")) {
+			if (surface?.IsA("CanvasGroup")) {
 				surface.ClipsDescendants = true;
 				const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
 				shine.ZIndex = 4;
@@ -684,24 +779,42 @@ export class OverlayObject {
 		return this;
 	}
 
-	public Hide(): this {
+	public Hide(instant = false): this {
 		for (const connection of this.visibleConnections) connection.Disconnect();
 		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
-		this.openTween?.Cancel();
-		this.openTween = undefined;
-		if (this.Template && this.ready) {
+
+		if (this.isClosing) return this;
+		const template = this.Template;
+		const scale = this.uiScale;
+		const surface = this.surface;
+		const shadow = this.shadow;
+
+		if (template && this.ready) {
 			lastHiddenPosition = this.currentPosition;
 			lastHiddenAt = os.clock();
 		}
-		this.Template?.Destroy();
-		this.Template = undefined;
-		this.container = undefined;
-		this.uiScale = undefined;
-		this.ready = false;
-		for (const entry of this.entries) {
-			entry.frame = undefined;
-			entry.label = undefined;
+
+		if (!instant && template && this.ready && scale && surface && shadow) {
+			this.cancelOpenTweens();
+			this.isClosing = true;
+			const generation = ++this.animationGeneration;
+			const duration = CONFIG.CloseDuration;
+			const info = new TweenInfo(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.In);
+			const scaleTween = TweenService.Create(scale, info, { Scale: getViewportScale() * CONFIG.CloseScale });
+			const fadeTween = TweenService.Create(surface, info, { GroupTransparency: 1 });
+			const shadowTween = TweenService.Create(shadow, info, { ImageTransparency: 1 });
+			const positionTween = TweenService.Create(template, info, {
+				Position: UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y + CONFIG.CloseOffset),
+			});
+			this.closeTweens = [scaleTween, fadeTween, shadowTween, positionTween];
+			fadeTween.Completed.Once(() => {
+				if (generation === this.animationGeneration && this.isClosing) this.disposeTemplate();
+			});
+			for (const tween of this.closeTweens) tween.Play();
+		} else {
+			this.disposeTemplate();
 		}
+
 		if (activeOverlay === this) activeOverlay = undefined;
 		return this;
 	}
@@ -792,15 +905,13 @@ export class OverlayObject {
 			this.ready = true;
 			const target = this.computeTarget(unscaled);
 			template.AnchorPoint = target.anchorPoint;
-			this.currentPosition = this.quickSwitch ? lastHiddenPosition : target.position;
+			this.currentPosition = this.quickSwitch
+				? lastHiddenPosition
+				: target.position.add(new Vector2(0, -CONFIG.OpenOffset));
+			this.positionVelocity = Vector2.zero;
 			template.Position = UDim2.fromOffset(this.currentPosition.X, this.currentPosition.Y);
 			this.refreshDividers();
-			this.openTween = TweenService.Create(
-				scale,
-				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-				{ Scale: getViewportScale() },
-			);
-			this.openTween.Play();
+			this.animateIn(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration);
 			return;
 		}
 
@@ -828,15 +939,32 @@ export class OverlayObject {
 		const unscaled = template.AbsoluteSize.div(math.max(scale.Scale, 0.01));
 		const target = this.computeTarget(unscaled);
 		template.AnchorPoint = target.anchorPoint;
-		if (instant) this.currentPosition = target.position;
-		else this.currentPosition = this.currentPosition.Lerp(target.position, 1 - math.exp(-deltaTime * CONFIG.FollowSharpness));
+		if (instant) {
+			this.currentPosition = target.position;
+			this.positionVelocity = Vector2.zero;
+		} else {
+			// Analytical critically damped spring: fast response without the rubber-band oscillation.
+			const dt = math.max(0, math.min(deltaTime, 1 / 20));
+			const omega = CONFIG.FollowFrequency;
+			const displacement = this.currentPosition.sub(target.position);
+			const impulse = this.positionVelocity.add(displacement.mul(omega));
+			const decay = math.exp(-omega * dt);
+			const nextDisplacement = displacement.add(impulse.mul(dt)).mul(decay);
+			this.positionVelocity = this.positionVelocity.sub(impulse.mul(omega * dt)).mul(decay);
+			this.currentPosition = target.position.add(nextDisplacement);
+
+			if (nextDisplacement.Magnitude < 0.12 && this.positionVelocity.Magnitude < 1.5) {
+				this.currentPosition = target.position;
+				this.positionVelocity = Vector2.zero;
+			}
+		}
 		template.Position = UDim2.fromOffset(math.round(this.currentPosition.X), math.round(this.currentPosition.Y));
 		return this;
 	}
 
 	public Destroy(): void {
 		if (this.destroyed) return;
-		this.Hide();
+		this.Hide(true);
 		for (const connection of this.bindingConnections) connection.Disconnect();
 		while (this.bindingConnections.size() > 0) this.bindingConnections.pop();
 		this.destroyed = true;
