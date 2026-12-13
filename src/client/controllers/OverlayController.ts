@@ -770,7 +770,21 @@ export class OverlayObject {
 			// A child control can steal the hover from its parent; only hide when the pointer really left.
 			task.defer(() => {
 				if (this.destroyed || !this.Template || this.pointerMode !== "Mouse") return;
-				if (!pointInside(object, UserInputService.GetMouseLocation())) this.Hide();
+				const shown = isObjectShown(object);
+				const inside = pointInside(object, UserInputService.GetMouseLocation());
+				if (!inside) {
+					warn(
+						"[Overlay MouseLeave Hide]",
+						object.Name,
+						"shown:",
+						shown,
+						"inside:",
+						inside,
+						"parent:",
+						object.Parent?.GetFullName() ?? "nil",
+					);
+					this.Hide();
+				}
 			});
 		}));
 		this.bindingConnections.push(object.SelectionGained.Connect(() => {
