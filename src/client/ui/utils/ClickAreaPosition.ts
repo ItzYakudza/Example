@@ -11,6 +11,8 @@ export const CLICK_AREA_BASE = new UDim2(0.5, 0, 1, -48);
 
 /** Базовая ширина зоны клика в дизайн-пикселях — по ней считаем масштаб интерфейса. */
 export const CLICK_AREA_WIDTH = 220;
+export const CLICK_BUTTON_HEIGHT = 214;
+export const CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET = -CLICK_BUTTON_HEIGHT / 4;
 
 /** Куда можно утащить кнопку, чтобы она не улетела под HUD или за край экрана. */
 const MIN_SHIFT_X = -200;
