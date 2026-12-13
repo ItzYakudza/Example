@@ -595,8 +595,8 @@ export function PetsPanel() {
 
 	const previewViewport = PetViewport({
 		name: "SelectedPetViewport",
-		size: UDim2.fromOffset(155, 155),
-		position: UDim2.fromOffset(57, 82),
+		size: UDim2.fromOffset(168, 168),
+		position: UDim2.fromOffset(86, 76),
 		backgroundColor: Color3.fromRGB(55, 145, 235),
 		backgroundTransparency: 1,
 		cornerRadius: 18,
@@ -680,7 +680,7 @@ export function PetsPanel() {
 				BackgroundTransparency: 1,
 				Text: () => {
 					const current = selected();
-					return current ? "⚡ Power: x" + string.format("%.2f", getPetMultiplier(current)) : "";
+					return current ? "POWER   x" + string.format("%.2f", getPetMultiplier(current)) : "";
 				},
 				TextSize: 17,
 				FontFace: Theme.fonts.display,
