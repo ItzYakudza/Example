@@ -206,7 +206,7 @@ export function SpinPanel() {
 			AnchorPoint: new Vector2(0.5, 0),
 			BackgroundColor3: Color3.fromRGB(255, 220, 90),
 			BorderSizePixel: 0,
-			ZIndex: 1,
+			ZIndex: 2,
 		}),
 	});
 
