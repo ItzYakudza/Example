@@ -307,7 +307,7 @@ export function PetsPanel() {
 			backgroundColor: WHITE,
 			backgroundTransparency: 1,
 			cornerRadius: 12,
-		}, record()?.PetId ?? "", record()?.Variant ?? "Normal", record()?.Shiny === true);
+		}, undefined);
 		effect(() => {
 			const current = record();
 			fillViewport(viewport, current?.PetId, current?.Variant ?? "Normal", current?.Shiny === true);
@@ -501,7 +501,8 @@ export function PetsPanel() {
 		return card;
 	}
 
-	const equippedCards = values(derive(() => equipped().map((record) => record.Id)), (id, index) => Card(id, index, true));
+	// Keep inventory cards (and their ViewportFrame models / animation effects) unmounted while the window is closed.
+	const equippedCards = values(derive(() => open() ? equipped().map((record) => record.Id) : []), (id, index) => Card(id, index, true));
 	const emptyEquippedSlots = values(
 		derive(() => {
 			const slots: number[] = [];
@@ -540,7 +541,7 @@ export function PetsPanel() {
 			}),
 		}),
 	);
-	const otherCards = values(visibleOtherIds, (id, index) => Card(id, index, false));
+	const otherCards = values(derive(() => open() ? visibleOtherIds() : []), (id, index) => Card(id, index, false));
 
 	const searchBox = create("TextBox")({
 		Name: "SearchInput",
