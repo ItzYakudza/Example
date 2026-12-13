@@ -3,11 +3,6 @@
  * Keep reusable colors, dimensions and motion values here; feature-specific accents stay with their screens.
  */
 export const Theme = {
-	eggBillboard: {
-		worldOffset: new Vector3(0, 4.5, 0),
-		animationOpen: 0.28,
-		animationClose: 0.18,
-	},
 	layers: {
 		gameplay: 2,
 		hud: 10,
@@ -21,8 +16,6 @@ export const Theme = {
 	colors: {
 		outline: Color3.fromRGB(15, 16, 32),
 		textOutline: Color3.fromRGB(20, 20, 30),
-		windowTop: Color3.fromRGB(86, 74, 170),
-		windowBottom: Color3.fromRGB(36, 40, 86),
 	},
 	/** Pet rarity colors shared by egg cards, the inventory and the hatch reveal. */
 	rarity: {
@@ -52,67 +45,6 @@ export const Theme = {
 		green: new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45)),
 		blue: new ColorSequence(Color3.fromRGB(74, 214, 255), Color3.fromRGB(20, 153, 204)),
 		solidWhite: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
-	},
-	overlay: {
-		motion: {
-			openScale: 0.92,
-			openDuration: 0.1,
-		},
-		/** Pet Simulator 99 style tooltip: light panel, thick black outline, colored text with heavy black strokes. */
-		pet: {
-			backgroundTop: Color3.fromRGB(255, 255, 255),
-			backgroundBottom: Color3.fromRGB(222, 228, 244),
-			outline: Color3.fromRGB(0, 0, 0),
-			strokeThickness: 4,
-			cornerRadius: 14,
-			paddingX: 18,
-			paddingY: 12,
-			blockGap: 3,
-			width: 300,
-			titleSize: 30,
-			textSize: 20,
-			textStroke: Color3.fromRGB(0, 0, 0),
-			dividerColor: Color3.fromRGB(196, 203, 224),
-			dividerHeight: 3,
-			defaultAccent: Color3.fromRGB(155, 165, 185),
-			power: Color3.fromRGB(255, 176, 38),
-			equipped: Color3.fromRGB(92, 222, 106),
-			neutral: Color3.fromRGB(150, 158, 182),
-			locked: Color3.fromRGB(255, 200, 66),
-			shiny: Color3.fromRGB(96, 214, 255),
-			exist: Color3.fromRGB(128, 138, 170),
-		},
-		upgrade: {
-			background: Color3.fromRGB(16, 20, 34),
-			defaultAccent: Color3.fromRGB(75, 160, 245),
-			text: Color3.fromRGB(248, 249, 252),
-			textSize: 16,
-			dividerHeight: 1,
-			divider: Color3.fromRGB(85, 105, 145),
-			strokeThickness: 3,
-			innerStrokeTransparency: 1,
-			cornerRadius: 14,
-			paddingX: 16,
-			paddingY: 9,
-			blockGap: 3,
-			width: 302,
-			minHeight: 0,
-		},
-		hint: {
-			background: Color3.fromRGB(25, 30, 44),
-			defaultAccent: Color3.fromRGB(105, 125, 160),
-			text: Color3.fromRGB(248, 250, 255),
-			textSize: 16,
-			dividerHeight: 0,
-			strokeThickness: 1.5,
-			innerStrokeTransparency: 1,
-			cornerRadius: 13,
-			paddingX: 9,
-			paddingY: 7,
-			blockGap: 0,
-			width: 238,
-			minHeight: 0,
-		},
 	},
 	petCard: {
 		size: 128,
@@ -159,7 +91,6 @@ export const Theme = {
 		textStroke: 2.5,
 		textStrokeStrong: 3,
 		iconStroke: 3,
-		windowTitleText: 50,
 	},
 	motion: {
 		buttonAnimationDuration: 0.1,
