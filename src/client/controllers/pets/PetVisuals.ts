@@ -275,7 +275,7 @@ export function addPetInfo(instance: Model, petId: string): BillboardGui | undef
 	const billboard = new Instance("BillboardGui");
 	billboard.Name = "PetInfo";
 	billboard.Adornee = primary;
-	billboard.Size = UDim2.fromScale(5, 1.35);
+	billboard.Size = UDim2.fromScale(4, 1.05);
 	billboard.StudsOffsetWorldSpace = new Vector3(0, extents.Y * 0.65 + 0.65, 0);
 	billboard.MaxDistance = 110;
 	billboard.AlwaysOnTop = false;
