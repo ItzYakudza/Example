@@ -128,9 +128,16 @@ export function applyDataArrayPatch(root: unknown, action: DataArrayPatch): bool
 			case "Update": {
 				const index = array.findIndex(item => recordId(item) === change.Id);
 				if (index < 0 || !typeIs(array[index], "table")) break;
-				const record = array[index] as Record<string, unknown>;
-				for (const [key, value] of pairs(change.Values)) record[key as string] = value;
-				for (const key of change.Removed) record[key] = undefined;
+				const previous = array[index] as Record<string, unknown>;
+				const removed = new Set<string>();
+				for (const key of change.Removed) removed.add(key);
+				const updated: Record<string, unknown> = {};
+				for (const [key, value] of pairs(previous)) {
+					if (!removed.has(key as string)) updated[key as string] = value;
+				}
+				for (const [key, value] of pairs(change.Values)) updated[key as string] = value;
+				// Replace only this record so per-pet Vide sources can observe the change.
+				array[index] = updated;
 				break;
 			}
 			case "Set":
