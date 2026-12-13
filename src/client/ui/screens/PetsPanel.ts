@@ -1063,8 +1063,7 @@ export function PetsPanel() {
 		instantClose: UiStore.isInstantClosing("pets"),
 		isFully: true,
 		background: false,
-		title: false,
-		close: false,
+		title: "PETS",
 		content: panels,
 	});
 }
