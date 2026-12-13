@@ -11,7 +11,7 @@ const effects = new Map<Instance, RainbowEffect>();
 
 /**
  * Applies the shared Theme rainbow gradient to text, a UIStroke, or a GuiObject.
- * Speed is measured in full rotations per second.
+ * Speed is measured in full left-to-right sweeps per second.
  */
 export const Rainbow = {
 	Apply(target: TextLabel | UIStroke | GuiObject, speed = 0.35): () => void {
@@ -21,12 +21,13 @@ export const Rainbow = {
 		gradient.Name = "RainbowGradient";
 		gradient.Color = Theme.gradients.rainbow;
 		gradient.Rotation = 0;
+		gradient.Offset = new Vector2(-1, 0);
 		gradient.Parent = target;
 
 		const tween = TweenService.Create(
 			gradient,
 			new TweenInfo(1 / math.max(speed, 0.01), Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false),
-			{ Rotation: 360 },
+			{ Offset: new Vector2(1, 0) },
 		);
 
 		const connection = target.Destroying.Connect(() => this.Stop(target));
