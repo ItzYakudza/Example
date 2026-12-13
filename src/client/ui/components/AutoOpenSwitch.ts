@@ -21,7 +21,6 @@ export function AutoOpenSwitch(props: AutoOpenSwitchProps) {
   BackgroundTransparency: 1,
   Image: () => isEnabled() ? Assets.autoClickEnabled : Assets.autoClickDisabled,
   ScaleType: Enum.ScaleType.Fit,
-  ZIndex: 203,
  })));
 
  const container = create("Frame")({
@@ -32,13 +31,11 @@ export function AutoOpenSwitch(props: AutoOpenSwitchProps) {
   BackgroundTransparency: 1,
   BorderSizePixel: 0,
   Visible: () => props.visible?.() ?? true,
-  ZIndex: 200,
   [0]: FeatureButton({
    name: "IconButton",
    size: UDim2.fromOffset(50, 50),
    position: new UDim2(0.5, 0, 0, 25),
    anchorPoint: new Vector2(0.5, 0.5),
-   zIndex: 200,
    faceTransparency: 1,
    lipHeight: 0,
    outlineThickness: 0,
@@ -56,7 +53,6 @@ export function AutoOpenSwitch(props: AutoOpenSwitchProps) {
    TextColor3: Color3.fromRGB(255, 255, 255),
    TextSize: 14,
    FontFace: Theme.fonts.display,
-   ZIndex: 201,
    [0]: create("UIStroke")({
     Color: Theme.colors.textOutline,
     Thickness: 1.5,
