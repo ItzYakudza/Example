@@ -524,6 +524,7 @@ function UpgradeNodeCard(
 			textSize: 22,
 			textColor: Color3.fromRGB(245, 245, 245),
 			iconSize: 28,
+			gradient: Theme.gradients.gems,
 		});
 		overlay.AddBlock("Requirement", "", { textSize: 14, textColor: Color3.fromRGB(190, 190, 190) });
 
@@ -544,7 +545,7 @@ function UpgradeNodeCard(
 			!state.purchased() && !state.canBuy() ? state.status() : "",
 		);
 	});
-	upgradeOverlay.SetTheme("upgrade", colors.glow);
+	upgradeOverlay.SetOutlineColor(colors.glow);
 
 	cleanup(() => upgradeOverlay.Destroy());
 
