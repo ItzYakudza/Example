@@ -11,7 +11,7 @@ import { dailyState } from "shared/config/Daily";
 import { useClock } from "client/ui/utils/clock";
 import { Players } from "@rbxts/services";
 import { isPrivilegedUser } from "shared/config/Admins";
-import { clickAreaPosition, CLICK_AREA_WIDTH } from "client/ui/utils/ClickAreaPosition";
+import { clickAreaPosition, CLICK_AREA_WIDTH, CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET } from "client/ui/utils/ClickAreaPosition";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[], horizontal = false) {
 	const kids: Record<number, Instance> = {
@@ -155,9 +155,9 @@ export function Hud() {
 				const clickPosition = clickAreaPosition();
 				return new UDim2(
 					clickPosition.X.Scale,
-					clickPosition.X.Offset - CLICK_AREA_WIDTH / 2 - 60 - 14,
+					clickPosition.X.Offset - CLICK_AREA_WIDTH / 2 - 60 - 24,
 					clickPosition.Y.Scale,
-					clickPosition.Y.Offset - 107,
+					clickPosition.Y.Offset + CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET + 18,
 				);
 			},
 			AnchorPoint: new Vector2(0.5, 0.5),
