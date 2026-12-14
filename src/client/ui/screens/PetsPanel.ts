@@ -223,7 +223,6 @@ export function PetsPanel() {
 	let contextMenu: Frame | undefined;
 	let contextMenuScale: UIScale | undefined;
 	let contextMenuContent: Frame | undefined;
-	let contextMenuStroke: UIStroke | undefined;
 	let contextMenuTween: Tween | undefined;
 	let contextMenuTransition = 0;
 	/** First inventory row that is on screen; cards outside it keep their 3D model unloaded. */
@@ -1111,7 +1110,7 @@ export function PetsPanel() {
 		const face = create("TextButton")({
 			Name: "Button",
 			Size: UDim2.fromScale(1, 1),
-			0: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
+			2: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
 			BackgroundColor3: Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency: 0.35,
 			BorderSizePixel: 0,
@@ -1155,7 +1154,6 @@ export function PetsPanel() {
 	contextMenuScale = create("UIScale")({ Scale: 0.9 }) as UIScale;
 	const contextMenuHoverAnimation = useButtonAnimation();
 	const contextMenuHoverScale = create("UIScale")({ Scale: contextMenuHoverAnimation.scale }) as UIScale;
-	contextMenuStroke = create("UIStroke")({ Color: Color3.fromRGB(8, 10, 14), Thickness: 2, Transparency: 0.12 });
 	contextMenu = create("Frame")({
 		Name: "PetContextMenu",
 		Size: UDim2.fromOffset(0, 0),
@@ -1166,7 +1164,6 @@ export function PetsPanel() {
 		BorderSizePixel: 0,
 		ZIndex: 100,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 11) }),
-		1: contextMenuStroke,
 		2: contextMenuScale,
 		3: contextMenuHoverScale,
 		4: contextMenuContent = create("Frame")({
