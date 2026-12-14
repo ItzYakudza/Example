@@ -712,6 +712,7 @@ export class OverlayObject {
 		holder.Name = "Overlay_" + this.Object.Name;
 		holder.Parent = getScreenGui();
 		this.Template = holder;
+		holder.Visible = false;
 		this.container = blocks;
 		this.uiScale = scale;
 		this.ready = false;
@@ -895,8 +896,10 @@ export class OverlayObject {
 			this.ready = true;
 			const target = this.computeTarget(unscaled);
 			template.AnchorPoint = target.anchorPoint;
-			const initialPosition = this.quickSwitch ? lastHiddenPosition : target.position;
-			template.Position = UDim2.fromOffset(initialPosition.X, initialPosition.Y);
+			// Place the overlay at its final pointer position before making it visible.
+			// Never reuse the previous overlay's position: that causes a visible travel across the screen.
+			template.Position = UDim2.fromOffset(target.position.X, target.position.Y);
+			template.Visible = true;
 
 			this.openTween?.Cancel();
 			this.openTween?.Destroy();
