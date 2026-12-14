@@ -35,7 +35,7 @@ export interface OverlayBlockOptions {
 export type OverlayBuilder = (overlay: OverlayObject) => void;
 export type DynamicTextUpdater = () => string;
 
-const DEBUG_OVERLAY = true;
+const DEBUG_OVERLAY = false;
 
 const CONFIG = {
 	ReferenceHeight: 1080,
@@ -44,10 +44,10 @@ const CONFIG = {
 	DefaultWidth: 302,
 	PointerGap: 14,
 	ScreenPadding: 10,
-	OpenScale: 0.9,
-	OpenDuration: 0.09,
-	SwitchScale: 0.94,
-	SwitchDuration: 0.075,
+	OpenScale: 0.85,
+	OpenDuration: 0.14,
+	SwitchScale: 0.88,
+	SwitchDuration: 0.11,
 	FollowDuration: 0.08,
 	SwitchWindow: 0.18,
 	ExitDuration: 0.12,
@@ -391,7 +391,7 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 	return block;
 }
 
-function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; shadow: ImageLabel } {
+function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; shadow: ImageLabel; surface: Frame } {
 	const layout = create("UIListLayout")({
 		FillDirection: Enum.FillDirection.Vertical,
 		HorizontalAlignment: style.centered ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
@@ -482,7 +482,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		[1]: surface,
 	});
 	blocks.Parent = surface;
-	return { holder, blocks, scale, shadow };
+	return { holder, blocks, scale, shadow, surface };
 }
 
 // ---------------------------------------------------------------------------
@@ -749,10 +749,12 @@ export class OverlayObject {
 		activeOverlay = this;
 
 		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.shadowEnabled, this.textOutlineColor);
-		const { holder, blocks, scale, shadow } = buildHolder(this.style);
+		const { holder, blocks, scale, shadow, surface } = buildHolder(this.style);
 		// The shadow is a sibling, not a child: it cannot affect AutomaticSize.
-		// Both are hidden until the holder has a valid measured size and position.
-		holder.Visible = false;
+		// Keep the holder in the viewport so Roblox can complete its layout pass;
+		// the tiny UIScale prevents it from flashing before the first measurement.
+		holder.Visible = true;
+		surface.Visible = true;
 		shadow.Visible = false;
 		holder.Name = "Overlay_" + this.Object.Name;
 		const gui = getScreenGui();
@@ -773,11 +775,13 @@ export class OverlayObject {
 		this.quickSwitch = os.clock() - lastHiddenAt < CONFIG.SwitchWindow;
 		this.debugState("SHOW_CREATED", `quickSwitch=${this.quickSwitch}`);
 		if (this.quickSwitch) clearGhosts();
-		// Stay offscreen until AutomaticSize has produced the real size; the first visible frame is already placed correctly.
+		// Start beside the pointer, not at an offscreen sentinel: offscreen GUI
+		// objects can receive incorrect initial AutomaticSize measurements.
+		const pointer = this.currentPointer();
 		holder.AnchorPoint = Vector2.zero;
-		holder.Position = UDim2.fromOffset(CONFIG.Offscreen, CONFIG.Offscreen);
+		holder.Position = UDim2.fromOffset(pointer.X + CONFIG.PointerGap, pointer.Y + CONFIG.PointerGap);
 		const viewportScale = getViewportScale();
-		scale.Scale = viewportScale * (this.quickSwitch ? CONFIG.SwitchScale : CONFIG.OpenScale);
+		scale.Scale = 0.001;
 
 		if (this.builder) {
 			this.entries = [];
@@ -950,10 +954,10 @@ export class OverlayObject {
 		const scale = this.uiScale;
 		if (!template || !scale) return;
 
-		const currentScale = math.max(scale.Scale, 0.01);
-		const unscaled = template.AbsoluteSize.div(currentScale);
-		this.syncShadow();
-
+		const surface = template.FindFirstChild("Surface");
+		if (!surface?.IsA("Frame")) return;
+		const currentScale = math.max(scale.Scale, 0.001);
+		const unscaled = surface.AbsoluteSize.div(currentScale);
 
 		if (!this.ready) {
 			// Wait until AutomaticSize has finished all layout passes before revealing the overlay.
@@ -961,7 +965,7 @@ export class OverlayObject {
 			if (this.debugLayoutFrames <= 12 || unscaled.sub(this.previousLayoutSize).Magnitude > 0.5) {
 				this.debugState("LAYOUT_WAIT", `frame=${this.debugLayoutFrames} absolute=${template.AbsoluteSize} unscaled=${unscaled}`);
 			}
-			if (unscaled.X <= 1 || unscaled.Y <= 1) {
+			if (unscaled.X <= 1 || unscaled.Y <= 1 || unscaled.X > this.style.maxWidth + 10 || unscaled.Y >= 1500) {
 				this.previousLayoutSize = Vector2.zero;
 				this.stableLayoutFrames = 0;
 				return;
@@ -977,15 +981,20 @@ export class OverlayObject {
 			// Require several consecutive stable frames to avoid showing at an intermediate size.
 			if (this.stableLayoutFrames < 3) return;
 
-			// Revealing the holder forces Roblox to resolve the final AutomaticSize layout.
-			// Hidden tooltips can report a stable but wildly oversized AbsoluteSize; using
-			// that stale measurement makes computeTarget clamp the tooltip to a screen edge.
-			// It is still offscreen here, and this callback finishes before the next render.
-			template.Visible = true;
-			const revealedScale = math.max(scale.Scale, 0.01);
-			const revealedSize = template.AbsoluteSize.div(revealedScale);
-			this.debugState("LAYOUT_REVEALED", `before=${unscaled} after=${revealedSize}`);
-			const finalSize = revealedSize.X > 1 && revealedSize.Y > 1 ? revealedSize : unscaled;
+			// Measure the content surface at scale 1. The holder itself includes UIScale,
+			// so its AbsoluteSize is unsuitable as the source of the unscaled dimensions.
+			scale.Scale = 1;
+			const measured = surface.AbsoluteSize;
+			if (measured.X <= 1 || measured.X > this.style.maxWidth + 10 || measured.Y <= 1 || measured.Y >= 1500) {
+				scale.Scale = 0.001;
+				this.previousLayoutSize = Vector2.zero;
+				this.stableLayoutFrames = 0;
+				return;
+			}
+			const finalSize = measured;
+			const viewportScale = getViewportScale();
+			const startScale = viewportScale * (this.quickSwitch ? CONFIG.SwitchScale : CONFIG.OpenScale);
+			scale.Scale = startScale;
 
 			this.ready = true;
 			const target = this.computeTarget(finalSize);
@@ -1001,8 +1010,8 @@ export class OverlayObject {
 			this.openTween?.Destroy();
 			this.openTween = TweenService.Create(
 				scale,
-				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-				{ Scale: getViewportScale() },
+				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ Scale: viewportScale },
 			);
 			this.openTween.Play();
 			this.refreshDividers();
@@ -1031,7 +1040,9 @@ export class OverlayObject {
 		const scale = this.uiScale;
 		if (!template || !scale || !this.ready) return this;
 
-		const unscaled = template.AbsoluteSize.div(math.max(scale.Scale, 0.01));
+		const surface = template.FindFirstChild("Surface");
+		if (!surface?.IsA("Frame")) return this;
+		const unscaled = surface.AbsoluteSize.div(math.max(scale.Scale, 0.001));
 		const target = this.computeTarget(unscaled);
 		const anchorChanged =
 			template.AnchorPoint.X !== target.anchorPoint.X ||
