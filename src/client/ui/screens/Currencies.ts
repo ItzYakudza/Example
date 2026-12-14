@@ -1,5 +1,6 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, source } from "@rbxts/vide";
+import { RunService } from "@rbxts/services";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
@@ -157,20 +158,20 @@ export function Currencies() {
 		lastClicks = nextValue;
 		if (gain > 0) samples.push({ At: os.clock(), Gain: gain });
 	});
-	let alive = true;
-	cleanup(() => {
-		alive = false;
-		disconnectCps();
+	let cpsElapsed = 0;
+	const cpsConnection = RunService.Heartbeat.Connect((deltaTime) => {
+		cpsElapsed += deltaTime;
+		if (cpsElapsed < 0.25) return;
+		cpsElapsed %= 0.25;
+		const now = os.clock();
+		let gained = 0;
+		while (samples.size() > 0 && now - samples[0].At > 5) samples.remove(0);
+		for (const sample of samples) gained += sample.Gain;
+		cps(gained / 5);
 	});
-	task.spawn(() => {
-		while (alive) {
-			task.wait(0.1);
-			const now = os.clock();
-			let gained = 0;
-			while (samples.size() > 0 && now - samples[0].At > 5) samples.remove(0);
-			for (const sample of samples) gained += sample.Gain;
-			cps(gained / 5);
-		}
+	cleanup(() => {
+		disconnectCps();
+		cpsConnection.Disconnect();
 	});
 
 	const rebirthRow = currencyRow("RebirthsRow", Assets.rebirth, 108, 1, [
