@@ -1,4 +1,4 @@
-import { TweenService, UserInputService } from "@rbxts/services";
+import { TweenService } from "@rbxts/services";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
