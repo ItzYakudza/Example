@@ -105,6 +105,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 	let uiScale: UIScale;
 	let activeTweens: Tween[] = [];
 	let tweenConnections: RBXScriptConnection[] = [];
+	let pressFlashTween: Tween | undefined;
 
 	const animateState = () => {
 		const pressedInside = isHovered && isPointerDown && !isDisabled();
@@ -157,6 +158,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 			activeTween.Destroy();
 		}
 		activeTweens = [];
+		pressFlashTween?.Cancel();
+		pressFlashTween?.Destroy();
 	});
 
 	const content = props.content === false ? undefined : props.content ?? create("Frame")({
@@ -231,6 +234,16 @@ export function FeatureButton(props: FeatureButtonProps) {
 		}) as Frame;
 	}
 
+	const pressFlash = create("Frame")({
+		Name: "PressFlash",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundColor3: WHITE,
+		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
+		ZIndex: frontZIndex,
+		0: create("UICorner")({ CornerRadius: innerRadius }),
+	}) as Frame;
+
 	faceButton = create("TextButton")({
 		Name: "FaceButton",
 		Size: new UDim2(1, 0, 1, -lip),
@@ -252,16 +265,28 @@ export function FeatureButton(props: FeatureButtonProps) {
 			activeInput = input;
 			if (input.UserInputType === Enum.UserInputType.Touch) isHovered = true;
 			animateState();
+			pressFlashTween?.Cancel();
+			pressFlashTween?.Destroy();
+			pressFlash.BackgroundTransparency = 0.78;
+			pressFlashTween = TweenService.Create(
+				pressFlash,
+				new TweenInfo(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ BackgroundTransparency: 1 },
+			);
+			pressFlashTween.Play();
 			props.onPressStart?.(input);
-			props.onClick();
+		},
+		Activated: () => {
+			if (!isDisabled()) props.onClick();
 		},
 		0: create("UICorner")({ CornerRadius: innerRadius }),
 		1: create("UIGradient")({
 			Color: faceGradient,
 			Rotation: 90,
 		}),
-		...(content !== undefined ? { 2: content } : {}),
-		...(shine !== undefined ? { 3: shine } : {}),
+		2: pressFlash,
+		...(content !== undefined ? { 3: content } : {}),
+		...(shine !== undefined ? { 4: shine } : {}),
 	}) as TextButton;
 
 	bodyFrame = create("Frame")({
