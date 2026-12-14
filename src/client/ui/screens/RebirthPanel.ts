@@ -217,7 +217,7 @@ function RebirthCard(
 					onHoverChange: (hovered) => hoverTarget(hovered ? 1.06 : 1),
 					onPressStart: () => hoverTarget(0.93),
 					onPressEnd: () => hoverTarget(1.06),
-					content: create("Frame")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }),
+					content: false,
 					onClick: () => {
 				if (affordable()) {
 					RebirthController.fireRebirth(count);
