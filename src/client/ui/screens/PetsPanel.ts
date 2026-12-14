@@ -876,7 +876,7 @@ export function PetsPanel() {
 			TextSize: 40,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(40, 40, 40),
-			TextXAlignment: Enum.TextXAlignment.Left,
+			TextXAlignment: Enum.TextXAlignment.Center,
 		}),
 		3: create("Frame")({
 			Name: "RightDivider",
@@ -1111,7 +1111,9 @@ export function PetsPanel() {
 		const face = create("TextButton")({
 			Name: "Button",
 			Size: UDim2.fromScale(1, 1),
-			BackgroundTransparency: 1,
+			0: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
+			BackgroundColor3: Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency: 0.35,
 			BorderSizePixel: 0,
 			Text: "",
 			AutoButtonColor: false,
@@ -1124,8 +1126,8 @@ export function PetsPanel() {
 			},
 			0: create("TextLabel")({
 				Name: "Label",
-				Size: new UDim2(1, -42, 1, 0),
-				Position: UDim2.fromOffset(14, 0),
+				Size: new UDim2(1, -30, 1, 0),
+				Position: UDim2.fromOffset(0, 0),
 				BackgroundTransparency: 1,
 				Text: text,
 				TextSize: 18,
@@ -1159,8 +1161,8 @@ export function PetsPanel() {
 		Size: UDim2.fromOffset(0, 0),
 		AutomaticSize: Enum.AutomaticSize.None,
 		Visible: false,
-		BackgroundColor3: Color3.fromRGB(17, 19, 24),
-		BackgroundTransparency: 0.08,
+		BackgroundColor3: WHITE,
+		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 100,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 11) }),
@@ -1174,8 +1176,7 @@ export function PetsPanel() {
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			ZIndex: 101,
-			0: create("UIPadding")({ PaddingTop: new UDim(0, 10), PaddingBottom: new UDim(0, 10), PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 10) }),
-			1: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
+			0: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
 			2: makeContextMenuButton("Lock", () => {
 				const record = contextPetId() ? PetController.getPet(contextPetId()!) : undefined;
 				return record?.Locked ? "Unlock" : "Lock";
