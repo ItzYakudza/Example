@@ -246,14 +246,14 @@ export function FeatureButton(props: FeatureButtonProps) {
 		ZIndex: zIndex,
 
 		InputBegan: (input: InputObject) => {
-			if (isDisabled()) return;
+			if (isDisabled() || isPointerDown) return;
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			isPointerDown = true;
 			activeInput = input;
 			if (input.UserInputType === Enum.UserInputType.Touch) isHovered = true;
-			props.onClick();
 			animateState();
 			props.onPressStart?.(input);
+			props.onClick();
 		},
 		0: create("UICorner")({ CornerRadius: innerRadius }),
 		1: create("UIGradient")({
