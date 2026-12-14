@@ -1321,6 +1321,17 @@ export function UpgradesPanel() {
 
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
+	// FeatureButton is a Frame containing a nested TextButton. Check the full
+	// ancestor chain so the map gesture handler never steals a button tap.
+	const isButtonTarget = (object: GuiObject): boolean => {
+		let current: Instance | undefined = object;
+		while (current && current !== viewport) {
+			if (current.IsA("GuiButton")) return true;
+			current = current.Parent ?? undefined;
+		}
+		return false;
+	};
+
 	const inputBegan = UserInputService.InputBegan.Connect((input) => {
 		if (!open()) return;
 		if (
@@ -1336,9 +1347,12 @@ export function UpgradesPanel() {
 
 		if (!isInsideViewport(pointer)) return;
 
+		// Reset this before the early return: otherwise a previous pan can leave
+		// the next tap marked as a drag and silently reject the first purchase.
+		draggedThisPress(false);
 		const pressedObjects = playerGui.GetGuiObjectsAtPosition(pointer.X, pointer.Y);
 		for (const object of pressedObjects) {
-			if (object.IsA("GuiButton") && object.IsDescendantOf(viewport)) return;
+			if (object.IsDescendantOf(viewport) && isButtonTarget(object)) return;
 		}
 
 		if (input.UserInputType === Enum.UserInputType.Touch) {
@@ -1458,7 +1472,8 @@ export function UpgradesPanel() {
 			? new Vector2(input.Position.X, input.Position.Y)
 			: UserInputService.GetMouseLocation();
 
-		if (!panning && pointer.sub(dragStart).Magnitude >= 6) {
+		const dragThreshold = isTouchMove ? 12 : 6;
+		if (!panning && pointer.sub(dragStart).Magnitude >= dragThreshold) {
 			panning = true;
 			draggedThisPress(true);
 			lastPointer = dragStart;
