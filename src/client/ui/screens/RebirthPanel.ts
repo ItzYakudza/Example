@@ -219,6 +219,7 @@ function RebirthCard(
 			}),
 			[1]: FeatureButton({
 				name: "AutoRebirthSelected",
+				zIndex: 2,
 				size: UDim2.fromOffset(30, 30),
 				position: new UDim2(1, -5, 0, 5),
 				anchorPoint: new Vector2(0.5, 0.5),
