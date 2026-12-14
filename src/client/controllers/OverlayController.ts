@@ -69,8 +69,7 @@ interface OverlayStyle {
 	strokeColor: Color3;
 	strokeThickness: number;
 	rarityColor: Color3;
-	shadow: boolean;
-	corner: number;
+		corner: number;
 	paddingX: number;
 	paddingY: number;
 	gap: number;
@@ -216,14 +215,13 @@ function isObjectShown(object: GuiObject): boolean {
 	return true;
 }
 
-function resolveStyle(background: Color3, outline: Color3, rarity: Color3, backgroundBottom?: Color3, shadow = true, textOutlineColor?: Color3): OverlayStyle {
+function resolveStyle(background: Color3, outline: Color3, rarity: Color3, backgroundBottom?: Color3, textOutlineColor?: Color3): OverlayStyle {
 	return {
 		background,
 		backgroundBottom,
 		strokeColor: outline,
 		strokeThickness: 3,
 		rarityColor: rarity,
-		shadow,
 		corner: 14,
 		paddingX: 16,
 		paddingY: 9,
@@ -391,7 +389,7 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 	return block;
 }
 
-function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; shadow: ImageLabel; surface: Frame } {
+function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; surface: Frame } {
 	const layout = create("UIListLayout")({
 		FillDirection: Enum.FillDirection.Vertical,
 		HorizontalAlignment: style.centered ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
@@ -434,6 +432,14 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		[1]: outlineStroke,
 		[2]: rarityStroke,
 		[3]: create("UIGradient")({ Color: new ColorSequence(style.background, style.backgroundBottom ?? style.background), Rotation: 90 }),
+		[4]: create("UIShadow")({
+			Color: BLACK,
+			BlurRadius: new UDim(0, 18),
+			Transparency: 0.72,
+			Offset: UDim2.fromOffset(0, 3),
+			Spread: UDim2.fromOffset(2, 2),
+			ZIndex: -1,
+		}),
 	});
 
 	// Children live in their own transparent frame so the surface gradient never tints text.
@@ -448,24 +454,6 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		[1]: padding,
 	});
 
-	// Keep the shadow outside the AutomaticSize hierarchy. A scaled child whose
-	// size depends on its parent creates a feedback loop during initial layout.
-	const shadow = create("ImageLabel")({
-		Name: "Shadow",
-		Visible: false,
-		AnchorPoint: new Vector2(0.5, 0.5),
-		Position: UDim2.fromOffset(CONFIG.Offscreen, CONFIG.Offscreen),
-		Size: UDim2.fromOffset(35, 35),
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		ZIndex: 0,
-		Image: "rbxassetid://99352353272025",
-		ImageColor3: BLACK,
-		ImageTransparency: 0.68,
-		ScaleType: Enum.ScaleType.Slice,
-		SliceCenter: new Rect(50, 50, 150, 150),
-		SliceScale: 0.8,
-	});
 
 	const scale = create("UIScale")({ Scale: 1 });
 	const holder = create("Frame")({
@@ -482,7 +470,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		[1]: surface,
 	});
 	blocks.Parent = surface;
-	return { holder, blocks, scale, shadow, surface };
+	return { holder, blocks, scale, surface };
 }
 
 // ---------------------------------------------------------------------------
@@ -502,11 +490,9 @@ export class OverlayObject {
 	private outlineColor = BLACK;
 	private rarityColor = WHITE;
 	private backgroundBottom?: Color3;
-	private shadowEnabled = true;
 	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
-	private shadow?: ImageLabel;
 	private shineClip?: Frame;
 	private openTween?: Tween;
 	private rotationTween?: Tween;
@@ -577,9 +563,8 @@ export class OverlayObject {
 		return this;
 	}
 
-	/** Enables or disables the tooltip shadow. */
-	public SetShadowEnabled(enabled: boolean): this {
-		this.shadowEnabled = enabled;
+	/** Kept for compatibility; all overlays use the same subtle native shadow. */
+	public SetShadowEnabled(_enabled: boolean): this {
 		return this;
 	}
 
@@ -749,22 +734,19 @@ export class OverlayObject {
 		if (activeOverlay && activeOverlay !== this) activeOverlay.Hide(true);
 		activeOverlay = this;
 
-		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.shadowEnabled, this.textOutlineColor);
-		const { holder, blocks, scale, shadow, surface } = buildHolder(this.style);
+		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.textOutlineColor);
+		const { holder, blocks, scale, surface } = buildHolder(this.style);
 		// The shadow is a sibling, not a child: it cannot affect AutomaticSize.
 		// Keep the holder in the viewport so Roblox can complete its layout pass;
 		// the tiny UIScale prevents it from flashing before the first measurement.
 		holder.Visible = false;
 		surface.Visible = true;
-		shadow.Visible = false;
 		holder.Name = "Overlay_" + this.Object.Name;
 		const gui = getScreenGui();
-		shadow.Parent = gui;
 		holder.Parent = gui;
 		this.Template = holder;
 		this.container = blocks;
 		this.uiScale = scale;
-		this.shadow = shadow;
 		this.ready = false;
 		this.validateElapsed = 0;
 		this.waitFrames = 0;
@@ -852,12 +834,10 @@ export class OverlayObject {
 		this.shineClip?.Destroy();
 		this.shineClip = undefined;
 		this.Template?.Destroy();
-		this.shadow?.Destroy();
 
 		this.Template = undefined;
 		this.container = undefined;
 		this.uiScale = undefined;
-		this.shadow = undefined;
 		this.ready = false;
 		for (const entry of this.entries) {
 			entry.frame = undefined;
@@ -939,18 +919,7 @@ export class OverlayObject {
 	}
 
 	/** Mirrors the rendered holder bounds without participating in its layout. */
-	private syncShadow(): void {
-		const holder = this.Template;
-		const shadow = this.shadow;
-		if (!holder || !shadow || !holder.Visible) return;
 
-		const position = holder.AbsolutePosition;
-		const size = holder.AbsoluteSize;
-		shadow.AnchorPoint = new Vector2(0.5, 0.5);
-		shadow.Position = UDim2.fromOffset(position.X + size.X * 0.5, position.Y + size.Y * 0.5);
-		shadow.Size = UDim2.fromOffset(size.X + 35, size.Y + 35);
-		shadow.Visible = this.style.shadow;
-	}
 
 	private step(deltaTime: number): void {
 		const template = this.Template;
@@ -1006,7 +975,6 @@ export class OverlayObject {
 			template.Rotation = target.anchorPoint.X === 1 ? 4 : -4;
 			template.Visible = true;
 			this.positionTweenTarget = target.position;
-			this.syncShadow();
 			this.debugState("FIRST_VISIBLE", `target=${target.position} anchor=${target.anchorPoint} layout=${finalSize}`);
 
 			this.openTween?.Cancel();
@@ -1046,7 +1014,6 @@ export class OverlayObject {
 		}
 
 		this.UpdatePosition(false);
-		this.syncShadow();
 
 		this.validateElapsed += deltaTime;
 		if (this.validateElapsed >= CONFIG.ValidateInterval) {
