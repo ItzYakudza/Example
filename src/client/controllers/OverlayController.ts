@@ -1038,7 +1038,7 @@ export class OverlayObject {
 		if (!template || !scale || !this.ready) return this;
 
 		const surface = template.FindFirstChild("Surface");
-		if (!surface?.IsA("CanvasGroup")) return this;
+		if (!surface?.IsA("Frame")) return this;
 		const unscaled = surface.AbsoluteSize.div(math.max(scale.Scale, 0.001));
 		const target = this.computeTarget(unscaled);
 		const anchorChanged =
