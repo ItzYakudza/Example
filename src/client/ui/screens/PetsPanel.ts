@@ -1245,14 +1245,12 @@ export function PetsPanel() {
 
 	return Window({
 		name: "PetsPanel",
+		title: "PETS",
 		size: UDim2.fromOffset(920, 720),
+		isFully: true,
 		visible: open,
 		onClose: () => UiStore.close("pets"),
 		instantClose: UiStore.isInstantClosing("pets"),
-		isFully: true,
-		background: false,
-		shadow: false,
-		title: "PETS",
 		content: panels,
 	});
 }

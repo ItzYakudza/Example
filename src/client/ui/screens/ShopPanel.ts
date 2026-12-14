@@ -359,6 +359,7 @@ export function ShopPanel() {
 		name: "ShopPanel",
 		title: "SHOP",
 		size: UDim2.fromOffset(960, 740),
+		isFully: true,
 		visible: open,
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("shop"),
