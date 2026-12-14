@@ -910,6 +910,7 @@ export class OverlayObject {
 			// Place the overlay at its final pointer position before making it visible.
 			// Never reuse the previous overlay's position: that causes a visible travel across the screen.
 			template.Position = UDim2.fromOffset(target.position.X, target.position.Y);
+			this.positionTweenTarget = target.position;
 			template.Visible = true;
 
 			this.openTween?.Cancel();
@@ -948,14 +949,20 @@ export class OverlayObject {
 
 		const unscaled = template.AbsoluteSize.div(math.max(scale.Scale, 0.01));
 		const target = this.computeTarget(unscaled);
-		template.AnchorPoint = target.anchorPoint;
+		const anchorChanged =
+			template.AnchorPoint.X !== target.anchorPoint.X ||
+			template.AnchorPoint.Y !== target.anchorPoint.Y;
 
-		if (instant) {
+		// Changing AnchorPoint changes the rendered top-left corner immediately.
+		// Snap both properties together when flipping sides; tweening Position after
+		// changing the anchor makes the overlay jump by its full width or height.
+		if (instant || anchorChanged) {
 			this.positionTween?.Cancel();
 			this.positionTween?.Destroy();
 			this.positionTween = undefined;
-			this.positionTweenTarget = undefined;
+			template.AnchorPoint = target.anchorPoint;
 			template.Position = UDim2.fromOffset(math.round(target.position.X), math.round(target.position.Y));
+			this.positionTweenTarget = target.position;
 			return this;
 		}
 
