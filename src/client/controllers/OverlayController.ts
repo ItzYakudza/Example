@@ -261,6 +261,15 @@ function buildDivider(style: OverlayStyle): Frame {
 			BorderSizePixel: 0,
 			ZIndex: 2,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0.5, 0) }),
+			[1]: create("UIGradient")({
+				Rotation: 0,
+				Transparency: new NumberSequence([
+					new NumberSequenceKeypoint(0, 0.65),
+					new NumberSequenceKeypoint(0.32, 0),
+					new NumberSequenceKeypoint(0.68, 0),
+					new NumberSequenceKeypoint(1, 0.65),
+				]),
+			}),
 		}),
 	});
 }
