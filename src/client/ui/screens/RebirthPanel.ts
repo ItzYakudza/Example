@@ -65,8 +65,7 @@ function RebirthCard(
 	let insufficientPulseGeneration = 0;
 
 	// One reveal state drives scale and position; generation guards stale stagger callbacks.
-	const revealTarget = source(0);
-	const [revealProgress] = tween(revealTarget, 0.28);
+	const revealProgress = source(0);
 	const hoverTarget = source(1);
 	const [hoverScale] = tween(hoverTarget, 0.08);
 	let wasOpen = false;
@@ -90,20 +89,30 @@ function RebirthCard(
 
 		if (!isOpen || !slotAvailable) {
 			revealGeneration++;
-			revealTarget(0);
+			revealProgress(0);
 			hoverTarget(1);
 			return;
 		}
 
 		if (shouldAnimate) {
 			const generation = ++revealGeneration;
-			revealTarget(0);
+			// Reset immediately so sorting replays the exact same reveal as opening the panel.
+			revealProgress(0);
 			const visibleSlots = slots();
 			const visualIndex = isDescending ? visibleSlots - 1 - optionIndex : optionIndex;
 			const stagger = visibleSlots <= 1 ? 0 : (visualIndex / (visibleSlots - 1)) * 0.28;
 			task.delay(stagger, () => {
 				if (generation !== revealGeneration || !open() || optionIndex >= slots()) return;
-				revealTarget(1);
+				const startedAt = os.clock();
+				task.spawn(() => {
+					while (generation === revealGeneration && open() && optionIndex < slots()) {
+						const alpha = math.clamp((os.clock() - startedAt) / 0.28, 0, 1);
+						revealProgress(1 - math.pow(1 - alpha, 2));
+						if (alpha >= 1) break;
+						task.wait();
+					}
+					if (generation === revealGeneration && open() && optionIndex < slots()) revealProgress(1);
+				});
 			});
 		}
 	});
