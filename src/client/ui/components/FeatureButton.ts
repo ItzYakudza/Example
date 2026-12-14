@@ -108,8 +108,13 @@ export function FeatureButton(props: FeatureButtonProps) {
 	let pressFlashTween: Tween | undefined;
 
 	const animateState = () => {
-		const scale = isHovered && !isDisabled() ? (props.hoverScale ?? STYLE.HoverScale) : 1;
-		const offset = 0;
+		const pressedInside = isHovered && isPointerDown && !isDisabled();
+		const scale = pressedInside
+			? (props.pressScale ?? STYLE.PressScale)
+			: isHovered && !isPointerDown && !isDisabled()
+				? (props.hoverScale ?? STYLE.HoverScale)
+				: 1;
+		const offset = pressedInside ? lip : 0;
 		const info = new TweenInfo(
 			STYLE.AnimationDuration,
 			Enum.EasingStyle.Quad,
@@ -260,7 +265,16 @@ export function FeatureButton(props: FeatureButtonProps) {
 			activeInput = input;
 			if (input.UserInputType === Enum.UserInputType.Touch) isHovered = true;
 			animateState();
-			// Clicks are intentionally visual-neutral; no press flash or scale pulse.
+			pressFlashTween?.Cancel();
+			pressFlashTween?.Destroy();
+			pressFlash.BackgroundTransparency = 0.78;
+			pressFlashTween = TweenService.Create(
+				pressFlash,
+				new TweenInfo(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ BackgroundTransparency: 1 },
+			);
+			pressFlashTween.Play();
+			props.onPressStart?.(input);
 		},
 		Activated: () => {
 			if (!isDisabled()) props.onClick();
