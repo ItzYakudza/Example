@@ -260,15 +260,6 @@ if (props.shadow !== false) {
 		BorderSizePixel: 0,
 		Active: false,
 		Visible: layerVisible,
-		[0]: create("Frame")({
-			Name: "DimOverlay",
-			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency: () => 1 - math.clamp(progress(), 0, 1) * 0.58,
-			BorderSizePixel: 0,
-			Active: false,
-			ZIndex: 0,
-		}),
-		[1]: window,
+		[0]: window,
 	});
 }
