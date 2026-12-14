@@ -55,8 +55,8 @@ const INVENTORY_VISIBLE_ROWS = 4;
 const CARD_INTRO_STEP = 0.014;
 const CARD_INTRO_CAP = 28;
 const EXIST_TTL = 30;
-const EXIST_RETRY = 4;
-const EXIST_DELAY = 0.12;
+const EXIST_RETRY = 0.75;
+const EXIST_RETRY_DELAY = 1;
 
 function rarityGradient(color: Color3): ColorSequence {
 	return new ColorSequence([
@@ -78,7 +78,7 @@ const CLICKS_TEXT_GRADIENT = new ColorSequence([
 ]);
 
 const existCache = new Map<string, { count: number | undefined; at: number }>();
-const existPending = new Set<string>();
+const existPending = new Map<string, Set<() => void>>();
 
 function titleCase(text: string): string {
 	return string.upper(string.sub(text, 1, 1)) + string.lower(string.sub(text, 2));
@@ -96,15 +96,26 @@ function requestExist(record: PetRecord, onUpdate: () => void) {
 		onUpdate();
 		return;
 	}
-	if (existPending.has(key)) return;
-	existPending.add(key);
+
+	// Several cards can request the same pet variant at once. Join the existing
+	// request instead of dropping the second card's refresh callback.
+	const pending = existPending.get(key);
+	if (pending) {
+		pending.add(onUpdate);
+		return;
+	}
+
+	const subscribers = new Set<() => void>();
+	subscribers.add(onUpdate);
+	existPending.set(key, subscribers);
 	task.spawn(() => {
 		const [ok, count] = pcall(() =>
 			Network.invokeServer("GetPetExist", record.PetId, record.Variant ?? "Normal", record.Shiny === true),
 		);
+		const resolvedCount = ok && typeIs(count, "number") && count >= 0 ? count as number : undefined;
 		existPending.delete(key);
-		existCache.set(key, { count: ok ? (count as number | undefined) : undefined, at: os.clock() });
-		onUpdate();
+		existCache.set(key, { count: resolvedCount, at: os.clock() });
+		for (const subscriber of subscribers) subscriber();
 	});
 }
 
@@ -756,7 +767,20 @@ export function PetsPanel() {
 				const count = existCache.get(existKey(value))?.count;
 				return count !== undefined ? formatCompact(count) + " Exist" : "???";
 			});
-			if (current) task.delay(EXIST_DELAY, () => { if (tooltip.Template) requestExist(current, () => tooltip.RefreshHolder("Exist")); });
+			if (current) {
+				const refreshExist = () => {
+					tooltip.RefreshHolder("Exist");
+					const latest = record();
+					if (!tooltip.Template || !latest || existCache.get(existKey(latest))?.count !== undefined) return;
+
+					// Retry transient throttling/DataStore failures while this tooltip is still open.
+					task.delay(EXIST_RETRY_DELAY, () => {
+						const retryRecord = record();
+						if (tooltip.Template && retryRecord) requestExist(retryRecord, refreshExist);
+					});
+				};
+				requestExist(current, refreshExist);
+			}
 		});
 		overlay.SetBackgroundColor(Color3.fromRGB(255, 255, 255));
 		overlay.SetBackgroundGradient(Color3.fromRGB(222, 228, 244));

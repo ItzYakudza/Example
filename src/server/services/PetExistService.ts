@@ -12,6 +12,63 @@ interface PetExistShard {
  Pets: Record<string, string>;
 }
 const cache = new Map<string, { Count: number; ExpiresAt: number }>();
+const shardSnapshotReady = new Instance("BindableEvent");
+let shardSnapshot: PetExistShard[] | undefined;
+let shardSnapshotExpiresAt = 0;
+let shardSnapshotRetryAt = 0;
+let shardSnapshotLoading = false;
+let shardRevision = 0;
+
+function getShardSnapshot(): PetExistShard[] | undefined {
+ while (true) {
+  const now = os.clock();
+  if (shardSnapshot && shardSnapshotExpiresAt > now) return shardSnapshot;
+  if (shardSnapshotRetryAt > now) return undefined;
+
+  if (shardSnapshotLoading) {
+   shardSnapshotReady.Event.Wait();
+   continue;
+  }
+
+  shardSnapshotLoading = true;
+  const revision = shardRevision;
+  const shards: PetExistShard[] = [];
+  for (let index = 0; index < SHARD_COUNT; index++) shards.push({ Counts: {}, Pets: {} });
+
+  let remaining = SHARD_COUNT;
+  let failed = false;
+  for (let index = 0; index < SHARD_COUNT; index++) {
+   task.spawn(() => {
+    const [ok, value] = pcall(() => STORE.GetAsync(shardName(index)));
+    if (ok) {
+     shards[index] = normalize(value);
+    } else {
+     failed = true;
+     warn("[PetExistService] DataStore read failed for " + shardName(index) + ": " + tostring(value));
+    }
+
+    remaining--;
+    if (remaining === 0) {
+     if (!failed && revision === shardRevision) {
+      shardSnapshot = shards;
+      shardSnapshotExpiresAt = os.clock() + CACHE_SECONDS;
+      shardSnapshotRetryAt = 0;
+     } else {
+      shardSnapshot = undefined;
+      shardSnapshotExpiresAt = 0;
+      // Avoid retry storms when DataStore is temporarily unavailable.
+      shardSnapshotRetryAt = os.clock() + 1;
+     }
+     shardSnapshotLoading = false;
+     shardSnapshotReady.Fire();
+    }
+   });
+  }
+
+  while (shardSnapshotLoading) shardSnapshotReady.Event.Wait();
+  if (shardSnapshot && shardSnapshotExpiresAt > os.clock()) return shardSnapshot;
+  return undefined;
+}
 
 function variantKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
  return pet.PetId + ":" + (pet.Shiny ? "Shiny" : "") + (pet.Variant ?? "Normal");
@@ -69,6 +126,10 @@ export const PetExistService: ServiceModule & {
    }));
    if (ok) {
     for (const [cacheKey] of cache) cache.delete(cacheKey);
+    shardRevision++;
+    shardSnapshot = undefined;
+    shardSnapshotExpiresAt = 0;
+    shardSnapshotRetryAt = 0;
     return true;
    }
    warn("[PetExistService] DataStore update failed for " + id + ": " + tostring(result));
@@ -80,15 +141,11 @@ export const PetExistService: ServiceModule & {
   const key = petId + ":" + (shiny ? "Shiny" : "") + variant;
   const cached = cache.get(key);
   if (cached && cached.ExpiresAt > os.clock()) return cached.Count;
+  const shards = getShardSnapshot();
+  if (!shards) return undefined;
+
   let total = 0;
-  for (let index = 0; index < SHARD_COUNT; index++) {
-   const [ok, value] = pcall(() => STORE.GetAsync(shardName(index)));
-   if (!ok) {
-    warn("[PetExistService] DataStore read failed: " + tostring(value));
-    return undefined;
-   }
-   total += normalize(value).Counts[key] ?? 0;
-  }
+  for (const shard of shards) total += shard.Counts[key] ?? 0;
   cache.set(key, { Count: total, ExpiresAt: os.clock() + CACHE_SECONDS });
   return total;
  },

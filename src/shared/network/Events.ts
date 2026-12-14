@@ -139,7 +139,7 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	RequestDataSnapshot: { PerSecond: 1, Burst: 5 },
 	GetPlayerData: { PerSecond: 1, Burst: 4 },
 	RequestPetVisuals: { PerSecond: 1, Burst: 3 },
-	GetPetExist: { PerSecond: 2, Burst: 5 },
+	GetPetExist: { PerSecond: 8, Burst: 16 },
 	HatchPets: { PerSecond: 2, Burst: 4 },
 	BuyGemEgg: { PerSecond: 1, Burst: 2 },
 	SetPetEquipped: { PerSecond: 5, Burst: 10 },
