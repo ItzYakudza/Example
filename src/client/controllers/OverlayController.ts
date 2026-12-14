@@ -44,10 +44,10 @@ const CONFIG = {
 	DefaultWidth: 302,
 	PointerGap: 14,
 	ScreenPadding: 10,
-	OpenScale: 0.85,
-	OpenDuration: 0.14,
-	SwitchScale: 0.88,
-	SwitchDuration: 0.11,
+	OpenScale: 0.72,
+	OpenDuration: 0.16,
+	SwitchScale: 0.84,
+	SwitchDuration: 0.12,
 	FollowDuration: 0.08,
 	SwitchWindow: 0.18,
 	ExitDuration: 0.12,
@@ -509,6 +509,7 @@ export class OverlayObject {
 	private shadow?: ImageLabel;
 	private shineClip?: Frame;
 	private openTween?: Tween;
+	private rotationTween?: Tween;
 	private positionTween?: Tween;
 	private positionTweenTarget?: Vector2;
 
@@ -836,6 +837,9 @@ export class OverlayObject {
 		this.openTween?.Cancel();
 		this.openTween?.Destroy();
 		this.openTween = undefined;
+		this.rotationTween?.Cancel();
+		this.rotationTween?.Destroy();
+		this.rotationTween = undefined;
 		if (this.Template && this.ready) {
 			const position = this.Template.Position;
 			lastHiddenPosition = new Vector2(position.X.Offset, position.Y.Offset);
@@ -995,9 +999,11 @@ export class OverlayObject {
 			this.ready = true;
 			const target = this.computeTarget(finalSize);
 			template.AnchorPoint = target.anchorPoint;
-			// Place the overlay at its final pointer position before the next render.
-			// Never reuse the previous overlay's position: that causes a visible travel across the screen.
-			template.Position = UDim2.fromOffset(target.position.X, target.position.Y);
+			// Start slightly closer to the pointer, then spring outward to the final position.
+			const entranceOffset = new Vector2(target.anchorPoint.X === 1 ? 8 : -8, target.anchorPoint.Y === 1 ? 8 : -8);
+			const entrancePosition = target.position.sub(entranceOffset);
+			template.Position = UDim2.fromOffset(entrancePosition.X, entrancePosition.Y);
+			template.Rotation = target.anchorPoint.X === 1 ? 4 : -4;
 			template.Visible = true;
 			this.positionTweenTarget = target.position;
 			this.syncShadow();
@@ -1007,15 +1013,40 @@ export class OverlayObject {
 			this.openTween?.Destroy();
 			this.openTween = TweenService.Create(
 				scale,
-				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				new TweenInfo(this.quickSwitch ? CONFIG.SwitchDuration : CONFIG.OpenDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 				{ Scale: viewportScale },
 			);
 			this.openTween.Play();
+
+			this.rotationTween?.Cancel();
+			this.rotationTween?.Destroy();
+			this.rotationTween = TweenService.Create(
+				template,
+				new TweenInfo(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Rotation: 0 },
+			);
+			this.rotationTween.Play();
+
+			this.positionTween?.Cancel();
+			this.positionTween?.Destroy();
+			const entranceTween = TweenService.Create(
+				template,
+				new TweenInfo(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+				{ Position: UDim2.fromOffset(math.round(target.position.X), math.round(target.position.Y)) },
+			);
+			this.positionTween = entranceTween;
+			entranceTween.Completed.Once(() => {
+				if (this.positionTween !== entranceTween) return;
+				this.positionTween = undefined;
+				entranceTween.Destroy();
+			});
+			entranceTween.Play();
 			this.refreshDividers();
 			return;
 		}
 
 		this.UpdatePosition(false);
+		this.syncShadow();
 
 		this.validateElapsed += deltaTime;
 		if (this.validateElapsed >= CONFIG.ValidateInterval) {
