@@ -5,6 +5,7 @@
 export const Assets = {
 	clickButton: "rbxassetid://140686348457525",
 	shinyStar: "rbxassetid://114839053080424",
+	rightArrow: "rbxassetid://71815051456494",
 	baseCurrency: "rbxassetid://78797984578368",
 	gem: "rbxassetid://86846001889494",
 	eggOpener: "rbxassetid://97483917193250",
