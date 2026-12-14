@@ -62,7 +62,7 @@ const NODE_HEIGHT = HEX_HEIGHT + 24;
 const CANVAS_PADDING = 72;
 const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
-const MIN_ZOOM = 0.65;
+const MIN_ZOOM = 0.8;
 const MAX_ZOOM = 1.5;
 const INITIAL_ZOOM_BOOST = 1.15;
 const UI_FONT = Font.fromEnum(Enum.Font.GothamBlack);
@@ -620,8 +620,7 @@ function UpgradeNodeCard(
 			TextWrapped: true,
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
-			0: create("UIScale")({ Scale: () => 1 / math.sqrt(math.max(zoom(), 0.01)) }),
-			1: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
+			0: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
 		}),
 		4:
 			node.Type === "Category"
