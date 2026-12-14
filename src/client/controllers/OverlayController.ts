@@ -35,6 +35,8 @@ export interface OverlayBlockOptions {
 export type OverlayBuilder = (overlay: OverlayObject) => void;
 export type DynamicTextUpdater = () => string;
 
+const DEBUG_OVERLAY = true;
+
 const CONFIG = {
 	ReferenceHeight: 1080,
 	MinScale: 0.65,
@@ -517,8 +519,41 @@ export class OverlayObject {
 	private waitFrames = 0;
 	private previousLayoutSize = Vector2.zero;
 	private stableLayoutFrames = 0;
+	private debugLayoutFrames = 0;
 	private destroyed = false;
 	private bound = false;
+
+	private debugState(event: string, detail = ""): void {
+		if (!DEBUG_OVERLAY) return;
+		const camera = Workspace.CurrentCamera;
+		const holder = this.Template;
+		const mouse = UserInputService.GetMouseLocation();
+		const inset = GuiService.GetGuiInset()[0];
+		const sourcePosition = this.Object.AbsolutePosition;
+		const sourceSize = this.Object.AbsoluteSize;
+		print(
+			"[OverlayController]",
+			os.clock(),
+			event,
+			this.Object.GetFullName(),
+			detail,
+			"mode=", this.pointerMode,
+			"pointer=", pointerPosition,
+			"mouse=", mouse,
+			"inset=", inset,
+			"mouseMinusInset=", mouse.sub(inset),
+			"viewport=", camera?.ViewportSize,
+			"source=", sourcePosition, sourceSize,
+			"sourceVisible=", isObjectShown(this.Object),
+			"holderVisible=", holder?.Visible,
+			"holderPosition=", holder?.Position,
+			"holderAbsolute=", holder?.AbsolutePosition, holder?.AbsoluteSize,
+			"anchor=", holder?.AnchorPoint,
+			"scale=", this.uiScale?.Scale,
+			"ready=", this.ready,
+			"stableFrames=", this.stableLayoutFrames,
+		);
+	}
 
 	public constructor(object: GuiObject, data?: Record<string, unknown>) {
 		this.Object = object;
@@ -723,9 +758,11 @@ export class OverlayObject {
 		this.waitFrames = 0;
 		this.previousLayoutSize = Vector2.zero;
 		this.stableLayoutFrames = 0;
+		this.debugLayoutFrames = 0;
 		this.pointerMode = lastPointerMode;
 		if (this.pointerMode === "Mouse") pointerPosition = UserInputService.GetMouseLocation();
 		this.quickSwitch = os.clock() - lastHiddenAt < CONFIG.SwitchWindow;
+		this.debugState("SHOW_CREATED", `quickSwitch=${this.quickSwitch}`);
 		if (this.quickSwitch) clearGhosts();
 		// Stay offscreen until AutomaticSize has produced the real size; the first visible frame is already placed correctly.
 		holder.AnchorPoint = Vector2.zero;
@@ -774,12 +811,14 @@ export class OverlayObject {
 			if (descendant.IsA("GuiObject")) descendant.Interactable = false;
 		}
 
+		this.debugState("SHOW_BUILT_HIDDEN");
 		this.visibleConnections.push(RunService.RenderStepped.Connect((deltaTime) => this.step(deltaTime)));
 		return this;
 	}
 
 	/** `instant` skips the exit animation (used when another tooltip takes over or the source is gone). */
 	public Hide(instant = false): this {
+		this.debugState("HIDE", `instant=${instant}`);
 		for (const connection of this.visibleConnections) connection.Disconnect();
 		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
 		this.openTween?.Cancel();
@@ -818,6 +857,7 @@ export class OverlayObject {
 		this.bindingConnections.push(object.MouseEnter.Connect(() => {
 			lastPointerMode = "Mouse";
 			pointerPosition = UserInputService.GetMouseLocation();
+			this.debugState("MOUSE_ENTER");
 			this.Show();
 		}));
 		this.bindingConnections.push(object.MouseLeave.Connect(() => {
@@ -889,6 +929,10 @@ export class OverlayObject {
 
 		if (!this.ready) {
 			// Wait until AutomaticSize has finished all layout passes before revealing the overlay.
+			this.debugLayoutFrames++;
+			if (this.debugLayoutFrames <= 12 || unscaled.sub(this.previousLayoutSize).Magnitude > 0.5) {
+				this.debugState("LAYOUT_WAIT", `frame=${this.debugLayoutFrames} absolute=${template.AbsoluteSize} unscaled=${unscaled}`);
+			}
 			if (unscaled.X <= 1 || unscaled.Y <= 1) {
 				this.previousLayoutSize = Vector2.zero;
 				this.stableLayoutFrames = 0;
@@ -913,6 +957,7 @@ export class OverlayObject {
 			template.Position = UDim2.fromOffset(target.position.X, target.position.Y);
 			this.positionTweenTarget = target.position;
 			template.Visible = true;
+			this.debugState("FIRST_VISIBLE", `target=${target.position} anchor=${target.anchorPoint} layout=${unscaled}`);
 
 			this.openTween?.Cancel();
 			this.openTween?.Destroy();
@@ -958,6 +1003,7 @@ export class OverlayObject {
 		// Snap both properties together when flipping sides; tweening Position after
 		// changing the anchor makes the overlay jump by its full width or height.
 		if (instant || anchorChanged) {
+			this.debugState("POSITION_SNAP", `instant=${instant} anchorChanged=${anchorChanged} target=${target.position} targetAnchor=${target.anchorPoint}`);
 			this.positionTween?.Cancel();
 			this.positionTween?.Destroy();
 			this.positionTween = undefined;
@@ -970,6 +1016,7 @@ export class OverlayObject {
 		const previousTarget = this.positionTweenTarget;
 		if (previousTarget && target.position.sub(previousTarget).Magnitude < 2) return this;
 
+		this.debugState("POSITION_TWEEN", `target=${target.position} previous=${previousTarget}`);
 		this.positionTween?.Cancel();
 		this.positionTween?.Destroy();
 		this.positionTweenTarget = target.position;
