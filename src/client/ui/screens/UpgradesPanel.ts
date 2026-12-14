@@ -1271,7 +1271,7 @@ export function UpgradesPanel() {
 
 	let disposeMap: (() => void) | undefined;
 	let viewportSizeConnection: RBXScriptConnection | undefined;
- 	let mapGeneration = 0;
+	let mapGeneration = 0;
 	let focusConnection: RBXScriptConnection | undefined;
 
 	const cancelFocus = () => {
