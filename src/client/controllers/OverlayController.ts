@@ -711,10 +711,11 @@ export class OverlayObject {
 
 		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.shadowEnabled, this.textOutlineColor);
 		const { holder, blocks, scale } = buildHolder(this.style);
+		// Hide before parenting so the holder can never render its initial offscreen state.
+		holder.Visible = false;
 		holder.Name = "Overlay_" + this.Object.Name;
 		holder.Parent = getScreenGui();
 		this.Template = holder;
-		holder.Visible = false;
 		this.container = blocks;
 		this.uiScale = scale;
 		this.ready = false;
