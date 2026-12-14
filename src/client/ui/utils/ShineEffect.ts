@@ -1,5 +1,6 @@
 import { TweenService } from "@rbxts/services";
 import { create } from "@rbxts/vide";
+import { Assets } from "client/ui/theme/Assets";
 
 export interface ShineEffectProps {
 	visible?: boolean;
@@ -28,6 +29,17 @@ export function ShineEffect(props: ShineEffectProps = {}): Frame {
 				new NumberSequenceKeypoint(0.5, 0.18),
 				new NumberSequenceKeypoint(1, 1),
 			]),
+		}),
+		1: create("ImageLabel")({
+			Name: "ShinyStar",
+			Size: UDim2.fromScale(0.34, 0.34),
+			Position: UDim2.fromScale(0.5, 0.5),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundTransparency: 1,
+			Image: Assets.shinyStar,
+			ImageColor3: Color3.fromRGB(255, 255, 255),
+			ImageTransparency: 0.18,
+			ScaleType: Enum.ScaleType.Fit,
 		}),
 	});
 	const tween = TweenService.Create(shine, new TweenInfo(
