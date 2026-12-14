@@ -1209,8 +1209,6 @@ export function PetsPanel() {
 			MouseEnter: animation.mouseEnter,
 			MouseLeave: animation.mouseLeave,
 			0: scale,
-			1: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
-			2: create("UIStroke")({ Color: Color3.fromRGB(8, 10, 14), Thickness: 1, Transparency: 0.25 }),
 		});
 		const face = create("TextButton")({
 			Name: "Button",
@@ -1295,8 +1293,7 @@ export function PetsPanel() {
 				const id = contextPetId();
 				const record = id ? PetController.getPet(id) : undefined;
 				return !record || record.Locked || record.Equipped;
-			}),
-			4: makeContextMenuButton("Equip", () => {
+			}, 2),4: makeContextMenuButton("Equip", () => {
 				const id = contextPetId();
 				return id && PetController.getPet(id)?.Equipped ? "Unequip" : "Equip";
 			}, () => {
