@@ -515,6 +515,8 @@ export class OverlayObject {
 
 	private validateElapsed = 0;
 	private waitFrames = 0;
+	private previousLayoutSize = Vector2.zero;
+	private stableLayoutFrames = 0;
 	private destroyed = false;
 	private bound = false;
 
@@ -718,6 +720,8 @@ export class OverlayObject {
 		this.ready = false;
 		this.validateElapsed = 0;
 		this.waitFrames = 0;
+		this.previousLayoutSize = Vector2.zero;
+		this.stableLayoutFrames = 0;
 		this.pointerMode = lastPointerMode;
 		if (this.pointerMode === "Mouse") pointerPosition = UserInputService.GetMouseLocation();
 		this.quickSwitch = os.clock() - lastHiddenAt < CONFIG.SwitchWindow;
@@ -883,16 +887,23 @@ export class OverlayObject {
 
 
 		if (!this.ready) {
-			// AutomaticSize needs a layout pass before the real size is known; stay offscreen until then.
+			// Wait until AutomaticSize has finished all layout passes before revealing the overlay.
 			if (unscaled.X <= 1 || unscaled.Y <= 1) {
-				// Safety net: if the layout does not resolve while parked offscreen, let it measure beside the pointer.
-				this.waitFrames++;
-				if (this.waitFrames === 3) {
-					const pointer = this.currentPointer();
-					template.Position = UDim2.fromOffset(pointer.X, pointer.Y);
-				}
+				this.previousLayoutSize = Vector2.zero;
+				this.stableLayoutFrames = 0;
 				return;
 			}
+
+			if (unscaled.sub(this.previousLayoutSize).Magnitude <= 0.5) {
+				this.stableLayoutFrames++;
+			} else {
+				this.previousLayoutSize = unscaled;
+				this.stableLayoutFrames = 0;
+			}
+
+			// Require several consecutive stable frames to avoid showing at an intermediate size.
+			if (this.stableLayoutFrames < 3) return;
+
 			this.ready = true;
 			const target = this.computeTarget(unscaled);
 			template.AnchorPoint = target.anchorPoint;
