@@ -1308,7 +1308,7 @@ export function UpgradesPanel() {
 		focusValueY.Value = panY();
 		focusChangedX = focusValueX.GetPropertyChangedSignal("Value").Connect(() => panX(focusValueX!.Value));
 		focusChangedY = focusValueY.GetPropertyChangedSignal("Value").Connect(() => panY(focusValueY!.Value));
-		const info = new TweenInfo(0.017, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+		const info = new TweenInfo(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out);
 		focusTweenX = TweenService.Create(focusValueX, info, { Value: targetX });
 		focusTweenY = TweenService.Create(focusValueY, info, { Value: targetY });
 		focusTweenX.Play();
