@@ -814,7 +814,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 		Position: () =>
 			UDim2.fromOffset(
 				position.X + NODE_WIDTH / 2,
-				position.Y + 18 * (1 - math.clamp(revealProgress(), 0, 1)) + NODE_HEIGHT / 2,
+				position.Y + 8 * (1 - quintOut(math.clamp(revealProgress(), 0, 1))) + NODE_HEIGHT / 2,
 			),
 		BackgroundTransparency: 1,
 		Visible: visible,
