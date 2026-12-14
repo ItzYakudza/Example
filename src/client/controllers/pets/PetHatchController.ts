@@ -167,7 +167,7 @@ function openEgg(id: string, choice: number) {
 	hatch(choice);
 }
 
-function finishPendingReveal(pets: PetRecord[], eggId: string) {
+function revealHatchedPets(pets: PetRecord[], eggId: string) {
 	const egg = getEgg(eggId);
 	if (!egg) { revealing(false); stopAutoHatch(); return; }
 	resultPets(pets);
