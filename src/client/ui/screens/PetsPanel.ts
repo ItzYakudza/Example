@@ -265,7 +265,7 @@ export function PetsPanel() {
 		});
 	}
 
-	function openContextMenu(id: string, target: GuiObject, clickPosition: Vector3) {
+	function openContextMenu(id: string, clickPosition: Vector3) {
 		if (!contextMenu || !leftPanel) return;
 		if (contextPetId() === id && contextMenu.Visible) {
 			closeContextMenu();
@@ -469,7 +469,7 @@ export function PetsPanel() {
 		const faceButton = action.FindFirstChild("FaceButton", true) as TextButton | undefined;
 		if (faceButton) {
 			cleanup(faceButton.InputBegan.Connect((input) => {
-				if (input.UserInputType === Enum.UserInputType.MouseButton2) openContextMenu(id, action, input.Position);
+				if (input.UserInputType === Enum.UserInputType.MouseButton2) openContextMenu(id, input.Position);
 			}));
 		}
 
