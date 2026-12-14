@@ -36,9 +36,9 @@ import { UpgradeProgress } from "shared/data/PlayerData";
 import { Badge } from "client/ui/components/Badge";
 
 // Строгие пропорции правильного Flat-Top шестиугольника (Width = Height * 2 / sqrt(3))
-const HEX_HEIGHT = 240;
+const HEX_HEIGHT = 150;
 const HEX_WIDTH = math.round(HEX_HEIGHT * (2 / math.sqrt(3)));
-const HEX_GAP = 14;
+const HEX_GAP = 4;
 
 const UPGRADE_MOTION = {
 	nodeRevealDuration: 0.28,
