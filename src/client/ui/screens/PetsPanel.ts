@@ -1,4 +1,4 @@
-import { TweenService } from "@rbxts/services";
+import { GuiService, TweenService } from "@rbxts/services";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
@@ -283,25 +283,27 @@ export function PetsPanel() {
 		const panelPosition = leftPanel.AbsolutePosition;
 		const panelSize = leftPanel.AbsoluteSize;
 		const menuSize = contextMenu.AbsoluteSize;
-		let x = clickPosition.X - panelPosition.X + 12;
-		let y = clickPosition.Y - panelPosition.Y;
-		if (x + menuSize.X > panelSize.X - 8) x = clickPosition.X - panelPosition.X - menuSize.X - 12;
-		 x = math.clamp(x, 8, math.max(8, panelSize.X - menuSize.X - 8));
-		y = math.clamp(y, 8, math.max(8, panelSize.Y - menuSize.Y - 8));
+		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
+		let x = pointer.X - panelPosition.X + 14;
+		let y = pointer.Y - panelPosition.Y;
+		if (x + menuSize.X > panelSize.X - 10) x = pointer.X - panelPosition.X - menuSize.X - 14;
+		 x = math.clamp(x, 10, math.max(10, panelSize.X - menuSize.X - 10));
+		y = math.clamp(y, 10, math.max(10, panelSize.Y - menuSize.Y - 10));
 		contextMenu.Position = UDim2.fromOffset(x, y);
 		task.defer(() => {
 			if (transition !== contextMenuTransition || !contextMenu || contextPetId() !== id || !leftPanel) return;
 			const size = contextMenu.AbsoluteSize;
-			let px = clickPosition.X - leftPanel.AbsolutePosition.X + 12;
-			let py = clickPosition.Y - leftPanel.AbsolutePosition.Y;
-			if (px + size.X > leftPanel.AbsoluteSize.X - 8) px = clickPosition.X - leftPanel.AbsolutePosition.X - size.X - 12;
-			px = math.clamp(px, 8, math.max(8, leftPanel.AbsoluteSize.X - size.X - 8));
-			py = math.clamp(py, 8, math.max(8, leftPanel.AbsoluteSize.Y - size.Y - 8));
+			const currentPointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
+			let px = currentPointer.X - leftPanel.AbsolutePosition.X + 14;
+			let py = currentPointer.Y - leftPanel.AbsolutePosition.Y;
+			if (px + size.X > leftPanel.AbsoluteSize.X - 10) px = currentPointer.X - leftPanel.AbsolutePosition.X - size.X - 14;
+			px = math.clamp(px, 10, math.max(10, leftPanel.AbsoluteSize.X - size.X - 10));
+			py = math.clamp(py, 10, math.max(10, leftPanel.AbsoluteSize.Y - size.Y - 10));
 			contextMenu.Position = UDim2.fromOffset(px, py);
-			contextMenuTween = TweenService.Create(contextMenu, new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency: 0.2 });
+			contextMenuTween = TweenService.Create(contextMenu, new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency: 0.12 });
 			contextMenuTween.Play();
-			if (contextMenuScale) TweenService.Create(contextMenuScale, new TweenInfo(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 }).Play();
-			if (contextMenuStroke) TweenService.Create(contextMenuStroke, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency: 0.15 }).Play();
+			if (contextMenuScale) TweenService.Create(contextMenuScale, new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 }).Play();
+			if (contextMenuStroke) TweenService.Create(contextMenuStroke, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency: 0.12 }).Play();
 		});
 	}
 
@@ -803,7 +805,7 @@ export function PetsPanel() {
 			AnchorPoint: new Vector2(1, 0.5),
 			BackgroundTransparency: 1,
 			Text: "✕",
-			TextSize: 15,
+			TextSize: 18,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(125, 135, 155),
 			Visible: () => query() !== "",
@@ -1082,10 +1084,10 @@ export function PetsPanel() {
 		const scale = create("UIScale")({ Scale: 1 }) as UIScale;
 		const button = create("TextButton")({
 			Name: name,
-			Size: UDim2.fromOffset(0, 30),
+			Size: UDim2.fromOffset(0, 40),
 			AutomaticSize: Enum.AutomaticSize.X,
-			BackgroundColor3: BLACK,
-			BackgroundTransparency: 0.34,
+			BackgroundColor3: Color3.fromRGB(61, 76, 101),
+			BackgroundTransparency: 0.16,
 			BorderSizePixel: 0,
 			Text: text,
 			TextSize: 15,
@@ -1097,8 +1099,8 @@ export function PetsPanel() {
 			Selectable: true,
 			ZIndex: 101,
 			Activated: () => { if (!disabled()) onClick(); },
-			0: create("UICorner")({ CornerRadius: new UDim(0, 4) }),
-			1: create("UIPadding")({ PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12) }),
+			0: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
+			1: create("UIPadding")({ PaddingLeft: new UDim(0, 16), PaddingRight: new UDim(0, 16) }),
 			2: scale,
 		}) as TextButton;
 		let hover = false;
@@ -1111,10 +1113,10 @@ export function PetsPanel() {
 			scaleTween?.Cancel();
 			scaleTween?.Destroy();
 			buttonTween = TweenService.Create(button, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				BackgroundTransparency: pressed ? 0.12 : hover ? 0.22 : 0.34,
+				BackgroundTransparency: pressed ? 0.04 : hover ? 0.09 : 0.16,
 			});
 			scaleTween = TweenService.Create(scale, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Scale: pressed ? 0.96 : hover ? 1.035 : 1,
+				Scale: pressed ? 0.97 : hover ? 1.025 : 1,
 			});
 			buttonTween.Play();
 			scaleTween.Play();
@@ -1143,21 +1145,21 @@ export function PetsPanel() {
 	};
 
 	contextMenuScale = create("UIScale")({ Scale: 0.88 }) as UIScale;
-	contextMenuStroke = create("UIStroke")({ Color: BLACK, Thickness: 1.5, Transparency: 1 });
+	contextMenuStroke = create("UIStroke")({ Color: Color3.fromRGB(20, 29, 44), Thickness: 2, Transparency: 1 });
 	contextMenu = create("Frame")({
 		Name: "PetContextMenu",
 		Size: UDim2.fromOffset(0, 0),
 		AutomaticSize: Enum.AutomaticSize.XY,
 		Visible: false,
-		BackgroundColor3: BLACK,
+		BackgroundColor3: Color3.fromRGB(43, 55, 75),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 100,
-		0: create("UICorner")({ CornerRadius: new UDim(0, 6) }),
+		0: create("UICorner")({ CornerRadius: new UDim(0, 11) }),
 		1: contextMenuStroke,
 		2: contextMenuScale,
-		3: create("UIPadding")({ PaddingTop: new UDim(0, 6), PaddingBottom: new UDim(0, 6), PaddingLeft: new UDim(0, 6), PaddingRight: new UDim(0, 6) }),
-		4: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 3), SortOrder: Enum.SortOrder.LayoutOrder }),
+		3: create("UIPadding")({ PaddingTop: new UDim(0, 10), PaddingBottom: new UDim(0, 10), PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 10) }),
+		4: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
 		5: makeContextMenuButton("Lock", () => {
 			const record = contextPetId() ? PetController.getPet(contextPetId()!) : undefined;
 			return record?.Locked ? "Unlock" : "Lock";
