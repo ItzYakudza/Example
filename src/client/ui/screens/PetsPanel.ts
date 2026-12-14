@@ -851,13 +851,13 @@ export function PetsPanel() {
 		BackgroundTransparency: 1,
 		0: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
-			HorizontalAlignment: Enum.HorizontalAlignment.Left,
+			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
 			Padding: new UDim(0, 10),
 		}),
 		1: create("Frame")({
 			Name: "LeftDivider",
-			Size: UDim2.fromScale(0.34, 2 / 50),
+			Size: UDim2.fromScale(0.28, 2 / 50),
 			BackgroundColor3: Color3.fromRGB(185, 195, 210),
 			BorderSizePixel: 0,
 			0: create("UIGradient")({
@@ -880,7 +880,7 @@ export function PetsPanel() {
 		}),
 		3: create("Frame")({
 			Name: "RightDivider",
-			Size: UDim2.fromScale(0.34, 2 / 30),
+			Size: UDim2.fromScale(0.28, 2 / 50),
 			BackgroundColor3: Color3.fromRGB(185, 195, 210),
 			BorderSizePixel: 0,
 			0: create("UIGradient")({
