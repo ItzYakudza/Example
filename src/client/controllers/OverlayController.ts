@@ -258,7 +258,7 @@ function buildDivider(style: OverlayStyle): Frame {
 				new NumberSequenceKeypoint(0, 1),
 				new NumberSequenceKeypoint(0.38, 0),
 				new NumberSequenceKeypoint(0.62, 0),
-				new NumberSequenceKeypoint(1, 0),
+				new NumberSequenceKeypoint(1, 1),
 			]),
 		}),
 	});
