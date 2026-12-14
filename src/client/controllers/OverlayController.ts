@@ -264,10 +264,10 @@ function buildDivider(style: OverlayStyle): Frame {
 			[1]: create("UIGradient")({
 				Rotation: 0,
 				Transparency: new NumberSequence([
-					new NumberSequenceKeypoint(0, 0.65),
-					new NumberSequenceKeypoint(0.32, 0),
-					new NumberSequenceKeypoint(0.68, 0),
-					new NumberSequenceKeypoint(1, 0.65),
+					new NumberSequenceKeypoint(0, 1),
+					new NumberSequenceKeypoint(0.38, 0),
+					new NumberSequenceKeypoint(0.62, 0),
+					new NumberSequenceKeypoint(1, 1),
 				]),
 			}),
 		}),
