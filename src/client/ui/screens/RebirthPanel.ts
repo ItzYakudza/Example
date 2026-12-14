@@ -28,6 +28,18 @@ const GAP = 20;
 const COLOR_READY = Color3.fromRGB(70, 200, 100);
 const COLOR_WAIT = Color3.fromRGB(72, 78, 138);
 
+function backOut(value: number): number {
+	const c1 = 1.70158;
+	const c3 = c1 + 1;
+	const shifted = value - 1;
+	return 1 + c3 * shifted * shifted * shifted + c1 * shifted * shifted;
+}
+
+function quintOut(value: number): number {
+	const inverse = 1 - value;
+	return 1 - inverse * inverse * inverse * inverse * inverse;
+}
+
 function multiplierText(rebirths: number): string {
 	return `x${formatGrouped(clickMultiplier(rebirths))}`;
 }
@@ -54,7 +66,7 @@ function RebirthCard(
 
 	// One reveal state drives scale and position; generation guards stale stagger callbacks.
 	const revealTarget = source(0);
-	const [revealProgress] = tween(revealTarget, 0.2);
+	const [revealProgress] = tween(revealTarget, 0.16);
 	const hoverTarget = source(1);
 	const [hoverScale] = tween(hoverTarget, 0.08);
 	let wasOpen = false;
@@ -101,12 +113,13 @@ function RebirthCard(
 		Visible: () => optionIndex < slots(),
 		LayoutOrder: () => (descending() ? REBIRTH_OPTIONS.size() - 1 - optionIndex : optionIndex) + 2,
 
-		[0]: create("UIScale")({ Scale: () => revealProgress() * hoverScale() }),
+		[0]: create("UIScale")({ Scale: () => backOut(revealProgress()) * hoverScale() }),
 
 		[1]: create("Frame")({
 			Name: "CardReveal",
 			Size: UDim2.fromScale(1, 1),
-			Position: () => UDim2.fromOffset(0, 18 * (1 - math.clamp(revealProgress(), 0, 1))),
+			Position: () => UDim2.fromOffset(0, 8 * (1 - quintOut(math.clamp(revealProgress(), 0, 1)))),
+			Rotation: () => (optionIndex % 2 === 0 ? -4 : 4) * (1 - backOut(revealProgress())),
 			BackgroundTransparency: 1,
 			[0]: create("Frame")({
 			Name: "Card",
@@ -328,11 +341,12 @@ export function RebirthPanel() {
 		LayoutOrder: REBIRTH_OPTIONS.size() + 2,
 		BackgroundTransparency: 1,
 		Visible: () => slots() < REBIRTH_OPTIONS.size(),
-		[0]: create("UIScale")({ Scale: lockedHintReveal }),
+		[0]: create("UIScale")({ Scale: () => backOut(lockedHintReveal()) }),
 		[1]: create("Frame")({
 			Name: "LockedHintContent",
 			Size: UDim2.fromScale(1, 1),
-			Position: () => UDim2.fromOffset(0, 18 * (1 - math.clamp(lockedHintReveal(), 0, 1))),
+			Position: () => UDim2.fromOffset(0, 8 * (1 - quintOut(math.clamp(lockedHintReveal(), 0, 1)))),
+			Rotation: () => -4 * (1 - backOut(lockedHintReveal())),
 			BackgroundColor3: Color3.fromRGB(30, 32, 58),
 			BorderSizePixel: 0,
 			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
