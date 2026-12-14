@@ -1,6 +1,6 @@
 import { TweenService } from "@rbxts/services";
 import { getDevice } from "shared/utils/GetDevice";
-import { create, effect, source, values } from "@rbxts/vide";
+import { cleanup, create, effect, source, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Oops } from "client/ui/components/Oops";
 import { Window } from "client/ui/components/Window";
