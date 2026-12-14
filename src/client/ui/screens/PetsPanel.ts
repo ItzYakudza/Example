@@ -601,21 +601,7 @@ export function PetsPanel() {
 
 		const shiny = record()?.Shiny === true;
 		const shine = ShineEffect({ visible: shiny, duration: 1.65, delay: 0.15 });
-		const cardOutline = create("UIStroke")({
-			Color: () => isChecked(id) ? Color3.fromRGB(235, 70, 85) : equippedCard ? PET_CARD.equipped : OUTLINE,
-			Thickness: () => isChecked(id) ? PET_CARD.strokeSelected : PET_CARD.stroke,
-			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-		});
-		let stopRainbowOutline: (() => void) | undefined;
-		effect(() => {
-			if (record()?.Variant === "Rainbow") {
-				if (!stopRainbowOutline) stopRainbowOutline = Rainbow.Apply(cardOutline, 0.35);
-			} else if (stopRainbowOutline) {
-				stopRainbowOutline();
-				stopRainbowOutline = undefined;
-			}
-		});
-		cleanup(() => stopRainbowOutline?.());
+
 		const petNameLabel = create("TextLabel")({
 			Name: "PetName",
 			Size: UDim2.fromScale(0.92, 0.14),
@@ -673,10 +659,9 @@ export function PetsPanel() {
 				ImageColor3: WHITE,
 				ImageTransparency: 0.12,
 				ScaleType: Enum.ScaleType.Fit,
-				ZIndex: 2,
+				ZIndex: 0,
 				0: create("UIGradient")({ Color: () => record()?.Variant === "Rainbow" ? Theme.gradients.rainbow : rarityGradient(rarityColor()), Rotation: 90 }),
 			}),
-			2: cardOutline,
 			3: viewport,
 			13: petIcon,
 			11: shine,
@@ -876,11 +861,8 @@ export function PetsPanel() {
 			Name: "EmptyEquippedSlot",
 			Size: UDim2.fromOffset(124, 124),
 			LayoutOrder: slot,
-			BackgroundColor3: Color3.fromRGB(228, 238, 250),
-			BackgroundTransparency: 0.15,
+			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
-			0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-			1: create("UIStroke")({ Color: Color3.fromRGB(135, 165, 200), Transparency: 0.35, Thickness: 2 }),
 			2: create("ImageLabel")({
 				Name: "Pattern",
 				Size: UDim2.fromScale(0.88, 0.88),
@@ -891,7 +873,7 @@ export function PetsPanel() {
 				ImageColor3: Color3.fromRGB(145, 180, 220),
 				ImageTransparency: 0.58,
 				ScaleType: Enum.ScaleType.Fit,
-				ZIndex: 1,
+				ZIndex: 0,
 			}),
 			3: create("TextLabel")({
 				Size: UDim2.fromScale(1, 0.62),
