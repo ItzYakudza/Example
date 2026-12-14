@@ -45,6 +45,8 @@ export interface FeatureButtonProps {
 	textScaled?: boolean;
 	cornerRadius?: number;
 	layoutOrder?: number;
+	/** Base ZIndex for the button; internal layers are offset from this value. */
+	zIndex?: number;
 	disabled?: () => boolean;
 	visible?: () => boolean;
 	shine?: boolean;
@@ -88,6 +90,9 @@ export function FeatureButton(props: FeatureButtonProps) {
 	const radius = new UDim(0, cornerPx);
 	const innerRadius = new UDim(0, math.max(4, cornerPx - 1));
 	const lip = props.lipHeight ?? STYLE.LipHeight;
+	const zIndex = props.zIndex ?? 1;
+	const backZIndex = math.max(0, zIndex - 1);
+	const frontZIndex = zIndex + 1;
 	const iconSize = props.iconSize ?? STYLE.DefaultIconSize;
 	const hasIcon = props.icon !== undefined;
 	const textInset = hasIcon ? iconSize + STYLE.IconPadding * 2 : 0;
@@ -158,7 +163,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Name: "Content",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
-		ZIndex: 2,
+		ZIndex: frontZIndex,
 		...(hasIcon
 			? {
 				0: create("ImageLabel")({
@@ -169,7 +174,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 					BackgroundTransparency: 1,
 					Image: props.icon ?? "",
 					ScaleType: Enum.ScaleType.Fit,
-					ZIndex: 2,
+					ZIndex: frontZIndex,
 				}),
 			}
 			: {}),
@@ -186,7 +191,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			TextYAlignment: Enum.TextYAlignment.Center,
 			FontFace: Theme.fonts.display,
 			TextColor3: WHITE,
-			ZIndex: 2,
+			ZIndex: frontZIndex,
 			0: create("UIStroke")({
 				Color: Theme.colors.textOutline,
 				Thickness: Theme.sizes.textStrokeStrong,
@@ -238,7 +243,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		AutoButtonColor: false,
 		Active: true,
 		Selectable: true,
-		ZIndex: 1,
+		ZIndex: zIndex,
 
 		Activated: () => {
 			if (!isDisabled()) props.onClick();
@@ -270,7 +275,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		BackgroundTransparency: props.faceTransparency ?? 0,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
-		ZIndex: 0,
+		ZIndex: backZIndex,
 		0: create("UICorner")({ CornerRadius: radius }),
 		1: create("UIStroke")({
 			Color: outlineColor,
@@ -289,6 +294,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		LayoutOrder: props.layoutOrder,
+		ZIndex: zIndex,
 		Visible: props.visible,
 		MouseEnter: () => {
 			isHovered = true;
