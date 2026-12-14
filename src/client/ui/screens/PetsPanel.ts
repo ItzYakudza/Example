@@ -331,8 +331,7 @@ export function PetsPanel() {
 			if (contextMenuScale) {
 				contextMenuTween?.Cancel();
 				contextMenuTween?.Destroy();
-				contextMenuTween = TweenService.Create(contextMenuScale, new TweenInfo(0.09, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
-				contextMenuTween.Play();
+				contextMenuScale.Scale = 1;
 			}
 		}
 		return true;
@@ -360,7 +359,7 @@ export function PetsPanel() {
 		contextMenuTween?.Cancel();
 		contextMenuTween?.Destroy();
 		contextMenu.Visible = false;
-		if (contextMenuScale) contextMenuScale.Scale = 0.9;
+		if (contextMenuScale) contextMenuScale.Scale = 1;
 		task.spawn(() => {
 			for (let frame = 0; frame < 4; frame++) {
 				RunService.RenderStepped.Wait();
@@ -499,7 +498,7 @@ export function PetsPanel() {
 		const retarget = () => {
 			if (slot) slot.ZIndex = pressed || hovered ? 3 : isSelected() ? 2 : 1;
 			if (!entered) return;
-			animateCardScale(pressed ? 0.97 : hovered ? 1.035 : isSelected() ? 1.015 : 1);
+			animateCardScale(hovered ? 1.035 : isSelected() ? 1.015 : 1);
 		};
 		cleanup(() => {
 			alive = false;
@@ -541,8 +540,8 @@ export function PetsPanel() {
 				hovered = isHovered;
 				retarget();
 			},
-			onPressStart: () => { pressed = true; retarget(); },
-			onPressEnd: () => { pressed = false; retarget(); },
+			onPressStart: () => {},
+			onPressEnd: () => {},
 			onClick: () => { onCardClick(id); },
 		});
 		action.ZIndex = 4;
