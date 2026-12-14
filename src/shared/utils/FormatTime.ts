@@ -2,8 +2,8 @@
  * Universal time formatter (input = seconds, may be fractional).
  *
  * Formats:
- * - "hms"      → 00:00:00 or 00:00:00:000 (ms optional)
- * - "secMs"   → 00:00.999  (MM:SS.mmm)
+ * - "hms"      → 00:00:00 or 00:00:00:00 (centiseconds optional)
+ * - "secMs"   → 00:00.99  (MM:SS.cc)
  * - "units"   → 00d 00h 00m 00s
  */
 
@@ -18,7 +18,7 @@ export interface FormatTimeOptions {
 	pad?: boolean;
 	/** Hide zero leading units in "units" style (default false). */
 	trimLeadingZeros?: boolean;
-	/** Total width of ms digits (default 3). */
+	/** Total width of fractional-second digits (default 2). */
 	msDigits?: number;
 }
 
@@ -49,7 +49,7 @@ export function formatTime(totalSeconds: number, options: FormatTimeOptions = {}
 	const useMs = options.milliseconds ?? false;
 	const pad = options.pad ?? true;
 	const trimLeading = options.trimLeadingZeros ?? false;
-	const msDigits = options.msDigits ?? 3;
+	const msDigits = options.msDigits ?? 2;
 
 	const whole = math.floor(totalSeconds);
 	const frac = totalSeconds - whole;
@@ -99,7 +99,7 @@ export function formatHms(seconds: number, milliseconds = false): string {
 	return formatTime(seconds, { style: "hms", milliseconds });
 }
 
-/** Preset: 00:12.345 */
+/** Preset: 00:12.34 */
 export function formatSecMs(seconds: number): string {
 	return formatTime(seconds, { style: "secMs" });
 }
