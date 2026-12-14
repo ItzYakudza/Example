@@ -203,7 +203,7 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 		return;
 	}
 	revealing(true);
-	finishPendingReveal(pets, eggId);
+	revealHatchedPets(pets, eggId);
 }
 
 // ---------------------------------------------------------------------------
