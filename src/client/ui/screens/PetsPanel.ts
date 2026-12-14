@@ -6,7 +6,6 @@ import { OverlayController } from "client/controllers/OverlayController";
 import { fillViewport, PetViewport } from "client/controllers/pets/PetVisuals";
 import { ShineEffect } from "client/ui/utils/ShineEffect";
 import { Rainbow } from "client/ui/utils/Rainbow";
-import { tween } from "client/ui/utils/tween";
 import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Window } from "client/ui/components/Window";
@@ -255,7 +254,6 @@ export function PetsPanel() {
 		}
 		return records;
 	});
-	const equippedPower = derive(() => equippedPetMultiplier(equipped()));
 	const visibleOtherIds = derive(() => {
 		const q = string.lower(query());
 		const filter = quickFilter();
@@ -848,18 +846,18 @@ export function PetsPanel() {
 	// ---- team header ----
 	const equippedTitle = create("Frame")({
 		Name: "EquippedTitle",
-		Size: new UDim2(1, -40, 0, 30),
+		Size: new UDim2(1, -40, 0, 50),
 		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 		0: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
-			HorizontalAlignment: Enum.HorizontalAlignment.Center,
+			HorizontalAlignment: Enum.HorizontalAlignment.Left,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
 			Padding: new UDim(0, 10),
 		}),
 		1: create("Frame")({
 			Name: "LeftDivider",
-			Size: UDim2.fromScale(0.34, 2 / 30),
+			Size: UDim2.fromScale(0.34, 2 / 50),
 			BackgroundColor3: Color3.fromRGB(185, 195, 210),
 			BorderSizePixel: 0,
 			0: create("UIGradient")({
@@ -872,13 +870,13 @@ export function PetsPanel() {
 		}),
 		2: create("TextLabel")({
 			Name: "TeamLabel",
-			Size: UDim2.fromOffset(176, 30),
+			Size: UDim2.fromOffset(352, 50),
 			BackgroundTransparency: 1,
 			Text: () => "Your Team " + equipped().size() + "/" + equippedLimit(),
-			TextSize: 20,
+			TextSize: 40,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(40, 40, 40),
-			TextXAlignment: Enum.TextXAlignment.Center,
+			TextXAlignment: Enum.TextXAlignment.Left,
 		}),
 		3: create("Frame")({
 			Name: "RightDivider",
@@ -894,43 +892,14 @@ export function PetsPanel() {
 			}),
 		}),
 	});
-	// Team power counts up smoothly and gets one subtle emphasis tween on change.
-	const [shownPower] = tween(equippedPower, 0.45);
-	const powerScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	let powerTween: Tween | undefined;
-	let lastPower = equippedPower();
-	effect(() => {
-		const power = equippedPower();
-		if (power !== lastPower) {
-			powerTween?.Cancel();
-			powerTween?.Destroy();
-			powerScale.Scale = 1;
-			powerTween = TweenService.Create(powerScale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { Scale: 1.045 });
-			powerTween.Play();
-		}
-		lastPower = power;
-	});
-	cleanup(() => { powerTween?.Cancel(); powerTween?.Destroy(); });
-	const teamPower = create("TextLabel")({
-		Name: "TeamPower",
-		Size: UDim2.fromOffset(330, 30),
-		Position: new UDim2(1, -22, 0, 48),
-		AnchorPoint: new Vector2(1, 0),
-		BackgroundTransparency: 1,
-		Text: () => "TEAM POWER  x" + formatCompact(shownPower()),
-		TextSize: 19,
-		FontFace: Theme.fonts.display,
-		TextColor3: Color3.fromRGB(55, 135, 225),
-		TextXAlignment: Enum.TextXAlignment.Right,
-		0: powerScale,
-	});
 	const equippedHolder = create("Frame")({
 		Name: "EquippedPets",
 		Size: new UDim2(1, 0, 0, 0),
 		AutomaticSize: Enum.AutomaticSize.Y,
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
-		0: create("UIGridLayout")({
+		0: create("UIPadding")({ PaddingLeft: new UDim(0, 42) }),
+		1: create("UIGridLayout")({
 			CellSize: UDim2.fromOffset(124, 124),
 			CellPadding: UDim2.fromOffset(14, 14),
 			FillDirection: Enum.FillDirection.Horizontal,
@@ -938,8 +907,8 @@ export function PetsPanel() {
 			HorizontalAlignment: Enum.HorizontalAlignment.Left,
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
-		1: equippedCards,
-		2: emptyEquippedSlots,
+		2: equippedCards,
+		3: emptyEquippedSlots,
 	});
 
 	// ---- inventory banner: doubles as the mode indicator ----
@@ -1023,16 +992,17 @@ export function PetsPanel() {
 			AutomaticSize: Enum.AutomaticSize.Y,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
-			0: create("UIGridLayout")({
+			0: create("UIPadding")({ PaddingLeft: new UDim(0, 42) }),
+			1: create("UIGridLayout")({
 				CellSize: UDim2.fromOffset(152, 152),
 				CellPadding: UDim2.fromOffset(14, 14),
 				FillDirection: Enum.FillDirection.Horizontal,
 				FillDirectionMaxCells: INVENTORY_COLUMNS,
-				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				HorizontalAlignment: Enum.HorizontalAlignment.Left,
 				SortOrder: Enum.SortOrder.LayoutOrder,
 			}),
-			1: otherCards,
-			2: create("TextLabel")({
+			2: otherCards,
+			3: create("TextLabel")({
 				Name: "EmptyPets",
 				Size: UDim2.fromScale(1, 0.4),
 				BackgroundTransparency: 1,
@@ -1266,7 +1236,6 @@ export function PetsPanel() {
 		3: searchBox,
 		4: searchButton,
 		5: filterButtons,
-		7: teamPower,
 		10: inventory,
 		11: bottomActions,
 		12: contextMenu,
