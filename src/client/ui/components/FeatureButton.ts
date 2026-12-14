@@ -262,8 +262,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 			Color: faceGradient,
 			Rotation: 90,
 		}),
-		...(content !== undefined ? { 2: content } : {}),
-		...(shine !== undefined ? { [content !== undefined ? 3 : 2]: shine } : {}),
+		...(content !== undefined ? { 3: content } : {}),
+		...(shine !== undefined ? { 4: shine } : {}),
 	}) as TextButton;
 
 	bodyFrame = create("Frame")({
