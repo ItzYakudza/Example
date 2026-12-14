@@ -619,8 +619,7 @@ function UpgradeNodeCard(
 			TextWrapped: true,
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
-			0: create("UIScale")({ Scale: 1 }),
-			1: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
+			0: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
 		}),
 		4:
 			node.Type === "Category"
