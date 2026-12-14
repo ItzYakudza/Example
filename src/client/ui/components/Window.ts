@@ -74,7 +74,7 @@ function createDefaultClose(onClose: () => void): Frame {
 		name: "Close",
 		text: "X",
 		size: UDim2.fromOffset(76, 76),
-		position: new UDim2(1, -18, 0, 18),
+		position: new UDim2(1, -18, 0, 42),
 		anchorPoint: new Vector2(0.5, 0.5),
 		gradient: Theme.gradients.windowClose,
 		outlineColor: Theme.colors.outline,
