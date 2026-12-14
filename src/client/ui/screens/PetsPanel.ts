@@ -161,6 +161,7 @@ export function PetsPanel() {
 	let leftPanel: Frame | undefined;
 	let contextMenu: Frame | undefined;
 	let contextMenuScale: UIScale | undefined;
+	let contextMenuLayout: UIListLayout | undefined;
 	let contextMenuStroke: UIStroke | undefined;
 	let contextMenuTween: Tween | undefined;
 	let contextMenuTransition = 0;
@@ -240,6 +241,17 @@ export function PetsPanel() {
 		return false;
 	}
 
+	function updateContextMenuSize() {
+		if (!contextMenu || !contextMenuLayout) return;
+		const contentSize = contextMenuLayout.AbsoluteContentSize;
+		const horizontalPadding = 20;
+		const verticalPadding = 20;
+		contextMenu.Size = UDim2.fromOffset(
+			math.ceil(contentSize.X + horizontalPadding),
+			math.ceil(contentSize.Y + verticalPadding),
+		);
+	}
+
 	function closeContextMenu() {
 		contextPetId(undefined);
 		confirmKey("");
@@ -262,6 +274,7 @@ export function PetsPanel() {
 		contextMenuTween?.Cancel();
 		contextMenuTween?.Destroy();
 		contextMenu.Visible = true;
+		updateContextMenuSize();
 		if (contextMenuScale) contextMenuScale.Scale = 0.9;
 		// The panel is under Window's UIScale, so convert screen pixels to its local units.
 		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
@@ -1116,7 +1129,7 @@ export function PetsPanel() {
 	contextMenu = create("Frame")({
 		Name: "PetContextMenu",
 		Size: UDim2.fromOffset(0, 0),
-		AutomaticSize: Enum.AutomaticSize.XY,
+		AutomaticSize: Enum.AutomaticSize.None,
 		Visible: false,
 		BackgroundColor3: Color3.fromRGB(17, 19, 24),
 		BackgroundTransparency: 0.08,
@@ -1127,7 +1140,7 @@ export function PetsPanel() {
 		2: contextMenuScale,
 		3: contextMenuHoverScale,
 		4: create("UIPadding")({ PaddingTop: new UDim(0, 10), PaddingBottom: new UDim(0, 10), PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 10) }),
-		5: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
+		5: contextMenuLayout = create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }) as UIListLayout,
 		6: makeContextMenuButton("Lock", () => {
 			const record = contextPetId() ? PetController.getPet(contextPetId()!) : undefined;
 			return record?.Locked ? "Unlock" : "Lock";
@@ -1157,6 +1170,8 @@ export function PetsPanel() {
 			return !record || (!record.Equipped && teamFull());
 		}),
 	});
+	cleanup(contextMenuLayout!.GetPropertyChangedSignal("AbsoluteContentSize").Connect(updateContextMenuSize));
+	task.defer(updateContextMenuSize);
 	cleanup(contextMenu!.MouseEnter.Connect(contextMenuHoverAnimation.mouseEnter));
 	cleanup(contextMenu!.MouseLeave.Connect(contextMenuHoverAnimation.mouseLeave));
 	cleanup(() => contextMenuHoverAnimation.idle());
