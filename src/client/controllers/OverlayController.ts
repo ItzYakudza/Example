@@ -736,7 +736,6 @@ export class OverlayObject {
 
 		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.textOutlineColor);
 		const { holder, blocks, scale, surface } = buildHolder(this.style);
-		// The shadow is a sibling, not a child: it cannot affect AutomaticSize.
 		// Keep the holder in the viewport so Roblox can complete its layout pass;
 		// the tiny UIScale prevents it from flashing before the first measurement.
 		holder.Visible = false;
@@ -1053,7 +1052,6 @@ export class OverlayObject {
 			this.positionTween = undefined;
 			template.AnchorPoint = target.anchorPoint;
 			template.Position = UDim2.fromOffset(math.round(target.position.X), math.round(target.position.Y));
-			this.syncShadow();
 			this.positionTweenTarget = target.position;
 			return this;
 		}
