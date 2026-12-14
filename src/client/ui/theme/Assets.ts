@@ -14,6 +14,7 @@ export const Assets = {
 	quests: "rbxassetid://107442864023034",
 	stats: "rbxassetid://118110588005334",
 	upgrades: "rbxassetid://129080245178126",
+	hexagonButton: "rbxassetid://111924524240440",
 	codes: "rbxassetid://77783874858780",
 	clock: "rbxassetid://93927682673344",
 	dice: "rbxassetid://72736071404461",
