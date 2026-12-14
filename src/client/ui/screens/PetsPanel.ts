@@ -769,13 +769,7 @@ export function PetsPanel() {
 				ScaleType: Enum.ScaleType.Fit,
 				ZIndex: 0,
 			}),
-			3: create("TextLabel")({
-				Size: UDim2.fromScale(1, 0.62),
-				Position: UDim2.fromScale(0.5, 0.4),
-				AnchorPoint: new Vector2(0.5, 0.5),
-				BackgroundTransparency: 1,
-
-		}),
+,
 	);
 	const otherCards = values(derive(() => open() ? visibleOtherIds() : []), (id, index) => Card(id, index, false));
 
@@ -888,7 +882,7 @@ export function PetsPanel() {
 		}),
 		3: create("Frame")({
 			Name: "RightDivider",
-			Size: UDim2.fromScale(0.27, 2 / 30),
+			Size: UDim2.fromScale(0.34, 2 / 30),
 			BackgroundColor3: Color3.fromRGB(185, 195, 210),
 			BorderSizePixel: 0,
 			0: create("UIGradient")({
