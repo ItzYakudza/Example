@@ -428,7 +428,7 @@ export function RebirthPanel() {
 					anchorPoint: new Vector2(0.5, 0.5),
 					gradient: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
 					outlineColor: Theme.colors.outline,
-					outlineThickness: Theme.sizes.strokeStrong,
+					outlineThickness: 3,
 					cornerRadius: 8,
 					lipHeight: 4,
 					hoverScale: 1.06,
