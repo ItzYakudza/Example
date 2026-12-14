@@ -78,6 +78,10 @@ const CLICKS_TEXT_GRADIENT = new ColorSequence([
 const existCache = new Map<string, { count: number | undefined; at: number }>();
 const existPending = new Set<string>();
 
+function titleCase(text: string): string {
+	return string.upper(string.sub(text, 1, 1)) + string.lower(string.sub(text, 2));
+}
+
 function existKey(record: PetRecord): string {
 	return record.PetId + ":" + (record.Variant ?? "Normal") + ":" + (record.Shiny ? "S" : "N");
 }
@@ -321,6 +325,10 @@ export function PetsPanel() {
 		const definition = () => {
 			const current = record();
 			return current ? getPet(current.PetId) : undefined;
+		};
+		const rarityColor = () => {
+			const rarity = definition()?.Rarity;
+			return rarity ? Theme.rarity[rarity] : Theme.rarity.Common;
 		};
 		const background = () => {
 			const variant = record()?.Variant;
