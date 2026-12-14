@@ -1,6 +1,6 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { Players, TweenService, UserInputService } from "@rbxts/services";
+import { Players, RunService, TweenService, UserInputService } from "@rbxts/services";
 import { getDevice } from "shared/utils/GetDevice";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
@@ -1271,51 +1271,50 @@ export function UpgradesPanel() {
 
 	let disposeMap: (() => void) | undefined;
 	let viewportSizeConnection: RBXScriptConnection | undefined;
-	let mapGeneration = 0;
-	let focusTweenX: Tween | undefined;
-	let focusTweenY: Tween | undefined;
-	let focusValueX: NumberValue | undefined;
-	let focusValueY: NumberValue | undefined;
-	let focusChangedX: RBXScriptConnection | undefined;
-	let focusChangedY: RBXScriptConnection | undefined;
+ 	let mapGeneration = 0;
+	let focusConnection: RBXScriptConnection | undefined;
+
+	const cancelFocus = () => {
+		focusConnection?.Disconnect();
+		focusConnection = undefined;
+	};
 
 	const focusNode = (position: Vector2) => {
-		focusTweenX?.Cancel();
-		focusTweenY?.Cancel();
-		focusChangedX?.Disconnect();
-		focusChangedY?.Disconnect();
-		focusValueX?.Destroy();
-		focusValueY?.Destroy();
+		cancelFocus();
 
 		const viewportSize = getViewportSize();
 		const currentZoom = zoom();
 		const nodeCenter = position.add(new Vector2(NODE_WIDTH / 2, NODE_HEIGHT / 2));
-		// UIScale scales the canvas around its center, not its top-left corner.
-		// Offset the node from the canvas center before applying zoom.
 		const targetX = clampPan(
-			viewportSize.X / 2 - (nodeCenter.X - canvasWidth / 2) * currentZoom,
+			-(nodeCenter.X - canvasWidth / 2) * currentZoom,
 			currentZoom,
 			canvasWidth,
 			viewportSize.X,
 		);
 		const targetY = clampPan(
-			viewportSize.Y / 2 - (nodeCenter.Y - canvasHeight / 2) * currentZoom,
+			-(nodeCenter.Y - canvasHeight / 2) * currentZoom,
 			currentZoom,
 			canvasHeight,
 			viewportSize.Y,
 		);
 
-		focusValueX = new Instance("NumberValue");
-		focusValueY = new Instance("NumberValue");
-		focusValueX.Value = panX();
-		focusValueY.Value = panY();
-		focusChangedX = focusValueX.GetPropertyChangedSignal("Value").Connect(() => panX(focusValueX!.Value));
-		focusChangedY = focusValueY.GetPropertyChangedSignal("Value").Connect(() => panY(focusValueY!.Value));
-		const info = new TweenInfo(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out);
-		focusTweenX = TweenService.Create(focusValueX, info, { Value: targetX });
-		focusTweenY = TweenService.Create(focusValueY, info, { Value: targetY });
-		focusTweenX.Play();
-		focusTweenY.Play();
+		const startX = panX();
+		const startY = panY();
+		let elapsed = 0;
+		const duration = 0.38;
+
+		focusConnection = RunService.RenderStepped.Connect((deltaTime) => {
+			elapsed += deltaTime;
+			const alpha = quintOut(math.clamp(elapsed / duration, 0, 1));
+			panX(startX + (targetX - startX) * alpha);
+			panY(startY + (targetY - startY) * alpha);
+
+			if (elapsed >= duration) {
+				panX(targetX);
+				panY(targetY);
+				cancelFocus();
+			}
+		});
 	};
 
 	effect(() => {
@@ -1324,6 +1323,7 @@ export function UpgradesPanel() {
 		viewportSizeConnection = undefined;
 		const isOpen = open();
 		const category = selectedCategory();
+		cancelFocus();
 		OverlayController.HideAll();
 		disposeMap?.();
 		disposeMap = undefined;
@@ -1391,18 +1391,7 @@ export function UpgradesPanel() {
 		mapGeneration++;
 		viewportSizeConnection?.Disconnect();
 		viewportSizeConnection = undefined;
-		focusTweenX?.Cancel();
-		focusTweenY?.Cancel();
-		focusChangedX?.Disconnect();
-		focusChangedY?.Disconnect();
-		focusValueX?.Destroy();
-		focusValueY?.Destroy();
-		focusTweenX = undefined;
-		focusTweenY = undefined;
-		focusChangedX = undefined;
-		focusChangedY = undefined;
-		focusValueX = undefined;
-		focusValueY = undefined;
+		cancelFocus();
 		disposeMap?.();
 		disposeMap = undefined;
 	});
@@ -1466,6 +1455,7 @@ export function UpgradesPanel() {
 		if (input.UserInputType === Enum.UserInputType.Touch) {
 			touchPositions.set(input, pointer);
 			if (touchPositions.size() >= 2) {
+				cancelFocus();
 				pointerDown = false;
 				panning = false;
 				activeTouch = undefined;
@@ -1494,6 +1484,7 @@ export function UpgradesPanel() {
 			const mouse = UserInputService.GetMouseLocation();
 			if (!isInsideViewport(mouse)) return;
 
+			cancelFocus();
 			const oldZoom = zoom();
 			const currentPanX = panX();
 			const currentPanY = panY();
@@ -1525,6 +1516,7 @@ export function UpgradesPanel() {
 				const midpoint = first.add(second).div(2);
 
 				if (pinchStartDistance <= 0) {
+					cancelFocus();
 					pinchStartDistance = math.max(distance, 1);
 					pinchStartZoom = zoom();
 				} else {
@@ -1582,6 +1574,7 @@ export function UpgradesPanel() {
 
 		const dragThreshold = isTouchMove ? 12 : 6;
 		if (!panning && pointer.sub(dragStart).Magnitude >= dragThreshold) {
+			cancelFocus();
 			panning = true;
 			draggedThisPress(true);
 			lastPointer = dragStart;
