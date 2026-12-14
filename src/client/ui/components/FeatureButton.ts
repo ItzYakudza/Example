@@ -195,7 +195,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			ZIndex: 2,
 			0: create("UIStroke")({
 				Color: Theme.colors.textOutline,
-				Thickness: responsive ? Theme.sizes.textStrokeStrong * (faceButton.AbsoluteSize.X / referenceSize) : Theme.sizes.textStrokeStrong,
+				Thickness: Theme.sizes.textStrokeStrong,
 				LineJoinMode: Enum.LineJoinMode.Round,
 			}),
 		}),
@@ -280,7 +280,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		0: create("UICorner")({ CornerRadius: radius }),
 		1: create("UIStroke")({
 			Color: outlineColor,
-			Thickness: responsive ? (props.outlineThickness ?? STYLE.OutlineThickness) * (bodyFrame.AbsoluteSize.X / referenceSize) : props.outlineThickness ?? STYLE.OutlineThickness,
+			Thickness: props.outlineThickness ?? STYLE.OutlineThickness,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		}),
 		2: faceButton,
