@@ -33,7 +33,7 @@ let requestToken = 0;
 let messageToken = 0;
 /** Pet types the player owned when the current hatch was requested, used for the NEW! badge. */
 let ownedPetIds = new Set<string>();
-interface PendingReveal { Token: number; PetIds: string[]; EggId: string; }
+interface PendingReveal { Token: number; Pets: PetRecord[]; EggId: string; }
 let pendingReveal: PendingReveal | undefined;
 let revealToken = 0;
 
@@ -170,19 +170,6 @@ function openEgg(id: string, choice: number) {
 	hatch(choice);
 }
 
-function resolveHatchedPets(ids: string[]): PetRecord[] | undefined {
-	const byId = new Map<string, PetRecord>();
-	for (const pet of PetInventory.pets()) byId.set(pet.Id, pet);
-
-	const records: PetRecord[] = [];
-	for (const id of ids) {
-		const record = byId.get(id);
-		if (!record) return undefined;
-		records.push(record);
-	}
-	return records;
-}
-
 function finishPendingReveal(pets: PetRecord[], eggId: string) {
 	const egg = getEgg(eggId);
 	if (!egg) { revealing(false); stopAutoHatch(); return; }
@@ -213,7 +200,7 @@ function tryFinishPendingReveal() {
 	if (pets) finishPendingReveal(pets, pending.EggId);
 }
 
-function onHatchResult(success: boolean, message: string, petIds: string[], eggId: string) {
+function onHatchResult(success: boolean, message: string, pets: PetRecord[], eggId: string) {
 	busy(false);
 	setMessage(message);
 	if (!success) {
@@ -223,15 +210,15 @@ function onHatchResult(success: boolean, message: string, petIds: string[], eggI
 		revealing(false);
 		return;
 	}
-	if (!getEgg(eggId) || petIds.size() === 0) {
+	if (!getEgg(eggId) || pets.size() === 0) {
 		resultPets([]);
 		if (autoHatch()) task.delay(0.1, autoStep);
 		return;
 	}
 	revealing(true);
-	const pending: PendingReveal = { Token: ++revealToken, PetIds: [...petIds], EggId: eggId };
+	const pending: PendingReveal = { Token: ++revealToken, Pets: pets, EggId: eggId };
 	pendingReveal = pending;
-	tryFinishPendingReveal();
+	finishPendingReveal(pets, eggId);
 	// Keep a real failure timeout, but let DataUpdate wake the reveal immediately.
 	task.delay(REQUEST_TIMEOUT, () => {
 		if (pendingReveal !== pending || pending.Token !== revealToken) return;
@@ -329,7 +316,6 @@ function updateNearestEgg() {
 /** Registers listeners only. Anything that yields lives in start(). */
 function init() {
 	PetInventory.init();
-	PlayerDataController.onChanged.connect(() => tryFinishPendingReveal());
 	Network.onClient("PetHatchResult", onHatchResult);
 
 	UserInputService.InputBegan.Connect((input, processed) => {
