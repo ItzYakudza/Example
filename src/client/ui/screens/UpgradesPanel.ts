@@ -62,8 +62,8 @@ const NODE_HEIGHT = HEX_HEIGHT + 24;
 const CANVAS_PADDING = 72;
 const STUD_TEXTURE = "rbxassetid://112234904981076";
 const HEADER_HEIGHT = 0;
-const MIN_ZOOM = 0.8;
-const MAX_ZOOM = 1.5;
+const MIN_ZOOM = 1.0;
+const MAX_ZOOM = 3.0;
 const INITIAL_ZOOM_BOOST = 1.15;
 const UI_FONT = Font.fromEnum(Enum.Font.GothamBlack);
 
@@ -344,6 +344,7 @@ function UpgradeNodeCard(
 	position: Vector2,
 	appearDelay: number,
 	zoom: () => number,
+	focusNode: (position: Vector2) => void,
 	selectNode: (id: string | undefined) => void,
 	canSelect: () => boolean,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
@@ -507,6 +508,7 @@ function UpgradeNodeCard(
 				selectedCategoryForNode(node.Id as UpgradeCategoryId);
 			} else if (node.UpgradeId && node.Level && state.canBuy()) {
 				UpgradeController.buy(node.Id);
+				focusNode(position);
 			}
 		},
 		onHoverChange: (hovered) => {
@@ -856,6 +858,7 @@ function buildMap(
 	canSelect: () => boolean,
 	onHubActivated: () => void,
 	zoom: () => number,
+	focusNode: (position: Vector2) => void,
 	panX: () => number,
 	panY: () => number,
 ) {
@@ -1037,6 +1040,7 @@ function buildMap(
 			nodePosition,
 			revealDelays.get(node.Id) ?? 0,
 			zoom,
+			focusNode,
 			selectNode,
 			canSelect,
 			selectedCategoryForNode,
@@ -1268,6 +1272,49 @@ export function UpgradesPanel() {
 	let disposeMap: (() => void) | undefined;
 	let viewportSizeConnection: RBXScriptConnection | undefined;
 	let mapGeneration = 0;
+	let focusTweenX: Tween | undefined;
+	let focusTweenY: Tween | undefined;
+	let focusValueX: NumberValue | undefined;
+	let focusValueY: NumberValue | undefined;
+	let focusChangedX: RBXScriptConnection | undefined;
+	let focusChangedY: RBXScriptConnection | undefined;
+
+	const focusNode = (position: Vector2) => {
+		focusTweenX?.Cancel();
+		focusTweenY?.Cancel();
+		focusChangedX?.Disconnect();
+		focusChangedY?.Disconnect();
+		focusValueX?.Destroy();
+		focusValueY?.Destroy();
+
+		const viewportSize = getViewportSize();
+		const currentZoom = zoom();
+		const nodeCenter = position.add(new Vector2(NODE_WIDTH / 2, NODE_HEIGHT / 2));
+		const targetX = clampPan(
+			(viewportSize.X / 2) - nodeCenter.X * currentZoom,
+			currentZoom,
+			canvasWidth,
+			viewportSize.X,
+		);
+		const targetY = clampPan(
+			(viewportSize.Y / 2) - nodeCenter.Y * currentZoom,
+			currentZoom,
+			canvasHeight,
+			viewportSize.Y,
+		);
+
+		focusValueX = new Instance("NumberValue");
+		focusValueY = new Instance("NumberValue");
+		focusValueX.Value = panX();
+		focusValueY.Value = panY();
+		focusChangedX = focusValueX.GetPropertyChangedSignal("Value").Connect(() => panX(focusValueX!.Value));
+		focusChangedY = focusValueY.GetPropertyChangedSignal("Value").Connect(() => panY(focusValueY!.Value));
+		const info = new TweenInfo(0.017, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+		focusTweenX = TweenService.Create(focusValueX, info, { Value: targetX });
+		focusTweenY = TweenService.Create(focusValueY, info, { Value: targetY });
+		focusTweenX.Play();
+		focusTweenY.Play();
+	};
 
 	effect(() => {
 		const generation = ++mapGeneration;
@@ -1301,6 +1348,7 @@ export function UpgradesPanel() {
 					}
 				},
 				zoom,
+				focusNode,
 				panX,
 				panY,
 			);
@@ -1341,6 +1389,18 @@ export function UpgradesPanel() {
 		mapGeneration++;
 		viewportSizeConnection?.Disconnect();
 		viewportSizeConnection = undefined;
+		focusTweenX?.Cancel();
+		focusTweenY?.Cancel();
+		focusChangedX?.Disconnect();
+		focusChangedY?.Disconnect();
+		focusValueX?.Destroy();
+		focusValueY?.Destroy();
+		focusTweenX = undefined;
+		focusTweenY = undefined;
+		focusChangedX = undefined;
+		focusChangedY = undefined;
+		focusValueX = undefined;
+		focusValueY = undefined;
 		disposeMap?.();
 		disposeMap = undefined;
 	});
