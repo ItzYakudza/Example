@@ -700,7 +700,7 @@ export function PetsPanel() {
 				ScaleType: Enum.ScaleType.Fit,
 				Visible: () => stackLocked(),
 				ZIndex: 2,
-				0: usePop(() => record()?.Locked === true),
+				0: usePop(() => stackLocked()),
 			}),
 
 			9: create("ImageLabel")({
@@ -1222,12 +1222,14 @@ export function PetsPanel() {
 			ZIndex: 101,
 			0: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
 			2: makeContextMenuButton("Lock", () => {
-				const record = contextPetId() ? PetController.getPet(contextPetId()!) : undefined;
-				return record?.Locked ? "Unlock" : "Lock";
+				const id = contextPetId();
+				return id && isStackLocked(id) ? "Unlock" : "Lock";
 			}, () => {
 				const id = contextPetId();
-				const record = id ? PetController.getPet(id) : undefined;
-				if (id && record) PetController.setPetLocked(id, !record.Locked);
+				if (!id) return;
+				const stack = getStackRecords(id);
+				const locked = stack.some(pet => pet.Locked);
+				for (const pet of stack) PetController.setPetLocked(pet.Id, !locked);
 			}, () => false, 1),
 			3: makeContextMenuButton("Delete", () => {
 				const id = contextPetId();
