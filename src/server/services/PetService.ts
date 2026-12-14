@@ -193,8 +193,8 @@ function markVisualsDirty(player: Player) {
 // ---------------------------------------------------------------------------
 // Service
 // ---------------------------------------------------------------------------
-function sendHatchResult(player: Player, success: boolean, message: string, eggId: string, petIds: string[] = []) {
-	Network.fireClient("PetHatchResult", player, success, message, petIds, eggId);
+function sendHatchResult(player: Player, success: boolean, message: string, eggId: string, pets: PetRecord[] = []) {
+	Network.fireClient("PetHatchResult", player, success, message, pets, eggId);
 }
 
 export const PetService: ServiceModule & {
@@ -280,7 +280,7 @@ export const PetService: ServiceModule & {
 			return;
 		}
 		PlayerDataService.decrement(player, ["Clicks"], cost);
-		sendHatchResult(player, true, count === 1 ? "You got " + describe(added[0]) + "!" : "Hatched " + count + " pets!", eggId, added.map(pet => pet.Id));
+		sendHatchResult(player, true, count === 1 ? "You got " + describe(added[0]) + "!" : "Hatched " + count + " pets!", eggId, added);
 	},
 
 	buyGemEgg(player, offerId) {
