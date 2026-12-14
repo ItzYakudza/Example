@@ -259,7 +259,6 @@ export function PetsPanel() {
 		const record = PetController.getPet(id);
 		if (!record) return;
 		PetController.setEquipped(id, !record.Equipped);
-		closeContextMenu();
 	}
 
 	function openContextMenu(id: string, target: GuiObject, clickPosition: Vector3) {
@@ -314,15 +313,7 @@ export function PetsPanel() {
 		PetController.deletePets([id]);
 	}
 
-	cleanup(UserInputService.InputBegan.Connect((input) => {
-		if (input.UserInputType !== Enum.UserInputType.MouseButton1) return;
-		if (contextMenu?.Visible) {
-			const position = input.Position;
-			const menuPosition = contextMenu.AbsolutePosition;
-			const menuSize = contextMenu.AbsoluteSize;
-			if (position.X < menuPosition.X || position.X > menuPosition.X + menuSize.X || position.Y < menuPosition.Y || position.Y > menuPosition.Y + menuSize.Y) closeContextMenu();
-		}
-	}));
+
 
 	/** Small status badges use a short, restrained scale tween. */
 	function usePop(active: () => boolean): UIScale {
