@@ -1,12 +1,11 @@
+import { TweenService } from "@rbxts/services";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
 import { OverlayController } from "client/controllers/OverlayController";
-import { fillViewport, PetViewport, setPetFacing } from "client/controllers/pets/PetVisuals";
+import { fillViewport, PetViewport } from "client/controllers/pets/PetVisuals";
 import { ShineEffect } from "client/ui/utils/ShineEffect";
 import { Rainbow } from "client/ui/utils/Rainbow";
-import { onFrame } from "client/ui/utils/frameLoop";
-import { advanceSpring, createSpring, SpringState } from "client/ui/utils/spring";
 import { tween } from "client/ui/utils/tween";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Window } from "client/ui/components/Window";
@@ -37,11 +36,12 @@ const PET_CARD = {
 	size: 128,
 	gap: 10,
 	stroke: 3,
-	strokeSelected: 5,
+	strokeSelected: 4.5,
 	selected: Color3.fromRGB(255, 255, 255),
-	equipped: Color3.fromRGB(92, 222, 106),
-	panel: Color3.fromRGB(26, 30, 68),
-	panelDark: Color3.fromRGB(19, 22, 52),
+	equipped: Color3.fromRGB(92, 222, 156),
+	panel: Color3.fromRGB(34, 48, 76),
+	panelDark: Color3.fromRGB(24, 35, 58),
+	base: new ColorSequence(Color3.fromRGB(112, 145, 190), Color3.fromRGB(67, 94, 139)),
 	gold: GOLD_GRADIENT,
 };
 
@@ -327,19 +327,29 @@ export function PetsPanel() {
 		return true;
 	}
 
-	/** Small badge that springs in whenever `active` turns on. */
+	/** Small status badges use a short, restrained scale tween. */
 	function usePop(active: () => boolean): UIScale {
 		const ui = create("UIScale")({ Scale: active() ? 1 : 0 }) as UIScale;
-		const spring = createSpring(active() ? 1 : 0, 40, 0.42, (value) => { ui.Scale = math.max(value, 0); });
+		let currentTween: Tween | undefined;
 		let previous = active();
 		effect(() => {
 			const now = active();
 			if (now === previous) return;
 			previous = now;
-			spring.snap(0);
-			if (now) spring.set(1);
+			currentTween?.Cancel();
+			currentTween?.Destroy();
+			if (now) ui.Scale = 0;
+			currentTween = TweenService.Create(
+				ui,
+				new TweenInfo(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale: now ? 1 : 0 },
+			);
+			currentTween.Play();
 		});
-		cleanup(() => spring.destroy());
+		cleanup(() => {
+			currentTween?.Cancel();
+			currentTween?.Destroy();
+		});
 		return ui;
 	}
 
@@ -372,46 +382,48 @@ export function PetsPanel() {
 			const variant = record()?.Variant;
 			if (variant === "Gold") return PET_CARD.gold;
 			if (variant === "Rainbow") return Theme.gradients.rainbow;
-			return rarityGradient(rarityColor());
+			return PET_CARD.base;
 		};
 		const isSelected = () => selectedId() === id;
 		const deleteBlocked = () => actionMode() === "Delete" && (record()?.Locked === true || record()?.Equipped === true);
 		const cardSize = equippedCard ? 104 : 112;
 		const viewportSize = equippedCard ? 64 : 72;
 
-		// ---- motion: every card is a little spring-loaded toy ----
-		const cardScale = create("UIScale")({ Scale: 0 }) as UIScale;
-		let card: Frame | undefined;
+		// Cards use short tweens rather than spring motion, keeping the grid calm.
+		const cardScale = create("UIScale")({ Scale: 0.92 }) as UIScale;
 		let slot: Frame | undefined;
 		let alive = true;
 		let entered = false;
 		let hovered = false;
 		let pressed = false;
-		let tiltSign = 1;
-		const scaleSpring = createSpring(0, 32, 0.5, (value) => { cardScale.Scale = math.max(value, 0); });
-		const tiltSpring = createSpring(0, 26, 0.38, (value) => { if (card) card.Rotation = value; });
+		let scaleTween: Tween | undefined;
+		const animateCardScale = (target: number, duration = 0.13) => {
+			scaleTween?.Cancel();
+			scaleTween?.Destroy();
+			scaleTween = TweenService.Create(
+				cardScale,
+				new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ Scale: target },
+			);
+			scaleTween.Play();
+		};
 		const retarget = () => {
-			// A raised card must draw above its neighbours, otherwise they cover its scaled edges.
 			if (slot) slot.ZIndex = pressed || hovered ? 3 : isSelected() ? 2 : 1;
 			if (!entered) return;
-			scaleSpring.set(pressed ? 0.93 : hovered ? 1.08 : isSelected() ? 1.04 : 1);
+			animateCardScale(pressed ? 0.97 : hovered ? 1.035 : isSelected() ? 1.015 : 1);
 		};
 		cleanup(() => {
 			alive = false;
-			scaleSpring.destroy();
-			tiltSpring.destroy();
+			scaleTween?.Cancel();
+			scaleTween?.Destroy();
 		});
-		// Cards pop in one after another when the window opens or the filter changes.
 		task.delay(math.min(math.max(index() - 1, 0), CARD_INTRO_CAP) * CARD_INTRO_STEP, () => {
 			if (!alive) return;
 			entered = true;
-			scaleSpring.set(isSelected() ? 1.04 : 1);
+			animateCardScale(isSelected() ? 1.015 : 1, 0.18);
 		});
-		let wasSelected = false;
 		effect(() => {
-			const now = isSelected();
-			if (now && !wasSelected && entered) scaleSpring.kick(2.4);
-			wasSelected = now;
+			isSelected();
 			retarget();
 		});
 
@@ -429,16 +441,10 @@ export function PetsPanel() {
 			onHoverChange: (isHovered) => {
 				hovered = isHovered;
 				retarget();
-				if (isHovered) {
-					tiltSign = -tiltSign;
-					tiltSpring.kick(120 * tiltSign);
-				}
 			},
 			onPressStart: () => { pressed = true; retarget(); },
 			onPressEnd: () => { pressed = false; retarget(); },
-			onClick: () => {
-				if (!onCardClick(id)) tiltSpring.kick(380 * tiltSign);
-			},
+			onClick: () => { onCardClick(id); },
 		});
 		action.ZIndex = 4;
 
@@ -491,8 +497,8 @@ export function PetsPanel() {
 		const shiny = record()?.Shiny === true;
 		const shine = ShineEffect({ visible: shiny, duration: 1.65, delay: 0.15 });
 		const cardOutline = create("UIStroke")({
-			Color: () => isChecked(id) ? Color3.fromRGB(245, 45, 65) : isSelected() ? WHITE : equippedCard ? PET_CARD.equipped : OUTLINE,
-			Thickness: () => isChecked(id) || isSelected() ? 4.5 : 3.5,
+			Color: () => isChecked(id) ? Color3.fromRGB(235, 70, 85) : isSelected() ? rarityColor() : equippedCard ? PET_CARD.equipped : OUTLINE,
+			Thickness: () => isChecked(id) || isSelected() ? PET_CARD.strokeSelected : PET_CARD.stroke,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		});
 		let stopRainbowOutline: (() => void) | undefined;
@@ -819,18 +825,23 @@ export function PetsPanel() {
 		TextColor3: Color3.fromRGB(55, 105, 165),
 		TextXAlignment: Enum.TextXAlignment.Left,
 	});
-	// Team power counts up smoothly and bumps when it changes.
+	// Team power counts up smoothly and gets one subtle emphasis tween on change.
 	const [shownPower] = tween(equippedPower, 0.45);
 	const powerScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	const powerPop = createSpring(1, 34, 0.4, (value) => { powerScale.Scale = value; });
-	cleanup(() => powerPop.destroy());
+	let powerTween: Tween | undefined;
 	let lastPower = equippedPower();
 	effect(() => {
 		const power = equippedPower();
-		if (power > lastPower) powerPop.kick(2.6);
-		else if (power < lastPower) powerPop.kick(-1.4);
+		if (power !== lastPower) {
+			powerTween?.Cancel();
+			powerTween?.Destroy();
+			powerScale.Scale = 1;
+			powerTween = TweenService.Create(powerScale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { Scale: 1.045 });
+			powerTween.Play();
+		}
 		lastPower = power;
 	});
+	cleanup(() => { powerTween?.Cancel(); powerTween?.Destroy(); });
 	const teamPower = create("TextLabel")({
 		Name: "TeamPower",
 		Size: UDim2.fromOffset(330, 30),
@@ -869,14 +880,20 @@ export function PetsPanel() {
 	};
 	const bannerColor = () => actionMode() === "Lock" ? Color3.fromRGB(240, 170, 40) : actionMode() === "Delete" ? Color3.fromRGB(232, 55, 72) : WHITE;
 	const bannerScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	const bannerPop = createSpring(1, 36, 0.42, (value) => { bannerScale.Scale = value; });
-	cleanup(() => bannerPop.destroy());
+	let bannerTween: Tween | undefined;
 	let bannerReady = false;
 	effect(() => {
 		actionMode();
-		if (bannerReady) bannerPop.kick(2.4);
+		if (bannerReady) {
+			bannerTween?.Cancel();
+			bannerTween?.Destroy();
+			bannerScale.Scale = 1;
+			bannerTween = TweenService.Create(bannerScale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { Scale: 1.035 });
+			bannerTween.Play();
+		}
 		bannerReady = true;
 	});
+	cleanup(() => { bannerTween?.Cancel(); bannerTween?.Destroy(); });
 	const selectAllButton = makeIconButton("SelectAll", () => deletableVisible().size() > 0 && deletableVisible().every((id) => isChecked(id)) ? "NONE" : "ALL", UDim2.fromOffset(62, 28), Theme.gradients.red, () => toggleSelectAll(), {
 		position: new UDim2(1, 0, 0.5, 0), anchorPoint: new Vector2(1, 0.5), cornerRadius: 9, textSize: 14,
 		visible: () => actionMode() === "Delete",
@@ -915,7 +932,7 @@ export function PetsPanel() {
 	});
 	const inventory = create("ScrollingFrame")({
 		Name: "OtherPetsGrid",
-		Size: new UDim2(1, -36, 0, 408),
+		Size: new UDim2(1, -36, 0, 330),
 		Position: UDim2.fromOffset(18, 236),
 		BackgroundColor3: Color3.fromRGB(205, 220, 245),
 		BackgroundTransparency: 0.55,
@@ -975,10 +992,9 @@ export function PetsPanel() {
 	};
 	const selectedBackground = () => {
 		const current = selected();
-		if (!current) return BLUE_PANEL;
-		if (current.Variant === "Gold") return PET_CARD.gold;
-		if (current.Variant === "Rainbow") return Theme.gradients.rainbow;
-		return rarityGradient(selectedRarityColor());
+		if (current?.Variant === "Gold") return PET_CARD.gold;
+		if (current?.Variant === "Rainbow") return Theme.gradients.rainbow;
+		return BLUE_PANEL;
 	};
 	const selectedExist = () => {
 		existVersion();
@@ -1047,9 +1063,8 @@ export function PetsPanel() {
 
 	previewViewport.ZIndex = 2;
 	const previewPopScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	previewPopScale.Parent = previewViewport;
-	const previewPop = createSpring(1, 30, 0.42, (value) => { previewPopScale.Scale = math.max(value, 0.05); });
-	cleanup(() => previewPop.destroy());
+	previewPopScale.Parent = previewVisual;
+	let previewTween: Tween | undefined;
 	let previewReady = false;
 	effect(() => {
 		const id = selectedId();
@@ -1060,36 +1075,20 @@ export function PetsPanel() {
 		previewIcon.Image = icon ?? "";
 		previewViewport.Visible = icon === undefined || icon === "";
 		fillViewport(previewViewport, icon ? undefined : visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
-		if (previewReady && id !== undefined) { previewPop.snap(0.78); previewPop.set(1); }
+		if (previewReady && id !== undefined) {
+			previewTween?.Cancel();
+			previewTween?.Destroy();
+			previewPopScale.Scale = 0.94;
+			previewTween = TweenService.Create(previewPopScale, new TweenInfo(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
+			previewTween.Play();
+		}
 		previewReady = true;
-
 	});
+	cleanup(() => { previewTween?.Cancel(); previewTween?.Destroy(); });
 
-	// Idle animation: the pet bobs and looks around; poking it makes it hop and spin.
+	// The preview stays still while idle; interaction gets one restrained pop.
 	const haloScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	const hop: SpringState = { value: 0, velocity: 0, target: 0 };
-	const spin: SpringState = { value: 0, velocity: 0, target: 0 };
-	let previewTime = 0;
-	let pokeSign = 1;
-	function animatePreview(deltaTime: number) {
-		previewTime += deltaTime;
-		advanceSpring(hop, 15, 0.32, deltaTime);
-		advanceSpring(spin, 9, 0.5, deltaTime);
-		haloScale.Scale = 1 + math.sin(previewTime * 2.2) * 0.05;
-		const model = previewViewport.FindFirstChildWhichIsA("WorldModel")?.FindFirstChildWhichIsA("Model");
-		const camera = previewViewport.CurrentCamera;
-		if (!model || !camera) return;
-		const yaw = math.sin(previewTime * 1.1) * 0.4 + spin.value;
-		const forward = CFrame.Angles(0, yaw, 0).VectorToWorldSpace(camera.CFrame.LookVector);
-		const bob = math.sin(previewTime * 2.3) * 0.1 + math.max(hop.value, 0);
-		setPetFacing(model, new Vector3(0, bob, 0), forward);
-	}
-	const hasSelection = derive(() => selected() !== undefined);
-	effect(() => {
-		if (!open() || !hasSelection()) return;
-		const stop = onFrame(animatePreview);
-		cleanup(stop);
-	});
+	let pokeTween: Tween | undefined;
 	const pokeButton = create("TextButton")({
 		Name: "PokePet",
 		Size: UDim2.fromOffset(205, 205),
@@ -1099,10 +1098,11 @@ export function PetsPanel() {
 		AutoButtonColor: false,
 		ZIndex: 4,
 		Activated: () => {
-			pokeSign = -pokeSign;
-			hop.velocity = 8;
-			spin.velocity = 9 * pokeSign;
-			previewPop.kick(1.2);
+			pokeTween?.Cancel();
+			pokeTween?.Destroy();
+			previewPopScale.Scale = 0.96;
+			pokeTween = TweenService.Create(previewPopScale, new TweenInfo(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
+			pokeTween.Play();
 		},
 	});
 	const halo = create("Frame")({
@@ -1407,8 +1407,8 @@ export function PetsPanel() {
 
 	const leftPanel = create("Frame")({
 		Name: "PetsInventoryWindow",
-		Size: UDim2.fromOffset(920, 720),
-		Position: UDim2.fromOffset(0, 0),
+		Size: UDim2.fromOffset(920, 640),
+		Position: UDim2.fromOffset(0, 80),
 		BackgroundColor3: WHITE,
 		BorderSizePixel: 0,
 		ClipsDescendants: false,
@@ -1428,8 +1428,8 @@ export function PetsPanel() {
 
 	const previewPanel = create("Frame")({
 		Name: "PetPreviewPanel",
-		Size: UDim2.fromOffset(340, 650),
-		Position: UDim2.fromOffset(940, 40),
+		Size: UDim2.fromOffset(340, 640),
+		Position: UDim2.fromOffset(940, 80),
 		BackgroundColor3: Color3.fromRGB(45, 105, 175),
 		BorderSizePixel: 0,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
