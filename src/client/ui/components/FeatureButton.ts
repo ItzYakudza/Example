@@ -211,7 +211,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			BackgroundColor3: WHITE,
 			BackgroundTransparency: STYLE.ShineTransparency,
 			BorderSizePixel: 0,
-			ZIndex: 2,
+			ZIndex: frontZIndex,
 		}) as Frame;
 		const sweep = TweenService.Create(
 			bar,
@@ -226,7 +226,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			BackgroundTransparency: 1,
 			ClipsDescendants: true,
 			Visible: () => !isDisabled(),
-			ZIndex: 2,
+			ZIndex: frontZIndex,
 			0: bar,
 		}) as Frame;
 	}
