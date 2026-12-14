@@ -977,16 +977,25 @@ export class OverlayObject {
 			// Require several consecutive stable frames to avoid showing at an intermediate size.
 			if (this.stableLayoutFrames < 3) return;
 
+			// Revealing the holder forces Roblox to resolve the final AutomaticSize layout.
+			// Hidden tooltips can report a stable but wildly oversized AbsoluteSize; using
+			// that stale measurement makes computeTarget clamp the tooltip to a screen edge.
+			// It is still offscreen here, and this callback finishes before the next render.
+			template.Visible = true;
+			const revealedScale = math.max(scale.Scale, 0.01);
+			const revealedSize = template.AbsoluteSize.div(revealedScale);
+			this.debugState("LAYOUT_REVEALED", `before=${unscaled} after=${revealedSize}`);
+			const finalSize = revealedSize.X > 1 && revealedSize.Y > 1 ? revealedSize : unscaled;
+
 			this.ready = true;
-			const target = this.computeTarget(unscaled);
+			const target = this.computeTarget(finalSize);
 			template.AnchorPoint = target.anchorPoint;
-			// Place the overlay at its final pointer position before making it visible.
+			// Place the overlay at its final pointer position before the next render.
 			// Never reuse the previous overlay's position: that causes a visible travel across the screen.
 			template.Position = UDim2.fromOffset(target.position.X, target.position.Y);
 			this.positionTweenTarget = target.position;
-			template.Visible = true;
 			this.syncShadow();
-			this.debugState("FIRST_VISIBLE", `target=${target.position} anchor=${target.anchorPoint} layout=${unscaled}`);
+			this.debugState("FIRST_VISIBLE", `target=${target.position} anchor=${target.anchorPoint} layout=${finalSize}`);
 
 			this.openTween?.Cancel();
 			this.openTween?.Destroy();
