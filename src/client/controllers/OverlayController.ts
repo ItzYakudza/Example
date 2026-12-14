@@ -250,7 +250,7 @@ function buildDivider(style: OverlayStyle): Frame {
 	const lineHeight = math.max(1, style.dividerHeight);
 	return create("Frame")({
 		Name: "Div",
-		Size: UDim2.fromOffset(80, lineHeight + 4),
+		Size: UDim2.fromOffset(140, lineHeight + 4),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 2,
@@ -258,7 +258,7 @@ function buildDivider(style: OverlayStyle): Frame {
 			Name: "Line",
 			AnchorPoint: new Vector2(0.5, 0.5),
 			Position: UDim2.fromScale(0.5, 0.5),
-			Size: UDim2.fromOffset(80, lineHeight),
+			Size: new UDim2(1, 0, 0, lineHeight),
 			BackgroundColor3: style.dividerColor,
 			BorderSizePixel: 0,
 			ZIndex: 2,
@@ -642,12 +642,12 @@ export class OverlayObject {
 	private refreshDividers(): void {
 		let pending: BlockEntry | undefined;
 		let hasContent = false;
-		let maxRowWidth = 80;
+		let maxRowWidth = 140;
 		const scale = math.max(this.uiScale?.Scale ?? getViewportScale(), 0.01);
 
 		for (const entry of this.entries) {
 			if (entry.name !== "Div" && this.entryVisible(entry) && entry.frame) {
-				maxRowWidth = math.max(maxRowWidth, math.ceil(entry.frame.AbsoluteSize.X / scale));
+				maxRowWidth = math.max(maxRowWidth, entry.frame.AbsoluteSize.X / scale);
 			}
 		}
 
@@ -656,8 +656,6 @@ export class OverlayObject {
 				if (entry.frame) {
 					entry.frame.Visible = false;
 					entry.frame.Size = UDim2.fromOffset(maxRowWidth, entry.frame.Size.Y.Offset);
-					const line = entry.frame.FindFirstChild("Line");
-					if (line?.IsA("Frame")) line.Size = UDim2.fromOffset(maxRowWidth, line.Size.Y.Offset);
 				}
 				pending = entry;
 				continue;
@@ -984,7 +982,6 @@ export class OverlayObject {
 
 			// CanvasGroup keeps the complete surface invisible without disabling layout.
 			// UIScale remains at 1 until AutomaticSize has produced a valid measurement.
-			this.refreshDividers();
 			const measured = surface.AbsoluteSize;
 			if (measured.X <= 1 || measured.X > this.style.maxWidth + 10 || measured.Y <= 1 || measured.Y >= 1500) {
 				this.previousLayoutSize = Vector2.zero;
@@ -1015,6 +1012,7 @@ export class OverlayObject {
 				{ Scale: viewportScale },
 			);
 			this.openTween.Play();
+			this.refreshDividers();
 			return;
 		}
 
