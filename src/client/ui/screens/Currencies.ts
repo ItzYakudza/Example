@@ -256,6 +256,6 @@ export function Currencies() {
 
 /** Экранные позиции счётчиков для всплывающих эффектов валюты. */
 export const CURRENCIES_ANCHORS = {
-	clicks: new UDim2(0, 340, 1, -184),
-	gems: new UDim2(0, 340, 1, -80),
+	clicks: new UDim2(0, 376, 1, -184),
+	gems: new UDim2(0, 376, 1, -80),
 } as const;
