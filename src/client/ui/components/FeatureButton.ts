@@ -86,14 +86,14 @@ export function FeatureButton(props: FeatureButtonProps) {
 		const color = props.outlineColor;
 		return typeIs(color, "function") ? color() : color ?? Theme.colors.outline;
 	};
+	const responsive = props.responsive ?? false;
+	const referenceSize = props.size.Y.Offset > 0 ? props.size.Y.Offset : 76;
 	const cornerPx = props.cornerRadius ?? math.min(12, Theme.sizes.cornerButton);
+	const cornerScale = cornerPx / referenceSize;
 	const radius = responsive ? new UDim(cornerScale, 0) : new UDim(0, cornerPx);
 	const innerRadius = responsive ? new UDim(math.max(4, cornerPx - 1) / referenceSize, 0) : new UDim(0, math.max(4, cornerPx - 1));
 	const lip = props.lipHeight ?? STYLE.LipHeight;
-	const responsive = props.responsive ?? false;
-	const referenceSize = props.size.Y.Offset > 0 ? props.size.Y.Offset : 76;
 	const lipScale = lip / referenceSize;
-	const cornerScale = cornerPx / referenceSize;
 	const iconSize = props.iconSize ?? STYLE.DefaultIconSize;
 	const hasIcon = props.icon !== undefined;
 	const textInset = hasIcon ? iconSize + STYLE.IconPadding * 2 : 0;
@@ -101,8 +101,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 	let isHovered = false;
 	let isPointerDown = false;
 	let activeInput: InputObject | undefined;
-	let bodyFrame: Frame;
-	let faceButton: TextButton;
+	let bodyFrame!: Frame;
+	let faceButton!: TextButton;
 	let uiScale: UIScale;
 	let activeTweens: Tween[] = [];
 	let tweenConnections: RBXScriptConnection[] = [];
