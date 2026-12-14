@@ -491,7 +491,7 @@ export function PetsPanel() {
 		});
 		const petIcon = create("ImageLabel")({
 			Name: "PetIcon",
-			Size: UDim2.fromOffset(viewportSize, viewportSize),
+			Size: UDim2.fromScale(viewportSize / cardSize, viewportSize / cardSize),
 			Position: UDim2.fromScale(0.5, 0.36),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
@@ -538,8 +538,9 @@ export function PetsPanel() {
 		cleanup(() => stopRainbowOutline?.());
 		const petNameLabel = create("TextLabel")({
 			Name: "PetName",
-			Size: new UDim2(1, -8, 0, 16),
-			Position: new UDim2(0, 4, 1, -34),
+			Size: UDim2.fromScale(0.92, 0.14),
+			Position: UDim2.fromScale(0.5, 0.79),
+			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Text: () => definition()?.Name ?? record()?.PetId ?? "",
 			TextSize: equippedCard ? 13 : 14,
@@ -578,8 +579,8 @@ export function PetsPanel() {
 			4: petNameLabel,
 			5: create("TextLabel")({
 				Name: "Power",
-				Size: new UDim2(1, -8, 0, 16),
-				Position: new UDim2(0, 4, 1, -2),
+				Size: UDim2.fromScale(0.92, 0.15),
+				Position: UDim2.fromScale(0.5, 0.94),
 				AnchorPoint: new Vector2(0, 1),
 				BackgroundTransparency: 1,
 				Text: () => {
@@ -595,8 +596,8 @@ export function PetsPanel() {
 			}),
 			6: create("TextLabel")({
 				Name: "VariantRibbon",
-				Size: UDim2.fromOffset(54, 14),
-				Position: new UDim2(0.5, 0, 0, 4),
+				Size: UDim2.fromScale(0.46, 0.12),
+				Position: UDim2.fromScale(0.5, 0.035),
 				AnchorPoint: new Vector2(0.5, 0),
 				BackgroundColor3: WHITE,
 				BorderSizePixel: 0,
@@ -612,8 +613,8 @@ export function PetsPanel() {
 			}),
 			7: create("ImageLabel")({
 				Name: "LockBadge",
-				Size: UDim2.fromOffset(16, 16),
-				Position: UDim2.fromOffset(4, 4),
+				Size: UDim2.fromScale(0.14, 0.14),
+				Position: UDim2.fromScale(0.035, 0.035),
 				BackgroundTransparency: 1,
 				Image: Assets.lock,
 				ImageColor3: WHITE,
@@ -624,8 +625,8 @@ export function PetsPanel() {
 			}),
 			8: create("TextLabel")({
 				Name: "EquippedCheck",
-				Size: UDim2.fromOffset(18, 18),
-				Position: new UDim2(1, -4, 0, 4),
+				Size: UDim2.fromScale(0.155, 0.155),
+				Position: UDim2.fromScale(0.965, 0.035),
 				AnchorPoint: new Vector2(1, 0),
 				BackgroundColor3: Color3.fromRGB(55, 205, 85),
 				BorderSizePixel: 0,
@@ -660,8 +661,8 @@ export function PetsPanel() {
 				}),
 			}),
 			12: create("TextLabel")({
-				Name: "ShinyBadge", Size: UDim2.fromOffset(38, 16),
-				Position: new UDim2(1, -4, 0, 22), AnchorPoint: new Vector2(1, 0),
+				Name: "ShinyBadge", Size: UDim2.fromScale(0.33, 0.14),
+				Position: UDim2.fromScale(0.965, 0.2), AnchorPoint: new Vector2(1, 0),
 				BackgroundTransparency: 1, Text: "SHINY", TextSize: 9,
 				FontFace: Theme.fonts.display, TextColor3: WHITE,
 				TextStrokeColor3: BLACK, TextStrokeTransparency: 0.25,
