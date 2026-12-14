@@ -59,8 +59,8 @@ export const PetController: ServiceModule & {
 	resultVersion: PetHatchController.resultVersion,
 	autoHatch: PetHatchController.autoHatch,
 	Init() {
-		UserInputService.InputBegan.Connect((input, gameProcessed) => {
-			if (gameProcessed || input.KeyCode !== Enum.KeyCode.F) return;
+		UserInputService.InputBegan.Connect((input) => {
+			if (input.KeyCode !== Enum.KeyCode.F) return;
 			if (UserInputService.GetFocusedTextBox()) return;
 			this.toggleInventory();
 		});
