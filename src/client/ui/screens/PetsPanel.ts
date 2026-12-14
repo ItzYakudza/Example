@@ -893,7 +893,7 @@ export function PetsPanel() {
 				ScaleType: Enum.ScaleType.Fit,
 				ZIndex: 1,
 			}),
-			2: create("TextLabel")({
+			3: create("TextLabel")({
 				Size: UDim2.fromScale(1, 0.62),
 				Position: UDim2.fromScale(0.5, 0.4),
 				AnchorPoint: new Vector2(0.5, 0.5),
@@ -903,7 +903,7 @@ export function PetsPanel() {
 				FontFace: Theme.fonts.display,
 				TextColor3: Color3.fromRGB(120, 155, 195),
 			}),
-			3: create("TextLabel")({
+			4: create("TextLabel")({
 				Size: new UDim2(1, 0, 0, 18),
 				Position: new UDim2(0, 0, 1, -5),
 				AnchorPoint: new Vector2(0, 1),
