@@ -1,3 +1,4 @@
+import { TweenService } from "@rbxts/services";
 import { getDevice } from "shared/utils/GetDevice";
 import { create, effect, source, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -158,16 +159,16 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 		},
 	);
 
-	return create("BillboardGui")({
+	const billboard = create("BillboardGui")({
 		Name: "PetEggBillboard",
-		Size: UDim2.fromOffset(410, 218),
+		Size: UDim2.fromOffset(0, 0),
 		StudsOffsetWorldSpace: EGG_BILLBOARD_WORLD_OFFSET,
 		AlwaysOnTop: true,
 		Active: true,
 		LightInfluence: 0,
 		MaxDistance: 1000,
 		Adornee: props.adornee,
-		Enabled: () => props.visible() && !props.panelOpen(),
+		Enabled: false,
 		[0]: create("Frame")({
 			Name: "EggBillboardContent",
 			Size: UDim2.fromScale(1, 1),
@@ -200,6 +201,39 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 			[1]: EggOpenButton(props),
 		}),
 	});
+
+	let visibilityTween: Tween | undefined;
+	let visibilityGeneration = 0;
+	const showSize = UDim2.fromOffset(410, 218);
+	const visibilityInfo = new TweenInfo(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out);
+	effect(() => {
+		const shouldShow = props.visible() && !props.panelOpen();
+		const generation = ++visibilityGeneration;
+		visibilityTween?.Cancel();
+		visibilityTween?.Destroy();
+		visibilityTween = undefined;
+
+		if (shouldShow) billboard.Enabled = true;
+		const tween = TweenService.Create(billboard, visibilityInfo, {
+			Size: shouldShow ? showSize : UDim2.fromOffset(0, 0),
+		});
+		visibilityTween = tween;
+		if (!shouldShow) {
+			tween.Completed.Connect(() => {
+				if (generation === visibilityGeneration && !(props.visible() && !props.panelOpen())) {
+					billboard.Enabled = false;
+				}
+			});
+		}
+		tween.Play();
+	});
+	cleanup(() => {
+		visibilityGeneration++;
+		visibilityTween?.Cancel();
+		visibilityTween?.Destroy();
+		visibilityTween = undefined;
+	});
+	return billboard;
 }
 
 function sameHatchOption(left: HatchOptionData | undefined, right: HatchOptionData | undefined): boolean {
