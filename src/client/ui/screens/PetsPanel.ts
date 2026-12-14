@@ -881,7 +881,7 @@ export function PetsPanel() {
 			BorderSizePixel: 0,
 			0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 			1: create("UIStroke")({ Color: Color3.fromRGB(135, 165, 200), Transparency: 0.35, Thickness: 2 }),
-			4: create("ImageLabel")({
+			2: create("ImageLabel")({
 				Name: "Pattern",
 				Size: UDim2.fromScale(0.88, 0.88),
 				Position: UDim2.fromScale(0.5, 0.48),
