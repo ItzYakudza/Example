@@ -623,7 +623,7 @@ export function PetsPanel() {
 				ImageTransparency: 0.12,
 				ScaleType: Enum.ScaleType.Fit,
 				ZIndex: 0,
-				0: create("UIGradient")({ Color: () => record()?.Variant === "Rainbow" ? Theme.gradients.rainbow : rarityGradient(rarityColor()), Rotation: 90 }),
+				0: create("UIGradient")({ Color: () => rarityGradient(rarityColor()), Rotation: 90 }),
 			}),
 			3: viewport,
 			13: petIcon,
