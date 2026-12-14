@@ -1160,6 +1160,9 @@ export function PetsPanel() {
 			onClick: () => { if (!disabled()) onClick(); },
 		});
 		button.ZIndex = 101;
+		for (const descendant of button.GetDescendants()) {
+			if (descendant.IsA("GuiObject")) descendant.ZIndex += 101;
+		}
 		return button;
 	};
 	contextMenuScale = create("UIScale")({ Scale: 0.9 }) as UIScale;
