@@ -41,9 +41,21 @@ const HEX_WIDTH = math.round(HEX_HEIGHT * (2 / math.sqrt(3))); // 176px
 const HEX_GAP = 14;
 
 const UPGRADE_MOTION = {
-	nodeRevealDuration: 0.2,
+	nodeRevealDuration: 0.16,
 	purchaseEffectDuration: 0.45,
 };
+
+function backOut(value: number): number {
+	const c1 = 1.70158;
+	const c3 = c1 + 1;
+	const shifted = value - 1;
+	return 1 + c3 * shifted * shifted * shifted + c1 * shifted * shifted;
+}
+
+function quintOut(value: number): number {
+	const inverse = 1 - value;
+	return 1 - inverse * inverse * inverse * inverse * inverse;
+}
 
 const NODE_WIDTH = HEX_WIDTH + 20;
 const NODE_HEIGHT = HEX_HEIGHT + 24;
@@ -570,12 +582,13 @@ function UpgradeNodeCard(
 		Position: () =>
 			UDim2.fromOffset(
 				position.X + NODE_WIDTH / 2,
-				position.Y + 18 * (1 - math.clamp(revealProgress(), 0, 1)) + NODE_HEIGHT / 2,
+				position.Y + 8 * (1 - quintOut(math.clamp(revealProgress(), 0, 1))) + NODE_HEIGHT / 2,
 			),
 		BackgroundTransparency: 1,
 		Visible: state.visible,
 		ZIndex: () => (isHovered() ? 2 : 1),
-		0: create("UIScale")({ Scale: () => revealProgress() * buttonAnimation.scale() }),
+		Rotation: () => 4 * (1 - backOut(revealProgress())),
+		0: create("UIScale")({ Scale: () => backOut(revealProgress()) * buttonAnimation.scale() }),
 		1: createHexagon(
 			"Hexagon",
 			HEX_WIDTH,
@@ -806,7 +819,8 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 		BackgroundTransparency: 1,
 		Visible: visible,
 		ZIndex: 2,
-		0: create("UIScale")({ Scale: revealProgress }),
+		Rotation: () => -4 * (1 - backOut(revealProgress())),
+		0: create("UIScale")({ Scale: () => backOut(revealProgress()) }),
 		1: createHexagon(
 			"MysteryHexagon",
 			HEX_WIDTH,
