@@ -878,7 +878,7 @@ export function PetsPanel() {
 	const otherDivider = create("Frame")({
 		Name: "OtherPetsDivider",
 		Size: new UDim2(1, -48, 0, 28),
-		Position: UDim2.fromOffset(24, 202),
+		Position: UDim2.fromOffset(24, 214),
 		BackgroundTransparency: 1,
 		0: create("Frame")({
 			Size: new UDim2(1, 0, 0, 2),
@@ -909,7 +909,7 @@ export function PetsPanel() {
 	const inventory = create("ScrollingFrame")({
 		Name: "OtherPetsGrid",
 		Size: new UDim2(1, -36, 0, 330),
-		Position: UDim2.fromOffset(18, 236),
+		Position: UDim2.fromOffset(18, 248),
 		BackgroundColor3: Color3.fromRGB(205, 220, 245),
 		BackgroundTransparency: 0.55,
 		BorderSizePixel: 0,
