@@ -343,6 +343,7 @@ function UpgradeNodeCard(
 	state: ReturnType<typeof getNodeState>,
 	position: Vector2,
 	appearDelay: number,
+	zoom: () => number,
 	selectNode: (id: string | undefined) => void,
 	canSelect: () => boolean,
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
@@ -619,7 +620,8 @@ function UpgradeNodeCard(
 			TextWrapped: true,
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
-			0: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
+			0: create("UIScale")({ Scale: () => 1 / math.max(zoom(), 0.01) }),
+			1: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 1.5 }),
 		}),
 		4:
 			node.Type === "Category"
@@ -1007,6 +1009,7 @@ function buildMap(
 			state,
 			nodePosition,
 			revealDelays.get(node.Id) ?? 0,
+			zoom,
 			selectNode,
 			canSelect,
 			selectedCategoryForNode,
