@@ -1223,10 +1223,13 @@ export function UpgradesPanel() {
 	raiseZIndex(bottomClose, 2);
 
 	let disposeMap: (() => void) | undefined;
+	let viewportSizeConnection: RBXScriptConnection | undefined;
 	let mapGeneration = 0;
 
 	effect(() => {
 		const generation = ++mapGeneration;
+		viewportSizeConnection?.Disconnect();
+		viewportSizeConnection = undefined;
 		const isOpen = open();
 		const category = selectedCategory();
 		OverlayController.HideAll();
@@ -1265,37 +1268,36 @@ export function UpgradesPanel() {
 		map.canvas.Parent = viewport;
 		disposeMap = destroyMap;
 
-		const viewportSize = getViewportSize();
-		const fallbackSize = new Vector2(1280, 720);
-		const width = viewportSize.X > 0 ? viewportSize.X : fallbackSize.X;
-		const height = viewportSize.Y > 0 ? viewportSize.Y : fallbackSize.Y - HEADER_HEIGHT;
-
 		canvasWidth = map.width;
 		canvasHeight = map.height;
 
-		const availableWidth = math.max(width - 48, 320);
-		const availableHeight = math.max(height - 160, 240);
-		const initialZoom = math.clamp(
-			math.min(availableWidth / map.width, availableHeight / map.height) * INITIAL_ZOOM_BOOST,
-			MIN_ZOOM,
-			MAX_ZOOM,
-		);
-		const centeredPanX = -(map.rootX - map.width / 2) * initialZoom;
-		const centeredPanY = -(map.rootY - map.height / 2) * initialZoom;
-
-		zoom(initialZoom);
-		panX(clampPan(centeredPanX, initialZoom, canvasWidth, width));
-		panY(clampPan(centeredPanY, initialZoom, canvasHeight, height));
-		task.delay(0.03, () => {
+		// Use the actual layout signal instead of guessing readiness with task.delay(0.03).
+		const updateInitialView = () => {
 			if (!open() || generation !== mapGeneration) return;
+			const viewportSize = getViewportSize();
+			if (viewportSize.X <= 0 || viewportSize.Y <= 0) return;
+			const width = viewportSize.X;
+			const height = math.max(viewportSize.Y - HEADER_HEIGHT, 1);
+			const availableWidth = math.max(width - 48, 320);
+			const availableHeight = math.max(height - 160, 240);
+			const initialZoom = math.clamp(
+				math.min(availableWidth / map.width, availableHeight / map.height) * INITIAL_ZOOM_BOOST,
+				MIN_ZOOM, MAX_ZOOM,
+			);
+			const centeredPanX = -(map.rootX - map.width / 2) * initialZoom;
+			const centeredPanY = -(map.rootY - map.height / 2) * initialZoom;
 			zoom(initialZoom);
 			panX(clampPan(centeredPanX, initialZoom, canvasWidth, width));
 			panY(clampPan(centeredPanY, initialZoom, canvasHeight, height));
-		});
+		};
+		viewportSizeConnection = viewport.GetPropertyChangedSignal("AbsoluteSize").Connect(updateInitialView);
+		updateInitialView();
 	});
 
 	cleanup(() => {
 		mapGeneration++;
+		viewportSizeConnection?.Disconnect();
+		viewportSizeConnection = undefined;
 		disposeMap?.();
 		disposeMap = undefined;
 	});
