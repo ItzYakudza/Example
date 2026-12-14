@@ -526,21 +526,21 @@ test("overlay supports icon-only and icon-text blocks with configurable icon sid
 
 test("overlay is placed before it becomes visible and only then scales in", () => {
  const overlay = read("src/client/controllers/OverlayController.ts");
- assert.match(overlay, /holder\\.Visible = false;[\\s\\S]*?holder\\.Parent = getScreenGui\\(\\);/);
- assert.match(overlay, /if \\(this\\.stableLayoutFrames < 3\\) return;[\\s\\S]*?template\\.Position = UDim2\\.fromOffset\\(target\\.position\\.X, target\\.position\\.Y\\);[\\s\\S]*?template\\.Visible = true;[\\s\\S]*?TweenService\\.Create\\([\\s\\S]*?scale/);
- assert.match(overlay, /if \\(instant \\|\\| anchorChanged\\)/);
+ assert.match(overlay, /holder\.Visible = false;[\s\S]*?holder\.Parent = getScreenGui\(\);/);
+ assert.match(overlay, /if \(this\.stableLayoutFrames < 3\) return;[\s\S]*?template\.Position = UDim2\.fromOffset\(target\.position\.X, target\.position\.Y\);[\s\S]*?template\.Visible = true;[\s\S]*?TweenService\.Create\([\s\S]*?scale/);
+ assert.match(overlay, /if \(instant \|\| anchorChanged\)/);
 });
 
 test("pet Exists requests share pending callbacks and reuse parallel shard snapshots", () => {
  const panel = read("src/client/ui/screens/PetsPanel.ts");
  const service = read("src/server/services/PetExistService.ts");
  const events = read("src/shared/network/Events.ts");
- assert.match(panel, /const existPending = new Map<string, Set<\\(\\) => void>>\\(\\)/);
- assert.match(panel, /if \\(pending\\) \\{[\\s\\S]*?pending\\.add\\(onUpdate\\)/);
- assert.match(panel, /requestExist\\(current, refreshExist\\)/);
+ assert.match(panel, /const existPending = new Map<string, Set<\(\) => void>>\(\)/);
+ assert.match(panel, /if \(pending\) \{[\s\S]*?pending\.add\(onUpdate\)/);
+ assert.match(panel, /requestExist\(current, refreshExist\)/);
  assert.doesNotMatch(panel, /EXIST_DELAY/);
- assert.match(service, /task\\.spawn\\(\\(\\) => \\{[\\s\\S]*?STORE\\.GetAsync\\(shardName\\(index\\)\\)/);
- assert.match(service, /const shards = getShardSnapshot\\(\\)/);
- assert.match(service, /shardRevision\\+\\+/);
- assert.match(events, /GetPetExist: \\{ PerSecond: 8, Burst: 16 \\}/);
+ assert.match(service, /task\.spawn\(\(\) => \{[\s\S]*?STORE\.GetAsync\(shardName\(index\)\)/);
+ assert.match(service, /const shards = getShardSnapshot\(\)/);
+ assert.match(service, /shardRevision\+\+/);
+ assert.match(events, /GetPetExist: \{ PerSecond: 8, Burst: 16 \}/);
 });
