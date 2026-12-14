@@ -46,7 +46,7 @@ const PET_CARD = {
 };
 
 const OUTLINE = Theme.colors.outline;
-const BLUE_PANEL = new ColorSequence(Color3.fromRGB(55, 165, 255), Color3.fromRGB(25, 115, 230));
+const BLUE_PANEL = new ColorSequence(Color3.fromRGB(67, 103, 158), Color3.fromRGB(37, 61, 105));
 const CONFIRM_SECONDS = 3;
 const INVENTORY_COLUMNS = 7;
 const INVENTORY_ROW_HEIGHT = 122;
@@ -1087,7 +1087,6 @@ export function PetsPanel() {
 	cleanup(() => { previewTween?.Cancel(); previewTween?.Destroy(); });
 
 	// The preview stays still while idle; interaction gets one restrained pop.
-	const haloScale = create("UIScale")({ Scale: 1 }) as UIScale;
 	let pokeTween: Tween | undefined;
 	const pokeButton = create("TextButton")({
 		Name: "PokePet",
@@ -1105,6 +1104,7 @@ export function PetsPanel() {
 			pokeTween.Play();
 		},
 	});
+	cleanup(() => { pokeTween?.Cancel(); pokeTween?.Destroy(); });
 	const halo = create("Frame")({
 		Name: "Halo",
 		Size: UDim2.fromOffset(196, 196),
@@ -1115,7 +1115,6 @@ export function PetsPanel() {
 		BorderSizePixel: 0,
 		ZIndex: 1,
 		0: create("UICorner")({ CornerRadius: new UDim(0.5, 0) }),
-		1: haloScale,
 		2: create("Frame")({
 			Name: "Core",
 			Size: UDim2.fromScale(0.72, 0.72),
