@@ -7,6 +7,7 @@ import { fillViewport, PetViewport } from "client/controllers/pets/PetVisuals";
 import { ShineEffect } from "client/ui/utils/ShineEffect";
 import { Rainbow } from "client/ui/utils/Rainbow";
 import { tween } from "client/ui/utils/tween";
+import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Window } from "client/ui/components/Window";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -1079,7 +1080,8 @@ export function PetsPanel() {
 	});
 	bindHint(storageCounter, "Pet Storage", () => storageRatio() >= 1 ? "Storage is full! Delete pets or upgrade to hatch more." : PetController.petIds().size() + " of " + storageLimit() + " pets stored.", Color3.fromRGB(255, 170, 60));
 	const makeContextMenuButton = (name: string, text: () => string, onClick: () => void, disabled: () => boolean = () => false) => {
-		const scale = create("UIScale")({ Scale: 1 }) as UIScale;
+		const animation = useButtonAnimation();
+		const scale = create("UIScale")({ Scale: animation.scale }) as UIScale;
 		const button = create("TextButton")({
 			Name: name,
 			Size: UDim2.fromOffset(0, 40),
@@ -1087,7 +1089,7 @@ export function PetsPanel() {
 			BackgroundColor3: Color3.fromRGB(38, 42, 50),
 			BackgroundTransparency: 0.38,
 			BorderSizePixel: 0,
-			Text: text,
+			Text: () => "›  " + text(),
 			TextSize: 18,
 			FontFace: Theme.fonts.bold,
 			TextColor3: () => disabled() ? Color3.fromRGB(165, 170, 180) : WHITE,
@@ -1101,39 +1103,15 @@ export function PetsPanel() {
 			1: create("UIPadding")({ PaddingLeft: new UDim(0, 16), PaddingRight: new UDim(0, 16) }),
 			2: scale,
 		}) as TextButton;
-		let hover = false;
-		let pressed = false;
-		let scaleTween: Tween | undefined;
-		const animate = () => {
-			scaleTween?.Cancel();
-			scaleTween?.Destroy();
-			scaleTween = TweenService.Create(scale, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Scale: pressed ? 0.97 : hover ? 1.025 : 1,
-			});
-			scaleTween.Play();
-		};
-		cleanup(button.MouseEnter.Connect(() => { hover = true; animate(); }));
-		cleanup(button.MouseLeave.Connect(() => { hover = false; pressed = false; animate(); }));
-		cleanup(button.InputBegan.Connect((input) => {
-			if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
-				pressed = true;
-				animate();
-			}
-		}));
-		cleanup(button.InputEnded.Connect((input) => {
-			if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
-				pressed = false;
-				animate();
-			}
-		}));
-		cleanup(() => {
-			scaleTween?.Cancel();
-			scaleTween?.Destroy();
-		});
+		cleanup(button.MouseEnter.Connect(animation.mouseEnter));
+		cleanup(button.MouseLeave.Connect(animation.mouseLeave));
+		cleanup(button.InputBegan.Connect(animation.inputBegan));
+		cleanup(() => animation.idle());
 		return button;
 	};
-
 	contextMenuScale = create("UIScale")({ Scale: 0.9 }) as UIScale;
+	const contextMenuHoverAnimation = useButtonAnimation();
+	const contextMenuHoverScale = create("UIScale")({ Scale: contextMenuHoverAnimation.scale }) as UIScale;
 	contextMenuStroke = create("UIStroke")({ Color: Color3.fromRGB(8, 10, 14), Thickness: 2, Transparency: 0.12 });
 	contextMenu = create("Frame")({
 		Name: "PetContextMenu",
@@ -1147,9 +1125,10 @@ export function PetsPanel() {
 		0: create("UICorner")({ CornerRadius: new UDim(0, 11) }),
 		1: contextMenuStroke,
 		2: contextMenuScale,
-		3: create("UIPadding")({ PaddingTop: new UDim(0, 10), PaddingBottom: new UDim(0, 10), PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 10) }),
-		4: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
-		5: makeContextMenuButton("Lock", () => {
+		3: contextMenuHoverScale,
+		4: create("UIPadding")({ PaddingTop: new UDim(0, 10), PaddingBottom: new UDim(0, 10), PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 10) }),
+		5: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
+		6: makeContextMenuButton("Lock", () => {
 			const record = contextPetId() ? PetController.getPet(contextPetId()!) : undefined;
 			return record?.Locked ? "Unlock" : "Lock";
 		}, () => {
@@ -1157,7 +1136,7 @@ export function PetsPanel() {
 			const record = id ? PetController.getPet(id) : undefined;
 			if (id && record) PetController.setPetLocked(id, !record.Locked);
 		}),
-		6: makeContextMenuButton("Delete", () => {
+		7: makeContextMenuButton("Delete", () => {
 			const id = contextPetId();
 			return id && confirmKey() === "CTX_DEL_" + id ? "Confirm Delete" : "Delete";
 		}, deleteFromContext, () => {
@@ -1165,7 +1144,7 @@ export function PetsPanel() {
 			const record = id ? PetController.getPet(id) : undefined;
 			return !record || record.Locked || record.Equipped;
 		}),
-		7: makeContextMenuButton("Equip", () => {
+		8: makeContextMenuButton("Equip", () => {
 			const id = contextPetId();
 			return id && PetController.getPet(id)?.Equipped ? "Unequip" : "Equip";
 		}, () => {
@@ -1178,6 +1157,9 @@ export function PetsPanel() {
 			return !record || (!record.Equipped && teamFull());
 		}),
 	});
+	cleanup(contextMenu!.MouseEnter.Connect(contextMenuHoverAnimation.mouseEnter));
+	cleanup(contextMenu!.MouseLeave.Connect(contextMenuHoverAnimation.mouseLeave));
+	cleanup(() => contextMenuHoverAnimation.idle());
 
 	const bottomActions = create("Frame")({
 		Name: "BottomActions",
