@@ -391,6 +391,7 @@ export function PetsPanel() {
 
 		// Cards use short tweens rather than spring motion, keeping the grid calm.
 		const cardScale = create("UIScale")({ Scale: 0.92 }) as UIScale;
+		let card: Frame | undefined;
 		let slot: Frame | undefined;
 		let alive = true;
 		let entered = false;
