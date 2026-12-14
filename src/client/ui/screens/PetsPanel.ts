@@ -405,7 +405,7 @@ export function PetsPanel() {
 		};
 		const isSelected = () => isChecked(id);
 		const deleteBlocked = () => actionMode() === "Delete" && (record()?.Locked === true || record()?.Equipped === true);
-		const cardSize = equippedCard ? 112 : 116;
+		const cardSize = equippedCard ? 124 : 140;
 		const viewportSize = equippedCard ? 76 : 80;
 
 		// Cards use short tweens rather than spring motion, keeping the grid calm.
@@ -746,7 +746,7 @@ export function PetsPanel() {
 		}),
 		(slot) => create("Frame")({
 			Name: "EmptyEquippedSlot",
-			Size: UDim2.fromOffset(112, 112),
+			Size: UDim2.fromOffset(124, 124),
 			LayoutOrder: slot,
 			BackgroundColor3: Color3.fromRGB(228, 238, 250),
 			BackgroundTransparency: 0.15,
@@ -883,14 +883,14 @@ export function PetsPanel() {
 	});
 	const equippedHolder = create("Frame")({
 		Name: "EquippedPets",
-		Size: new UDim2(1, -40, 0, 124),
+		Size: new UDim2(1, -40, 0, 136),
 		Position: UDim2.fromOffset(20, 84),
 		BackgroundTransparency: 1,
 		0: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
-			Padding: new UDim(0, 12),
+			Padding: new UDim(0, 16),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		1: equippedCards,
@@ -928,7 +928,7 @@ export function PetsPanel() {
 	const otherDivider = create("Frame")({
 		Name: "OtherPetsDivider",
 		Size: new UDim2(1, -48, 0, 28),
-		Position: UDim2.fromOffset(24, 214),
+		Position: UDim2.fromOffset(24, 226),
 		BackgroundTransparency: 1,
 		0: create("Frame")({
 			Size: new UDim2(1, 0, 0, 2),
@@ -958,8 +958,8 @@ export function PetsPanel() {
 	});
 	const inventory = create("ScrollingFrame")({
 		Name: "OtherPetsGrid",
-		Size: new UDim2(1, -36, 0, 330),
-		Position: UDim2.fromOffset(18, 248),
+		Size: new UDim2(1, -36, 0, 318),
+		Position: UDim2.fromOffset(18, 260),
 		BackgroundColor3: Color3.fromRGB(205, 220, 245),
 		BackgroundTransparency: 0.55,
 		BorderSizePixel: 0,
@@ -970,12 +970,12 @@ export function PetsPanel() {
 		ScrollingDirection: Enum.ScrollingDirection.Y,
 		ClipsDescendants: true,
 		0: create("UIPadding")({
-			PaddingTop: new UDim(0, 5), PaddingBottom: new UDim(0, 8),
+			PaddingTop: new UDim(0, 8), PaddingBottom: new UDim(0, 10),
 			PaddingLeft: new UDim(0, 6), PaddingRight: new UDim(0, 6),
 		}),
 		1: create("UIGridLayout")({
-			CellSize: UDim2.fromOffset(116, 116),
-			CellPadding: UDim2.fromOffset(8, 8),
+			CellSize: UDim2.fromOffset(140, 140),
+			CellPadding: UDim2.fromOffset(14, 14),
 			FillDirection: Enum.FillDirection.Horizontal,
 			FillDirectionMaxCells: INVENTORY_COLUMNS,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
