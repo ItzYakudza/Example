@@ -19,6 +19,8 @@ export interface WindowProps {
 	close?: Instance | false;
 	/** Replace the standard padded content container with a custom body. */
 	content?: Instance;
+	/** Disable the decorative window shadow. */
+	shadow?: boolean;
 	active?: boolean;
 	instantClose?: () => boolean;
 	isFully?: boolean;
@@ -234,20 +236,22 @@ export function Window(props: WindowProps) {
 	});
 
 
-	const shadow = new Instance("UIShadow") as Instance & {
-		BlurRadius: UDim;
-		Color: Color3;
-		Offset: UDim2;
-		Spread: UDim2;
-		Transparency: number;
-	};
-	shadow.BlurRadius = new UDim(0, 28);
-	shadow.Color = Color3.fromRGB(0, 0, 0);
-	shadow.Offset = UDim2.fromOffset(0, 14);
-	shadow.Spread = UDim2.fromOffset(16, 16);
-	shadow.Transparency = 0.28;
-	const shadowTarget = background && background.IsA("Frame") ? background : window;
-	shadow.Parent = shadowTarget;
+if (props.shadow !== false) {
+		const shadow = new Instance("UIShadow") as Instance & {
+			BlurRadius: UDim;
+			Color: Color3;
+			Offset: UDim2;
+			Spread: UDim2;
+			Transparency: number;
+		};
+		shadow.BlurRadius = new UDim(0, 28);
+		shadow.Color = Color3.fromRGB(0, 0, 0);
+		shadow.Offset = UDim2.fromOffset(0, 14);
+		shadow.Spread = UDim2.fromOffset(16, 16);
+		shadow.Transparency = 0.28;
+		const shadowTarget = background && background.IsA("Frame") ? background : window;
+		shadow.Parent = shadowTarget;
+	}
 
 	return create("Frame")({
 		Name: props.name + "Layer",
