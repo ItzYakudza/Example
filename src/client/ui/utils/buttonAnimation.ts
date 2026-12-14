@@ -21,13 +21,8 @@ export function useButtonAnimation(
 	let activeInput: InputObject | undefined;
 
 	const update = () => {
-		if (pressed && hovered) {
-			target(pressScale);
-			pressTarget(1);
-		} else {
-			target(hovered ? hoverScale : 1);
-			pressTarget(0);
-		}
+		target(hovered ? hoverScale : 1);
+		pressTarget(0);
 	};
 
 	cleanup(onPointerRelease((input) => {
@@ -42,13 +37,13 @@ export function useButtonAnimation(
 		pressProgress,
 		idle: () => { hovered = false; pressed = false; activeInput = undefined; target(1); pressTarget(0); },
 		hover: () => { hovered = true; update(); },
-		press: () => { target(pressScale); pressTarget(1); },
+		press: () => { pressTarget(0); },
 		mouseEnter: () => { hovered = true; update(); },
 		mouseLeave: () => { hovered = false; update(); },
 		inputBegan: (input: InputObject) => {
 			if (!isPrimaryPointer(input)) return;
-			pressed = true;
-			activeInput = input;
+			pressed = false;
+			activeInput = undefined;
 			update();
 		},
 	};
