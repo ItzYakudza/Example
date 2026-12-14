@@ -382,7 +382,6 @@ export function AdminPanel() {
 
 
 
-	let searchThread: thread | undefined;
 	let statsRefreshThread: thread | undefined;
 	const searchConnection = searchBox.GetPropertyChangedSignal("Text").Connect(() => {
 		if (!open()) return;
@@ -393,15 +392,10 @@ export function AdminPanel() {
 			setRowVisibility[i](false);
 		}
 		dropdownVisible(true);
-		if (searchThread) task.cancel(searchThread);
-		searchThread = task.delay(0.15, () => {
-			searchThread = undefined;
-			refreshPlayers();
-		});
+		refreshPlayers();
 	});
 	cleanup(() => {
 		searchConnection.Disconnect();
-		if (searchThread) task.cancel(searchThread);
 		if (statsRefreshThread) task.cancel(statsRefreshThread);
 	});
 	effect(() => {
@@ -409,10 +403,6 @@ export function AdminPanel() {
 			refreshGeneration++;
 			loading = false;
 			dropdownVisible(false);
-			if (searchThread) {
-				task.cancel(searchThread);
-				searchThread = undefined;
-			}
 			return;
 		}
 		dropdownVisible(true);
