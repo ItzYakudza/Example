@@ -287,7 +287,7 @@ export function PetsPanel() {
 		let x = pointer.X - panelPosition.X + 14;
 		let y = pointer.Y - panelPosition.Y;
 		if (x + menuSize.X > panelSize.X - 10) x = pointer.X - panelPosition.X - menuSize.X - 14;
-		 x = math.clamp(x, 10, math.max(10, panelSize.X - menuSize.X - 10));
+		x = math.clamp(x, 10, math.max(10, panelSize.X - menuSize.X - 10));
 		y = math.clamp(y, 10, math.max(10, panelSize.Y - menuSize.Y - 10));
 		contextMenu.Position = UDim2.fromOffset(x, y);
 		task.defer(() => {
@@ -1090,7 +1090,7 @@ export function PetsPanel() {
 			BackgroundTransparency: 0.16,
 			BorderSizePixel: 0,
 			Text: text,
-			TextSize: 15,
+			TextSize: 18,
 			FontFace: Theme.fonts.bold,
 			TextColor3: () => disabled() ? Color3.fromRGB(125, 125, 125) : WHITE,
 			TextXAlignment: Enum.TextXAlignment.Left,
