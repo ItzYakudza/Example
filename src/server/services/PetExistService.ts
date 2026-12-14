@@ -68,6 +68,7 @@ function getShardSnapshot(): PetExistShard[] | undefined {
   while (shardSnapshotLoading) shardSnapshotReady.Event.Wait();
   if (shardSnapshot && shardSnapshotExpiresAt > os.clock()) return shardSnapshot;
   return undefined;
+ }
 }
 
 function variantKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
