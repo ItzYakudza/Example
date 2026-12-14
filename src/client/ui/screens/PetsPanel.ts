@@ -156,6 +156,10 @@ export function PetsPanel() {
 	const confirmKey = source("");
 	let leftPanel: Frame | undefined;
 	let contextMenu: Frame | undefined;
+	let contextMenuScale: UIScale | undefined;
+	let contextMenuStroke: UIStroke | undefined;
+	let contextMenuTween: Tween | undefined;
+	let contextMenuTransition = 0;
 	/** First inventory row that is on screen; cards outside it keep their 3D model unloaded. */
 	const firstVisibleRow = source(0);
 	let confirmToken = 0;
@@ -226,9 +230,29 @@ export function PetsPanel() {
 	}
 
 	function closeContextMenu() {
+		if (!contextMenu || !contextMenu.Visible) {
+			contextPetId(undefined);
+			confirmKey("");
+			return;
+		}
 		contextPetId(undefined);
 		confirmKey("");
-		if (contextMenu) contextMenu.Visible = false;
+		const transition = ++contextMenuTransition;
+		contextMenuTween?.Cancel();
+		contextMenuTween?.Destroy();
+		contextMenuTween = TweenService.Create(contextMenu, new TweenInfo(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			BackgroundTransparency: 1,
+		});
+		if (contextMenuScale) {
+			const scaleTween = TweenService.Create(contextMenuScale, new TweenInfo(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale: 0.88 });
+			scaleTween.Play();
+		}
+		if (contextMenuStroke) contextMenuStroke.Transparency = 1;
+		contextMenuTween.Play();
+		task.delay(0.12, () => {
+			if (transition !== contextMenuTransition || !contextMenu || contextPetId() !== undefined) return;
+			contextMenu.Visible = false;
+		});
 	}
 
 	function onCardClick(id: string) {
@@ -238,25 +262,47 @@ export function PetsPanel() {
 		closeContextMenu();
 	}
 
-	function openContextMenu(id: string, target: GuiObject) {
+	function openContextMenu(id: string, target: GuiObject, clickPosition: Vector3) {
 		const parent = leftPanel;
 		if (!parent || !contextMenu) return;
+		if (contextPetId() === id && contextMenu.Visible) {
+			closeContextMenu();
+			return;
+		}
 		confirmKey("");
 		contextPetId(id);
+		const transition = ++contextMenuTransition;
+		contextMenuTween?.Cancel();
+		contextMenuTween?.Destroy();
 		contextMenu.Visible = true;
+		contextMenu.BackgroundTransparency = 1;
+		if (contextMenuScale) contextMenuScale.Scale = 0.88;
+		if (contextMenuStroke) contextMenuStroke.Transparency = 1;
 		task.defer(() => {
-			if (!contextMenu || contextPetId() !== id || !leftPanel) return;
-			const absolute = target.AbsolutePosition;
-			const parentAbsolute = leftPanel.AbsolutePosition;
-			const size = target.AbsoluteSize;
-			const menuWidth = contextMenu.AbsoluteSize.X;
-			const menuHeight = contextMenu.AbsoluteSize.Y;
-			let x = absolute.X - parentAbsolute.X + size.X + 8;
-			let y = absolute.Y - parentAbsolute.Y;
-			if (x + menuWidth > leftPanel.AbsoluteSize.X) x = absolute.X - parentAbsolute.X - menuWidth - 8;
-			if (y + menuHeight > leftPanel.AbsoluteSize.Y) y = leftPanel.AbsoluteSize.Y - menuHeight - 8;
-			contextMenu.Position = UDim2.fromOffset(math.max(4, x), math.max(4, y));
+			task.defer(() => {
+				if (!contextMenu || contextPetId() !== id || !leftPanel || transition !== contextMenuTransition) return;
+				const parentAbsolute = leftPanel.AbsolutePosition;
+				const menuWidth = contextMenu.AbsoluteSize.X;
+				const menuHeight = contextMenu.AbsoluteSize.Y;
+				const clickX = clickPosition.X - parentAbsolute.X;
+				const clickY = clickPosition.Y - parentAbsolute.Y;
+				let x = clickX + 12;
+				let y = clickY - 8;
+				if (x + menuWidth > leftPanel.AbsoluteSize.X - 4) x = clickX - menuWidth - 12;
+				x = math.clamp(x, 4, math.max(4, leftPanel.AbsoluteSize.X - menuWidth - 4));
+				y = math.clamp(y, 4, math.max(4, leftPanel.AbsoluteSize.Y - menuHeight - 4));
+				contextMenu.Position = UDim2.fromOffset(x, y);
+			});
 		});
+		contextMenuTween = TweenService.Create(contextMenu, new TweenInfo(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			BackgroundTransparency: 0.32,
+		});
+		contextMenuTween.Play();
+		if (contextMenuScale) {
+			const scaleTween = TweenService.Create(contextMenuScale, new TweenInfo(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
+			scaleTween.Play();
+		}
+		if (contextMenuStroke) contextMenuStroke.Transparency = 0.15;
 	}
 
 	function deleteFromContext() {
@@ -266,7 +312,6 @@ export function PetsPanel() {
 		const key = "CTX_DEL_" + id;
 		if (!askConfirm(key)) return;
 		PetController.deletePets([id]);
-		closeContextMenu();
 	}
 
 	cleanup(UserInputService.InputBegan.Connect((input) => {
@@ -315,7 +360,6 @@ export function PetsPanel() {
 		});
 		hint.SetBackgroundColor(WHITE);
 		hint.SetBackgroundGradient(Color3.fromRGB(222, 228, 244));
-		hint.SetShadowEnabled(false);
 		hint.SetRarityColor(accent);
 		cleanup(() => hint.Destroy());
 	}
@@ -400,7 +444,7 @@ export function PetsPanel() {
 		const faceButton = action.FindFirstChild("FaceButton", true) as TextButton | undefined;
 		if (faceButton) {
 			cleanup(faceButton.InputBegan.Connect((input) => {
-				if (input.UserInputType === Enum.UserInputType.MouseButton2) openContextMenu(id, action);
+				if (input.UserInputType === Enum.UserInputType.MouseButton2) openContextMenu(id, action, input.Position);
 			}));
 		}
 
@@ -618,7 +662,6 @@ export function PetsPanel() {
 		});
 		overlay.SetBackgroundColor(Color3.fromRGB(255, 255, 255));
 		overlay.SetBackgroundGradient(Color3.fromRGB(222, 228, 244));
-		overlay.SetShadowEnabled(false);
 		overlay.SetTextOutlineColor(Color3.fromRGB(0, 0, 0));
 		overlay.SetRarityColor(rarityColor());
 		cleanup(() => overlay.Destroy());
@@ -936,50 +979,95 @@ export function PetsPanel() {
 		}),
 	});
 	bindHint(storageCounter, "Pet Storage", () => storageRatio() >= 1 ? "Storage is full! Delete pets or upgrade to hatch more." : PetController.petIds().size() + " of " + storageLimit() + " pets stored.", Color3.fromRGB(255, 170, 60));
-	const makeContextMenuButton = (name: string, text: () => string, onClick: () => void, disabled: () => boolean = () => false) => create("TextButton")({
-		Name: name,
-		Size: UDim2.fromOffset(0, 30),
-		AutomaticSize: Enum.AutomaticSize.X,
-		BackgroundColor3: BLACK,
-		BackgroundTransparency: 0.12,
-		BorderSizePixel: 0,
-		Text: text,
-		TextSize: 15,
-		FontFace: Theme.fonts.bold,
-		TextColor3: () => disabled() ? Color3.fromRGB(125, 125, 125) : WHITE,
-		TextXAlignment: Enum.TextXAlignment.Left,
-		AutoButtonColor: false,
-		Active: () => !disabled(),
-		Selectable: true,
-		ZIndex: 101,
-		Activated: () => { if (!disabled()) onClick(); },
-		0: create("UICorner")({ CornerRadius: new UDim(0, 4) }),
-		1: create("UIPadding")({ PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12) }),
-	});
+	const makeContextMenuButton = (name: string, text: () => string, onClick: () => void, disabled: () => boolean = () => false) => {
+		const scale = create("UIScale")({ Scale: 1 }) as UIScale;
+		const button = create("TextButton")({
+			Name: name,
+			Size: UDim2.fromOffset(0, 30),
+			AutomaticSize: Enum.AutomaticSize.X,
+			BackgroundColor3: BLACK,
+			BackgroundTransparency: 0.34,
+			BorderSizePixel: 0,
+			Text: text,
+			TextSize: 15,
+			FontFace: Theme.fonts.bold,
+			TextColor3: () => disabled() ? Color3.fromRGB(125, 125, 125) : WHITE,
+			TextXAlignment: Enum.TextXAlignment.Left,
+			AutoButtonColor: false,
+			Active: () => !disabled(),
+			Selectable: true,
+			ZIndex: 101,
+			Activated: () => { if (!disabled()) onClick(); },
+			0: create("UICorner")({ CornerRadius: new UDim(0, 4) }),
+			1: create("UIPadding")({ PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12) }),
+			2: scale,
+		}) as TextButton;
+		let hover = false;
+		let pressed = false;
+		let buttonTween: Tween | undefined;
+		let scaleTween: Tween | undefined;
+		const animate = () => {
+			buttonTween?.Cancel();
+			buttonTween?.Destroy();
+			scaleTween?.Cancel();
+			scaleTween?.Destroy();
+			buttonTween = TweenService.Create(button, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				BackgroundTransparency: pressed ? 0.12 : hover ? 0.22 : 0.34,
+			});
+			scaleTween = TweenService.Create(scale, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Scale: pressed ? 0.96 : hover ? 1.035 : 1,
+			});
+			buttonTween.Play();
+			scaleTween.Play();
+		};
+		cleanup(button.MouseEnter.Connect(() => { hover = true; animate(); }));
+		cleanup(button.MouseLeave.Connect(() => { hover = false; pressed = false; animate(); }));
+		cleanup(button.InputBegan.Connect((input) => {
+			if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
+				pressed = true;
+				animate();
+			}
+		}));
+		cleanup(button.InputEnded.Connect((input) => {
+			if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
+				pressed = false;
+				animate();
+			}
+		}));
+		cleanup(() => {
+			buttonTween?.Cancel();
+			buttonTween?.Destroy();
+			scaleTween?.Cancel();
+			scaleTween?.Destroy();
+		});
+		return button;
+	};
 
+	contextMenuScale = create("UIScale")({ Scale: 0.88 }) as UIScale;
+	contextMenuStroke = create("UIStroke")({ Color: BLACK, Thickness: 1.5, Transparency: 1 });
 	contextMenu = create("Frame")({
 		Name: "PetContextMenu",
 		Size: UDim2.fromOffset(0, 0),
 		AutomaticSize: Enum.AutomaticSize.XY,
 		Visible: false,
 		BackgroundColor3: BLACK,
-		BackgroundTransparency: 0.22,
+		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 100,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 6) }),
-		1: create("UIStroke")({ Color: BLACK, Thickness: 1.5 }),
-		2: create("UIPadding")({ PaddingTop: new UDim(0, 6), PaddingBottom: new UDim(0, 6), PaddingLeft: new UDim(0, 6), PaddingRight: new UDim(0, 6) }),
-		3: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 3), SortOrder: Enum.SortOrder.LayoutOrder }),
-		4: makeContextMenuButton("Lock", () => {
+		1: contextMenuStroke,
+		2: contextMenuScale,
+		3: create("UIPadding")({ PaddingTop: new UDim(0, 6), PaddingBottom: new UDim(0, 6), PaddingLeft: new UDim(0, 6), PaddingRight: new UDim(0, 6) }),
+		4: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 3), SortOrder: Enum.SortOrder.LayoutOrder }),
+		5: makeContextMenuButton("Lock", () => {
 			const record = contextPetId() ? PetController.getPet(contextPetId()!) : undefined;
 			return record?.Locked ? "Unlock" : "Lock";
 		}, () => {
 			const id = contextPetId();
 			const record = id ? PetController.getPet(id) : undefined;
 			if (id && record) PetController.setPetLocked(id, !record.Locked);
-			closeContextMenu();
 		}),
-		5: makeContextMenuButton("Delete", () => {
+		6: makeContextMenuButton("Delete", () => {
 			const id = contextPetId();
 			return id && confirmKey() === "CTX_DEL_" + id ? "Confirm Delete" : "Delete";
 		}, deleteFromContext, () => {
@@ -987,14 +1075,13 @@ export function PetsPanel() {
 			const record = id ? PetController.getPet(id) : undefined;
 			return !record || record.Locked || record.Equipped;
 		}),
-		6: makeContextMenuButton("Equip", () => {
+		7: makeContextMenuButton("Equip", () => {
 			const id = contextPetId();
 			return id && PetController.getPet(id)?.Equipped ? "Unequip" : "Equip";
 		}, () => {
 			const id = contextPetId();
 			const record = id ? PetController.getPet(id) : undefined;
 			if (id && record) PetController.setEquipped(id, !record.Equipped);
-			closeContextMenu();
 		}, () => {
 			const id = contextPetId();
 			const record = id ? PetController.getPet(id) : undefined;
