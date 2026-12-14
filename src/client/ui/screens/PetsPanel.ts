@@ -472,8 +472,8 @@ export function PetsPanel() {
 		};
 		const isSelected = () => isChecked(id);
 		const deleteBlocked = () => actionMode() === "Delete" && (record()?.Locked === true || record()?.Equipped === true);
-		const cardSize = equippedCard ? 124 : 140;
-		const viewportSize = equippedCard ? 76 : 80;
+		const cardSize = equippedCard ? 124 : 152;
+		const viewportSize = equippedCard ? 76 : 88;
 
 		// Reveal motion is separate from hover/press scaling so both animations remain independent.
 		const revealProgress = source(0);
@@ -754,7 +754,7 @@ export function PetsPanel() {
 		(slot) => create("Frame")({
 			Name: "EmptyEquippedSlot",
 			Size: UDim2.fromOffset(124, 124),
-			LayoutOrder: slot,
+			LayoutOrder: 1000 + slot,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			2: create("ImageLabel")({
@@ -774,21 +774,7 @@ export function PetsPanel() {
 				Position: UDim2.fromScale(0.5, 0.4),
 				AnchorPoint: new Vector2(0.5, 0.5),
 				BackgroundTransparency: 1,
-				Text: "＋",
-				TextSize: 38,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(120, 155, 195),
-			}),
-			4: create("TextLabel")({
-				Size: new UDim2(1, 0, 0, 18),
-				Position: new UDim2(0, 0, 1, -5),
-				AnchorPoint: new Vector2(0, 1),
-				BackgroundTransparency: 1,
-				Text: "EMPTY",
-				TextSize: 11,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(120, 145, 175),
-			}),
+
 		}),
 	);
 	const otherCards = values(derive(() => open() ? visibleOtherIds() : []), (id, index) => Card(id, index, false));
@@ -868,8 +854,8 @@ export function PetsPanel() {
 	// ---- team header ----
 	const equippedTitle = create("Frame")({
 		Name: "EquippedTitle",
-		Size: UDim2.fromOffset(440, 30),
-		Position: UDim2.fromOffset(22, 48),
+		Size: new UDim2(1, -40, 0, 30),
+		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 		0: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Horizontal,
@@ -879,7 +865,7 @@ export function PetsPanel() {
 		}),
 		1: create("Frame")({
 			Name: "LeftDivider",
-			Size: UDim2.fromScale(0.27, 2 / 30),
+			Size: UDim2.fromScale(0.34, 2 / 30),
 			BackgroundColor3: Color3.fromRGB(185, 195, 210),
 			BorderSizePixel: 0,
 			0: create("UIGradient")({
@@ -894,7 +880,7 @@ export function PetsPanel() {
 			Name: "TeamLabel",
 			Size: UDim2.fromOffset(176, 30),
 			BackgroundTransparency: 1,
-			Text: () => "YOUR TEAM  " + equipped().size() + "/" + equippedLimit(),
+			Text: () => "Your Team " + equipped().size() + "/" + equippedLimit(),
 			TextSize: 20,
 			FontFace: Theme.fonts.display,
 			TextColor3: Color3.fromRGB(40, 40, 40),
@@ -955,7 +941,7 @@ export function PetsPanel() {
 			CellPadding: UDim2.fromOffset(14, 14),
 			FillDirection: Enum.FillDirection.Horizontal,
 			FillDirectionMaxCells: INVENTORY_COLUMNS,
-			HorizontalAlignment: Enum.HorizontalAlignment.Center,
+			HorizontalAlignment: Enum.HorizontalAlignment.Left,
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		1: equippedCards,
@@ -985,18 +971,12 @@ export function PetsPanel() {
 	bindHint(selectAllButton, "Select All", () => "Select every pet shown below that is not locked, or clear the selection.", Color3.fromRGB(232, 55, 72));
 	const otherDivider = create("Frame")({
 		Name: "OtherPetsDivider",
-		LayoutOrder: 2,
-		Size: new UDim2(1, -48, 0, 28),
+		LayoutOrder: 3,
+		Size: new UDim2(1, 0, 0, 18),
 		BackgroundTransparency: 1,
-		0: create("UIListLayout")({
-			FillDirection: Enum.FillDirection.Horizontal,
-			HorizontalAlignment: Enum.HorizontalAlignment.Center,
-			VerticalAlignment: Enum.VerticalAlignment.Center,
-			Padding: new UDim(0, 10),
-		}),
-		1: create("Frame")({
-			Name: "LeftDivider",
-			Size: UDim2.fromScale(0.34, 2 / 28),
+		0: create("Frame")({
+			Name: "DividerLine",
+			Size: UDim2.fromScale(1, 2 / 18),
 			BackgroundColor3: Color3.fromRGB(185, 195, 210),
 			BorderSizePixel: 0,
 			0: create("UIGradient")({
@@ -1007,36 +987,12 @@ export function PetsPanel() {
 				]),
 			}),
 		}),
-		2: create("TextLabel")({
-			Name: "OtherPetsTitle",
-			Size: UDim2.fromOffset(150, 28),
-			BackgroundTransparency: 1,
-			Text: () => actionMode() === "Lock" ? "LOCK / UNLOCK PETS" : actionMode() === "Delete" ? (checkedIds().size() > 0 ? "DELETE " + checkedIds().size() + " SELECTED" : "SELECT PETS TO DELETE") : "OTHER PETS",
-			TextSize: 19,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(40, 40, 40),
-			TextXAlignment: Enum.TextXAlignment.Center,
-			0: bannerScale,
-		}),
-		3: create("Frame")({
-			Name: "RightDivider",
-			Size: UDim2.fromScale(0.34, 2 / 28),
-			BackgroundColor3: Color3.fromRGB(185, 195, 210),
-			BorderSizePixel: 0,
-			0: create("UIGradient")({
-				Transparency: new NumberSequence([
-					new NumberSequenceKeypoint(0, 1),
-					new NumberSequenceKeypoint(0.5, 0),
-					new NumberSequenceKeypoint(1, 1),
-				]),
-			}),
-		}),
-		4: selectAllButton,
+		1: selectAllButton,
 	});
 	const inventory = create("ScrollingFrame")({
 		Name: "PetsScroll",
-		Size: new UDim2(1, -36, 0, 494),
-		Position: UDim2.fromOffset(18, 84),
+		Size: new UDim2(1, -20, 0, 510),
+		Position: UDim2.fromOffset(10, 84),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ScrollBarThickness: 8,
@@ -1047,7 +1003,7 @@ export function PetsPanel() {
 		ClipsDescendants: true,
 		0: create("UIPadding")({
 			PaddingTop: new UDim(0, 8), PaddingBottom: new UDim(0, 14),
-			PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 10),
+			PaddingLeft: new UDim(0, 4), PaddingRight: new UDim(0, 4),
 		}),
 		1: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Vertical,
@@ -1055,25 +1011,26 @@ export function PetsPanel() {
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			Padding: new UDim(0, 12),
 		}),
-		2: create("Frame")({
+		2: equippedTitle,
+		3: create("Frame")({
 			Name: "EquippedSection",
 			Size: new UDim2(1, 0, 0, 0),
 			AutomaticSize: Enum.AutomaticSize.Y,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
-			LayoutOrder: 1,
+			LayoutOrder: 2,
 			0: equippedHolder,
 		}),
-		3: otherDivider,
-		4: create("Frame")({
+		4: otherDivider,
+		5: create("Frame")({
 			Name: "InventorySection",
-			LayoutOrder: 3,
+			LayoutOrder: 4,
 			Size: new UDim2(1, 0, 0, 0),
 			AutomaticSize: Enum.AutomaticSize.Y,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			0: create("UIGridLayout")({
-				CellSize: UDim2.fromOffset(140, 140),
+				CellSize: UDim2.fromOffset(152, 152),
 				CellPadding: UDim2.fromOffset(14, 14),
 				FillDirection: Enum.FillDirection.Horizontal,
 				FillDirectionMaxCells: INVENTORY_COLUMNS,
@@ -1105,9 +1062,7 @@ export function PetsPanel() {
 		size: UDim2.fromOffset(220, 64),
 		position: UDim2.fromOffset(145, 34),
 		anchorPoint: new Vector2(0.5, 0.5),
-		textSize: 24,
-		icon: "rbxassetid://129588950123343",
-		iconSize: 30,
+		textSize: 29,
 		cornerRadius: 12,
 		gradient: () => bestAlreadyEquipped() ? Theme.gradients.red : Theme.gradients.green,
 		onClick: () => {
@@ -1317,7 +1272,6 @@ export function PetsPanel() {
 		3: searchBox,
 		4: searchButton,
 		5: filterButtons,
-		6: equippedTitle,
 		7: teamPower,
 		10: inventory,
 		11: bottomActions,
