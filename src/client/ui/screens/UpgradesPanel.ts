@@ -41,7 +41,7 @@ const HEX_WIDTH = math.round(HEX_HEIGHT * (2 / math.sqrt(3))); // 176px
 const HEX_GAP = 14;
 
 const UPGRADE_MOTION = {
-	nodeRevealDuration: 0.16,
+	nodeRevealDuration: 0.28,
 	purchaseEffectDuration: 0.45,
 };
 
@@ -780,7 +780,7 @@ function UpgradeNodeCard(
 
 function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay = 0) {
 	const revealProgressTarget = source(0);
-	const [revealProgress] = tween(revealProgressTarget, 0.2);
+	const [revealProgress] = tween(revealProgressTarget, UPGRADE_MOTION.nodeRevealDuration);
 
 	let alive = true;
 	let wasVisible = false;
