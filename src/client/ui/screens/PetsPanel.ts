@@ -185,7 +185,7 @@ function makeIconButton(name: string, text: string | (() => string), size: UDim2
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
 				ZIndex: 2,
-				[0]: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
+				[0]: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Bevel }),
 			}),
 	});
 	return FeatureButton({
@@ -643,7 +643,7 @@ export function PetsPanel() {
 				TextColor3: WHITE,
 				TextXAlignment: Enum.TextXAlignment.Right,
 				ZIndex: 2,
-				0: create("UIStroke")({ Color: BLACK, Thickness: 2.5 }),
+				0: create("UIStroke")({ Color: BLACK, Thickness: 2.5, LineJoinMode: Enum.LineJoinMode.Bevel }),
 			}),
 
 			7: create("ImageLabel")({
@@ -980,7 +980,7 @@ export function PetsPanel() {
 			TextColor3: () => actionMode() === "Equip" ? Color3.fromRGB(95, 165, 245) : WHITE,
 			0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			1: create("UIPadding")({ PaddingLeft: new UDim(0, 20), PaddingRight: new UDim(0, 20) }),
-			2: create("UIStroke")({ Color: BLACK, Thickness: 2, Transparency: () => actionMode() === "Equip" ? 1 : 0 }),
+			2: create("UIStroke")({ Color: BLACK, Thickness: 2, Transparency: () => actionMode() === "Equip" ? 1 : 0, LineJoinMode: Enum.LineJoinMode.Bevel }),
 			3: bannerScale,
 		}),
 		2: selectAllButton,
