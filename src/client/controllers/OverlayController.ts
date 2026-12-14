@@ -391,7 +391,7 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 	return block;
 }
 
-function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; shadow: ImageLabel; surface: Frame } {
+function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; shadow: ImageLabel; surface: CanvasGroup } {
 	const layout = create("UIListLayout")({
 		FillDirection: Enum.FillDirection.Vertical,
 		HorizontalAlignment: style.centered ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
@@ -423,8 +423,9 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		ZIndex: 0,
 	});
 
-	const surface = create("Frame")({
+	const surface = create("CanvasGroup")({
 		Name: "Surface",
+		GroupTransparency: 1,
 		Size: UDim2.fromOffset(0, 0),
 		AutomaticSize: Enum.AutomaticSize.XY,
 		BackgroundColor3: WHITE,
@@ -780,7 +781,7 @@ export class OverlayObject {
 		const pointer = this.currentPointer();
 		holder.AnchorPoint = Vector2.zero;
 		holder.Position = UDim2.fromOffset(pointer.X + CONFIG.PointerGap, pointer.Y + CONFIG.PointerGap);
-		scale.Scale = 0.001;
+		scale.Scale = 1;
 
 		if (this.builder) {
 			this.entries = [];
@@ -794,7 +795,7 @@ export class OverlayObject {
 
 		if (this.entries.some(entry => entry.options?.shineAnimation === true)) {
 			const surface = holder.FindFirstChild("Surface");
-			if (surface?.IsA("Frame")) {
+			if (surface?.IsA("CanvasGroup")) {
 				// Keep the sweep inside the surface so it inherits the overlay's
 				// position, scale, clipping and ScreenGui draw order.
 				const clip = create("Frame")({
@@ -954,9 +955,8 @@ export class OverlayObject {
 		if (!template || !scale) return;
 
 		const surface = template.FindFirstChild("Surface");
-		if (!surface?.IsA("Frame")) return;
-		const currentScale = math.max(scale.Scale, 0.001);
-		const unscaled = surface.AbsoluteSize.div(currentScale);
+		if (!surface?.IsA("CanvasGroup")) return;
+		const unscaled = surface.AbsoluteSize;
 
 		if (!this.ready) {
 			// Wait until AutomaticSize has finished all layout passes before revealing the overlay.
@@ -980,12 +980,10 @@ export class OverlayObject {
 			// Require several consecutive stable frames to avoid showing at an intermediate size.
 			if (this.stableLayoutFrames < 3) return;
 
-			// Measure the content surface at scale 1. The holder itself includes UIScale,
-			// so its AbsoluteSize is unsuitable as the source of the unscaled dimensions.
-			scale.Scale = 1;
+			// CanvasGroup keeps the complete surface invisible without disabling layout.
+			// UIScale remains at 1 until AutomaticSize has produced a valid measurement.
 			const measured = surface.AbsoluteSize;
 			if (measured.X <= 1 || measured.X > this.style.maxWidth + 10 || measured.Y <= 1 || measured.Y >= 1500) {
-				scale.Scale = 0.001;
 				this.previousLayoutSize = Vector2.zero;
 				this.stableLayoutFrames = 0;
 				return;
@@ -1001,6 +999,7 @@ export class OverlayObject {
 			// Place the overlay at its final pointer position before the next render.
 			// Never reuse the previous overlay's position: that causes a visible travel across the screen.
 			template.Position = UDim2.fromOffset(target.position.X, target.position.Y);
+			surface.GroupTransparency = 0;
 			this.positionTweenTarget = target.position;
 			this.syncShadow();
 			this.debugState("FIRST_VISIBLE", `target=${target.position} anchor=${target.anchorPoint} layout=${finalSize}`);
@@ -1040,7 +1039,7 @@ export class OverlayObject {
 		if (!template || !scale || !this.ready) return this;
 
 		const surface = template.FindFirstChild("Surface");
-		if (!surface?.IsA("Frame")) return this;
+		if (!surface?.IsA("CanvasGroup")) return this;
 		const unscaled = surface.AbsoluteSize.div(math.max(scale.Scale, 0.001));
 		const target = this.computeTarget(unscaled);
 		const anchorChanged =
