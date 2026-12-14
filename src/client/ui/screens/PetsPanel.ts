@@ -535,7 +535,7 @@ export function PetsPanel() {
 			outlineThickness: 0,
 			hoverScale: 1,
 			pressScale: 1,
-			content: create("Frame")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }),
+			content: false,
 			onHoverChange: (isHovered) => {
 				hovered = isHovered;
 				retarget();
@@ -1312,15 +1312,6 @@ export function PetsPanel() {
 		12: contextMenu,
 	});
 
-	const panels = create("Frame")({
-		Name: "Panels",
-		Size: UDim2.fromOffset(920, 720),
-		Position: UDim2.fromOffset(0, 0),
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		0: leftPanel,
-	});
-
 	return Window({
 		name: "PetsPanel",
 		title: "PETS",
@@ -1331,6 +1322,6 @@ export function PetsPanel() {
 		visible: open,
 		onClose: () => UiStore.close("pets"),
 		instantClose: UiStore.isInstantClosing("pets"),
-		content: panels,
+		content: leftPanel,
 	});
 }
