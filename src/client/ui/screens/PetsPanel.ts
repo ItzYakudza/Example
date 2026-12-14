@@ -20,7 +20,6 @@ import { formatCompact } from "shared/utils/FormatNumber";
 
 type SortMode = "Power" | "Rarity" | "Newest";
 type QuickFilter = "All" | "Locked" | "Shiny";
-type ActionMode = "Equip" | "Lock" | "Delete";
 
 const SORT_MODES: SortMode[] = ["Power", "Rarity", "Newest"];
 const WHITE = Color3.fromRGB(255, 255, 255);
@@ -179,10 +178,10 @@ export function PetsPanel() {
 	const searchVisible = source(false);
 	const sortMode = source<SortMode>("Power");
 	const quickFilter = source<QuickFilter>("All");
-	const actionMode = source<ActionMode>("Equip");
-	const selectedId = source<string | undefined>(undefined);
-	const checkedIds = source<string[]>([]);
+	const contextPetId = source<string | undefined>(undefined);
 	const confirmKey = source("");
+	let leftPanel: Frame | undefined;
+	let contextMenu: Frame | undefined;
 	const existVersion = source(0);
 	/** First inventory row that is on screen; cards outside it keep their 3D model unloaded. */
 	const firstVisibleRow = source(0);
@@ -215,11 +214,6 @@ export function PetsPanel() {
 		return records;
 	});
 	const equippedPower = derive(() => equippedPetMultiplier(equipped()));
-	const selected = derive(() => {
-		const id = selectedId();
-		if (!id || !PetController.petIds().includes(id)) return undefined;
-		return PetController.getPet(id);
-	});
 	const visibleOtherIds = derive(() => {
 		const q = string.lower(query());
 		const filter = quickFilter();
@@ -243,29 +237,11 @@ export function PetsPanel() {
 	});
 
 	effect(() => {
-		const current = selected();
-		if (!current) return;
-		const key = existKey(current);
-		task.delay(EXIST_DELAY, () => {
-			if (selected() && existKey(selected()!) === key) requestExist(current, () => existVersion(existVersion() + 1));
-		});
-	});
-	effect(() => {
-		if (selectedId() !== undefined && !selected()) selectedId(undefined);
-	});
-	// The preview is never left empty while the player owns a pet.
-	effect(() => {
-		if (!open() || selected()) return;
-		const first = equipped()[0] ?? allPets()[0];
-		if (first) selectedId(first.Id);
-	});
-	// Closing the window leaves delete/lock mode so it never reopens in a surprising state.
-	effect(() => {
-		if (open()) return;
-		actionMode("Equip");
-		checkedIds([]);
-		confirmKey("");
-		firstVisibleRow(0);
+		if (!open()) {
+			contextPetId(undefined);
+			confirmKey("");
+			firstVisibleRow(0);
+		}
 	});
 
 	function askConfirm(key: string): boolean {
@@ -282,49 +258,62 @@ export function PetsPanel() {
 		return false;
 	}
 
-	function switchMode(target: ActionMode) {
-		checkedIds([]);
+	function closeContextMenu() {
+		contextPetId(undefined);
 		confirmKey("");
-		actionMode(actionMode() === target ? "Equip" : target);
 	}
 
-	function toggleSelectAll() {
-		const eligible = deletableVisible();
-		const current = checkedIds();
-		const allChecked = eligible.size() > 0 && eligible.every((id) => current.includes(id));
-		confirmKey("");
-		checkedIds(allChecked ? [] : eligible);
-	}
-
-	/** Returns false when the click was rejected, so the card can shake. */
-	function onCardClick(id: string): boolean {
+	function onCardClick(id: string) {
 		const record = PetController.getPet(id);
-		if (!record) return true;
-		const mode = actionMode();
-		if (mode === "Lock") {
-			PetController.setPetLocked(id, !record.Locked);
-			selectedId(id);
-			return true;
-		}
-		if (mode === "Delete") {
-			if (record.Locked || record.Equipped) return false;
-			const current = checkedIds();
-			checkedIds(current.includes(id) ? current.filter((other) => other !== id) : [...current, id]);
-			confirmKey("");
-			selectedId(id);
-			return true;
-		}
+		if (!record) return;
+		PetController.setEquipped(id, !record.Equipped);
+		closeContextMenu();
+	}
 
-		const now = os.clock();
-		const isDoubleClick = lastClickedId === id && now - lastClickedAt <= 0.32;
-		lastClickedId = id;
-		lastClickedAt = now;
-		selectedId(id);
-		if (isDoubleClick) {
-			PetController.setEquipped(id, !record.Equipped);
-			lastClickedAt = 0;
+	function openContextMenu(id: string, target: GuiObject) {
+		const parent = leftPanel;
+		if (!parent || !contextMenu) return;
+		const absolute = target.AbsolutePosition;
+		const parentAbsolute = parent.AbsolutePosition;
+		const size = target.AbsoluteSize;
+		const menuWidth = contextMenu.AbsoluteSize.X;
+		const menuHeight = contextMenu.AbsoluteSize.Y;
+		let x = absolute.X - parentAbsolute.X + size.X + 8;
+		let y = absolute.Y - parentAbsolute.Y;
+		if (x + menuWidth > parent.AbsoluteSize.X) x = absolute.X - parentAbsolute.X - menuWidth - 8;
+		if (y + menuHeight > parent.AbsoluteSize.Y) y = parent.AbsoluteSize.Y - menuHeight - 8;
+		contextMenu.Position = UDim2.fromOffset(math.max(4, x), math.max(4, y));
+		confirmKey("");
+		contextPetId(id);
+		contextMenu.Visible = true;
+	}
+
+	function deleteFromContext() {
+		const id = contextPetId();
+		const record = id ? PetController.getPet(id) : undefined;
+		if (!id || !record || record.Locked || record.Equipped) return;
+		const key = "CTX_DEL_" + id;
+		if (!askConfirm(key)) return;
+		PetController.deletePets([id]);
+		closeContextMenu();
+	}
+
+	cleanup(UserInputService.InputBegan.Connect((input) => {
+		if (input.UserInputType !== Enum.UserInputType.MouseButton1) return;
+		if (contextMenu?.Visible) {
+			const position = input.Position;
+			const menuPosition = contextMenu.AbsolutePosition;
+			const menuSize = contextMenu.AbsoluteSize;
+			if (position.X < menuPosition.X || position.X > menuPosition.X + menuSize.X || position.Y < menuPosition.Y || position.Y > menuPosition.Y + menuSize.Y) closeContextMenu();
 		}
-		return true;
+	}));
+
+	cleanup(UserInputService.InputBegan.Connect((input) => {
+		if (input.UserInputType === Enum.UserInputType.MouseButton2 && UserInputService.GetFocusedTextBox()) closeContextMenu();
+	}));
+
+	function closeMenuWhenRemoved() {
+		if (contextMenu) contextMenu.Visible = contextPetId() !== undefined;
 	}
 
 	/** Small status badges use a short, restrained scale tween. */
@@ -384,8 +373,6 @@ export function PetsPanel() {
 			if (variant === "Rainbow") return Theme.gradients.rainbow;
 			return PET_CARD.base;
 		};
-		const isSelected = () => selectedId() === id;
-		const deleteBlocked = () => actionMode() === "Delete" && (record()?.Locked === true || record()?.Equipped === true);
 		const cardSize = equippedCard ? 104 : 112;
 		const viewportSize = equippedCard ? 64 : 72;
 
@@ -409,9 +396,9 @@ export function PetsPanel() {
 			scaleTween.Play();
 		};
 		const retarget = () => {
-			if (slot) slot.ZIndex = pressed || hovered ? 3 : isSelected() ? 2 : 1;
+			if (slot) slot.ZIndex = pressed || hovered ? 3 : 1;
 			if (!entered) return;
-			animateCardScale(pressed ? 0.97 : hovered ? 1.035 : isSelected() ? 1.015 : 1);
+			animateCardScale(pressed ? 0.97 : hovered ? 1.035 : 1);
 		};
 		cleanup(() => {
 			alive = false;
@@ -421,10 +408,9 @@ export function PetsPanel() {
 		task.delay(math.min(math.max(index() - 1, 0), CARD_INTRO_CAP) * CARD_INTRO_STEP, () => {
 			if (!alive) return;
 			entered = true;
-			animateCardScale(isSelected() ? 1.015 : 1, 0.18);
+			animateCardScale(1, 0.18);
 		});
 		effect(() => {
-			isSelected();
 			retarget();
 		});
 
@@ -448,6 +434,12 @@ export function PetsPanel() {
 			onClick: () => { onCardClick(id); },
 		});
 		action.ZIndex = 4;
+		const faceButton = action.FindFirstChild("FaceButton", true) as TextButton | undefined;
+		if (faceButton) {
+			cleanup(faceButton.InputBegan.Connect((input) => {
+				if (input.UserInputType === Enum.UserInputType.MouseButton2) openContextMenu(id, action);
+			}));
+		}
 
 		const viewport = PetViewport({
 			name: "PetModel",
@@ -498,8 +490,8 @@ export function PetsPanel() {
 		const shiny = record()?.Shiny === true;
 		const shine = ShineEffect({ visible: shiny, duration: 1.65, delay: 0.15 });
 		const cardOutline = create("UIStroke")({
-			Color: () => isChecked(id) ? Color3.fromRGB(235, 70, 85) : isSelected() ? rarityColor() : equippedCard ? PET_CARD.equipped : OUTLINE,
-			Thickness: () => isChecked(id) || isSelected() ? PET_CARD.strokeSelected : PET_CARD.stroke,
+			Color: () => equippedCard ? PET_CARD.equipped : OUTLINE,
+			Thickness: PET_CARD.stroke,
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		});
 		let stopRainbowOutline: (() => void) | undefined;
@@ -623,36 +615,6 @@ export function PetsPanel() {
 				TextStrokeColor3: BLACK, TextStrokeTransparency: 0.25,
 				0: create("UIGradient")({ Color: SHINY_GRADIENT, Rotation: 90 }),
 				Visible: () => record()?.Shiny === true, ZIndex: 3,
-			}),
-			9: create("Frame")({
-				Name: "DeleteOverlay",
-				Size: UDim2.fromScale(1, 1),
-				BackgroundColor3: Color3.fromRGB(235, 45, 65),
-				BackgroundTransparency: 0.42,
-				BorderSizePixel: 0,
-				Visible: () => isChecked(id),
-				ZIndex: 2,
-				0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
-				1: create("TextLabel")({
-					Size: UDim2.fromScale(1, 1),
-					BackgroundTransparency: 1,
-					Text: "✕",
-					TextSize: 38,
-					FontFace: Theme.fonts.display,
-					TextColor3: WHITE,
-					ZIndex: 2,
-					0: create("UIStroke")({ Color: BLACK, Thickness: 3 }),
-				}),
-			}),
-			14: create("Frame")({
-				Name: "ProtectedVeil",
-				Size: UDim2.fromScale(1, 1),
-				BackgroundColor3: Color3.fromRGB(22, 26, 52),
-				BackgroundTransparency: 0.45,
-				BorderSizePixel: 0,
-				Visible: deleteBlocked,
-				ZIndex: 3,
-				0: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 			}),
 			10: action,
 			15: cardScale,
@@ -872,34 +834,7 @@ export function PetsPanel() {
 		2: emptyEquippedSlots,
 	});
 
-	// ---- inventory banner: doubles as the mode indicator ----
-	const bannerText = () => {
-		const mode = actionMode();
-		if (mode === "Lock") return "CLICK PETS TO LOCK / UNLOCK";
-		if (mode === "Delete") return checkedIds().size() > 0 ? "DELETE " + checkedIds().size() + " SELECTED" : "SELECT PETS TO DELETE";
-		return "INVENTORY  •  " + visibleOtherIds().size();
-	};
-	const bannerColor = () => actionMode() === "Lock" ? Color3.fromRGB(240, 170, 40) : actionMode() === "Delete" ? Color3.fromRGB(232, 55, 72) : WHITE;
-	const bannerScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	let bannerTween: Tween | undefined;
-	let bannerReady = false;
-	effect(() => {
-		actionMode();
-		if (bannerReady) {
-			bannerTween?.Cancel();
-			bannerTween?.Destroy();
-			bannerScale.Scale = 1;
-			bannerTween = TweenService.Create(bannerScale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { Scale: 1.035 });
-			bannerTween.Play();
-		}
-		bannerReady = true;
-	});
-	cleanup(() => { bannerTween?.Cancel(); bannerTween?.Destroy(); });
-	const selectAllButton = makeIconButton("SelectAll", () => deletableVisible().size() > 0 && deletableVisible().every((id) => isChecked(id)) ? "NONE" : "ALL", UDim2.fromOffset(62, 28), Theme.gradients.red, () => toggleSelectAll(), {
-		position: new UDim2(1, 0, 0.5, 0), anchorPoint: new Vector2(1, 0.5), cornerRadius: 9, textSize: 14,
-		visible: () => actionMode() === "Delete",
-	});
-	bindHint(selectAllButton, "Select All", () => "Select every pet shown below that is not locked, or clear the selection.", Color3.fromRGB(232, 55, 72));
+	// ---- inventory banner ----
 	const otherDivider = create("Frame")({
 		Name: "OtherPetsDivider",
 		Size: new UDim2(1, -48, 0, 28),
@@ -918,20 +853,17 @@ export function PetsPanel() {
 			AutomaticSize: Enum.AutomaticSize.X,
 			Position: UDim2.fromScale(0.5, 0.5),
 			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: bannerColor,
+			BackgroundColor3: WHITE,
 			BorderSizePixel: 0,
-			Text: bannerText,
+			Text: () => "INVENTORY  •  " + visibleOtherIds().size(),
 			TextSize: 21,
 			FontFace: Theme.fonts.display,
-			TextColor3: () => actionMode() === "Equip" ? Color3.fromRGB(95, 165, 245) : WHITE,
+			TextColor3: Color3.fromRGB(95, 165, 245),
 			0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			1: create("UIPadding")({ PaddingLeft: new UDim(0, 20), PaddingRight: new UDim(0, 20) }),
-			2: create("UIStroke")({ Color: BLACK, Thickness: 2, Transparency: () => actionMode() === "Equip" ? 1 : 0 }),
-			3: bannerScale,
 		}),
-		2: selectAllButton,
 	});
-	const inventory = create("ScrollingFrame")({
+		const inventory = create("ScrollingFrame")({
 		Name: "OtherPetsGrid",
 		Size: new UDim2(1, -36, 0, 330),
 		Position: UDim2.fromOffset(18, 236),
@@ -976,345 +908,6 @@ export function PetsPanel() {
 		firstVisibleRow(math.max(0, math.floor((inventory.CanvasPosition.Y - 5) / INVENTORY_ROW_HEIGHT)));
 	}));
 
-	// ---- selected pet preview ----
-	const selectedName = () => {
-		const current = selected();
-		return current ? getPet(current.PetId)?.Name ?? current.PetId : "";
-	};
-	const selectedRarity = () => {
-		const current = selected();
-		const definition = current ? getPet(current.PetId) : undefined;
-		return definition ? titleCase(definition.Rarity) : "";
-	};
-	const selectedRarityColor = () => {
-		const current = selected();
-		const definition = current ? getPet(current.PetId) : undefined;
-		return definition ? Theme.rarity[definition.Rarity] : WHITE;
-	};
-	const selectedBackground = () => {
-		const current = selected();
-		if (current?.Variant === "Gold") return PET_CARD.gold;
-		if (current?.Variant === "Rainbow") return Theme.gradients.rainbow;
-		return BLUE_PANEL;
-	};
-	const selectedExist = () => {
-		existVersion();
-		const current = selected();
-		if (!current) return "...";
-		const count = existCache.get(existKey(current))?.count;
-		return count !== undefined ? formatCompact(count) : "...";
-	};
-	const selectedPillGradient = () => {
-		const current = selected();
-		if (current?.Variant === "Gold") return GOLD_GRADIENT;
-		if (current?.Variant === "Rainbow") return Theme.gradients.rainbow;
-		return rarityGradient(current ? Theme.rarity[getPet(current.PetId)?.Rarity ?? "Common"] : Theme.rarity.Common);
-	};
-	const teamFull = () => equipped().size() >= equippedLimit();
-	/** How much team power changes if the selected pet is equipped (or removed from the team). */
-	const teamImpact = (): number | undefined => {
-		const current = selected();
-		if (!current) return undefined;
-		const team = equipped();
-		const base = equippedPetMultiplier(team);
-		if (current.Equipped) return equippedPetMultiplier(team.filter((record) => record.Id !== current.Id)) - base;
-		if (team.size() >= equippedLimit()) return undefined;
-		return equippedPetMultiplier([...team, { ...current, Equipped: true }]) - base;
-	};
-	const impactText = () => {
-		const current = selected();
-		if (!current) return "";
-		if (!current.Equipped && teamFull()) return "TEAM FULL";
-		const delta = teamImpact();
-		if (delta === undefined) return "";
-		return (delta >= 0 ? "+" : "-") + "x" + formatCompact(math.abs(delta));
-	};
-	const impactColor = () => {
-		const current = selected();
-		if (current && !current.Equipped && teamFull()) return Color3.fromRGB(255, 205, 100);
-		const delta = teamImpact();
-		if (delta === undefined || delta === 0) return WHITE;
-		return delta > 0 ? Color3.fromRGB(125, 255, 145) : Color3.fromRGB(255, 135, 135);
-	};
-
-	const previewViewport = PetViewport({
-		name: "SelectedPetViewport",
-		size: UDim2.fromScale(1, 1),
-		backgroundColor: Color3.fromRGB(55, 145, 235),
-		backgroundTransparency: 1,
-		cornerRadius: 18,
-	});
-	const previewIcon = create("ImageLabel")({
-		Name: "SelectedPetIcon",
-		Size: UDim2.fromScale(1, 1),
-		BackgroundTransparency: 1,
-		Image: "",
-		ScaleType: Enum.ScaleType.Fit,
-		Visible: false,
-		ZIndex: 3,
-	});
-	const previewVisual = create("Frame")({
-		Name: "SelectedPetVisual",
-		Size: UDim2.fromOffset(205, 205),
-		Position: UDim2.fromOffset(67, 70),
-		BackgroundTransparency: 1,
-		[0]: previewViewport,
-		[1]: previewIcon,
-	});
-
-	previewViewport.ZIndex = 2;
-	const previewPopScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	previewPopScale.Parent = previewVisual;
-	let previewTween: Tween | undefined;
-	let previewReady = false;
-	effect(() => {
-		const id = selectedId();
-		const current = id ? PetController.getPet(id) : undefined;
-		const visual = id ? PetController.getPetVisual(id) : undefined;
-		const icon = current ? getPet(current.PetId)?.Icon : undefined;
-		previewIcon.Visible = icon !== undefined && icon !== "";
-		previewIcon.Image = icon ?? "";
-		previewViewport.Visible = icon === undefined || icon === "";
-		fillViewport(previewViewport, icon ? undefined : visual?.PetId, visual?.Variant ?? "Normal", visual?.Shiny === true);
-		if (previewReady && id !== undefined) {
-			previewTween?.Cancel();
-			previewTween?.Destroy();
-			previewPopScale.Scale = 0.94;
-			previewTween = TweenService.Create(previewPopScale, new TweenInfo(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
-			previewTween.Play();
-		}
-		previewReady = true;
-	});
-	cleanup(() => { previewTween?.Cancel(); previewTween?.Destroy(); });
-
-	// The preview stays still while idle; interaction gets one restrained pop.
-	let pokeTween: Tween | undefined;
-	const pokeButton = create("TextButton")({
-		Name: "PokePet",
-		Size: UDim2.fromOffset(205, 205),
-		Position: UDim2.fromOffset(67, 70),
-		BackgroundTransparency: 1,
-		Text: "",
-		AutoButtonColor: false,
-		ZIndex: 4,
-		Activated: () => {
-			pokeTween?.Cancel();
-			pokeTween?.Destroy();
-			previewPopScale.Scale = 0.96;
-			pokeTween = TweenService.Create(previewPopScale, new TweenInfo(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
-			pokeTween.Play();
-		},
-	});
-	cleanup(() => { pokeTween?.Cancel(); pokeTween?.Destroy(); });
-	const halo = create("Frame")({
-		Name: "Halo",
-		Size: UDim2.fromOffset(196, 196),
-		Position: UDim2.fromOffset(169.5, 172.5),
-		AnchorPoint: new Vector2(0.5, 0.5),
-		BackgroundColor3: () => selectedRarityColor().Lerp(WHITE, 0.55),
-		BackgroundTransparency: 0.55,
-		BorderSizePixel: 0,
-		ZIndex: 1,
-		0: create("UICorner")({ CornerRadius: new UDim(0.5, 0) }),
-		2: create("Frame")({
-			Name: "Core",
-			Size: UDim2.fromScale(0.72, 0.72),
-			Position: UDim2.fromScale(0.5, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: WHITE,
-			BackgroundTransparency: 0.72,
-			BorderSizePixel: 0,
-			0: create("UICorner")({ CornerRadius: new UDim(0.5, 0) }),
-		}),
-	});
-
-	const emptyPreview = create("TextLabel")({
-		Name: "SelectPrompt",
-		Size: new UDim2(1, -28, 0, 140),
-		Position: UDim2.fromScale(0.5, 0.5),
-		AnchorPoint: new Vector2(0.5, 0.5),
-		BackgroundTransparency: 1,
-		Text: () => allPets().size() === 0 ? "No pets yet!\nHatch an egg to\nget your first pet" : "Select a pet\nto view its details",
-		TextSize: 30,
-		LineHeight: 1.1,
-		FontFace: Theme.fonts.display,
-		TextColor3: WHITE,
-		Visible: () => selected() === undefined,
-		0: create("UIStroke")({ Color: BLACK, Thickness: 4, LineJoinMode: Enum.LineJoinMode.Round }),
-	});
-	const statLabel = (name: string, text: string | (() => string), y: number, right: boolean, color?: () => Color3) => create("TextLabel")({
-		Name: name,
-		Size: new UDim2(0.5, -12, 0, 30),
-		Position: right ? new UDim2(0.5, 2, 0, y) : UDim2.fromOffset(10, y),
-		BackgroundTransparency: 1,
-		Text: text,
-		TextSize: 21,
-		FontFace: Theme.fonts.display,
-		TextColor3: color ?? WHITE,
-		TextXAlignment: right ? Enum.TextXAlignment.Right : Enum.TextXAlignment.Left,
-		0: create("UIStroke")({ Color: BLACK, Thickness: 2, Transparency: 0.35 }),
-	});
-	const equipButton = FeatureButton({
-		name: "SelectedEquip",
-		text: () => selected()?.Equipped ? "UNEQUIP" : teamFull() ? "TEAM FULL" : "EQUIP",
-		size: UDim2.fromOffset(98, 56),
-		textSize: 17,
-		cornerRadius: 10,
-		gradient: () => selected()?.Equipped ? Theme.gradients.red : Theme.gradients.green,
-		disabled: () => selected() === undefined || (selected()?.Equipped !== true && teamFull()),
-		onClick: () => {
-			const current = selected();
-			if (current) PetController.setEquipped(current.Id, !current.Equipped);
-		},
-	});
-	const lockButton = FeatureButton({
-		name: "SelectedLock",
-		text: () => selected()?.Locked ? "UNLOCK" : "LOCK",
-		size: UDim2.fromOffset(98, 56),
-		textSize: 17,
-		cornerRadius: 10,
-		gradient: () => selected()?.Locked ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)),
-		disabled: () => selected() === undefined,
-		onClick: () => {
-			const current = selected();
-			if (current) PetController.setPetLocked(current.Id, !current.Locked);
-		},
-	});
-	const deleteButton = FeatureButton({
-		name: "SelectedDelete",
-		text: () => confirmKey() === "PREVIEW_DEL" ? "SURE?" : "DELETE",
-		size: UDim2.fromOffset(98, 56),
-		textSize: 16,
-		cornerRadius: 10,
-		gradient: Theme.gradients.red,
-		disabled: () => selected() === undefined || selected()?.Locked === true || selected()?.Equipped === true,
-		onClick: () => {
-			const current = selected();
-			if (!current || current.Locked || current.Equipped) return;
-			if (!askConfirm("PREVIEW_DEL")) return;
-			PetController.deletePets([current.Id]);
-			selectedId(undefined);
-		},
-	});
-	bindHint(equipButton, "Equip", () => teamFull() && selected()?.Equipped !== true ? "Your team is full. Unequip a pet first." : "Add this pet to your team. Equipped pets boost your clicks.");
-	bindHint(lockButton, "Lock", () => "Locked pets can't be deleted by accident.", Color3.fromRGB(240, 170, 40));
-	bindHint(deleteButton, "Delete", () => selected()?.Locked ? "Unlock this pet to delete it." : selected()?.Equipped ? "Unequip this pet to delete it." : "Press twice to permanently delete this pet.", Color3.fromRGB(232, 55, 72));
-
-	const previewContent = create("Frame")({
-		Name: "PreviewContent",
-		Size: UDim2.fromScale(1, 1),
-		BackgroundTransparency: 1,
-		Visible: () => selected() !== undefined,
-		0: create("TextLabel")({
-			Name: "PetName",
-			Size: new UDim2(1, -28, 0, 34),
-			Position: UDim2.fromOffset(14, 12),
-			BackgroundTransparency: 1,
-			Text: selectedName,
-			TextSize: 26,
-			FontFace: Theme.fonts.display,
-			TextColor3: WHITE,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			TextTruncate: Enum.TextTruncate.AtEnd,
-			0: create("UIStroke")({ Color: BLACK, Thickness: 3.5 }),
-		}),
-		1: create("TextLabel")({
-			Name: "Rarity",
-			Size: new UDim2(1, -28, 0, 22),
-			Position: UDim2.fromOffset(14, 46),
-			BackgroundTransparency: 1,
-			Text: selectedRarity,
-			TextSize: 17,
-			FontFace: Theme.fonts.display,
-			TextColor3: WHITE,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			0: create("UIGradient")({ Color: () => rarityGradient(selectedRarityColor()), Rotation: 90 }),
-			1: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
-		}),
-		2: halo,
-		3: previewVisual,
-		4: pokeButton,
-		5: create("Frame")({
-			Name: "VariantPills",
-			Size: new UDim2(1, -20, 0, 26),
-			Position: UDim2.fromOffset(10, 280),
-			BackgroundTransparency: 1,
-			0: create("UIListLayout")({
-				FillDirection: Enum.FillDirection.Horizontal,
-				HorizontalAlignment: Enum.HorizontalAlignment.Center,
-				VerticalAlignment: Enum.VerticalAlignment.Center,
-				Padding: new UDim(0, 6),
-			}),
-			1: makePill(
-				"VariantPill",
-				() => selected()?.Variant === "Gold" ? "GOLDEN" : selected()?.Variant === "Rainbow" ? "RAINBOW" : "NORMAL",
-				() => selected()?.Variant === "Gold" ? Color3.fromRGB(185, 125, 25) : selected()?.Variant === "Rainbow" ? Color3.fromRGB(125, 75, 190) : Color3.fromRGB(65, 115, 180),
-				94,
-				undefined,
-				selectedPillGradient,
-			),
-			2: makePill("ShinyPill", "SHINY", Color3.fromRGB(115, 175, 205), 82, () => selected()?.Shiny === true, SHINY_GRADIENT),
-			3: makePill("LockedPill", "LOCKED", Color3.fromRGB(165, 115, 35), 78, () => selected()?.Locked === true),
-		}),
-		6: create("Frame")({
-			Name: "StatsBox",
-			Size: new UDim2(1, -28, 0, 140),
-			Position: UDim2.fromOffset(14, 314),
-			BackgroundColor3: Color3.fromRGB(15, 20, 32),
-			BackgroundTransparency: 0.45,
-			BorderSizePixel: 0,
-			0: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
-			1: create("UIStroke")({ Color: WHITE, Transparency: 0.72, Thickness: 1.2 }),
-			2: statLabel("PowerLabel", "POWER", 5, false),
-			3: statLabel("PowerValue", () => { const current = selected(); return current ? "x" + string.format("%.2f", getPetMultiplier(current)) : ""; }, 5, true),
-			4: statLabel("ExistLabel", "EXIST", 36, false),
-			5: statLabel("ExistValue", selectedExist, 36, true),
-			6: statLabel("ImpactLabel", "TEAM", 67, false),
-			7: statLabel("ImpactValue", impactText, 67, true, impactColor),
-			8: create("TextLabel")({
-				Name: "Status",
-				Size: new UDim2(1, -20, 0, 28),
-				Position: UDim2.fromOffset(10, 102),
-				BackgroundTransparency: 1,
-				Text: () => { const current = selected(); if (!current) return ""; return (current.Equipped ? "✓ EQUIPPED" : "○ NOT EQUIPPED") + (current.Locked ? "   • LOCKED" : ""); },
-				TextSize: 17,
-				FontFace: Theme.fonts.display,
-				TextColor3: () => selected()?.Equipped ? Color3.fromRGB(125, 255, 145) : WHITE,
-				TextXAlignment: Enum.TextXAlignment.Left,
-				TextTruncate: Enum.TextTruncate.AtEnd,
-			}),
-		}),
-		7: create("Frame")({
-			Name: "PreviewActions",
-			Size: new UDim2(1, -28, 0, 58),
-			Position: UDim2.fromOffset(14, 526),
-			BackgroundTransparency: 1,
-			0: create("UIListLayout")({
-				FillDirection: Enum.FillDirection.Horizontal,
-				HorizontalAlignment: Enum.HorizontalAlignment.Center,
-				VerticalAlignment: Enum.VerticalAlignment.Center,
-				Padding: new UDim(0, 5),
-			}),
-			1: equipButton,
-			2: lockButton,
-			3: deleteButton,
-		}),
-		8: create("TextLabel")({
-			Name: "QuickEquipHint",
-			Size: new UDim2(1, -28, 0, 44),
-			Position: UDim2.fromOffset(14, 466),
-			BackgroundTransparency: 1,
-			Text: "Tip: double-click (or double-tap) a pet in the inventory to equip it. Poke the pet above!",
-			TextSize: 14,
-			TextWrapped: true,
-			FontFace: Theme.fonts.regular,
-			TextColor3: Color3.fromRGB(235, 242, 255),
-			TextXAlignment: Enum.TextXAlignment.Center,
-			TextYAlignment: Enum.TextYAlignment.Center,
-			0: create("UIStroke")({ Color: BLACK, Thickness: 1.3 }),
-		}),
-	});
-
 	// ---- bottom bar ----
 	const equipBestButton = FeatureButton({
 		name: "EquipBestToggle",
@@ -1333,19 +926,8 @@ export function PetsPanel() {
 		},
 	});
 	bindHint(equipBestButton, "Equip Best", () => bestAlreadyEquipped() ? "Send your whole team back to the inventory." : "Equip your strongest pets. Locked pets are included, so lock the ones you love.");
-	const bulkDeleteButton = makeIconButton("BulkDelete", () => actionMode() !== "Delete" ? "DEL" : checkedIds().size() === 0 ? "DONE" : confirmKey() === "MULTI_DEL" ? "SURE?" : "DEL " + checkedIds().size(), UDim2.fromOffset(58, 58), Theme.gradients.red, () => {
-		if (actionMode() !== "Delete") { switchMode("Delete"); return; }
-		const ids = checkedIds();
-		if (ids.size() === 0) { switchMode("Equip"); return; }
-		if (!askConfirm("MULTI_DEL")) return;
-		PetController.deletePets(ids);
-		switchMode("Equip");
-	}, { position: UDim2.fromOffset(300, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 13 });
-	bindHint(bulkDeleteButton, "Delete Mode", () => "Select several pets, then press again to delete them. Locked and equipped pets are protected.", Color3.fromRGB(232, 55, 72));
 	const sortButton = makeIconButton("SortPets", () => sortMode() === "Power" ? "POWER" : sortMode() === "Rarity" ? "RARITY" : "NEWEST", UDim2.fromOffset(76, 58), new ColorSequence(Color3.fromRGB(85, 190, 255), Color3.fromRGB(30, 115, 220)), () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]), { position: UDim2.fromOffset(370, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 12 });
 	bindHint(sortButton, "Sort Pets", () => "Sorted by " + string.lower(sortMode()) + ". Click to change the order.");
-	const lockModeButton = makeIconButton("LockPets", "", UDim2.fromOffset(58, 58), () => actionMode() === "Lock" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)), () => switchMode("Lock"), { icon: Assets.lock, position: UDim2.fromOffset(452, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 });
-	bindHint(lockModeButton, "Lock Mode", () => "Click pets to lock them so they can't be deleted. Click again to unlock.", Color3.fromRGB(240, 170, 40));
 	const equippedCounter = create("Frame")({
 		Name: "EquippedCounter",
 		Size: UDim2.fromOffset(175, 52),
@@ -1398,14 +980,12 @@ export function PetsPanel() {
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
 		0: equipBestButton,
-		1: bulkDeleteButton,
-		2: sortButton,
-		3: lockModeButton,
-		4: equippedCounter,
-		5: storageCounter,
+		1: sortButton,
+		2: equippedCounter,
+		3: storageCounter,
 	});
 
-	const leftPanel = create("Frame")({
+	leftPanel = create("Frame")({
 		Name: "PetsInventoryWindow",
 		Size: UDim2.fromOffset(920, 640),
 		Position: UDim2.fromOffset(0, 80),
@@ -1426,20 +1006,6 @@ export function PetsPanel() {
 		11: bottomActions,
 	});
 
-	const previewPanel = create("Frame")({
-		Name: "PetPreviewPanel",
-		Size: UDim2.fromOffset(340, 640),
-		Position: UDim2.fromOffset(940, 80),
-		BackgroundColor3: Color3.fromRGB(45, 105, 175),
-		BorderSizePixel: 0,
-		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
-		1: create("UIGradient")({ Color: selectedBackground, Rotation: 90 }),
-		2: create("UIStroke")({ Color: OUTLINE, Thickness: 4, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
-		3: create("UIStroke")({ Color: WHITE, Thickness: 1, Transparency: 0.72, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
-		4: emptyPreview,
-		5: previewContent,
-	});
-
 	const panels = create("Frame")({
 		Name: "Panels",
 		Size: UDim2.fromOffset(1280, 720),
@@ -1447,12 +1013,11 @@ export function PetsPanel() {
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		0: leftPanel,
-		1: previewPanel,
 	});
 
 	return Window({
 		name: "PetsPanel",
-		size: UDim2.fromOffset(1280, 720),
+		size: UDim2.fromOffset(920, 720),
 		visible: open,
 		onClose: () => UiStore.close("pets"),
 		instantClose: UiStore.isInstantClosing("pets"),
