@@ -245,15 +245,13 @@ export function FeatureButton(props: FeatureButtonProps) {
 		Selectable: true,
 		ZIndex: zIndex,
 
-		Activated: () => {
-			if (!isDisabled()) props.onClick();
-		},
 		InputBegan: (input: InputObject) => {
 			if (isDisabled()) return;
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			isPointerDown = true;
 			activeInput = input;
 			if (input.UserInputType === Enum.UserInputType.Touch) isHovered = true;
+			props.onClick();
 			animateState();
 			props.onPressStart?.(input);
 		},
