@@ -48,7 +48,7 @@ const PET_CARD = {
 
 const OUTLINE = Theme.colors.outline;
 const CONFIRM_SECONDS = 3;
-const INVENTORY_COLUMNS = 7;
+const INVENTORY_COLUMNS = 5;
 const INVENTORY_ROW_HEIGHT = 124;
 const INVENTORY_VISIBLE_ROWS = 4;
 /** Pet cards use the same staggered spring reveal as rebirth and upgrade cards. */
@@ -644,7 +644,7 @@ export function PetsPanel() {
 		card = create("Frame")({
 			Name: "PetCard",
 			AnchorPoint: new Vector2(0.5, 0.5),
-			Position: () => UDim2.fromOffset(0, 8 * (1 - quintOut(math.clamp(revealProgress(), 0, 1)))),
+			Position: () => new UDim2(0.5, 0, 0.5, 8 * (1 - quintOut(math.clamp(revealProgress(), 0, 1)))),
 			Rotation: () => (index() % 2 === 0 ? -4 : 4) * (1 - backOut(revealProgress())),
 			Size: UDim2.fromScale(1, 1),
 			ClipsDescendants: true,
@@ -1074,8 +1074,8 @@ export function PetsPanel() {
 		ScrollingDirection: Enum.ScrollingDirection.Y,
 		ClipsDescendants: true,
 		0: create("UIPadding")({
-			PaddingTop: new UDim(0, 8), PaddingBottom: new UDim(0, 10),
-			PaddingLeft: new UDim(0, 6), PaddingRight: new UDim(0, 6),
+			PaddingTop: new UDim(0, 12), PaddingBottom: new UDim(0, 14),
+			PaddingLeft: new UDim(0, 14), PaddingRight: new UDim(0, 14),
 		}),
 		1: create("UIGridLayout")({
 			CellSize: UDim2.fromOffset(140, 140),
