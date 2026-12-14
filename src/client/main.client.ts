@@ -18,27 +18,24 @@ for (const child of playerScripts.GetChildren()) removeDefaultCharacterSounds(ch
 const controllersFolder = script.Parent!.WaitForChild("controllers") as Folder;
 const loadTime = Bootstrap.load(controllersFolder);
 
-// 3. Request data snapshot. The server itself waits for the profile to load, so one call is normally
-// enough; retries only cover a dropped call (rate limit, transient error), not polling.
-const SNAPSHOT_ATTEMPTS = 3;
-let gotSnapshot = false;
-
-for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS && !gotSnapshot; attempt++) {
-	gotSnapshot = Network.invokeServer("RequestDataSnapshot") === true;
-	if (!gotSnapshot) {
-		warn(`[Client] RequestDataSnapshot attempt ${attempt}/${SNAPSHOT_ATTEMPTS} failed`);
-		task.wait(1);
-	}
-}
-
-if (!gotSnapshot) {
-	warn("[Client] RequestDataSnapshot failed — server session not ready in time");
-} else {
-	print("[Client] Data snapshot requested successfully");
-}
-
-// 4. Mount UI layer (Vide)
+// Mount immediately after controller listeners are registered. Snapshot loading can yield,
+// but it must not block the first UI frame.
 const destroyUi = mountApp();
 print("[Client] UI layer mounted (Vide)");
+
+// Load the authoritative snapshot independently from UI startup.
+const SNAPSHOT_ATTEMPTS = 3;
+task.spawn(() => {
+	for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS; attempt++) {
+		const [ok, received] = pcall(() => Network.invokeServer("RequestDataSnapshot"));
+		if (ok && received === true) {
+			print("[Client] Data snapshot requested successfully");
+			return;
+		}
+		warn(`[Client] RequestDataSnapshot attempt ${attempt}/${SNAPSHOT_ATTEMPTS} failed`);
+		if (attempt < SNAPSHOT_ATTEMPTS) task.wait(1);
+	}
+	warn("[Client] RequestDataSnapshot failed — server session not ready in time");
+});
 
 export { destroyUi };
