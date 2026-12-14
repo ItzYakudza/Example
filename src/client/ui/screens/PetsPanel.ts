@@ -612,7 +612,6 @@ export function PetsPanel() {
 			ClipsDescendants: true,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
-,
 			1: create("ImageLabel")({
 				Name: "Pattern",
 				Size: UDim2.fromScale(0.9, 0.9),
