@@ -360,6 +360,7 @@ export function PetsPanel() {
 		});
 		hint.SetBackgroundColor(WHITE);
 		hint.SetBackgroundGradient(Color3.fromRGB(222, 228, 244));
+		hint.SetShadowEnabled(false);
 		hint.SetRarityColor(accent);
 		cleanup(() => hint.Destroy());
 	}
@@ -662,6 +663,7 @@ export function PetsPanel() {
 		});
 		overlay.SetBackgroundColor(Color3.fromRGB(255, 255, 255));
 		overlay.SetBackgroundGradient(Color3.fromRGB(222, 228, 244));
+		overlay.SetShadowEnabled(false);
 		overlay.SetTextOutlineColor(Color3.fromRGB(0, 0, 0));
 		overlay.SetRarityColor(rarityColor());
 		cleanup(() => overlay.Destroy());
@@ -1140,6 +1142,7 @@ export function PetsPanel() {
 		instantClose: UiStore.isInstantClosing("pets"),
 		isFully: true,
 		background: false,
+		shadow: false,
 		title: "PETS",
 		content: panels,
 	});
