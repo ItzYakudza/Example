@@ -1,4 +1,4 @@
-import { TweenService } from "@rbxts/services";
+import { TweenService, UserInputService } from "@rbxts/services";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
@@ -45,7 +45,6 @@ const PET_CARD = {
 };
 
 const OUTLINE = Theme.colors.outline;
-const BLUE_PANEL = new ColorSequence(Color3.fromRGB(67, 103, 158), Color3.fromRGB(37, 61, 105));
 const CONFIRM_SECONDS = 3;
 const INVENTORY_COLUMNS = 7;
 const INVENTORY_ROW_HEIGHT = 122;
@@ -75,10 +74,6 @@ const CLICKS_TEXT_GRADIENT = new ColorSequence([
 	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 213, 95)),
 	new ColorSequenceKeypoint(1, Color3.fromRGB(240, 145, 25)),
 ]);
-
-function titleCase(text: string): string {
-	return string.upper(string.sub(text, 1, 1)) + string.lower(string.sub(text, 2));
-}
 
 const existCache = new Map<string, { count: number | undefined; at: number }>();
 const existPending = new Set<string>();
@@ -143,31 +138,6 @@ function makeIconButton(name: string, text: string | (() => string), size: UDim2
 		3: options?.icon ? create("ImageLabel")({ Name: "Icon", Size: UDim2.fromOffset(23, 23), Position: UDim2.fromScale(0.5, 0.5), AnchorPoint: new Vector2(0.5, 0.5), BackgroundTransparency: 1, Image: options.icon, ImageColor3: WHITE, ScaleType: Enum.ScaleType.Fit }) : create("TextLabel")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1, Text: text, TextSize: options?.textSize ?? 21, FontFace: Theme.fonts.display, TextColor3: WHITE, 0: create("UIStroke")({ Color: BLACK, Thickness: 2 }) }),
 	});
 }
-function makePill(name: string, text: string | (() => string), color: Color3 | (() => Color3), width: number, visible?: () => boolean, gradient?: ColorSequence | (() => ColorSequence)) {
-	const resolveColor = () => typeIs(color, "function") ? color() : color;
-	const resolveGradient = (): ColorSequence => {
-		if (gradient !== undefined) return typeIs(gradient, "function") ? gradient() : gradient;
-		return new ColorSequence(resolveColor().Lerp(WHITE, 0.18), resolveColor());
-	};
-	return create("Frame")({
-		Name: name,
-		Size: UDim2.fromOffset(width, 25),
-		BackgroundColor3: WHITE,
-		BorderSizePixel: 0,
-		Visible: visible,
-		0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-		1: create("UIGradient")({ Color: resolveGradient, Rotation: 90 }),
-		2: create("TextLabel")({
-			Size: UDim2.fromScale(1, 1),
-			BackgroundTransparency: 1,
-			Text: text,
-			TextSize: 13,
-			FontFace: Theme.fonts.display,
-			TextColor3: WHITE,
-			0: create("UIStroke")({ Color: BLACK, Thickness: 1.5 }),
-		}),
-	});
-}
 
 export function PetsPanel() {
 	const open = UiStore.isOpen("pets");
@@ -182,12 +152,9 @@ export function PetsPanel() {
 	const confirmKey = source("");
 	let leftPanel: Frame | undefined;
 	let contextMenu: Frame | undefined;
-	const existVersion = source(0);
 	/** First inventory row that is on screen; cards outside it keep their 3D model unloaded. */
 	const firstVisibleRow = source(0);
 	let confirmToken = 0;
-	let lastClickedId = "";
-	let lastClickedAt = 0;
 
 	const allPets = derive(() => {
 		const records: PetRecord[] = [];
@@ -230,11 +197,7 @@ export function PetsPanel() {
 		const best = bestPetIds(allPets().filter((record) => !record.Locked), equippedLimit());
 		return best.size() > 0 && best.every((id) => PetController.getPet(id)?.Equipped === true);
 	});
-	const isChecked = (id: string) => checkedIds().includes(id);
-	const deletableVisible = () => visibleOtherIds().filter((id) => {
-		const record = PetController.getPet(id);
-		return record !== undefined && !record.Locked && !record.Equipped;
-	});
+	const teamFull = () => equipped().size() >= equippedLimit();
 
 	effect(() => {
 		if (!open()) {
@@ -261,6 +224,7 @@ export function PetsPanel() {
 	function closeContextMenu() {
 		contextPetId(undefined);
 		confirmKey("");
+		if (contextMenu) contextMenu.Visible = false;
 	}
 
 	function onCardClick(id: string) {
@@ -273,19 +237,22 @@ export function PetsPanel() {
 	function openContextMenu(id: string, target: GuiObject) {
 		const parent = leftPanel;
 		if (!parent || !contextMenu) return;
-		const absolute = target.AbsolutePosition;
-		const parentAbsolute = parent.AbsolutePosition;
-		const size = target.AbsoluteSize;
-		const menuWidth = contextMenu.AbsoluteSize.X;
-		const menuHeight = contextMenu.AbsoluteSize.Y;
-		let x = absolute.X - parentAbsolute.X + size.X + 8;
-		let y = absolute.Y - parentAbsolute.Y;
-		if (x + menuWidth > parent.AbsoluteSize.X) x = absolute.X - parentAbsolute.X - menuWidth - 8;
-		if (y + menuHeight > parent.AbsoluteSize.Y) y = parent.AbsoluteSize.Y - menuHeight - 8;
-		contextMenu.Position = UDim2.fromOffset(math.max(4, x), math.max(4, y));
 		confirmKey("");
 		contextPetId(id);
 		contextMenu.Visible = true;
+		task.defer(() => {
+			if (!contextMenu || contextPetId() !== id || !leftPanel) return;
+			const absolute = target.AbsolutePosition;
+			const parentAbsolute = leftPanel.AbsolutePosition;
+			const size = target.AbsoluteSize;
+			const menuWidth = contextMenu.AbsoluteSize.X;
+			const menuHeight = contextMenu.AbsoluteSize.Y;
+			let x = absolute.X - parentAbsolute.X + size.X + 8;
+			let y = absolute.Y - parentAbsolute.Y;
+			if (x + menuWidth > leftPanel.AbsoluteSize.X) x = absolute.X - parentAbsolute.X - menuWidth - 8;
+			if (y + menuHeight > leftPanel.AbsoluteSize.Y) y = leftPanel.AbsoluteSize.Y - menuHeight - 8;
+			contextMenu.Position = UDim2.fromOffset(math.max(4, x), math.max(4, y));
+		});
 	}
 
 	function deleteFromContext() {
@@ -307,14 +274,6 @@ export function PetsPanel() {
 			if (position.X < menuPosition.X || position.X > menuPosition.X + menuSize.X || position.Y < menuPosition.Y || position.Y > menuPosition.Y + menuSize.Y) closeContextMenu();
 		}
 	}));
-
-	cleanup(UserInputService.InputBegan.Connect((input) => {
-		if (input.UserInputType === Enum.UserInputType.MouseButton2 && UserInputService.GetFocusedTextBox()) closeContextMenu();
-	}));
-
-	function closeMenuWhenRemoved() {
-		if (contextMenu) contextMenu.Visible = contextPetId() !== undefined;
-	}
 
 	/** Small status badges use a short, restrained scale tween. */
 	function usePop(active: () => boolean): UIScale {
@@ -362,10 +321,6 @@ export function PetsPanel() {
 		const definition = () => {
 			const current = record();
 			return current ? getPet(current.PetId) : undefined;
-		};
-		const rarityColor = () => {
-			const def = definition();
-			return def ? Theme.rarity[def.Rarity] : Theme.rarity.Common;
 		};
 		const background = () => {
 			const variant = record()?.Variant;
@@ -973,6 +928,72 @@ export function PetsPanel() {
 		}),
 	});
 	bindHint(storageCounter, "Pet Storage", () => storageRatio() >= 1 ? "Storage is full! Delete pets or upgrade to hatch more." : PetController.petIds().size() + " of " + storageLimit() + " pets stored.", Color3.fromRGB(255, 170, 60));
+	const makeContextMenuButton = (name: string, text: () => string, onClick: () => void, disabled: () => boolean = () => false) => create("TextButton")({
+		Name: name,
+		Size: UDim2.fromOffset(0, 30),
+		AutomaticSize: Enum.AutomaticSize.X,
+		BackgroundColor3: BLACK,
+		BackgroundTransparency: 0.12,
+		BorderSizePixel: 0,
+		Text: text,
+		TextSize: 15,
+		FontFace: Theme.fonts.bold,
+		TextColor3: () => disabled() ? Color3.fromRGB(125, 125, 125) : WHITE,
+		TextXAlignment: Enum.TextXAlignment.Left,
+		AutoButtonColor: false,
+		Active: () => !disabled(),
+		Selectable: true,
+		ZIndex: 101,
+		Activated: () => { if (!disabled()) onClick(); },
+		0: create("UICorner")({ CornerRadius: new UDim(0, 4) }),
+		1: create("UIPadding")({ PaddingLeft: new UDim(0, 12), PaddingRight: new UDim(0, 12) }),
+	});
+
+	contextMenu = create("Frame")({
+		Name: "PetContextMenu",
+		Size: UDim2.fromOffset(0, 0),
+		AutomaticSize: Enum.AutomaticSize.XY,
+		Visible: false,
+		BackgroundColor3: BLACK,
+		BackgroundTransparency: 0.22,
+		BorderSizePixel: 0,
+		ZIndex: 100,
+		0: create("UICorner")({ CornerRadius: new UDim(0, 6) }),
+		1: create("UIStroke")({ Color: BLACK, Thickness: 1.5 }),
+		2: create("UIPadding")({ PaddingTop: new UDim(0, 6), PaddingBottom: new UDim(0, 6), PaddingLeft: new UDim(0, 6), PaddingRight: new UDim(0, 6) }),
+		3: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 3), SortOrder: Enum.SortOrder.LayoutOrder }),
+		4: makeContextMenuButton("Lock", () => {
+			const record = contextPetId() ? PetController.getPet(contextPetId()!) : undefined;
+			return record?.Locked ? "Unlock" : "Lock";
+		}, () => {
+			const id = contextPetId();
+			const record = id ? PetController.getPet(id) : undefined;
+			if (id && record) PetController.setPetLocked(id, !record.Locked);
+			closeContextMenu();
+		}),
+		5: makeContextMenuButton("Delete", () => {
+			const id = contextPetId();
+			return id && confirmKey() === "CTX_DEL_" + id ? "Confirm Delete" : "Delete";
+		}, deleteFromContext, () => {
+			const id = contextPetId();
+			const record = id ? PetController.getPet(id) : undefined;
+			return !record || record.Locked || record.Equipped;
+		}),
+		6: makeContextMenuButton("Equip", () => {
+			const id = contextPetId();
+			return id && PetController.getPet(id)?.Equipped ? "Unequip" : "Equip";
+		}, () => {
+			const id = contextPetId();
+			const record = id ? PetController.getPet(id) : undefined;
+			if (id && record) PetController.setEquipped(id, !record.Equipped);
+			closeContextMenu();
+		}, () => {
+			const id = contextPetId();
+			const record = id ? PetController.getPet(id) : undefined;
+			return !record || (!record.Equipped && teamFull());
+		}),
+	});
+
 	const bottomActions = create("Frame")({
 		Name: "BottomActions",
 		Size: UDim2.fromOffset(900, 68),
@@ -1004,11 +1025,12 @@ export function PetsPanel() {
 		9: otherDivider,
 		10: inventory,
 		11: bottomActions,
+		12: contextMenu,
 	});
 
 	const panels = create("Frame")({
 		Name: "Panels",
-		Size: UDim2.fromOffset(1280, 720),
+		Size: UDim2.fromOffset(920, 720),
 		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
