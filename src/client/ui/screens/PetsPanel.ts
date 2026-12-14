@@ -279,110 +279,23 @@ export function PetsPanel() {
 		checkedIds(allChecked ? [] : eligible);
 	}
 
-	/** Returns false when the click was rejected, so the card can shake. */
-	function onCardClick(id: string): boolean {
+	function onCardClick(id: string) {
 		const record = PetController.getPet(id);
-		if (!record) return true;
+		if (!record) return;
 		const mode = actionMode();
 		if (mode === "Lock") {
 			PetController.setPetLocked(id, !record.Locked);
-			selectedId(id);
-			return true;
-		}
-		if (mode === "Delete") {
-			if (record.Locked || record.Equipped) return false;
-			const current = checkedIds();
-			checkedIds(current.includes(id) ? current.filter((other) => other !== id) : [...current, id]);
-			confirmKey("");
-			selectedId(id);
-			return true;
-		}
-
-		const now = os.clock();
-		const isDoubleClick = lastClickedId === id && now - lastClickedAt <= 0.32;
-		lastClickedId = id;
-		lastClickedAt = now;
-		selectedId(id);
-		if (isDoubleClick) {
-			PetController.setEquipped(id, !record.Equipped);
-			lastClickedAt = 0;
-		}
-		return true;
-	}
-	function onCardClick(id: string): boolean {
-		const record = PetController.getPet(id);
-		if (!record) return true;
-		const mode = actionMode();
-		if (mode === "Lock") {
-			PetController.setPetLocked(id, !record.Locked);
-			return true;
-		}
-		if (mode === "Delete") {
-			if (record.Locked || record.Equipped) return false;
-			const current = checkedIds();
-			checkedIds(current.includes(id) ? current.filter((other) => other !== id) : [...current, id]);
-			confirmKey("");
-			selectedId(id);
-			return true;
-		}
-
-		PetController.setEquipped(id, !record.Equipped);
-	}
-
-
-	function openContextMenu(id: string, target: GuiObject, clickPosition: Vector3) {
-		const parent = leftPanel;
-		if (!parent || !contextMenu) return;
-		if (contextPetId() === id && contextMenu.Visible) {
-			closeContextMenu();
 			return;
 		}
-		confirmKey("");
-		contextPetId(id);
-		const transition = ++contextMenuTransition;
-		contextMenuTween?.Cancel();
-		contextMenuTween?.Destroy();
-		contextMenu.Visible = true;
-		contextMenu.BackgroundTransparency = 1;
-		if (contextMenuScale) contextMenuScale.Scale = 0.88;
-		if (contextMenuStroke) contextMenuStroke.Transparency = 1;
-		task.defer(() => {
-			task.defer(() => {
-				if (!contextMenu || contextPetId() !== id || !leftPanel || transition !== contextMenuTransition) return;
-				const parentAbsolute = leftPanel.AbsolutePosition;
-				const menuWidth = contextMenu.AbsoluteSize.X;
-				const menuHeight = contextMenu.AbsoluteSize.Y;
-				const clickX = clickPosition.X - parentAbsolute.X;
-				const clickY = clickPosition.Y - parentAbsolute.Y;
-				let x = clickX + 12;
-				let y = clickY - 8;
-				if (x + menuWidth > leftPanel.AbsoluteSize.X - 4) x = clickX - menuWidth - 12;
-				x = math.clamp(x, 4, math.max(4, leftPanel.AbsoluteSize.X - menuWidth - 4));
-				y = math.clamp(y, 4, math.max(4, leftPanel.AbsoluteSize.Y - menuHeight - 4));
-				contextMenu.Position = UDim2.fromOffset(x, y);
-			});
-		});
-		contextMenuTween = TweenService.Create(contextMenu, new TweenInfo(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			BackgroundTransparency: 0.32,
-		});
-		contextMenuTween.Play();
-		if (contextMenuScale) {
-			const scaleTween = TweenService.Create(contextMenuScale, new TweenInfo(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
-			scaleTween.Play();
+		if (mode === "Delete") {
+			if (record.Locked || record.Equipped) return;
+			const current = checkedIds();
+			checkedIds(current.includes(id) ? current.filter((other) => other !== id) : [...current, id]);
+			confirmKey("");
+			return;
 		}
-		if (contextMenuStroke) contextMenuStroke.Transparency = 0.15;
+		PetController.setEquipped(id, !record.Equipped);
 	}
-
-	function deleteFromContext() {
-		const id = contextPetId();
-		const record = id ? PetController.getPet(id) : undefined;
-		if (!id || !record || record.Locked || record.Equipped) return;
-		const key = "CTX_DEL_" + id;
-		if (!askConfirm(key)) return;
-		PetController.deletePets([id]);
-	}
-
-
 
 	/** Small status badges use a short, restrained scale tween. */
 	function usePop(active: () => boolean): UIScale {
@@ -934,7 +847,6 @@ export function PetsPanel() {
 		2: emptyEquippedSlots,
 	});
 
-	// ---- inventory banner ----
 	// ---- inventory banner: doubles as the mode indicator ----
 	const bannerText = () => {
 		const mode = actionMode();
@@ -994,34 +906,7 @@ export function PetsPanel() {
 		}),
 		2: selectAllButton,
 	});
-
-		Size: new UDim2(1, -48, 0, 28),
-		Position: UDim2.fromOffset(24, 202),
-		BackgroundTransparency: 1,
-		0: create("Frame")({
-			Size: new UDim2(1, 0, 0, 2),
-			Position: UDim2.fromScale(0.5, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: Color3.fromRGB(205, 215, 232),
-			BorderSizePixel: 0,
-		}),
-		1: create("TextLabel")({
-			Name: "Banner",
-			Size: UDim2.fromOffset(0, 28),
-			AutomaticSize: Enum.AutomaticSize.X,
-			Position: UDim2.fromScale(0.5, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: WHITE,
-			BorderSizePixel: 0,
-			Text: () => "INVENTORY  •  " + visibleOtherIds().size(),
-			TextSize: 21,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(95, 165, 245),
-			0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			1: create("UIPadding")({ PaddingLeft: new UDim(0, 20), PaddingRight: new UDim(0, 20) }),
-		}),
-	});
-		const inventory = create("ScrollingFrame")({
+	const inventory = create("ScrollingFrame")({
 		Name: "OtherPetsGrid",
 		Size: new UDim2(1, -36, 0, 330),
 		Position: UDim2.fromOffset(18, 236),
