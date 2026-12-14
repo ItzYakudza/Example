@@ -866,16 +866,53 @@ export function PetsPanel() {
 	});
 
 	// ---- team header ----
-	const equippedTitle = create("TextLabel")({
+	const equippedTitle = create("Frame")({
 		Name: "EquippedTitle",
-		Size: UDim2.fromOffset(250, 30),
+		Size: UDim2.fromOffset(440, 30),
 		Position: UDim2.fromOffset(22, 48),
 		BackgroundTransparency: 1,
-		Text: "EQUIPPED TEAM",
-		TextSize: 20,
-		FontFace: Theme.fonts.display,
-		TextColor3: Color3.fromRGB(55, 105, 165),
-		TextXAlignment: Enum.TextXAlignment.Left,
+		0: create("UIListLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			HorizontalAlignment: Enum.HorizontalAlignment.Center,
+			VerticalAlignment: Enum.VerticalAlignment.Center,
+			Padding: new UDim(0, 10),
+		}),
+		1: create("Frame")({
+			Name: "LeftDivider",
+			Size: UDim2.fromScale(0.27, 2 / 30),
+			BackgroundColor3: Color3.fromRGB(185, 195, 210),
+			BorderSizePixel: 0,
+			0: create("UIGradient")({
+				Transparency: new NumberSequence([
+					new NumberSequenceKeypoint(0, 1),
+					new NumberSequenceKeypoint(0.5, 0),
+					new NumberSequenceKeypoint(1, 1),
+				]),
+			}),
+		}),
+		2: create("TextLabel")({
+			Name: "TeamLabel",
+			Size: UDim2.fromOffset(176, 30),
+			BackgroundTransparency: 1,
+			Text: () => "YOUR TEAM  " + equipped().size() + "/" + equippedLimit(),
+			TextSize: 20,
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(40, 40, 40),
+			TextXAlignment: Enum.TextXAlignment.Center,
+		}),
+		3: create("Frame")({
+			Name: "RightDivider",
+			Size: UDim2.fromScale(0.27, 2 / 30),
+			BackgroundColor3: Color3.fromRGB(185, 195, 210),
+			BorderSizePixel: 0,
+			0: create("UIGradient")({
+				Transparency: new NumberSequence([
+					new NumberSequenceKeypoint(0, 1),
+					new NumberSequenceKeypoint(0.5, 0),
+					new NumberSequenceKeypoint(1, 1),
+				]),
+			}),
+		}),
 	});
 	// Team power counts up smoothly and gets one subtle emphasis tween on change.
 	const [shownPower] = tween(equippedPower, 0.45);
@@ -926,13 +963,7 @@ export function PetsPanel() {
 	});
 
 	// ---- inventory banner: doubles as the mode indicator ----
-	const bannerText = () => {
-		const mode = actionMode();
-		if (mode === "Lock") return "CLICK PETS TO LOCK / UNLOCK";
-		if (mode === "Delete") return checkedIds().size() > 0 ? "DELETE " + checkedIds().size() + " SELECTED" : "SELECT PETS TO DELETE";
-		return "INVENTORY  •  " + visibleOtherIds().size();
-	};
-	const bannerColor = () => actionMode() === "Lock" ? Color3.fromRGB(240, 170, 40) : actionMode() === "Delete" ? Color3.fromRGB(232, 55, 72) : WHITE;
+	const bannerText = () => actionMode() === "Delete" ? "DELETE " + checkedIds().size() + " SELECTED" : "OTHER PETS";
 	const bannerScale = create("UIScale")({ Scale: 1 }) as UIScale;
 	let bannerTween: Tween | undefined;
 	let bannerReady = false;
@@ -957,33 +988,51 @@ export function PetsPanel() {
 		Name: "OtherPetsDivider",
 		LayoutOrder: 2,
 		Size: new UDim2(1, -48, 0, 28),
-		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
-		0: create("Frame")({
-			Size: new UDim2(1, 0, 0, 2),
-			Position: UDim2.fromScale(0.5, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: Color3.fromRGB(205, 215, 232),
-			BorderSizePixel: 0,
+		0: create("UIListLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			HorizontalAlignment: Enum.HorizontalAlignment.Center,
+			VerticalAlignment: Enum.VerticalAlignment.Center,
+			Padding: new UDim(0, 10),
 		}),
-		1: create("TextLabel")({
-			Name: "Banner",
-			Size: UDim2.fromOffset(0, 28),
-			AutomaticSize: Enum.AutomaticSize.X,
-			Position: UDim2.fromScale(0.5, 0.5),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundColor3: bannerColor,
+		1: create("Frame")({
+			Name: "LeftDivider",
+			Size: UDim2.fromScale(0.34, 2 / 28),
+			BackgroundColor3: Color3.fromRGB(185, 195, 210),
 			BorderSizePixel: 0,
-			Text: bannerText,
-			TextSize: 21,
+			0: create("UIGradient")({
+				Transparency: new NumberSequence([
+					new NumberSequenceKeypoint(0, 1),
+					new NumberSequenceKeypoint(0.5, 0),
+					new NumberSequenceKeypoint(1, 1),
+				]),
+			}),
+		}),
+		2: create("TextLabel")({
+			Name: "OtherPetsTitle",
+			Size: UDim2.fromOffset(150, 28),
+			BackgroundTransparency: 1,
+			Text: () => actionMode() === "Lock" ? "LOCK / UNLOCK PETS" : actionMode() === "Delete" ? (checkedIds().size() > 0 ? "DELETE " + checkedIds().size() + " SELECTED" : "SELECT PETS TO DELETE") : "OTHER PETS",
+			TextSize: 19,
 			FontFace: Theme.fonts.display,
-			TextColor3: () => actionMode() === "Equip" ? Color3.fromRGB(95, 165, 245) : WHITE,
-			0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			1: create("UIPadding")({ PaddingLeft: new UDim(0, 20), PaddingRight: new UDim(0, 20) }),
-			2: create("UIStroke")({ Color: BLACK, Thickness: 2, Transparency: () => actionMode() === "Equip" ? 1 : 0, LineJoinMode: Enum.LineJoinMode.Bevel }),
-			3: bannerScale,
+			TextColor3: Color3.fromRGB(40, 40, 40),
+			TextXAlignment: Enum.TextXAlignment.Center,
+			0: bannerScale,
 		}),
-		2: selectAllButton,
+		3: create("Frame")({
+			Name: "RightDivider",
+			Size: UDim2.fromScale(0.34, 2 / 28),
+			BackgroundColor3: Color3.fromRGB(185, 195, 210),
+			BorderSizePixel: 0,
+			0: create("UIGradient")({
+				Transparency: new NumberSequence([
+					new NumberSequenceKeypoint(0, 1),
+					new NumberSequenceKeypoint(0.5, 0),
+					new NumberSequenceKeypoint(1, 1),
+				]),
+			}),
+		}),
+		4: selectAllButton,
 	});
 	const inventory = create("ScrollingFrame")({
 		Name: "PetsScroll",
