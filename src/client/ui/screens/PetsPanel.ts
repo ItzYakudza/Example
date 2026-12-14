@@ -51,12 +51,25 @@ const CONFIRM_SECONDS = 3;
 const INVENTORY_COLUMNS = 7;
 const INVENTORY_ROW_HEIGHT = 124;
 const INVENTORY_VISIBLE_ROWS = 4;
-/** Cards pop in with a short stagger; the cap keeps big inventories from taking long to appear. */
-const CARD_INTRO_STEP = 0.014;
-const CARD_INTRO_CAP = 28;
+/** Pet cards use the same staggered spring reveal as rebirth and upgrade cards. */
+const CARD_REVEAL_DURATION = 0.28;
+const CARD_REVEAL_STAGGER = 0.035;
+const CARD_REVEAL_STAGGER_CAP = 8;
 const EXIST_TTL = 30;
 const EXIST_RETRY = 0.75;
 const EXIST_RETRY_DELAY = 1;
+
+function backOut(value: number): number {
+	const c1 = 1.70158;
+	const c3 = c1 + 1;
+	const shifted = value - 1;
+	return 1 + c3 * shifted * shifted * shifted + c1 * shifted * shifted;
+}
+
+function quintOut(value: number): number {
+	const inverse = 1 - value;
+	return 1 - inverse * inverse * inverse * inverse * inverse;
+}
 
 function rarityGradient(color: Color3): ColorSequence {
 	return new ColorSequence([
@@ -461,14 +474,16 @@ export function PetsPanel() {
 		const cardSize = equippedCard ? 124 : 140;
 		const viewportSize = equippedCard ? 76 : 80;
 
-		// Cards use short tweens rather than spring motion, keeping the grid calm.
-		const cardScale = create("UIScale")({ Scale: 0.92 }) as UIScale;
+		// Reveal motion is separate from hover/press scaling so both animations remain independent.
+		const revealProgress = source(0);
+		const revealScale = create("UIScale")({ Scale: () => backOut(revealProgress()) });
 		let card: Frame | undefined;
 		let slot: Frame | undefined;
 		let alive = true;
 		let entered = false;
 		let hovered = false;
 		let pressed = false;
+		const cardScale = create("UIScale")({ Scale: 1 }) as UIScale;
 		let scaleTween: Tween | undefined;
 		const animateCardScale = (target: number, duration = 0.13) => {
 			scaleTween?.Cancel();
@@ -490,10 +505,21 @@ export function PetsPanel() {
 			scaleTween?.Cancel();
 			scaleTween?.Destroy();
 		});
-		task.delay(math.min(math.max(index() - 1, 0), CARD_INTRO_CAP) * CARD_INTRO_STEP, () => {
+		const revealDelay = math.min(math.max(index() - 1, 0), CARD_REVEAL_STAGGER_CAP) * CARD_REVEAL_STAGGER;
+		task.delay(revealDelay, () => {
 			if (!alive) return;
 			entered = true;
-			animateCardScale(1, 0.18);
+			const startedAt = os.clock();
+			task.spawn(() => {
+				while (alive) {
+					const alpha = math.clamp((os.clock() - startedAt) / CARD_REVEAL_DURATION, 0, 1);
+					revealProgress(1 - math.pow(1 - alpha, 2));
+					if (alpha >= 1) break;
+					RunService.RenderStepped.Wait();
+				}
+				if (alive) revealProgress(1);
+				retarget();
+			});
 		});
 		effect(() => {
 			retarget();
@@ -618,7 +644,8 @@ export function PetsPanel() {
 		card = create("Frame")({
 			Name: "PetCard",
 			AnchorPoint: new Vector2(0.5, 0.5),
-			Position: UDim2.fromScale(0.5, 0.5),
+			Position: () => UDim2.fromOffset(0, 8 * (1 - quintOut(math.clamp(revealProgress(), 0, 1)))),
+			Rotation: () => (index() % 2 === 0 ? -4 : 4) * (1 - backOut(revealProgress())),
 			Size: UDim2.fromScale(1, 1),
 			ClipsDescendants: true,
 			BackgroundColor3: WHITE,
@@ -796,7 +823,8 @@ export function PetsPanel() {
 			LayoutOrder: index,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
-			0: card,
+			0: revealScale,
+			1: card,
 		});
 		return slot;
 	}
