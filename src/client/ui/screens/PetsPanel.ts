@@ -963,7 +963,6 @@ export function PetsPanel() {
 	});
 
 	// ---- inventory banner: doubles as the mode indicator ----
-	const bannerText = () => actionMode() === "Delete" ? "DELETE " + checkedIds().size() + " SELECTED" : "OTHER PETS";
 	const bannerScale = create("UIScale")({ Scale: 1 }) as UIScale;
 	let bannerTween: Tween | undefined;
 	let bannerReady = false;
