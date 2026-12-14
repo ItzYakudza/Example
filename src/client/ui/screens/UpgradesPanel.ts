@@ -1203,7 +1203,8 @@ export function UpgradesPanel() {
 
 	const clampPan = (value: number, scale: number, contentSize: number, viewportSize: number) => {
 		const overflow = math.max(0, contentSize * scale - viewportSize) / 2;
-		const margin = CANVAS_PADDING * scale + 48;
+		// Keep extra room beyond the canvas so the player can pan farther past its edges.
+		const margin = CANVAS_PADDING * scale + viewportSize * 0.5 + 48;
 		const limit = overflow + margin;
 		return math.clamp(value, -limit, limit);
 	};
@@ -1289,14 +1290,16 @@ export function UpgradesPanel() {
 		const viewportSize = getViewportSize();
 		const currentZoom = zoom();
 		const nodeCenter = position.add(new Vector2(NODE_WIDTH / 2, NODE_HEIGHT / 2));
+		// UIScale scales the canvas around its center, not its top-left corner.
+		// Offset the node from the canvas center before applying zoom.
 		const targetX = clampPan(
-			(viewportSize.X / 2) - nodeCenter.X * currentZoom,
+			viewportSize.X / 2 - (nodeCenter.X - canvasWidth / 2) * currentZoom,
 			currentZoom,
 			canvasWidth,
 			viewportSize.X,
 		);
 		const targetY = clampPan(
-			(viewportSize.Y / 2) - nodeCenter.Y * currentZoom,
+			viewportSize.Y / 2 - (nodeCenter.Y - canvasHeight / 2) * currentZoom,
 			currentZoom,
 			canvasHeight,
 			viewportSize.Y,
