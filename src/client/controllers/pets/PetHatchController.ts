@@ -33,6 +33,9 @@ let requestToken = 0;
 let messageToken = 0;
 /** Pet types the player owned when the current hatch was requested, used for the NEW! badge. */
 let ownedPetIds = new Set<string>();
+interface PendingReveal { Token: number; PetIds: string[]; EggId: string; }
+let pendingReveal: PendingReveal | undefined;
+let revealToken = 0;
 
 // ---------------------------------------------------------------------------
 // Messages
@@ -180,58 +183,62 @@ function resolveHatchedPets(ids: string[]): PetRecord[] | undefined {
 	return records;
 }
 
+function finishPendingReveal(pets: PetRecord[], eggId: string) {
+	const egg = getEgg(eggId);
+	if (!egg) { revealing(false); stopAutoHatch(); return; }
+	pendingReveal = undefined;
+	resultPets(pets);
+	const seen = new Set<string>();
+	for (const id of ownedPetIds) seen.add(id);
+	const [ok, err] = pcall(() =>
+		revealPets(egg, pets, {
+			Fast: autoHatch(), AutoOpen: autoHatch, ToggleAuto: toggleAutoHatch,
+			IsNew: (record) => {
+				if (seen.has(record.PetId)) return false;
+				seen.add(record.PetId);
+				return true;
+			},
+		}),
+	);
+	if (!ok) warn(`[PetHatchController] Reveal failed: ${err}`);
+	revealing(false);
+	if (autoHatch()) task.delay(0.1, autoStep);
+}
+
+/** Resolve when authoritative inventory replication arrives; no frame-by-frame polling. */
+function tryFinishPendingReveal() {
+	const pending = pendingReveal;
+	if (!pending || pending.Token !== revealToken) return;
+	const pets = resolveHatchedPets(pending.PetIds);
+	if (pets) finishPendingReveal(pets, pending.EggId);
+}
+
 function onHatchResult(success: boolean, message: string, petIds: string[], eggId: string) {
 	busy(false);
 	setMessage(message);
 	if (!success) {
+		pendingReveal = undefined;
 		resultPets([]);
 		stopAutoHatch();
+		revealing(false);
 		return;
 	}
-
-	const egg = getEgg(eggId);
-	if (!egg || petIds.size() === 0) {
+	if (!getEgg(eggId) || petIds.size() === 0) {
 		resultPets([]);
 		if (autoHatch()) task.delay(0.1, autoStep);
 		return;
 	}
-
-	// DataUpdate carries the full new inventory; wait briefly if this separate RemoteEvent arrives first.
 	revealing(true);
-	task.spawn(() => {
-		const deadline = os.clock() + REQUEST_TIMEOUT;
-		let pets: PetRecord[] | undefined;
-		while (os.clock() < deadline) {
-			pets = resolveHatchedPets(petIds);
-			if (pets) break;
-			task.wait();
-		}
-
-		if (!pets) {
-			revealing(false);
-			stopAutoHatch();
-			setMessage("Hatched pets could not be loaded. Please try again.");
-			return;
-		}
-
-		resultPets(pets);
-		const seen = new Set<string>();
-		for (const id of ownedPetIds) seen.add(id);
-		const [ok, err] = pcall(() =>
-			revealPets(egg, pets!, {
-				Fast: autoHatch(),
-				AutoOpen: autoHatch,
-				ToggleAuto: toggleAutoHatch,
-				IsNew: (record) => {
-					if (seen.has(record.PetId)) return false;
-					seen.add(record.PetId);
-					return true;
-				},
-			}),
-		);
-		if (!ok) warn(`[PetHatchController] Reveal failed: ${err}`);
+	const pending: PendingReveal = { Token: ++revealToken, PetIds: [...petIds], EggId: eggId };
+	pendingReveal = pending;
+	tryFinishPendingReveal();
+	// Keep a real failure timeout, but let DataUpdate wake the reveal immediately.
+	task.delay(REQUEST_TIMEOUT, () => {
+		if (pendingReveal !== pending || pending.Token !== revealToken) return;
+		pendingReveal = undefined;
 		revealing(false);
-		if (autoHatch()) task.delay(0.1, autoStep);
+		stopAutoHatch();
+		setMessage("Hatched pets could not be loaded. Please try again.");
 	});
 }
 
@@ -322,6 +329,7 @@ function updateNearestEgg() {
 /** Registers listeners only. Anything that yields lives in start(). */
 function init() {
 	PetInventory.init();
+	PlayerDataController.onChanged.connect(() => tryFinishPendingReveal());
 	Network.onClient("PetHatchResult", onHatchResult);
 
 	UserInputService.InputBegan.Connect((input, processed) => {
