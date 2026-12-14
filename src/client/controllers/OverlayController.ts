@@ -740,18 +740,19 @@ export class OverlayObject {
 		if (this.entries.some(entry => entry.options?.shineAnimation === true)) {
 			const surface = holder.FindFirstChild("Surface");
 			if (surface?.IsA("Frame")) {
-				// Keep the animated sweep outside the AutomaticSize hierarchy.
+				// Keep the sweep inside the surface so it inherits the overlay's
+				// position, scale, clipping and ScreenGui draw order.
 				const clip = create("Frame")({
 					Name: "ShineClip",
-					Size: UDim2.fromOffset(surface.AbsoluteSize.X, surface.AbsoluteSize.Y),
+					Size: UDim2.fromScale(1, 1),
 					BackgroundTransparency: 1,
 					BorderSizePixel: 0,
 					ClipsDescendants: true,
 					Interactable: false,
 					Active: false,
-					ZIndex: 4,
+					ZIndex: 3,
 				});
-				clip.Parent = getScreenGui();
+				clip.Parent = surface;
 				const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
 				shine.Size = new UDim2(0.42, 0, 1, 0);
 				shine.ZIndex = 1;
@@ -879,15 +880,6 @@ export class OverlayObject {
 		const currentScale = math.max(scale.Scale, 0.01);
 		const unscaled = template.AbsoluteSize.div(currentScale);
 
-		const surface = template.FindFirstChild("Surface");
-		if (this.shineClip && surface?.IsA("Frame")) {
-			// The shine is rendered in a sibling ScreenGui, so follow the surface's
-			// actual screen-space bounds rather than reconstructing them from the holder anchor.
-			const position = surface.AbsolutePosition;
-			const size = surface.AbsoluteSize;
-			this.shineClip.Position = UDim2.fromOffset(position.X, position.Y);
-			this.shineClip.Size = UDim2.fromOffset(size.X, size.Y);
-		}
 
 		if (!this.ready) {
 			// AutomaticSize needs a layout pass before the real size is known; stay offscreen until then.
