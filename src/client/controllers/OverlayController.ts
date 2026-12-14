@@ -245,24 +245,33 @@ function resolveStyle(background: Color3, outline: Color3, rarity: Color3, backg
 // View construction
 // ---------------------------------------------------------------------------
 function buildDivider(style: OverlayStyle): Frame {
-	const line = create("Frame")({
+	const lineHeight = math.max(1, style.dividerHeight);
+	return create("Frame")({
 		Name: "Div",
-		Size: UDim2.fromOffset(140, math.max(1, style.dividerHeight)),
-		BackgroundColor3: style.dividerColor,
+		Size: UDim2.fromOffset(140, lineHeight + 4),
+		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 2,
-		[0]: create("UICorner")({ CornerRadius: new UDim(0.5, 0) }),
-		[1]: create("UIGradient")({
-			Rotation: 0,
-			Transparency: new NumberSequence([
-				new NumberSequenceKeypoint(0, 1),
-				new NumberSequenceKeypoint(0.38, 0),
-				new NumberSequenceKeypoint(0.62, 0),
-				new NumberSequenceKeypoint(1, 1),
-			]),
+		[0]: create("Frame")({
+			Name: "Line",
+			AnchorPoint: new Vector2(0.5, 0.5),
+			Position: UDim2.fromScale(0.5, 0.5),
+			Size: new UDim2(1, 0, 0, lineHeight),
+			BackgroundColor3: style.dividerColor,
+			BorderSizePixel: 0,
+			ZIndex: 2,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0.5, 0) }),
+			[1]: create("UIGradient")({
+				Rotation: 0,
+				Transparency: new NumberSequence([
+					new NumberSequenceKeypoint(0, 1),
+					new NumberSequenceKeypoint(0.38, 0),
+					new NumberSequenceKeypoint(0.62, 0),
+					new NumberSequenceKeypoint(1, 1),
+				]),
+			}),
 		}),
 	});
-	return line;
 }
 
 function buildLabel(entry: BlockEntry, style: OverlayStyle, maxTextWidth: number): TextLabel {
