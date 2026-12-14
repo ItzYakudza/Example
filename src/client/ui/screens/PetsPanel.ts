@@ -134,14 +134,52 @@ function sortRecords(list: PetRecord[], mode: SortMode) {
 	});
 }
 
-function makeIconButton(name: string, text: string | (() => string), size: UDim2, gradient: ColorSequence | (() => ColorSequence), onClick: () => void, options?: { icon?: string; position?: UDim2; anchorPoint?: Vector2; layoutOrder?: number; cornerRadius?: number; textSize?: number; visible?: () => boolean }) {
-	return create("TextButton")({
-		Name: name, Size: size, Position: options?.position, AnchorPoint: options?.anchorPoint, LayoutOrder: options?.layoutOrder, Visible: options?.visible,
-		BackgroundColor3: WHITE, BorderSizePixel: 0, Text: "", AutoButtonColor: false, Activated: onClick,
-		0: create("UICorner")({ CornerRadius: new UDim(0, options?.cornerRadius ?? 10) }),
-		1: create("UIGradient")({ Color: gradient, Rotation: 90 }),
-		2: create("UIStroke")({ Color: OUTLINE, Thickness: 2.5, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
-		3: options?.icon ? create("ImageLabel")({ Name: "Icon", Size: UDim2.fromOffset(23, 23), Position: UDim2.fromScale(0.5, 0.5), AnchorPoint: new Vector2(0.5, 0.5), BackgroundTransparency: 1, Image: options.icon, ImageColor3: WHITE, ScaleType: Enum.ScaleType.Fit }) : create("TextLabel")({ Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1, Text: text, TextSize: options?.textSize ?? 21, FontFace: Theme.fonts.display, TextColor3: WHITE, 0: create("UIStroke")({ Color: BLACK, Thickness: 2 }) }),
+function makeIconButton(name: string, text: string | (() => string), size: UDim2, gradient: ColorSequence | (() => ColorSequence), onClick: () => void, options?: { icon?: string; iconSize?: number; position?: UDim2; anchorPoint?: Vector2; layoutOrder?: number; cornerRadius?: number; textSize?: number; visible?: () => boolean }) {
+	const content = create("Frame")({
+		Name: "ButtonContent",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundTransparency: 1,
+		ZIndex: 2,
+		0: options?.icon
+			? create("ImageLabel")({
+				Name: "Icon",
+				Size: UDim2.fromOffset(options.iconSize ?? 23, options.iconSize ?? 23),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				Image: options.icon,
+				ImageColor3: WHITE,
+				ScaleType: Enum.ScaleType.Fit,
+				ZIndex: 2,
+			})
+			: create("TextLabel")({
+				Name: "Label",
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: text,
+				TextSize: options?.textSize ?? 21,
+				FontFace: Theme.fonts.display,
+				TextColor3: WHITE,
+				ZIndex: 2,
+				[0]: create("UIStroke")({ Color: BLACK, Thickness: 2 }),
+			}),
+	});
+	return FeatureButton({
+		name,
+		size,
+		position: options?.position,
+		anchorPoint: options?.anchorPoint,
+		layoutOrder: options?.layoutOrder,
+		visible: options?.visible,
+		gradient,
+		outlineColor: OUTLINE,
+		outlineThickness: 2.5,
+		cornerRadius: options?.cornerRadius ?? 10,
+		lipHeight: 4,
+		hoverScale: 1.07,
+		pressScale: 0.93,
+		content,
+		onClick,
 	});
 }
 
@@ -800,18 +838,28 @@ export function PetsPanel() {
 		0: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
 		1: create("UIPadding")({ PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 30) }),
 		2: create("UIStroke")({ Color: OUTLINE, Thickness: 2 }),
-		3: create("TextButton")({
-			Name: "ClearSearch",
-			Size: UDim2.fromOffset(24, 24),
-			Position: new UDim2(1, 26, 0.5, 0),
-			AnchorPoint: new Vector2(1, 0.5),
-			BackgroundTransparency: 1,
-			Text: "✕",
-			TextSize: 18,
-			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(125, 135, 155),
-			Visible: () => query() !== "",
-			Activated: () => query(""),
+		3: FeatureButton({
+			name: "ClearSearch",
+			size: UDim2.fromOffset(24, 24),
+			position: new UDim2(1, 26, 0.5, 0),
+			anchorPoint: new Vector2(1, 0.5),
+			visible: () => query() !== "",
+			faceTransparency: 1,
+			lipHeight: 0,
+			outlineThickness: 0,
+			cornerRadius: 6,
+			hoverScale: 1.1,
+			pressScale: 0.9,
+			content: create("TextLabel")({
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: "✕",
+				TextSize: 18,
+				FontFace: Theme.fonts.display,
+				TextColor3: Color3.fromRGB(125, 135, 155),
+				ZIndex: 2,
+			}),
+			onClick: () => query(""),
 		}),
 	}) as TextBox;
 	cleanup(searchBox.GetPropertyChangedSignal("Text").Connect(() => query(searchBox.Text)));
@@ -819,25 +867,25 @@ export function PetsPanel() {
 		if (query() === "" && searchBox.Text !== "") searchBox.Text = "";
 	});
 
-	const searchButton = makeIconButton("SearchToggle", "⌕", UDim2.fromOffset(42, 42), Theme.gradients.blue, () => {
+	const searchButton = makeIconButton("SearchToggle", "", UDim2.fromOffset(42, 42), Theme.gradients.blue, () => {
 		const shouldShowSearch = !searchVisible();
 		searchVisible(shouldShowSearch);
 		if (shouldShowSearch) task.defer(() => searchBox.CaptureFocus());
 		else { searchBox.ReleaseFocus(); searchBox.Text = ""; query(""); }
-	}, { position: new UDim2(1, -222, 0, 10), anchorPoint: new Vector2(1, 0), cornerRadius: 11, textSize: 29 });
+	}, { icon: "rbxassetid://107425053041789", iconSize: 26, position: new UDim2(1, -222, 0, 10), anchorPoint: new Vector2(1, 0), cornerRadius: 11 });
 	bindHint(searchButton, "Search", () => "Find pets by name, rarity or variant.");
 
 	const FILTER_OFF = new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140));
-	const filterAll = makeIconButton("FilterAll", "ALL", UDim2.fromOffset(38, 38), () => quickFilter() === "All" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter("All"), { layoutOrder: 1, cornerRadius: 9, textSize: 12 });
-	const filterLocked = makeIconButton("FilterLocked", "", UDim2.fromOffset(38, 38), () => quickFilter() === "Locked" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter(quickFilter() === "Locked" ? "All" : "Locked"), { icon: Assets.lock, layoutOrder: 2, cornerRadius: 9 });
-	const filterShiny = makeIconButton("FilterShiny", "✦", UDim2.fromOffset(38, 38), () => quickFilter() === "Shiny" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter(quickFilter() === "Shiny" ? "All" : "Shiny"), { layoutOrder: 3, cornerRadius: 9, textSize: 22 });
+	const filterAll = makeIconButton("FilterAll", "ALL", UDim2.fromOffset(42, 42), () => quickFilter() === "All" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter("All"), { layoutOrder: 1, cornerRadius: 9, textSize: 13 });
+	const filterLocked = makeIconButton("FilterLocked", "", UDim2.fromOffset(42, 42), () => quickFilter() === "Locked" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter(quickFilter() === "Locked" ? "All" : "Locked"), { icon: Assets.lock, iconSize: 24, layoutOrder: 2, cornerRadius: 9 });
+	const filterShiny = makeIconButton("FilterShiny", "✦", UDim2.fromOffset(42, 42), () => quickFilter() === "Shiny" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter(quickFilter() === "Shiny" ? "All" : "Shiny"), { layoutOrder: 3, cornerRadius: 9, textSize: 24 });
 	bindHint(filterAll, "All Pets", () => "Show every pet in your inventory.");
 	bindHint(filterLocked, "Locked Pets", () => "Only show pets you have locked.");
 	bindHint(filterShiny, "Shiny Pets", () => "Only show shiny pets.");
 	const filterButtons = create("Frame")({
-		Name: "QuickFilters", Size: UDim2.fromOffset(126, 42), Position: new UDim2(1, -90, 0, 10),
+		Name: "QuickFilters", Size: UDim2.fromOffset(134, 46), Position: new UDim2(1, -20, 0, 10),
 		AnchorPoint: new Vector2(1, 0), BackgroundTransparency: 1,
-		0: create("UIListLayout")({ FillDirection: Enum.FillDirection.Horizontal, HorizontalAlignment: Enum.HorizontalAlignment.Right, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 3) }),
+		0: create("UIListLayout")({ FillDirection: Enum.FillDirection.Horizontal, HorizontalAlignment: Enum.HorizontalAlignment.Right, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 4) }),
 		1: filterAll,
 		2: filterLocked,
 		3: filterShiny,
@@ -1013,8 +1061,8 @@ export function PetsPanel() {
 		position: UDim2.fromOffset(145, 34),
 		anchorPoint: new Vector2(0.5, 0.5),
 		textSize: 24,
-		icon: Assets.equipPets,
-		iconSize: 25,
+		icon: "rbxassetid://129588950123343",
+		iconSize: 30,
 		cornerRadius: 12,
 		gradient: () => bestAlreadyEquipped() ? Theme.gradients.red : Theme.gradients.green,
 		onClick: () => {
@@ -1083,33 +1131,35 @@ export function PetsPanel() {
 	});
 	bindHint(storageCounter, "Pet Storage", () => storageRatio() >= 1 ? "Storage is full! Delete pets or upgrade to hatch more." : PetController.petIds().size() + " of " + storageLimit() + " pets stored.", Color3.fromRGB(255, 170, 60));
 	const makeContextMenuButton = (name: string, text: () => string, onClick: () => void, disabled: () => boolean = () => false) => {
-		const animation = useButtonAnimation();
-		const scale = create("UIScale")({ Scale: animation.scale }) as UIScale;
-		const button = create("TextButton")({
-			Name: name,
-			Size: UDim2.fromOffset(0, 40),
-			AutomaticSize: Enum.AutomaticSize.X,
-			BackgroundColor3: Color3.fromRGB(38, 42, 50),
-			BackgroundTransparency: 0.38,
-			BorderSizePixel: 0,
-			Text: () => "›  " + text(),
-			TextSize: 18,
-			FontFace: Theme.fonts.bold,
-			TextColor3: () => disabled() ? Color3.fromRGB(165, 170, 180) : WHITE,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			AutoButtonColor: false,
-			Active: () => !disabled(),
-			Selectable: true,
-			ZIndex: 101,
-			Activated: () => { if (!disabled()) onClick(); },
-			0: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
-			1: create("UIPadding")({ PaddingLeft: new UDim(0, 16), PaddingRight: new UDim(0, 16) }),
-			2: scale,
-		}) as TextButton;
-		cleanup(button.MouseEnter.Connect(animation.mouseEnter));
-		cleanup(button.MouseLeave.Connect(animation.mouseLeave));
-		cleanup(button.InputBegan.Connect(animation.inputBegan));
-		cleanup(() => animation.idle());
+		const button = FeatureButton({
+			name,
+			size: UDim2.fromOffset(184, 40),
+			position: UDim2.fromScale(0.5, 0.5),
+			anchorPoint: new Vector2(0.5, 0.5),
+			textSize: 18,
+			gradient: new ColorSequence(Color3.fromRGB(48, 53, 64), Color3.fromRGB(34, 38, 47)),
+			faceTransparency: 0.22,
+			outlineColor: Color3.fromRGB(8, 10, 14),
+			outlineThickness: 1,
+			cornerRadius: 7,
+			lipHeight: 3,
+			hoverScale: 1.025,
+			pressScale: 0.96,
+			disabled,
+			content: create("TextLabel")({
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: () => "›  " + text(),
+				TextSize: 18,
+				FontFace: Theme.fonts.bold,
+				TextColor3: () => disabled() ? Color3.fromRGB(165, 170, 180) : WHITE,
+				TextXAlignment: Enum.TextXAlignment.Left,
+				ZIndex: 2,
+				[0]: create("UIPadding")({ PaddingLeft: new UDim(0, 16), PaddingRight: new UDim(0, 12) }),
+			}),
+			onClick: () => { if (!disabled()) onClick(); },
+		});
+		button.ZIndex = 101;
 		return button;
 	};
 	contextMenuScale = create("UIScale")({ Scale: 0.9 }) as UIScale;

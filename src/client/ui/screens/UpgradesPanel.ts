@@ -937,8 +937,31 @@ function buildMap(
 	if (hasHub) {
 		const hubCenterX = CANVAS_PADDING - metrics.minX;
 		const hubCenterY = CANVAS_PADDING - metrics.minY;
-		const hubButtonAnimation = useButtonAnimation(1.06, 0.9);
-		
+		const hubAction = FeatureButton({
+			name: "HubAction",
+			size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
+			position: UDim2.fromScale(0.5, 0.5),
+			anchorPoint: new Vector2(0.5, 0.5),
+			faceTransparency: 1,
+			lipHeight: 0,
+			outlineThickness: 0,
+			hoverScale: 1.06,
+			pressScale: 0.9,
+			disabled: () => UiStore.isTransitioning(),
+			content: create("TextLabel")({
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: isMainMap ? "X" : "Back",
+				TextSize: isMainMap ? 56 : 30,
+				FontFace: Theme.fonts.display,
+				TextColor3: Color3.fromRGB(255, 255, 255),
+				TextStrokeColor3: Theme.colors.textOutline,
+				TextStrokeTransparency: 0,
+				ZIndex: 2,
+			}),
+			onClick: onHubActivated,
+		});
+		hubAction.ZIndex = 2;
 		children[nodeIndex++] = create("Frame")({
 			Name: "Hub",
 			Size: UDim2.fromOffset(NODE_WIDTH, NODE_HEIGHT),
@@ -946,9 +969,7 @@ function buildMap(
 			Position: UDim2.fromOffset(hubCenterX, hubCenterY),
 			BackgroundTransparency: 1,
 			ZIndex: 2,
-
-			0: create("UIScale")({ Scale: hubButtonAnimation.scale }),
-			1: createHexagon(
+			0: createHexagon(
 				"HubHexagon",
 				HEX_WIDTH,
 				HEX_HEIGHT,
@@ -957,27 +978,7 @@ function buildMap(
 				undefined,
 				0,
 			),
-			2: create("TextButton")({
-				Name: "HubAction",
-				Size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
-				Position: new UDim2(0.5, 0, 0.5, 0),
-				AnchorPoint: new Vector2(0.5, 0.5),
-				BackgroundTransparency: 1,
-				BorderSizePixel: 0,
-				AutoButtonColor: false,
-				Text: isMainMap ? "X" : "Back",
-				TextSize: isMainMap ? 56 : 30,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				TextStrokeColor3: Theme.colors.textOutline,
-				TextStrokeTransparency: 0,
-				Active: () => !UiStore.isTransitioning(),
-				ZIndex: 2,
-				Activated: onHubActivated,
-				MouseEnter: hubButtonAnimation.mouseEnter,
-				MouseLeave: hubButtonAnimation.mouseLeave,
-				InputBegan: hubButtonAnimation.inputBegan,
-			}),
+			1: hubAction,
 		});
 	}
 

@@ -3,7 +3,6 @@ import { create, effect, source, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 import { Oops } from "client/ui/components/Oops";
 import { Window } from "client/ui/components/Window";
-import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import { Price } from "client/ui/components/Price";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
@@ -124,41 +123,29 @@ function HatchOption(
 }
 
 function EggOpenButton(props: EggBillboardProps) {
-	const animation = useButtonAnimation(1.08, 0.9);
-
-	return create("Frame")({
-		Name: "OpenEgg",
-		Size: UDim2.fromOffset(76, 76),
-		Position: UDim2.fromOffset(205, 168),
-		AnchorPoint: new Vector2(0.5, 0.5),
-		BackgroundTransparency: 1,
-		[0]: create("UIScale")({ Scale: animation.scale }),
-		[1]: create("Frame")({
-			Name: "ButtonFace",
+	return FeatureButton({
+		name: "OpenEgg",
+		size: UDim2.fromOffset(76, 76),
+		position: UDim2.fromOffset(205, 168),
+		anchorPoint: new Vector2(0.5, 0.5),
+		gradient: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
+		faceTransparency: 0,
+		outlineColor: Theme.colors.outline,
+		outlineThickness: 2,
+		cornerRadius: 38,
+		lipHeight: 0,
+		hoverScale: 1.08,
+		pressScale: 0.9,
+		content: create("TextLabel")({
 			Size: UDim2.fromScale(1, 1),
-			BackgroundColor3: Color3.fromRGB(255, 255, 255),
-			BorderSizePixel: 0,
-			ZIndex: 0,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 38) }),
-			[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 2 }),
-			[2]: create("TextButton")({
-				Name: "Action",
-				Size: UDim2.fromScale(1, 1),
-				Position: UDim2.fromScale(0.5, 0.5),
-				AnchorPoint: new Vector2(0.5, 0.5),
-				BackgroundTransparency: 1,
-				BorderSizePixel: 0,
-				AutoButtonColor: false,
-				Text: () => (getDevice() === "Mobile" ? "Open" : "E"),
-				TextSize: () => (getDevice() === "Mobile" ? 25 : 36),
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(40, 40 ,40),
-						Activated: props.onOpenPanel,
-				MouseEnter: animation.mouseEnter,
-				MouseLeave: animation.mouseLeave,
-				InputBegan: animation.inputBegan,
-			}),
+			BackgroundTransparency: 1,
+			Text: () => (getDevice() === "Mobile" ? "Open" : "E"),
+			TextSize: () => (getDevice() === "Mobile" ? 25 : 36),
+			FontFace: Theme.fonts.display,
+			TextColor3: Color3.fromRGB(40, 40, 40),
+			ZIndex: 2,
 		}),
+		onClick: props.onOpenPanel,
 	});
 }
 /** One world BillboardGui with a centered, evenly spaced pet grid and a large interaction prompt. */

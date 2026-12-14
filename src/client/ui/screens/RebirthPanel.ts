@@ -12,7 +12,6 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
-import { useButtonAnimation } from "client/ui/utils/buttonAnimation";
 import {
 	REBIRTH_OPTIONS,
 	clickMultiplier,
@@ -47,8 +46,6 @@ function RebirthCard(
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
-	const selectedAnimation = useButtonAnimation(1.12, 0.86);
-	const selectedScale = create("UIScale")({ Scale: selectedAnimation.scale });
 	const insufficientPulseTarget = source(0);
 	const [insufficientPulse] = tween(insufficientPulseTarget, 0.1);
 	const insufficientShakeTarget = source(0);
@@ -220,35 +217,19 @@ function RebirthCard(
 					},
 				}),
 			}),
-			[1]: create("Frame")({
-				Name: "AutoRebirthSelected",
-				Size: UDim2.fromOffset(30, 30),
-				Position: new UDim2(1, -5, 0, 5),
-				AnchorPoint: new Vector2(0.5, 0.5),
-				BackgroundTransparency: 1,
-				ZIndex: 2,
-				[0]: selectedScale,
-				[1]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[2]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.strokeStrong }),
-				[3]: create("TextButton")({
-					Name: "Button",
-					Size: UDim2.fromScale(1, 1),
-					Position: UDim2.fromScale(0.5, 0.5),
-					AnchorPoint: new Vector2(0.5, 0.5),
-					BackgroundColor3: Color3.fromRGB(255, 255, 255),
-					BorderSizePixel: 0,
-					AutoButtonColor: false,
-					Text: "",
-					Activated: () => RebirthController.setAutoRebirthCount(count),
-					MouseEnter: selectedAnimation.mouseEnter,
-					MouseLeave: selectedAnimation.mouseLeave,
-					InputBegan: selectedAnimation.inputBegan,
-					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-					[1]: create("UIGradient")({
-						Color: () => selectedCount() === count ? Theme.gradients.green : Theme.gradients.red,
-						Rotation: 90,
-					}),
-				}),
+			[1]: FeatureButton({
+				name: "AutoRebirthSelected",
+				size: UDim2.fromOffset(30, 30),
+				position: new UDim2(1, -5, 0, 5),
+				anchorPoint: new Vector2(0.5, 0.5),
+				gradient: () => selectedCount() === count ? Theme.gradients.green : Theme.gradients.red,
+				outlineColor: Theme.colors.outline,
+				outlineThickness: Theme.sizes.strokeStrong,
+				cornerRadius: 15,
+				lipHeight: 0,
+				hoverScale: 1.12,
+				pressScale: 0.86,
+				onClick: () => RebirthController.setAutoRebirthCount(count),
 			}),
 		}),
 	});
@@ -256,7 +237,6 @@ function RebirthCard(
 
 /** Реберты: сетка кнопок на всё окно, со скроллом и отступами. */
 export function RebirthPanel() {
-	const orderButtonAnimation = useButtonAnimation(1.06, 0.94);
 	const arrowImage = create("ImageLabel")({
 		Name: "Arrow",
 		Size: UDim2.fromOffset(30, 30),
@@ -441,17 +421,20 @@ export function RebirthPanel() {
 					},
 				}),
 
-				[2]: create("TextButton")({
-					Name: "RebirthOrder",
-					Size: UDim2.fromOffset(40, 40),
-					Position: new UDim2(1, -28, 0, 22),
-					AnchorPoint: new Vector2(0.5, 0.5),
-					BackgroundColor3: Color3.fromRGB(255, 255, 255),
-					BorderSizePixel: 0,
-					Text: "",
-					AutoButtonColor: false,
-					ZIndex: 1,
-					Activated: () => {
+				[2]: FeatureButton({
+					name: "RebirthOrder",
+					size: UDim2.fromOffset(40, 40),
+					position: new UDim2(1, -28, 0, 22),
+					anchorPoint: new Vector2(0.5, 0.5),
+					gradient: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
+					outlineColor: Theme.colors.outline,
+					outlineThickness: Theme.sizes.strokeStrong,
+					cornerRadius: 8,
+					lipHeight: 4,
+					hoverScale: 1.06,
+					pressScale: 0.94,
+					content: arrowImage,
+					onClick: () => {
 						const nextDescending = !descending();
 						descendingSource(nextDescending);
 						arrowTween?.Cancel();
@@ -462,21 +445,6 @@ export function RebirthPanel() {
 						);
 						arrowTween.Play();
 					},
-					MouseEnter: orderButtonAnimation.mouseEnter,
-					MouseLeave: orderButtonAnimation.mouseLeave,
-					InputBegan: orderButtonAnimation.inputBegan,
-					[0]: create("UIScale")({ Scale: orderButtonAnimation.scale }),
-					[1]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-					[2]: create("UIStroke")({
-						Color: Theme.colors.outline,
-						Thickness: Theme.sizes.strokeStrong,
-						ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
-					}),
-					[3]: create("UIGradient")({
-						Color: new ColorSequence(Color3.fromRGB(75, 90, 140), Color3.fromRGB(40, 48, 85)),
-						Rotation: 90,
-					}),
-					[4]: arrowImage,
 				}),
 			}),
 

@@ -881,12 +881,12 @@ export class OverlayObject {
 
 		const surface = template.FindFirstChild("Surface");
 		if (this.shineClip && surface?.IsA("Frame")) {
-			const position = template.Position;
-			this.shineClip.Position = UDim2.fromOffset(
-				position.X.Offset - template.AnchorPoint.X * template.AbsoluteSize.X,
-				position.Y.Offset - template.AnchorPoint.Y * template.AbsoluteSize.Y,
-			);
-			this.shineClip.Size = UDim2.fromOffset(surface.AbsoluteSize.X, surface.AbsoluteSize.Y);
+			// The shine is rendered in a sibling ScreenGui, so follow the surface's
+			// actual screen-space bounds rather than reconstructing them from the holder anchor.
+			const position = surface.AbsolutePosition;
+			const size = surface.AbsoluteSize;
+			this.shineClip.Position = UDim2.fromOffset(position.X, position.Y);
+			this.shineClip.Size = UDim2.fromOffset(size.X, size.Y);
 		}
 
 		if (!this.ready) {

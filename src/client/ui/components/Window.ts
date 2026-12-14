@@ -84,8 +84,6 @@ function createDefaultClose(onClose: () => void): Frame {
 		hoverScale: 1.12,
 		pressScale: 0.86,
 		textSize: 44,
-		textScaled: true,
-		responsive: true,
 		onClick: () => {
 			if (!UiStore.isTransitioning()) onClose();
 		},

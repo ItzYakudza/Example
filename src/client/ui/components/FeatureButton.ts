@@ -43,8 +43,6 @@ export interface FeatureButtonProps {
 	gradient?: ColorSequence | (() => ColorSequence);
 	textSize?: number;
 	textScaled?: boolean;
-	/** Scale internal dimensions with the button's rendered size. */
-	responsive?: boolean;
 	cornerRadius?: number;
 	layoutOrder?: number;
 	disabled?: () => boolean;
@@ -86,14 +84,10 @@ export function FeatureButton(props: FeatureButtonProps) {
 		const color = props.outlineColor;
 		return typeIs(color, "function") ? color() : color ?? Theme.colors.outline;
 	};
-	const responsive = props.responsive ?? false;
-	const referenceSize = props.size.Y.Offset > 0 ? props.size.Y.Offset : 76;
 	const cornerPx = props.cornerRadius ?? math.min(12, Theme.sizes.cornerButton);
-	const cornerScale = cornerPx / referenceSize;
-	const radius = responsive ? new UDim(cornerScale, 0) : new UDim(0, cornerPx);
-	const innerRadius = responsive ? new UDim(math.max(4, cornerPx - 1) / referenceSize, 0) : new UDim(0, math.max(4, cornerPx - 1));
+	const radius = new UDim(0, cornerPx);
+	const innerRadius = new UDim(0, math.max(4, cornerPx - 1));
 	const lip = props.lipHeight ?? STYLE.LipHeight;
-	const lipScale = lip / referenceSize;
 	const iconSize = props.iconSize ?? STYLE.DefaultIconSize;
 	const hasIcon = props.icon !== undefined;
 	const textInset = hasIcon ? iconSize + STYLE.IconPadding * 2 : 0;
@@ -169,8 +163,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 			? {
 				0: create("ImageLabel")({
 					Name: "Icon",
-					Size: responsive ? UDim2.fromScale(iconSize / referenceSize, iconSize / referenceSize) : UDim2.fromOffset(iconSize, iconSize),
-					Position: responsive ? new UDim2(STYLE.IconPadding / referenceSize, 0, 0.5, 0) : new UDim2(0, STYLE.IconPadding, 0.5, 0),
+					Size: UDim2.fromOffset(iconSize, iconSize),
+					Position: new UDim2(0, STYLE.IconPadding, 0.5, 0),
 					AnchorPoint: new Vector2(0, 0.5),
 					BackgroundTransparency: 1,
 					Image: props.icon ?? "",
@@ -181,8 +175,8 @@ export function FeatureButton(props: FeatureButtonProps) {
 			: {}),
 		1: create("TextLabel")({
 			Name: "Text",
-			Size: responsive ? UDim2.fromScale(1 - textInset / referenceSize, 1) : new UDim2(1, -textInset, 1, 0),
-			Position: responsive ? UDim2.fromScale(textInset / referenceSize, 0) : UDim2.fromOffset(textInset, 0),
+			Size: new UDim2(1, -textInset, 1, 0),
+			Position: UDim2.fromOffset(textInset, 0),
 			BackgroundTransparency: 1,
 			Text: props.text ?? "",
 			TextSize: props.textSize ?? STYLE.DefaultTextSize,
@@ -234,7 +228,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 
 	faceButton = create("TextButton")({
 		Name: "FaceButton",
-		Size: responsive ? UDim2.fromScale(1, 1 - lipScale) : new UDim2(1, 0, 1, -lip),
+		Size: new UDim2(1, 0, 1, -lip),
 		Position: UDim2.fromScale(0.5, 0),
 		AnchorPoint: new Vector2(0.5, 0),
 		BackgroundColor3: WHITE,
