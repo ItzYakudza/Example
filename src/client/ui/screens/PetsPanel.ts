@@ -1293,7 +1293,8 @@ export function PetsPanel() {
 				const id = contextPetId();
 				const record = id ? PetController.getPet(id) : undefined;
 				return !record || record.Locked || record.Equipped;
-			}, 2),4: makeContextMenuButton("Equip", () => {
+			}, 2),
+			4: makeContextMenuButton("Equip", () => {
 				const id = contextPetId();
 				return id && PetController.getPet(id)?.Equipped ? "Unequip" : "Equip";
 			}, () => {
