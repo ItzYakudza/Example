@@ -313,7 +313,8 @@ export function PetsPanel() {
 		const parentScale = getContextMenuScale();
 		const contentSize = contextMenuContent.AbsoluteSize;
 		if (contentSize.X <= 1 || contentSize.Y <= 1 || parentScale <= 0) return false;
-		const measuredSize = contentSize.div(parentScale);
+		const menuScale = contextMenuScale?.Scale ?? 1;
+		const measuredSize = contentSize.div(parentScale * math.max(menuScale, 0.01));
 		contextMenu.Size = UDim2.fromOffset(math.ceil(measuredSize.X), math.ceil(measuredSize.Y));
 		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
 		const pointerLocal = pointer.sub(leftPanel.AbsolutePosition).div(parentScale);
@@ -1195,39 +1196,62 @@ export function PetsPanel() {
 		}),
 	});
 	bindHint(storageCounter, "Pet Storage", () => storageRatio() >= 1 ? "Storage is full! Delete pets or upgrade to hatch more." : PetController.petIds().size() + " of " + storageLimit() + " pets stored.", Color3.fromRGB(255, 170, 60));
-	const makeContextMenuButton = (name: string, text: () => string, onClick: () => void, disabled: () => boolean = () => false) => {
-		const button = FeatureButton({
-			name,
-			size: UDim2.fromOffset(184, 40),
-			position: UDim2.fromScale(0.5, 0.5),
-			anchorPoint: new Vector2(0.5, 0.5),
-			textSize: 18,
-			gradient: new ColorSequence(Color3.fromRGB(48, 53, 64), Color3.fromRGB(34, 38, 47)),
-			faceTransparency: 0.22,
-			outlineColor: Color3.fromRGB(8, 10, 14),
-			outlineThickness: 1,
-			cornerRadius: 7,
-			lipHeight: 3,
-			hoverScale: 1.025,
-			pressScale: 0.96,
-			disabled,
-			content: create("TextLabel")({
-				Size: UDim2.fromScale(1, 1),
+	const makeContextMenuButton = (name: string, text: () => string, onClick: () => void, disabled: () => boolean = () => false, layoutOrder = 0) => {
+		const animation = useButtonAnimation(1.025, 0.96);
+		const scale = create("UIScale")({ Scale: animation.scale });
+		const button = create("Frame")({
+			Name: name,
+			Size: UDim2.fromOffset(184, 40),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			LayoutOrder: layoutOrder,
+			ZIndex: 102,
+			MouseEnter: animation.mouseEnter,
+			MouseLeave: animation.mouseLeave,
+			0: scale,
+			1: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
+			2: create("UIStroke")({ Color: Color3.fromRGB(8, 10, 14), Thickness: 1, Transparency: 0.25 }),
+		});
+		const face = create("TextButton")({
+			Name: "Button",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			Text: "",
+			AutoButtonColor: false,
+			Active: true,
+			Selectable: true,
+			ZIndex: 103,
+			InputBegan: (input: InputObject) => animation.inputBegan(input),
+			Activated: () => {
+				if (!disabled()) onClick();
+			},
+			0: create("TextLabel")({
+				Name: "Label",
+				Size: new UDim2(1, -42, 1, 0),
+				Position: UDim2.fromOffset(14, 0),
 				BackgroundTransparency: 1,
-				Text: () => "›  " + text(),
+				Text: text,
 				TextSize: 18,
 				FontFace: Theme.fonts.bold,
-				TextColor3: () => disabled() ? Color3.fromRGB(165, 170, 180) : WHITE,
+				TextColor3: WHITE,
 				TextXAlignment: Enum.TextXAlignment.Left,
-				ZIndex: 2,
-				[0]: create("UIPadding")({ PaddingLeft: new UDim(0, 16), PaddingRight: new UDim(0, 12) }),
+				ZIndex: 104,
 			}),
-			onClick: () => { if (!disabled()) onClick(); },
+			1: create("ImageLabel")({
+				Name: "RightArrow",
+				Size: UDim2.fromOffset(17, 17),
+				Position: new UDim2(1, -13, 0.5, 0),
+				AnchorPoint: new Vector2(1, 0.5),
+				BackgroundTransparency: 1,
+				Image: Assets.rightArrow,
+				ImageColor3: WHITE,
+				ScaleType: Enum.ScaleType.Fit,
+				ZIndex: 104,
+			}),
 		});
-		button.ZIndex = 101;
-		for (const descendant of button.GetDescendants()) {
-			if (descendant.IsA("GuiObject")) descendant.ZIndex += 101;
-		}
+		face.Parent = scale;
+		cleanup(() => animation.idle());
 		return button;
 	};
 	contextMenuScale = create("UIScale")({ Scale: 0.9 }) as UIScale;
@@ -1263,7 +1287,7 @@ export function PetsPanel() {
 				const id = contextPetId();
 				const record = id ? PetController.getPet(id) : undefined;
 				if (id && record) PetController.setPetLocked(id, !record.Locked);
-			}),
+			}, () => false, 1),
 			3: makeContextMenuButton("Delete", () => {
 				const id = contextPetId();
 				return id && confirmKey() === "CTX_DEL_" + id ? "Confirm Delete" : "Delete";
@@ -1283,7 +1307,7 @@ export function PetsPanel() {
 				const id = contextPetId();
 				const record = id ? PetController.getPet(id) : undefined;
 				return !record || (!record.Equipped && teamFull());
-			}),
+			}, 3),
 		}),
 	});
 	cleanup(contextMenu!.MouseEnter.Connect(contextMenuHoverAnimation.mouseEnter));
