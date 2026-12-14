@@ -780,7 +780,6 @@ export class OverlayObject {
 		const pointer = this.currentPointer();
 		holder.AnchorPoint = Vector2.zero;
 		holder.Position = UDim2.fromOffset(pointer.X + CONFIG.PointerGap, pointer.Y + CONFIG.PointerGap);
-		const viewportScale = getViewportScale();
 		scale.Scale = 0.001;
 
 		if (this.builder) {
