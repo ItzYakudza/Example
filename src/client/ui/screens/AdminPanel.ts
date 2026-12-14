@@ -403,26 +403,35 @@ export function AdminPanel() {
 			refreshGeneration++;
 			loading = false;
 			dropdownVisible(false);
+			if (statsRefreshThread) {
+				task.cancel(statsRefreshThread);
+				statsRefreshThread = undefined;
+			}
 			return;
 		}
 		dropdownVisible(true);
 		refreshPlayers();
-	});
 
-	statsRefreshThread = task.spawn(() => {
-		while (true) {
-			task.wait(2.5);
-			if (!open() || loading) continue;
-			const targetUserId = selectedUserId;
-			const username = selectedUsername;
-			if (targetUserId === undefined || username === undefined || !selectedIsOnline) continue;
-			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", username));
-			if (!open() || !requestOk || !result) continue;
-			const current = result.find((entry) => entry.UserId === targetUserId);
-			if (!current || selectedUserId !== targetUserId) continue;
-			selectedIsOnline = current.IsOnline;
-			selectedLabel(getPlayerLabel(current, 52));
-			updateStatDisplay(current);
+		// Cross-server selected-player stats have no push stream yet, so keep the
+		// intentional refresh interval, but only while this panel is actually open.
+		if (!statsRefreshThread) {
+			statsRefreshThread = task.spawn(() => {
+				while (open()) {
+					task.wait(2.5);
+					if (!open() || loading) continue;
+					const targetUserId = selectedUserId;
+					const username = selectedUsername;
+					if (targetUserId === undefined || username === undefined || !selectedIsOnline) continue;
+					const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", username));
+					if (!open() || !requestOk || !result) continue;
+					const current = result.find((entry) => entry.UserId === targetUserId);
+					if (!current || selectedUserId !== targetUserId) continue;
+					selectedIsOnline = current.IsOnline;
+					selectedLabel(getPlayerLabel(current, 52));
+					updateStatDisplay(current);
+				}
+				statsRefreshThread = undefined;
+			});
 		}
 	});
 
