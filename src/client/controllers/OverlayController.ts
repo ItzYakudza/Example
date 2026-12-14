@@ -550,6 +550,8 @@ export class OverlayObject {
 			"holderAbsolute=", holder?.AbsolutePosition, holder?.AbsoluteSize,
 			"anchor=", holder?.AnchorPoint,
 			"scale=", this.uiScale?.Scale,
+			"screenGuiInsetIgnored=", screenGui?.IgnoreGuiInset,
+			"screenGuiDisplayOrder=", screenGui?.DisplayOrder,
 			"ready=", this.ready,
 			"stableFrames=", this.stableLayoutFrames,
 		);
@@ -870,6 +872,7 @@ export class OverlayObject {
 		this.bindingConnections.push(object.SelectionGained.Connect(() => {
 			lastPointerMode = "Selection";
 			pointerPosition = object.AbsolutePosition.add(object.AbsoluteSize.mul(0.5));
+			this.debugState("SELECTION_GAINED");
 			this.Show();
 		}));
 		this.bindingConnections.push(object.SelectionLost.Connect(() => this.Hide()));
@@ -877,6 +880,7 @@ export class OverlayObject {
 			if (input.UserInputType !== Enum.UserInputType.Touch) return;
 			lastPointerMode = "Touch";
 			pointerPosition = new Vector2(input.Position.X, input.Position.Y);
+			this.debugState("TOUCH_BEGAN", `inputPosition=${input.Position}`);
 			this.Show();
 		}));
 		this.bindingConnections.push(object.Destroying.Connect(() => this.Destroy()));
