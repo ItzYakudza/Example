@@ -391,7 +391,7 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 	return block;
 }
 
-function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale } {
+function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; shadow: ImageLabel } {
 	const layout = create("UIListLayout")({
 		FillDirection: Enum.FillDirection.Vertical,
 		HorizontalAlignment: style.centered ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
@@ -448,12 +448,14 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		[1]: padding,
 	});
 
+	// Keep the shadow outside the AutomaticSize hierarchy. A scaled child whose
+	// size depends on its parent creates a feedback loop during initial layout.
 	const shadow = create("ImageLabel")({
 		Name: "Shadow",
-		Visible: style.shadow,
+		Visible: false,
 		AnchorPoint: new Vector2(0.5, 0.5),
-		Position: UDim2.fromScale(0.5, 0.5),
-		Size: new UDim2(1, 35, 1, 35),
+		Position: UDim2.fromOffset(CONFIG.Offscreen, CONFIG.Offscreen),
+		Size: UDim2.fromOffset(35, 35),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ZIndex: 0,
@@ -477,11 +479,10 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		Interactable: false,
 		ZIndex: 1,
 		[0]: scale,
-		[1]: shadow,
-		[2]: surface,
+		[1]: surface,
 	});
 	blocks.Parent = surface;
-	return { holder, blocks, scale };
+	return { holder, blocks, scale, shadow };
 }
 
 // ---------------------------------------------------------------------------
@@ -505,6 +506,7 @@ export class OverlayObject {
 	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
+	private shadow?: ImageLabel;
 	private shineClip?: Frame;
 	private openTween?: Tween;
 	private positionTween?: Tween;
@@ -747,14 +749,19 @@ export class OverlayObject {
 		activeOverlay = this;
 
 		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.shadowEnabled, this.textOutlineColor);
-		const { holder, blocks, scale } = buildHolder(this.style);
-		// Hide before parenting so the holder can never render its initial offscreen state.
+		const { holder, blocks, scale, shadow } = buildHolder(this.style);
+		// The shadow is a sibling, not a child: it cannot affect AutomaticSize.
+		// Both are hidden until the holder has a valid measured size and position.
 		holder.Visible = false;
+		shadow.Visible = false;
 		holder.Name = "Overlay_" + this.Object.Name;
-		holder.Parent = getScreenGui();
+		const gui = getScreenGui();
+		shadow.Parent = gui;
+		holder.Parent = gui;
 		this.Template = holder;
 		this.container = blocks;
 		this.uiScale = scale;
+		this.shadow = shadow;
 		this.ready = false;
 		this.validateElapsed = 0;
 		this.waitFrames = 0;
@@ -838,10 +845,12 @@ export class OverlayObject {
 		this.shineClip?.Destroy();
 		this.shineClip = undefined;
 		this.Template?.Destroy();
+		this.shadow?.Destroy();
 
 		this.Template = undefined;
 		this.container = undefined;
 		this.uiScale = undefined;
+		this.shadow = undefined;
 		this.ready = false;
 		for (const entry of this.entries) {
 			entry.frame = undefined;
@@ -922,6 +931,20 @@ export class OverlayObject {
 		};
 	}
 
+	/** Mirrors the rendered holder bounds without participating in its layout. */
+	private syncShadow(): void {
+		const holder = this.Template;
+		const shadow = this.shadow;
+		if (!holder || !shadow || !holder.Visible) return;
+
+		const position = holder.AbsolutePosition;
+		const size = holder.AbsoluteSize;
+		shadow.AnchorPoint = new Vector2(0.5, 0.5);
+		shadow.Position = UDim2.fromOffset(position.X + size.X * 0.5, position.Y + size.Y * 0.5);
+		shadow.Size = UDim2.fromOffset(size.X + 35, size.Y + 35);
+		shadow.Visible = this.style.shadow;
+	}
+
 	private step(deltaTime: number): void {
 		const template = this.Template;
 		const scale = this.uiScale;
@@ -929,6 +952,7 @@ export class OverlayObject {
 
 		const currentScale = math.max(scale.Scale, 0.01);
 		const unscaled = template.AbsoluteSize.div(currentScale);
+		this.syncShadow();
 
 
 		if (!this.ready) {
@@ -961,6 +985,7 @@ export class OverlayObject {
 			template.Position = UDim2.fromOffset(target.position.X, target.position.Y);
 			this.positionTweenTarget = target.position;
 			template.Visible = true;
+			this.syncShadow();
 			this.debugState("FIRST_VISIBLE", `target=${target.position} anchor=${target.anchorPoint} layout=${unscaled}`);
 
 			this.openTween?.Cancel();
@@ -1013,6 +1038,7 @@ export class OverlayObject {
 			this.positionTween = undefined;
 			template.AnchorPoint = target.anchorPoint;
 			template.Position = UDim2.fromOffset(math.round(target.position.X), math.round(target.position.Y));
+			this.syncShadow();
 			this.positionTweenTarget = target.position;
 			return this;
 		}
