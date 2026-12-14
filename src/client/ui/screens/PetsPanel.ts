@@ -602,31 +602,6 @@ export function PetsPanel() {
 		const shiny = record()?.Shiny === true;
 		const shine = ShineEffect({ visible: shiny, duration: 1.65, delay: 0.15 });
 
-		const petNameLabel = create("TextLabel")({
-			Name: "PetName",
-			Size: UDim2.fromScale(0.92, 0.14),
-			Position: UDim2.fromScale(0.5, 0.79),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			Text: () => definition()?.Name ?? record()?.PetId ?? "",
-			TextSize: equippedCard ? 13 : 14,
-			FontFace: Theme.fonts.bold,
-			TextColor3: WHITE,
-			TextXAlignment: Enum.TextXAlignment.Center,
-			TextTruncate: Enum.TextTruncate.AtEnd,
-			ZIndex: 2,
-			0: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Round }),
-		});
-		let stopRainbowName: (() => void) | undefined;
-		effect(() => {
-			if (record()?.Variant === "Rainbow") {
-				if (!stopRainbowName) stopRainbowName = Rainbow.Apply(petNameLabel, 0.35);
-			} else if (stopRainbowName) {
-				stopRainbowName();
-				stopRainbowName = undefined;
-			}
-		});
-		cleanup(() => stopRainbowName?.());
 
 		card = create("Frame")({
 			Name: "PetCard",
@@ -637,18 +612,7 @@ export function PetsPanel() {
 			ClipsDescendants: true,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
-			0: create("ImageLabel")({
-				Name: "PetFrame",
-				Size: UDim2.fromScale(1, 1),
-				BackgroundTransparency: 1,
-				Image: Assets.petFrame,
-				ImageColor3: WHITE,
-				ScaleType: Enum.ScaleType.Slice,
-				SliceCenter: new Rect(160, 160, 864, 864),
-				SliceScale: 1,
-				ZIndex: 1,
-				0: create("UIGradient")({ Color: background, Rotation: () => record()?.Variant === "Rainbow" ? 35 : 90 }),
-			}),
+,
 			1: create("ImageLabel")({
 				Name: "Pattern",
 				Size: UDim2.fromScale(0.9, 0.9),
@@ -665,7 +629,6 @@ export function PetsPanel() {
 			3: viewport,
 			13: petIcon,
 			11: shine,
-			4: petNameLabel,
 			5: create("TextLabel")({
 				Name: "Power",
 				Size: UDim2.fromScale(0.92, 0.15),
@@ -676,7 +639,7 @@ export function PetsPanel() {
 					const current = record();
 					return current ? "x" + formatCompact(getPetMultiplier(current)) : "";
 				},
-				TextSize: equippedCard ? 16 : 19,
+				TextSize: equippedCard ? 22 : 25,
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
 				TextXAlignment: Enum.TextXAlignment.Center,
