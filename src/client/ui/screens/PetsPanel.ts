@@ -240,29 +240,13 @@ export function PetsPanel() {
 	}
 
 	function closeContextMenu() {
-		if (!contextMenu || !contextMenu.Visible) {
-			contextPetId(undefined);
-			confirmKey("");
-			return;
-		}
 		contextPetId(undefined);
 		confirmKey("");
-		const transition = ++contextMenuTransition;
+		contextMenuTransition++;
 		contextMenuTween?.Cancel();
 		contextMenuTween?.Destroy();
-		contextMenuTween = TweenService.Create(contextMenu, new TweenInfo(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			BackgroundTransparency: 1,
-		});
-		if (contextMenuScale) {
-			const scaleTween = TweenService.Create(contextMenuScale, new TweenInfo(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale: 0.88 });
-			scaleTween.Play();
-		}
-		if (contextMenuStroke) contextMenuStroke.Transparency = 1;
-		contextMenuTween.Play();
-		task.delay(0.12, () => {
-			if (transition !== contextMenuTransition || !contextMenu || contextPetId() !== undefined) return;
-			contextMenu.Visible = false;
-		});
+		contextMenuTween = undefined;
+		if (contextMenu) contextMenu.Visible = false;
 	}
 
 	function openContextMenu(id: string, clickPosition: Vector3) {
@@ -277,9 +261,7 @@ export function PetsPanel() {
 		contextMenuTween?.Cancel();
 		contextMenuTween?.Destroy();
 		contextMenu.Visible = true;
-		contextMenu.BackgroundTransparency = 1;
-		if (contextMenuScale) contextMenuScale.Scale = 0.88;
-		if (contextMenuStroke) contextMenuStroke.Transparency = 1;
+		if (contextMenuScale) contextMenuScale.Scale = 0.9;
 		// The panel is under Window's UIScale, so convert screen pixels to its local units.
 		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
 		const panelPosition = leftPanel.AbsolutePosition;
@@ -309,10 +291,16 @@ export function PetsPanel() {
 			px = math.clamp(px, 10, math.max(10, localPanelSize.X - localMenuSize.X - 10));
 			py = math.clamp(py, 10, math.max(10, localPanelSize.Y - localMenuSize.Y - 10));
 			contextMenu.Position = UDim2.fromOffset(px, py);
-			contextMenuTween = TweenService.Create(contextMenu, new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency: 0.12 });
-			contextMenuTween.Play();
-			if (contextMenuScale) TweenService.Create(contextMenuScale, new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 }).Play();
-			if (contextMenuStroke) TweenService.Create(contextMenuStroke, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency: 0.12 }).Play();
+			if (contextMenuScale) {
+				contextMenuTween?.Cancel();
+				contextMenuTween?.Destroy();
+				contextMenuTween = TweenService.Create(
+					contextMenuScale,
+					new TweenInfo(0.09, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{ Scale: 1 },
+				);
+				contextMenuTween.Play();
+			}
 		});
 	}
 
@@ -342,6 +330,7 @@ export function PetsPanel() {
 	function onCardClick(id: string) {
 		const record = PetController.getPet(id);
 		if (!record) return;
+		closeContextMenu();
 		const mode = actionMode();
 		if (mode === "Lock") {
 			PetController.setPetLocked(id, !record.Locked);
@@ -1095,13 +1084,13 @@ export function PetsPanel() {
 			Name: name,
 			Size: UDim2.fromOffset(0, 40),
 			AutomaticSize: Enum.AutomaticSize.X,
-			BackgroundColor3: Color3.fromRGB(61, 76, 101),
-			BackgroundTransparency: 0.16,
+			BackgroundColor3: Color3.fromRGB(38, 42, 50),
+			BackgroundTransparency: 0.38,
 			BorderSizePixel: 0,
 			Text: text,
 			TextSize: 18,
 			FontFace: Theme.fonts.bold,
-			TextColor3: () => disabled() ? Color3.fromRGB(125, 125, 125) : WHITE,
+			TextColor3: () => disabled() ? Color3.fromRGB(165, 170, 180) : WHITE,
 			TextXAlignment: Enum.TextXAlignment.Left,
 			AutoButtonColor: false,
 			Active: () => !disabled(),
@@ -1114,20 +1103,13 @@ export function PetsPanel() {
 		}) as TextButton;
 		let hover = false;
 		let pressed = false;
-		let buttonTween: Tween | undefined;
 		let scaleTween: Tween | undefined;
 		const animate = () => {
-			buttonTween?.Cancel();
-			buttonTween?.Destroy();
 			scaleTween?.Cancel();
 			scaleTween?.Destroy();
-			buttonTween = TweenService.Create(button, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				BackgroundTransparency: pressed ? 0.04 : hover ? 0.09 : 0.16,
-			});
 			scaleTween = TweenService.Create(scale, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 				Scale: pressed ? 0.97 : hover ? 1.025 : 1,
 			});
-			buttonTween.Play();
 			scaleTween.Play();
 		};
 		cleanup(button.MouseEnter.Connect(() => { hover = true; animate(); }));
@@ -1145,23 +1127,21 @@ export function PetsPanel() {
 			}
 		}));
 		cleanup(() => {
-			buttonTween?.Cancel();
-			buttonTween?.Destroy();
 			scaleTween?.Cancel();
 			scaleTween?.Destroy();
 		});
 		return button;
 	};
 
-	contextMenuScale = create("UIScale")({ Scale: 0.88 }) as UIScale;
-	contextMenuStroke = create("UIStroke")({ Color: Color3.fromRGB(20, 29, 44), Thickness: 2, Transparency: 1 });
+	contextMenuScale = create("UIScale")({ Scale: 0.9 }) as UIScale;
+	contextMenuStroke = create("UIStroke")({ Color: Color3.fromRGB(8, 10, 14), Thickness: 2, Transparency: 0.12 });
 	contextMenu = create("Frame")({
 		Name: "PetContextMenu",
 		Size: UDim2.fromOffset(0, 0),
 		AutomaticSize: Enum.AutomaticSize.XY,
 		Visible: false,
-		BackgroundColor3: Color3.fromRGB(43, 55, 75),
-		BackgroundTransparency: 1,
+		BackgroundColor3: Color3.fromRGB(17, 19, 24),
+		BackgroundTransparency: 0.08,
 		BorderSizePixel: 0,
 		ZIndex: 100,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 11) }),
