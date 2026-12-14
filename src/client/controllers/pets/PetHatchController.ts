@@ -33,9 +33,6 @@ let requestToken = 0;
 let messageToken = 0;
 /** Pet types the player owned when the current hatch was requested, used for the NEW! badge. */
 let ownedPetIds = new Set<string>();
-interface PendingReveal { Token: number; Pets: PetRecord[]; EggId: string; }
-let pendingReveal: PendingReveal | undefined;
-let revealToken = 0;
 
 // ---------------------------------------------------------------------------
 // Messages
@@ -173,7 +170,6 @@ function openEgg(id: string, choice: number) {
 function finishPendingReveal(pets: PetRecord[], eggId: string) {
 	const egg = getEgg(eggId);
 	if (!egg) { revealing(false); stopAutoHatch(); return; }
-	pendingReveal = undefined;
 	resultPets(pets);
 	const seen = new Set<string>();
 	for (const id of ownedPetIds) seen.add(id);
@@ -192,19 +188,10 @@ function finishPendingReveal(pets: PetRecord[], eggId: string) {
 	if (autoHatch()) task.delay(0.1, autoStep);
 }
 
-/** Resolve when authoritative inventory replication arrives; no frame-by-frame polling. */
-function tryFinishPendingReveal() {
-	const pending = pendingReveal;
-	if (!pending || pending.Token !== revealToken) return;
-	const pets = resolveHatchedPets(pending.PetIds);
-	if (pets) finishPendingReveal(pets, pending.EggId);
-}
-
 function onHatchResult(success: boolean, message: string, pets: PetRecord[], eggId: string) {
 	busy(false);
 	setMessage(message);
 	if (!success) {
-		pendingReveal = undefined;
 		resultPets([]);
 		stopAutoHatch();
 		revealing(false);
@@ -216,17 +203,7 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 		return;
 	}
 	revealing(true);
-	const pending: PendingReveal = { Token: ++revealToken, Pets: pets, EggId: eggId };
-	pendingReveal = pending;
 	finishPendingReveal(pets, eggId);
-	// Keep a real failure timeout, but let DataUpdate wake the reveal immediately.
-	task.delay(REQUEST_TIMEOUT, () => {
-		if (pendingReveal !== pending || pending.Token !== revealToken) return;
-		pendingReveal = undefined;
-		revealing(false);
-		stopAutoHatch();
-		setMessage("Hatched pets could not be loaded. Please try again.");
-	});
 }
 
 // ---------------------------------------------------------------------------
