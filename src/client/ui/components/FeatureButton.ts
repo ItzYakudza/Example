@@ -50,7 +50,7 @@ export interface FeatureButtonProps {
 	disabled?: () => boolean;
 	visible?: () => boolean;
 	shine?: boolean;
-	content?: Instance;
+	content?: Instance | false;
 	onPressStart?: (input: InputObject) => void;
 	onPressEnd?: (input?: InputObject) => void;
 	onHoverChange?: (hovered: boolean) => void;
@@ -159,7 +159,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 		activeTweens = [];
 	});
 
-	const content = props.content ?? create("Frame")({
+	const content = props.content === false ? undefined : props.content ?? create("Frame")({
 		Name: "Content",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
@@ -262,7 +262,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			Color: faceGradient,
 			Rotation: 90,
 		}),
-		2: content,
+		...(content !== undefined ? { 2: content } : {}),
 		...(shine !== undefined ? { 3: shine } : {}),
 	}) as TextButton;
 
