@@ -66,7 +66,7 @@ function RebirthCard(
 
 	// One reveal state drives scale and position; generation guards stale stagger callbacks.
 	const revealTarget = source(0);
-	const [revealProgress] = tween(revealTarget, 0.16);
+	const [revealProgress] = tween(revealTarget, 0.28);
 	const hoverTarget = source(1);
 	const [hoverScale] = tween(hoverTarget, 0.08);
 	let wasOpen = false;
@@ -98,8 +98,9 @@ function RebirthCard(
 		if (shouldAnimate) {
 			const generation = ++revealGeneration;
 			revealTarget(0);
-			const visualIndex = isDescending ? slots() - 1 - optionIndex : optionIndex;
-			const stagger = math.min(visualIndex * 0.035, 0.28);
+			const visibleSlots = slots();
+			const visualIndex = isDescending ? visibleSlots - 1 - optionIndex : optionIndex;
+			const stagger = visibleSlots <= 1 ? 0 : (visualIndex / (visibleSlots - 1)) * 0.28;
 			task.delay(stagger, () => {
 				if (generation !== revealGeneration || !open() || optionIndex >= slots()) return;
 				revealTarget(1);
