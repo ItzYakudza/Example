@@ -36,8 +36,8 @@ import { UpgradeProgress } from "shared/data/PlayerData";
 import { Badge } from "client/ui/components/Badge";
 
 // Строгие пропорции правильного Flat-Top шестиугольника (Width = Height * 2 / sqrt(3))
-const HEX_HEIGHT = 128;
-const HEX_WIDTH = math.round(HEX_HEIGHT * (2 / math.sqrt(3))); // 176px
+const HEX_HEIGHT = 150;
+const HEX_WIDTH = math.round(HEX_HEIGHT * (2 / math.sqrt(3)));
 const HEX_GAP = 14;
 
 const UPGRADE_MOTION = {
@@ -600,8 +600,8 @@ function UpgradeNodeCard(
 		),
 		2: create("ImageLabel")({
 			Name: "UpgradeIcon",
-			Size: UDim2.fromOffset(54, 54),
-			Position: new UDim2(0.5, 0, 0.5, -22),
+			Size: UDim2.fromOffset(64, 64),
+			Position: new UDim2(0.5, 0, 0.5, -26),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Image: nodeIcon,
@@ -610,13 +610,13 @@ function UpgradeNodeCard(
 		}),
 		3: create("TextLabel")({
 			Name: "UpgradeName",
-			Size: UDim2.fromOffset(130, 30),
-			Position: new UDim2(0.5, 0, 0.5, 18),
+			Size: UDim2.fromOffset(150, 34),
+			Position: new UDim2(0.5, 0, 0.5, 22),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
 			Text: nodeTitle(node),
 			TextColor3: () => (state.parentPurchased() ? Color3.fromRGB(255, 255, 255) : Color3.fromRGB(165, 170, 185)),
-			TextSize: 12,
+			TextSize: 14,
 			FontFace: UI_FONT,
 			TextWrapped: true,
 			TextXAlignment: Enum.TextXAlignment.Center,
@@ -627,13 +627,13 @@ function UpgradeNodeCard(
 			node.Type === "Category"
 				? create("TextLabel")({
 						Name: "CategoryProgress",
-						Size: UDim2.fromOffset(120, 28),
-						Position: new UDim2(0.5, 0, 0.5, 40),
+						Size: UDim2.fromOffset(140, 30),
+						Position: new UDim2(0.5, 0, 0.5, 46),
 						AnchorPoint: new Vector2(0.5, 0.5),
 						BackgroundTransparency: 1,
 						Text: state.categoryProgress,
 						TextColor3: Color3.fromRGB(245, 245, 255),
-						TextSize: 17,
+						TextSize: 19,
 						FontFace: UI_FONT,
 						TextXAlignment: Enum.TextXAlignment.Center,
 						TextYAlignment: Enum.TextYAlignment.Center,
