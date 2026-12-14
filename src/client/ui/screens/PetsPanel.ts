@@ -995,6 +995,7 @@ export function PetsPanel() {
 	bindHint(selectAllButton, "Select All", () => "Select every pet shown below that is not locked, or clear the selection.", Color3.fromRGB(232, 55, 72));
 	const otherDivider = create("Frame")({
 		Name: "OtherPetsDivider",
+		LayoutOrder: 2,
 		Size: new UDim2(1, -48, 0, 28),
 		Position: UDim2.fromOffset(0, 0),
 		BackgroundTransparency: 1,
@@ -1058,11 +1059,11 @@ export function PetsPanel() {
 		3: otherDivider,
 		4: create("Frame")({
 			Name: "InventorySection",
+			LayoutOrder: 3,
 			Size: new UDim2(1, 0, 0, 0),
 			AutomaticSize: Enum.AutomaticSize.Y,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
-			LayoutOrder: 2,
 			0: create("UIGridLayout")({
 				CellSize: UDim2.fromOffset(140, 140),
 				CellPadding: UDim2.fromOffset(14, 14),
