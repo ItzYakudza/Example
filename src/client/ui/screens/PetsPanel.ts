@@ -1,4 +1,4 @@
-import { GuiService, TweenService } from "@rbxts/services";
+import { GuiService, RunService, TweenService } from "@rbxts/services";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
@@ -161,7 +161,7 @@ export function PetsPanel() {
 	let leftPanel: Frame | undefined;
 	let contextMenu: Frame | undefined;
 	let contextMenuScale: UIScale | undefined;
-	let contextMenuLayout: UIListLayout | undefined;
+	let contextMenuContent: Frame | undefined;
 	let contextMenuStroke: UIStroke | undefined;
 	let contextMenuTween: Tween | undefined;
 	let contextMenuTransition = 0;
@@ -241,15 +241,38 @@ export function PetsPanel() {
 		return false;
 	}
 
-	function updateContextMenuSize() {
-		if (!contextMenu || !contextMenuLayout) return;
-		const contentSize = contextMenuLayout.AbsoluteContentSize;
-		const horizontalPadding = 20;
-		const verticalPadding = 20;
-		contextMenu.Size = UDim2.fromOffset(
-			math.ceil(contentSize.X + horizontalPadding),
-			math.ceil(contentSize.Y + verticalPadding),
-		);
+	function getContextMenuScale() {
+		if (!leftPanel) return 1;
+		return leftPanel.AbsoluteSize.X / math.max(leftPanel.Size.X.Offset, 1);
+	}
+
+	function positionContextMenu(clickPosition: Vector3, id: string, transition: number) {
+		if (!contextMenu || !leftPanel || !contextMenuContent) return false;
+		const parentScale = getContextMenuScale();
+		const contentSize = contextMenuContent.AbsoluteSize;
+		if (contentSize.X <= 1 || contentSize.Y <= 1 || parentScale <= 0) return false;
+		const measuredSize = contentSize.div(parentScale);
+		contextMenu.Size = UDim2.fromOffset(math.ceil(measuredSize.X), math.ceil(measuredSize.Y));
+		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
+		const pointerLocal = pointer.sub(leftPanel.AbsolutePosition).div(parentScale);
+		const panelSize = leftPanel.AbsoluteSize.div(parentScale);
+		const gap = 14;
+		let x = pointerLocal.X + gap;
+		let y = pointerLocal.Y;
+		if (x + measuredSize.X > panelSize.X - 10) x = pointerLocal.X - measuredSize.X - gap;
+		x = math.clamp(x, 10, math.max(10, panelSize.X - measuredSize.X - 10));
+		y = math.clamp(y, 10, math.max(10, panelSize.Y - measuredSize.Y - 10));
+		contextMenu.Position = UDim2.fromOffset(x, y);
+		if (transition === contextMenuTransition && contextPetId() === id) {
+			contextMenu.Visible = true;
+			if (contextMenuScale) {
+				contextMenuTween?.Cancel();
+				contextMenuTween?.Destroy();
+				contextMenuTween = TweenService.Create(contextMenuScale, new TweenInfo(0.09, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
+				contextMenuTween.Play();
+			}
+		}
+		return true;
 	}
 
 	function closeContextMenu() {
@@ -263,7 +286,7 @@ export function PetsPanel() {
 	}
 
 	function openContextMenu(id: string, clickPosition: Vector3) {
-		if (!contextMenu || !leftPanel) return;
+		if (!contextMenu || !leftPanel || !contextMenuContent) return;
 		if (contextPetId() === id && contextMenu.Visible) {
 			closeContextMenu();
 			return;
@@ -273,48 +296,15 @@ export function PetsPanel() {
 		const transition = ++contextMenuTransition;
 		contextMenuTween?.Cancel();
 		contextMenuTween?.Destroy();
-		contextMenu.Visible = true;
-		updateContextMenuSize();
+		contextMenu.Visible = false;
 		if (contextMenuScale) contextMenuScale.Scale = 0.9;
-		// The panel is under Window's UIScale, so convert screen pixels to its local units.
-		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
-		const panelPosition = leftPanel.AbsolutePosition;
-		const panelSize = leftPanel.AbsoluteSize;
-		const parentScale = panelSize.X / math.max(leftPanel.Size.X.Offset, 1);
-		const localPanelSize = panelSize.div(parentScale);
-		const localMenuSize = contextMenu.AbsoluteSize.div(parentScale);
-		const pointerLocal = pointer.sub(panelPosition).div(parentScale);
-		const gap = 14;
-		let x = pointerLocal.X + gap;
-		let y = pointerLocal.Y;
-		if (x + localMenuSize.X > localPanelSize.X - 10) x = pointerLocal.X - localMenuSize.X - gap;
-		x = math.clamp(x, 10, math.max(10, localPanelSize.X - localMenuSize.X - 10));
-		y = math.clamp(y, 10, math.max(10, localPanelSize.Y - localMenuSize.Y - 10));
-		contextMenu.Position = UDim2.fromOffset(x, y);
-		task.defer(() => {
-			if (transition !== contextMenuTransition || !contextMenu || contextPetId() !== id || !leftPanel) return;
-			const parentScale = leftPanel.AbsoluteSize.X / math.max(leftPanel.Size.X.Offset, 1);
-			const localPanelSize = leftPanel.AbsoluteSize.div(parentScale);
-			const localMenuSize = contextMenu.AbsoluteSize.div(parentScale);
-			const currentPointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
-			const pointerLocal = currentPointer.sub(leftPanel.AbsolutePosition).div(parentScale);
-			const gap = 14;
-			let px = pointerLocal.X + gap;
-			let py = pointerLocal.Y;
-			if (px + localMenuSize.X > localPanelSize.X - 10) px = pointerLocal.X - localMenuSize.X - gap;
-			px = math.clamp(px, 10, math.max(10, localPanelSize.X - localMenuSize.X - 10));
-			py = math.clamp(py, 10, math.max(10, localPanelSize.Y - localMenuSize.Y - 10));
-			contextMenu.Position = UDim2.fromOffset(px, py);
-			if (contextMenuScale) {
-				contextMenuTween?.Cancel();
-				contextMenuTween?.Destroy();
-				contextMenuTween = TweenService.Create(
-					contextMenuScale,
-					new TweenInfo(0.09, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-					{ Scale: 1 },
-				);
-				contextMenuTween.Play();
+		task.spawn(() => {
+			for (let frame = 0; frame < 4; frame++) {
+				RunService.RenderStepped.Wait();
+				if (transition !== contextMenuTransition || contextPetId() !== id || !contextMenu) return;
+				if (positionContextMenu(clickPosition, id, transition)) return;
 			}
+			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(clickPosition, id, transition);
 		});
 	}
 
@@ -1139,39 +1129,45 @@ export function PetsPanel() {
 		1: contextMenuStroke,
 		2: contextMenuScale,
 		3: contextMenuHoverScale,
-		4: create("UIPadding")({ PaddingTop: new UDim(0, 10), PaddingBottom: new UDim(0, 10), PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 10) }),
-		5: contextMenuLayout = create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }) as UIListLayout,
-		6: makeContextMenuButton("Lock", () => {
-			const record = contextPetId() ? PetController.getPet(contextPetId()!) : undefined;
-			return record?.Locked ? "Unlock" : "Lock";
-		}, () => {
-			const id = contextPetId();
-			const record = id ? PetController.getPet(id) : undefined;
-			if (id && record) PetController.setPetLocked(id, !record.Locked);
-		}),
-		7: makeContextMenuButton("Delete", () => {
-			const id = contextPetId();
-			return id && confirmKey() === "CTX_DEL_" + id ? "Confirm Delete" : "Delete";
-		}, deleteFromContext, () => {
-			const id = contextPetId();
-			const record = id ? PetController.getPet(id) : undefined;
-			return !record || record.Locked || record.Equipped;
-		}),
-		8: makeContextMenuButton("Equip", () => {
-			const id = contextPetId();
-			return id && PetController.getPet(id)?.Equipped ? "Unequip" : "Equip";
-		}, () => {
-			const id = contextPetId();
-			const record = id ? PetController.getPet(id) : undefined;
-			if (id && record) PetController.setEquipped(id, !record.Equipped);
-		}, () => {
-			const id = contextPetId();
-			const record = id ? PetController.getPet(id) : undefined;
-			return !record || (!record.Equipped && teamFull());
+		4: contextMenuContent = create("Frame")({
+			Name: "Content",
+			Size: UDim2.fromOffset(0, 0),
+			AutomaticSize: Enum.AutomaticSize.XY,
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			ZIndex: 101,
+			0: create("UIPadding")({ PaddingTop: new UDim(0, 10), PaddingBottom: new UDim(0, 10), PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 10) }),
+			1: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
+			2: makeContextMenuButton("Lock", () => {
+				const record = contextPetId() ? PetController.getPet(contextPetId()!) : undefined;
+				return record?.Locked ? "Unlock" : "Lock";
+			}, () => {
+				const id = contextPetId();
+				const record = id ? PetController.getPet(id) : undefined;
+				if (id && record) PetController.setPetLocked(id, !record.Locked);
+			}),
+			3: makeContextMenuButton("Delete", () => {
+				const id = contextPetId();
+				return id && confirmKey() === "CTX_DEL_" + id ? "Confirm Delete" : "Delete";
+			}, deleteFromContext, () => {
+				const id = contextPetId();
+				const record = id ? PetController.getPet(id) : undefined;
+				return !record || record.Locked || record.Equipped;
+			}),
+			4: makeContextMenuButton("Equip", () => {
+				const id = contextPetId();
+				return id && PetController.getPet(id)?.Equipped ? "Unequip" : "Equip";
+			}, () => {
+				const id = contextPetId();
+				const record = id ? PetController.getPet(id) : undefined;
+				if (id && record) PetController.setEquipped(id, !record.Equipped);
+			}, () => {
+				const id = contextPetId();
+				const record = id ? PetController.getPet(id) : undefined;
+				return !record || (!record.Equipped && teamFull());
+			}),
 		}),
 	});
-	cleanup(contextMenuLayout!.GetPropertyChangedSignal("AbsoluteContentSize").Connect(updateContextMenuSize));
-	task.defer(updateContextMenuSize);
 	cleanup(contextMenu!.MouseEnter.Connect(contextMenuHoverAnimation.mouseEnter));
 	cleanup(contextMenu!.MouseLeave.Connect(contextMenuHoverAnimation.mouseLeave));
 	cleanup(() => contextMenuHoverAnimation.idle());
