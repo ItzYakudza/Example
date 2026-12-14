@@ -13,7 +13,7 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import { Assets } from "client/ui/theme/Assets";
 import {
-	bestPetIds, equippedPetMultiplier, getPet, getPetMultiplier, rarityRank,
+	bestPetIds, getPet, getPetMultiplier, rarityRank,
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
