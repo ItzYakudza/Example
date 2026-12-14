@@ -312,7 +312,7 @@ function createHexagon(
 	_width: number,
 	height: number,
 	gradient: ColorSequence | (() => ColorSequence),
-	outline: Color3,
+	_outline: Color3,
 	_glow?: Color3,
 	fillTransparency = 0,
 ) {
@@ -323,18 +323,17 @@ function createHexagon(
 		return first.Lerp(last, 0.45);
 	};
 
-	const borderThickness = 10; // по 5px обводки с каждой стороны
-	const width = math.round(height * (2 / math.sqrt(3)));
-
-	return create("Frame")({
+	return create("ImageLabel")({
 		Name: name,
-		Size: UDim2.fromOffset(width, height),
+		Size: UDim2.fromOffset(math.round(height * (2 / math.sqrt(3))), height),
 		Position: new UDim2(0.5, 0, 0.5, 0),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
+		Image: Assets.hexagonButton,
+		ImageColor3: getFillColor,
+		ImageTransparency: fillTransparency,
+		ScaleType: Enum.ScaleType.Fit,
 		ZIndex: 1,
-		0: createSolidHexLayer("Outline", height, outline, 0, undefined, 0),
-		1: createSolidHexLayer("Fill", height - borderThickness, getFillColor, fillTransparency, undefined, 1),
 	});
 }
 
