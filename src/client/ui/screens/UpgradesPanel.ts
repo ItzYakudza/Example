@@ -1,6 +1,6 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { Players, UserInputService } from "@rbxts/services";
+import { Players, TweenService, UserInputService } from "@rbxts/services";
 import { getDevice } from "shared/utils/GetDevice";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
@@ -952,6 +952,21 @@ function buildMap(
 	if (hasHub) {
 		const hubCenterX = CANVAS_PADDING - metrics.minX;
 		const hubCenterY = CANVAS_PADDING - metrics.minY;
+		let hubHovered = false;
+		let hubPressed = false;
+		let hubScaleTween: Tween | undefined;
+		const hubScale = create("UIScale")({ Scale: 1 });
+		const animateHub = () => {
+			hubScaleTween?.Cancel();
+			hubScaleTween?.Destroy();
+			const scale = hubPressed ? 0.9 : hubHovered ? 1.06 : 1;
+			hubScaleTween = TweenService.Create(
+				hubScale,
+				new TweenInfo(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ Scale: scale },
+			);
+			hubScaleTween.Play();
+		};
 		const hubAction = FeatureButton({
 			name: "HubAction",
 			size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
@@ -960,8 +975,20 @@ function buildMap(
 			faceTransparency: 1,
 			lipHeight: 0,
 			outlineThickness: 0,
-			hoverScale: 1.06,
-			pressScale: 0.9,
+			hoverScale: 1,
+			pressScale: 1,
+			onHoverChange: (hovered) => {
+				hubHovered = hovered;
+				animateHub();
+			},
+			onPressStart: () => {
+				hubPressed = true;
+				animateHub();
+			},
+			onPressEnd: () => {
+				hubPressed = false;
+				animateHub();
+			},
 			disabled: () => UiStore.isTransitioning(),
 			content: create("TextLabel")({
 				Size: UDim2.fromScale(1, 1),
@@ -994,6 +1021,7 @@ function buildMap(
 				0,
 			),
 			1: hubAction,
+			2: hubScale,
 		});
 	}
 
