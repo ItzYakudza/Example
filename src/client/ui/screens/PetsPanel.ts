@@ -265,6 +265,55 @@ export function PetsPanel() {
 		});
 	}
 
+	function openContextMenu(id: string, target: GuiObject, clickPosition: Vector3) {
+		if (!contextMenu || !leftPanel) return;
+		if (contextPetId() === id && contextMenu.Visible) {
+			closeContextMenu();
+			return;
+		}
+		contextPetId(id);
+		confirmKey("");
+		const transition = ++contextMenuTransition;
+		contextMenuTween?.Cancel();
+		contextMenuTween?.Destroy();
+		contextMenu.Visible = true;
+		contextMenu.BackgroundTransparency = 1;
+		if (contextMenuScale) contextMenuScale.Scale = 0.88;
+		if (contextMenuStroke) contextMenuStroke.Transparency = 1;
+		const panelPosition = leftPanel.AbsolutePosition;
+		const panelSize = leftPanel.AbsoluteSize;
+		const menuSize = contextMenu.AbsoluteSize;
+		let x = clickPosition.X - panelPosition.X + 12;
+		let y = clickPosition.Y - panelPosition.Y;
+		if (x + menuSize.X > panelSize.X - 8) x = clickPosition.X - panelPosition.X - menuSize.X - 12;
+		 x = math.clamp(x, 8, math.max(8, panelSize.X - menuSize.X - 8));
+		y = math.clamp(y, 8, math.max(8, panelSize.Y - menuSize.Y - 8));
+		contextMenu.Position = UDim2.fromOffset(x, y);
+		task.defer(() => {
+			if (transition !== contextMenuTransition || !contextMenu || contextPetId() !== id || !leftPanel) return;
+			const size = contextMenu.AbsoluteSize;
+			let px = clickPosition.X - leftPanel.AbsolutePosition.X + 12;
+			let py = clickPosition.Y - leftPanel.AbsolutePosition.Y;
+			if (px + size.X > leftPanel.AbsoluteSize.X - 8) px = clickPosition.X - leftPanel.AbsolutePosition.X - size.X - 12;
+			px = math.clamp(px, 8, math.max(8, leftPanel.AbsoluteSize.X - size.X - 8));
+			py = math.clamp(py, 8, math.max(8, leftPanel.AbsoluteSize.Y - size.Y - 8));
+			contextMenu.Position = UDim2.fromOffset(px, py);
+			contextMenuTween = TweenService.Create(contextMenu, new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency: 0.2 });
+			contextMenuTween.Play();
+			if (contextMenuScale) TweenService.Create(contextMenuScale, new TweenInfo(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 }).Play();
+			if (contextMenuStroke) TweenService.Create(contextMenuStroke, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency: 0.15 }).Play();
+		});
+	}
+
+	function deleteFromContext() {
+		const id = contextPetId();
+		const record = id ? PetController.getPet(id) : undefined;
+		if (!id || !record || record.Locked || record.Equipped) return;
+		if (!askConfirm("CTX_DEL_" + id)) return;
+		PetController.deletePets([id]);
+		confirmKey("");
+	}
+
 	function switchMode(target: ActionMode) {
 		checkedIds([]);
 		confirmKey("");
