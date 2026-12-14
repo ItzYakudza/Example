@@ -100,6 +100,11 @@ function existKey(record: PetRecord): string {
 	return record.PetId + ":" + (record.Variant ?? "Normal") + ":" + (record.Shiny ? "S" : "N");
 }
 
+/** Inventory stacks group identical unequipped pets; equipped instances remain individual. */
+function stackKey(record: PetRecord): string {
+	return existKey(record);
+}
+
 function requestExist(record: PetRecord, onUpdate: () => void) {
 	const key = existKey(record);
 	const cached = existCache.get(key);
@@ -256,24 +261,40 @@ export function PetsPanel() {
 	const visibleOtherIds = derive(() => {
 		const q = string.lower(query());
 		const filter = quickFilter();
-		const list = otherPets().filter((record) => {
-			if (!matchesQuery(record, q)) return false;
-			if (filter === "Locked" && !record.Locked) return false;
-			if (filter === "Shiny" && !record.Shiny) return false;
-			return true;
-		});
-		sortRecords(list, sortMode());
-		return list.map((record) => record.Id);
+		const stacks = new Map<string, PetRecord[]>();
+		for (const record of otherPets()) {
+			const key = stackKey(record);
+			const stack = stacks.get(key) ?? [];
+			stack.push(record);
+			stacks.set(key, stack);
+		}
+		const representatives: PetRecord[] = [];
+		for (const stack of stacks.values()) {
+			const representative = stack[0];
+			if (!matchesQuery(representative, q)) continue;
+			if (filter === "Locked" && !stack.some(pet => pet.Locked)) continue;
+			if (filter === "Shiny" && !representative.Shiny) continue;
+			representatives.push(representative);
+		}
+		sortRecords(representatives, sortMode());
+		return representatives.map(record => record.Id);
 	});
 	const bestAlreadyEquipped = derive(() => {
 		const best = bestPetIds(allPets().filter((record) => !record.Locked), equippedLimit());
 		return best.size() > 0 && best.every((id) => PetController.getPet(id)?.Equipped === true);
 	});
 	const teamFull = () => equipped().size() >= equippedLimit();
-	const isChecked = (id: string) => checkedIds().includes(id);
-	const deletableVisible = () => visibleOtherIds().filter((id) => {
-		const record = PetController.getPet(id);
-		return record !== undefined && !record.Locked && !record.Equipped;
+	const getStackRecords = (id: string): PetRecord[] => {
+		const target = PetController.getPet(id);
+		if (!target || target.Equipped) return target ? [target] : [];
+		const key = stackKey(target);
+		return otherPets().filter(record => stackKey(record) === key);
+	};
+	const isStackLocked = (id: string) => getStackRecords(id).some(record => record.Locked);
+	const isChecked = (id: string) => getStackRecords(id).some(record => checkedIds().includes(record.Id));
+	const deletableVisible = () => visibleOtherIds().flatMap(id => {
+		const stack = getStackRecords(id);
+		return stack.some(record => record.Locked || record.Equipped) ? [] : stack.map(record => record.Id);
 	});
 
 	effect(() => {
@@ -371,9 +392,11 @@ export function PetsPanel() {
 	function deleteFromContext() {
 		const id = contextPetId();
 		const record = id ? PetController.getPet(id) : undefined;
-		if (!id || !record || record.Locked || record.Equipped) return;
+		if (!id || !record || record.Equipped) return;
+		const stack = getStackRecords(id);
+		if (stack.some(pet => pet.Locked || pet.Equipped)) return;
 		if (!askConfirm("CTX_DEL_" + id)) return;
-		PetController.deletePets([id]);
+		PetController.deletePets(stack.map(pet => pet.Id));
 		confirmKey("");
 	}
 
@@ -396,14 +419,18 @@ export function PetsPanel() {
 		if (!record) return;
 		closeContextMenu();
 		const mode = actionMode();
+		const stack = getStackRecords(id);
 		if (mode === "Lock") {
-			PetController.setPetLocked(id, !record.Locked);
+			const locked = stack.some(pet => pet.Locked);
+			for (const pet of stack) PetController.setPetLocked(pet.Id, !locked);
 			return;
 		}
 		if (mode === "Delete") {
-			if (record.Locked || record.Equipped) return;
+			if (stack.some(pet => pet.Locked || pet.Equipped)) return;
 			const current = checkedIds();
-			checkedIds(current.includes(id) ? current.filter((other) => other !== id) : [...current, id]);
+			const stackIds = stack.map(pet => pet.Id);
+			const allSelected = stackIds.every(petId => current.includes(petId));
+			checkedIds(allSelected ? current.filter(other => !stackIds.includes(other)) : [...current.filter(other => !stackIds.includes(other)), ...stackIds]);
 			confirmKey("");
 			return;
 		}
@@ -468,7 +495,9 @@ export function PetsPanel() {
 			return PET_CARD.base;
 		};
 		const isSelected = () => isChecked(id);
-		const deleteBlocked = () => actionMode() === "Delete" && (record()?.Locked === true || record()?.Equipped === true);
+		const stackCount = () => equippedCard ? 1 : getStackRecords(id).size();
+		const stackLocked = () => equippedCard ? record()?.Locked === true : isStackLocked(id);
+		const deleteBlocked = () => actionMode() === "Delete" && (stackLocked() || record()?.Equipped === true);
 		const cardSize = equippedCard ? 124 : 152;
 		const viewportSize = equippedCard ? 76 : 88;
 
@@ -643,6 +672,24 @@ export function PetsPanel() {
 				0: create("UIStroke")({ Color: BLACK, Thickness: 2.5, LineJoinMode: Enum.LineJoinMode.Bevel }),
 			}),
 
+			6: create("TextLabel")({
+				Name: "Count",
+				Size: UDim2.fromOffset(48, 25),
+				Position: new UDim2(1, -7, 0, 7),
+				AnchorPoint: new Vector2(1, 0),
+				BackgroundColor3: Color3.fromRGB(25, 32, 48),
+				BackgroundTransparency: 0.18,
+				BorderSizePixel: 0,
+				Text: () => stackCount() > 1 ? "x" + formatCompact(stackCount()) : "",
+				TextSize: 17,
+				FontFace: Theme.fonts.display,
+				TextColor3: WHITE,
+				Visible: () => stackCount() > 1,
+				ZIndex: 3,
+				0: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
+				1: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Bevel }),
+			}),
+
 			7: create("ImageLabel")({
 				Name: "LockBadge",
 				Size: UDim2.fromScale(0.14, 0.14),
@@ -651,7 +698,7 @@ export function PetsPanel() {
 				Image: Assets.lock,
 				ImageColor3: WHITE,
 				ScaleType: Enum.ScaleType.Fit,
-				Visible: () => record()?.Locked === true,
+				Visible: () => stackLocked(),
 				ZIndex: 2,
 				0: usePop(() => record()?.Locked === true),
 			}),
@@ -1184,11 +1231,11 @@ export function PetsPanel() {
 			}, () => false, 1),
 			3: makeContextMenuButton("Delete", () => {
 				const id = contextPetId();
-				return id && confirmKey() === "CTX_DEL_" + id ? "Confirm Delete" : "Delete";
+				return id && confirmKey() === "CTX_DEL_" + id ? "Confirm Delete x" + getStackRecords(id).size() : "Delete";
 			}, deleteFromContext, () => {
 				const id = contextPetId();
 				const record = id ? PetController.getPet(id) : undefined;
-				return !record || record.Locked || record.Equipped;
+				return !record || isStackLocked(id!) || record.Equipped;
 			}, 2),
 			4: makeContextMenuButton("Equip", () => {
 				const id = contextPetId();
