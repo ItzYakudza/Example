@@ -769,7 +769,7 @@ export function PetsPanel() {
 				ScaleType: Enum.ScaleType.Fit,
 				ZIndex: 0,
 			}),
-,
+		}),
 	);
 	const otherCards = values(derive(() => open() ? visibleOtherIds() : []), (id, index) => Card(id, index, false));
 
