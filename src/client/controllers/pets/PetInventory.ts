@@ -120,10 +120,11 @@ function applyAll(data: PlayerData) {
 }
 
 let connected = false;
+let disconnectChanged: (() => void) | undefined;
 function init() {
 	if (connected) return;
 	connected = true;
-	PlayerDataController.onChanged.connect((data, action) => {
+	disconnectChanged = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") applyAll(data);
 		else if (action.Path[0] === "Pets") syncPets(flattenPetStacks(data.Pets), hasInitialSnapshot);
 		else if (action.Path[0] === "Clicks") clicks(data.Clicks ?? 0);
@@ -142,4 +143,16 @@ export const PetInventory = {
 	getPet, getPetVisual, newPetCount,
 	clearNewPetCount() { newPetCount(0); },
 	init,
+	destroy() {
+		disconnectChanged?.();
+		disconnectChanged = undefined;
+		connected = false;
+		recordsById.clear();
+		visualsById.clear();
+		hasInitialSnapshot = false;
+		pets([]);
+		petIds([]);
+		equippedPetIds([]);
+		inventoryPetIds([]);
+	},
 };
