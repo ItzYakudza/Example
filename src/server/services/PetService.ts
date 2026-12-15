@@ -8,7 +8,8 @@ import {
 	equippedPetLimit, petInventoryLimit, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet,
 	rollPet, rollShiny, rollVariant,
 } from "shared/config/Pets";
-import { PlayerData, PetRecord } from "shared/data/PlayerData";
+import { PlayerData, PetRecord, PetStack } from "shared/data/PlayerData";
+import { flattenPetStacks, groupPetRecords, petStackId } from "shared/data/PetStacks";
 import { PetVisualSnapshot } from "shared/network/Events";
 import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
 import { canHatch, eggOpenAmount, hatchCount, isHatchChoice } from "shared/config/EggOpening";
@@ -126,7 +127,7 @@ function addRolledPets(player: Player, data: PlayerData, egg: EggDefinition, cou
 		inventory.push(record);
 		added.push(record);
 	}
-	if (!PlayerDataService.set(player, ["Pets"], inventory)) return undefined;
+	if (!saveInventory(player, inventory)) return undefined;
 	for (const pet of added) {
 		if (!PetExistService.register(pet)) warn("[PetService] Pet Exist registration pending for " + pet.Id);
 	}
@@ -141,16 +142,16 @@ function getVisualSnapshot(player: Player): PetVisualSnapshot {
 	const pets: PetRecord[] = [];
 	if (!data) return { UserId: player.UserId, Username: player.Name, Pets: pets };
 	const equippedLimit = equippedPetLimit(getUpgradeLevel(data, "EquipPets"));
-	for (const pet of data.Pets ?? []) {
+	for (const pet of flattenPetStacks(data.Pets)) {
 		if (pet.Equipped && pets.size() < equippedLimit) pets.push(copyRecord(pet));
 	}
 	pets.sort((a, b) => (a.EquippedAt ?? 0) < (b.EquippedAt ?? 0));
 	return { UserId: player.UserId, Username: player.Name, Pets: pets };
 }
 
-function sameEquippedPets(before: PetRecord[] | undefined, after: PetRecord[] | undefined): boolean {
-	const left = (before ?? []).filter(pet => pet.Equipped);
-	const right = (after ?? []).filter(pet => pet.Equipped);
+function sameEquippedPets(before: PetStack[] | undefined, after: PetStack[] | undefined): boolean {
+	const left = flattenPetStacks(before).filter(pet => pet.Equipped);
+	const right = flattenPetStacks(after).filter(pet => pet.Equipped);
 	const compareOrder = (a: PetRecord, b: PetRecord) => {
 		const leftOrder = a.EquippedAt ?? 0;
 		const rightOrder = b.EquippedAt ?? 0;
@@ -230,14 +231,14 @@ export const PetService: ServiceModule & {
 		// Every writer (hatching, equipping, admin tools, future systems) refreshes followers through one path.
 		PlayerDataService.onChanged.connect((player, action) => {
 			if (action.Path[0] !== "Pets") return;
-			if (sameEquippedPets(action.OldValue as PetRecord[] | undefined, action.Value as PetRecord[] | undefined)) return;
+			if (sameEquippedPets(action.OldValue as PetStack[] | undefined, action.Value as PetStack[] | undefined)) return;
 			markVisualsDirty(player);
 		});
 	},
 
 	PlayerAdded(player: Player) {
 		const data = PlayerDataService.getData(player);
-		for (const pet of data?.Pets ?? []) {
+		for (const pet of flattenPetStacks(data?.Pets)) {
 			if (!PetExistService.register(pet)) warn("[PetService] Failed to reconcile Pet Exist for " + pet.Id);
 		}
 		markVisualsDirty(player);
@@ -262,7 +263,7 @@ export const PetService: ServiceModule & {
 
 		// The client only names a button. How many eggs it means is decided here from the player's own data.
 		const maxOpen = eggOpenAmount(getUpgradeLevel(data, "EggOpenAmount"));
-		const freeSlots = petInventoryLimit(getUpgradeLevel(data, "PetStorage")) - (data.Pets?.size() ?? 0);
+		const freeSlots = petInventoryLimit(getUpgradeLevel(data, "PetStorage")) - flattenPetStacks(data.Pets).size();
 		const count = hatchCount(choice, maxOpen, freeSlots, data.Clicks, egg.Price);
 		if (count > freeSlots || freeSlots <= 0) {
 			sendHatchResult(player, false, "Pet inventory is full.", eggId);
@@ -291,7 +292,7 @@ export const PetService: ServiceModule & {
 			Network.fireClient("ShopPurchaseResult", player, false, "This offer is unavailable.");
 			return;
 		}
-		if ((data.Pets?.size() ?? 0) >= petInventoryLimit(getUpgradeLevel(data, "PetStorage"))) {
+		if (flattenPetStacks(data.Pets).size() >= petInventoryLimit(getUpgradeLevel(data, "PetStorage"))) {
 			Network.fireClient("ShopPurchaseResult", player, false, "Pet inventory is full.");
 			return;
 		}
@@ -331,7 +332,7 @@ export const PetService: ServiceModule & {
 			for (const pet of inventory) nextOrder = math.max(nextOrder, pet.EquippedAt ?? 0);
 			target.EquippedAt = nextOrder + 1;
 		} else target.EquippedAt = undefined;
-		PlayerDataService.set(player, ["Pets"], inventory);
+		saveInventory(player, inventory);
 	},
 
 	setLocked(player, instanceId, locked) {
@@ -339,9 +340,15 @@ export const PetService: ServiceModule & {
 		if (!data) return;
 		const inventory = copyInventory(data.Pets);
 		const target = inventory.find(pet => pet.Id === instanceId);
-		if (!target || target.Locked === locked) return;
-		target.Locked = locked;
-		PlayerDataService.set(player, ["Pets"], inventory);
+		if (!target) return;
+		const key = petStackId(target);
+		let changed = false;
+		for (const pet of inventory) {
+			if (petStackId(pet) !== key || pet.Locked === locked) continue;
+			pet.Locked = locked;
+			changed = true;
+		}
+		if (changed) saveInventory(player, inventory);
 	},
 
 	deletePets(player, instanceIds) {
@@ -365,7 +372,7 @@ export const PetService: ServiceModule & {
 			}
 		}
 
-		if (removed > 0 && !PlayerDataService.set(player, ["Pets"], kept)) return;
+		if (removed > 0 && !saveInventory(player, kept)) return;
 		for (const pet of removedPets) {
 			if (!PetExistService.unregister(pet)) warn("[PetService] Pet Exist removal pending for " + pet.Id);
 		}
@@ -393,7 +400,7 @@ export const PetService: ServiceModule & {
 			}
 		}
 
-		if (removed > 0 && !PlayerDataService.set(player, ["Pets"], kept)) return;
+		if (removed > 0 && !saveInventory(player, kept)) return;
 		for (const pet of removedPets) {
 			if (!PetExistService.unregister(pet)) warn("[PetService] Pet Exist removal pending for " + pet.Id);
 		}
@@ -426,7 +433,7 @@ export const PetService: ServiceModule & {
 			}
 		}
 		// The inventory order is left untouched, so the player's grid does not reshuffle.
-		if (changed) PlayerDataService.set(player, ["Pets"], inventory);
+		if (changed) saveInventory(player, inventory);
 	},
 
 	unequipAll(player) {
@@ -440,6 +447,6 @@ export const PetService: ServiceModule & {
 				changed = true;
 			}
 		}
-		if (changed) PlayerDataService.set(player, ["Pets"], inventory);
+		if (changed) saveInventory(player, inventory);
 	},
 };
