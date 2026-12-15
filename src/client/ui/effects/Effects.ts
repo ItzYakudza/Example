@@ -297,6 +297,56 @@ export const Effects = {
 		}
 	},
 
+
+	/** Each gem pops in at a different screen position, then flies into the Gems counter. */
+	gemReward(image: string, count: number, target: UDim2) {
+		if (layer === undefined) return;
+		const total = math.clamp(math.floor(count), 1, 18);
+
+		for (let i = 0; i < total; i++) {
+			const delay = i * 0.055;
+			task.delay(delay, () => {
+				const parent = layer;
+				if (!parent || !parent.Parent) return;
+
+				const piece = create("ImageLabel")({
+					Name: "GemRewardParticle",
+					Size: UDim2.fromOffset(0, 0),
+					Position: UDim2.fromScale(rng.NextNumber(0.08, 0.92), rng.NextNumber(0.12, 0.84)),
+					AnchorPoint: new Vector2(0.5, 0.5),
+					BackgroundTransparency: 1,
+					Image: image,
+					ScaleType: Enum.ScaleType.Fit,
+					Rotation: rng.NextInteger(-25, 25),
+					ZIndex: 20,
+				});
+				piece.Parent = parent;
+
+				TweenService.Create(piece, new TweenInfo(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Size: UDim2.fromOffset(38, 38),
+				}).Play();
+
+				task.delay(0.16, () => {
+					if (piece.Parent !== parent) return;
+					const fly = TweenService.Create(piece, new TweenInfo(0.48, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+						Position: target,
+						Size: UDim2.fromOffset(18, 18),
+						Rotation: piece.Rotation + rng.NextInteger(-150, 150),
+				});
+					fly.Completed.Connect((state) => {
+						if (state !== Enum.PlaybackState.Completed || piece.Parent !== parent) return;
+						TweenService.Create(piece, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+							Size: UDim2.fromOffset(0, 0),
+							ImageTransparency: 1,
+					}).Play();
+						track(piece, 0.12);
+				});
+					fly.Play();
+				});
+			});
+		}
+	},
+
 	/** Быстрая белая вспышка на весь экран. */
 	flash() {
 		if (layer === undefined) return;
