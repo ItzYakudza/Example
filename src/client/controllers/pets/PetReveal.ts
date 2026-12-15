@@ -9,7 +9,7 @@ import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
 import {
-	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyLook, createPetModel, fitToSize, preparePet, setPetFacing,
+	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyLook, clearLook, createPetModel, fitToSize, preparePet, setPetFacing,
 } from "./PetVisuals";
 
 export interface RevealOptions {
@@ -362,7 +362,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const placeLabel = (pet: HatchedPet, current: Camera, visible: boolean) => {
 		if (!pet.Anchor) return;
 		const pivot = pet.Model.GetPivot();
-		const bottom = pivot.PointToWorldSpace(pet.CenterOffset).sub(current.CFrame.UpVector.mul(pet.BoundsHeight * 0.5));
+		const scaledHeight = pet.BoundsHeight * (pet.Model.GetScale() / math.max(pet.BaseScale, 0.001));
+		const bottom = pivot.PointToWorldSpace(pet.CenterOffset).sub(current.CFrame.UpVector.mul(scaledHeight * 0.5));
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
 		const petDepth = math.max(0.1, -pet.Cell.Z);
 		const cellWidth = current.ViewportSize.X * pet.CellSize / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
@@ -558,7 +559,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		});
 	} finally {
 		for (const entry of eggs) entry.Model.Destroy();
-		for (const pet of pets) pet.Model.Destroy();
+		for (const pet of pets) {
+			clearLook(pet.Model);
+			pet.Model.Destroy();
+		}
 		for (const [part, transparency] of hiddenParts) {
 			if (part.Parent) part.LocalTransparencyModifier = transparency;
 		}
