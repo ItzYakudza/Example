@@ -1,5 +1,6 @@
 import { DataStoreService, HttpService, MessagingService, Players } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
+import { Connector } from "shared/Connector";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { Network } from "shared/network/Network";
 import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
@@ -467,15 +468,19 @@ function handleBusMessage(raw: unknown) {
 	}
 }
 
+let lifecycle = new Connector();
+
 export const AdminService: ServiceModule = {
 	Id: "AdminService",
 	DependsOn: ["PlayerDataService"],
 
 	Init() {
-		task.spawn(() => {
-			while (true) {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
+		lifecycle.spawn(() => {
+			while (lifecycle.isConnected()) {
 				const [ok, connection] = pcall(() => MessagingService.SubscribeAsync(BUS_TOPIC, (message) => handleBusMessage(message.Data)));
 				if (ok) {
+					lifecycle.own(connection as RBXScriptConnection);
 					busReady = true;
 					print("[AdminService] Cross-server admin bus subscribed.");
 					break;
@@ -654,7 +659,13 @@ export const AdminService: ServiceModule = {
 			}
 			warn(`[Admin] actor=${actor.UserId} ANNOUNCE length=${trimmed.size()}`);
 			return makeResult(true, "Announcement sent to all servers.");
-		});
+	});
+	},
+
+	Destroy() {
+		lifecycle.dispose();
+		lifecycle = new Connector();
+		busReady = false;
 	},
 
 	PlayerAdded(player: Player) {
