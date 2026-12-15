@@ -192,7 +192,10 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	scale.Scale = 0;
 	scale.Parent = anchor;
 
-	if (isNew) addText(anchor, "NewBadge", HATCH_TEXT.New, COLOR_NEW, 0, 22, 18, Theme.fonts.display);
+	if (isNew) {
+		const badge = addText(anchor, "NewBadge", HATCH_TEXT.New, COLOR_NEW, 0, 22, 18, Theme.fonts.display);
+		badge.Rotation = -8;
+	}
 	addText(anchor, "PetName", `${definition.Name} x${count}`, WHITE, 24, 30, 26, Theme.fonts.display);
 
 	const variant = record.Variant ?? "Normal";
@@ -202,7 +205,7 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	tags.push(string.upper(definition.Rarity));
 	const accent = variant !== "Normal" ? variantColor(variant) : Theme.rarity[definition.Rarity];
 	const typeLabel = addText(anchor, "PetType", tags.join(" • "), accent, 56, 22, 17, Theme.fonts.bold);
-	if (variant !== "Normal") {
+	if (variant !== "Normal" || definition.Rarity === "Legendary") {
 		const gradient = new Instance("UIGradient");
 		gradient.Color = variant === "Gold"
 			? new ColorSequence(Color3.fromRGB(255, 244, 170), Color3.fromRGB(255, 160, 25))
