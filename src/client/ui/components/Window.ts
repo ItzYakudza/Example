@@ -26,6 +26,12 @@ export interface WindowProps {
 	isFully?: boolean;
 }
 
+/** Pop-in starts slightly smaller; Back.Out supplies the overshoot. */
+const OPEN_START_SCALE = 0.78;
+
+/** Pop-out shrinks to 84% before the layer is hidden. */
+const CLOSE_END_SCALE = 0.84;
+
 const WINDOW_GRADIENT = new ColorSequence(
 	Color3.fromRGB(86, 74, 170),
 	Color3.fromRGB(36, 40, 86),
@@ -91,9 +97,11 @@ function createDefaultClose(onClose: () => void): Frame {
 }
 
 export function Window(props: WindowProps) {
-	const progress = source(0);
-	const driver = new Instance("NumberValue");
-	driver.Value = 0;
+	const isAnimating = source(false);
+	const revealScale = new Instance("UIScale");
+	revealScale.Name = "WindowRevealScale";
+	revealScale.Scale = OPEN_START_SCALE;
+
 	let activeTween: Tween | undefined;
 	let completedConnection: RBXScriptConnection | undefined;
 	let animationGeneration = 0;
@@ -101,6 +109,7 @@ export function Window(props: WindowProps) {
 	const stopTween = () => {
 		completedConnection?.Disconnect();
 		completedConnection = undefined;
+
 		if (activeTween) {
 			activeTween.Cancel();
 			activeTween.Destroy();
@@ -118,39 +127,26 @@ export function Window(props: WindowProps) {
 		stopTween();
 		const generation = animationGeneration;
 		const nextTween = TweenService.Create(
-			driver,
+			revealScale,
 			new TweenInfo(duration, style, direction),
-			{ Value: target },
+			{ Scale: target },
 		);
+
 		activeTween = nextTween;
 		completedConnection = nextTween.Completed.Connect((state) => {
 			if (activeTween !== nextTween) return;
+
 			completedConnection?.Disconnect();
 			completedConnection = undefined;
 			activeTween = undefined;
 			nextTween.Destroy();
+
 			if (state !== Enum.PlaybackState.Completed || generation !== animationGeneration) return;
-			driver.Value = target;
+			revealScale.Scale = target;
 			onComplete?.();
 		});
 		nextTween.Play();
 	};
-
-	const targetAspectRatio = props.size.X.Offset > 0 && props.size.Y.Offset > 0
-		? props.size.X.Offset / props.size.Y.Offset
-		: 1.35;
-	// Keep the window width fixed and animate its height via a real Roblox constraint.
-	const collapsedAspectRatio = targetAspectRatio * 3.2;
-	const aspectRatio = new Instance("UIAspectRatioConstraint");
-	aspectRatio.Name = "WindowRevealAspectRatio";
-	aspectRatio.AspectRatio = collapsedAspectRatio;
-	aspectRatio.DominantAxis = Enum.DominantAxis.Width;
-	aspectRatio.AspectType = Enum.AspectType.FitWithinMaxSize;
-
-	const driverConnection = driver.Changed.Connect((value) => {
-		progress(value);
-		aspectRatio.AspectRatio = collapsedAspectRatio + (targetAspectRatio - collapsedAspectRatio) * math.clamp(value, 0, 1);
-	});
 
 	effect(() => {
 		const isVisible = props.visible();
@@ -159,41 +155,50 @@ export function Window(props: WindowProps) {
 
 		if (shouldCloseImmediately) {
 			stopTween();
-			driver.Value = 0;
-			progress(0);
+			revealScale.Scale = 0;
+			isAnimating(false);
 			return;
 		}
 
 		if (isVisible) {
-			playTween(1, WINDOW_MOTION.openDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out);
+			revealScale.Scale = OPEN_START_SCALE;
+			isAnimating(true);
+			playTween(1, WINDOW_MOTION.openDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out, () => {
+				isAnimating(false);
+			});
+		} else if (revealScale.Scale > CLOSE_END_SCALE) {
+			isAnimating(true);
+			playTween(CLOSE_END_SCALE, WINDOW_MOTION.closeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In, () => {
+				isAnimating(false);
+			});
 		} else {
-			playTween(0, WINDOW_MOTION.closeDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.In);
+			stopTween();
+			isAnimating(false);
 		}
 	});
 
 	const instantClosed = () => props.instantClose?.() ?? false;
-	const layerVisible = () => !instantClosed() && (props.visible() || progress() > 0.01);
-	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 8;
+	const layerVisible = () => !instantClosed() && (props.visible() || isAnimating());
 
 	effect(() => {
 		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
 	});
+
 	const token = {};
 	effect(() => {
-		if (props.visible()) setWindowOpen(token, true);
-		else if (progress() <= 0.01) setWindowOpen(token, false);
+		setWindowOpen(token, props.visible());
 	});
+
 	cleanup(() => {
 		animationGeneration++;
 		stopTween();
-		driverConnection.Disconnect();
-		driver.Destroy();
-		aspectRatio.Destroy();
+		revealScale.Destroy();
 		setWindowOpen(token, false);
 	});
 
 	const windowKids: Record<number, Instance> = {};
 	let childIndex = 0;
+
 	const background = props.background === false ? undefined : props.background ?? createDefaultBackground();
 	if (background) {
 		if (background.IsA("GuiObject")) background.ZIndex = 0;
@@ -220,6 +225,7 @@ export function Window(props: WindowProps) {
 	const contentKids: Record<number, Instance> = {};
 	const children = props.children ?? [];
 	for (let i = 0; i < children.size(); i++) contentKids[i] = children[i];
+
 	const content = props.content ?? create("Frame")({
 		Name: "Content",
 		Size: new UDim2(1, -48, 1, -100),
@@ -233,10 +239,12 @@ export function Window(props: WindowProps) {
 	if (content.IsA("GuiObject")) content.ZIndex = 1;
 	windowKids[childIndex++] = content;
 
+	windowKids[childIndex++] = revealScale;
+
 	const window = create("Frame")({
 		Name: props.name,
 		Size: props.size,
-		Position: () => new UDim2(0.5, 0, 0.5, slide()),
+		Position: UDim2.fromScale(0.5, 0.5),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency: 1,
@@ -245,8 +253,6 @@ export function Window(props: WindowProps) {
 		ZIndex: 1,
 		...windowKids,
 	});
-	aspectRatio.Parent = window;
-
 
 	if (props.shadow !== false) {
 		const shadow = new Instance("UIShadow") as Instance & {
@@ -261,6 +267,7 @@ export function Window(props: WindowProps) {
 		shadow.Offset = UDim2.fromOffset(0, 14);
 		shadow.Spread = UDim2.fromOffset(16, 16);
 		shadow.Transparency = 0.28;
+
 		const shadowTarget = background && background.IsA("Frame") ? background : window;
 		shadow.Parent = shadowTarget;
 	}

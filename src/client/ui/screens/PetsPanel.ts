@@ -334,8 +334,14 @@ export function PetsPanel() {
 	function positionContextMenu(clickPosition: Vector3, id: string, transition: number) {
 		if (!contextMenu || !leftPanel || !contextMenuContent) return false;
 		const parentScale = getContextMenuScale();
-		const contentSize = contextMenuContent.AbsoluteSize;
-		if (contentSize.X <= 1 || contentSize.Y <= 1 || parentScale <= 0) return false;
+		if (parentScale <= 0) return false;
+		let contentSize = contextMenuContent.AbsoluteSize;
+		// AutomaticSize can report zero while the hidden menu is waiting for its first layout pass.
+		// The three fixed-height actions have a known fallback size, so right-click never silently fails.
+		if (contentSize.X <= 1 || contentSize.Y <= 1) {
+			contentSize = new Vector2(184, 132);
+			contextMenuContent.Size = UDim2.fromOffset(contentSize.X, contentSize.Y);
+		}
 		const menuScale = contextMenuScale?.Scale ?? 1;
 		const measuredSize = contentSize.div(parentScale * math.max(menuScale, 0.01));
 		contextMenu.Size = UDim2.fromOffset(math.ceil(measuredSize.X), math.ceil(measuredSize.Y));
