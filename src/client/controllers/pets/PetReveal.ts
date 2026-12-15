@@ -4,7 +4,7 @@ import { EGG_WORLD_LAYOUT, EggDefinition, PetDefinition, PetRarity, getPet, rari
 import { PetRecord } from "shared/data/PlayerData";
 import {
 	HATCH_EMPHASIS, HATCH_LAYOUT, HATCH_SOUNDS, HATCH_SOUND_VOLUME, HATCH_TEXT, HATCH_TIMING,
-	HATCH_VFX, HatchEmphasis, HatchSoundName, hatchEffectRarity, hatchEggStuds,
+	HATCH_VFX, HatchEmphasis, HatchSoundName, hatchEffectRarity,
 } from "shared/config/Hatching";
 import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
@@ -308,7 +308,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	};
 	const grid = makeGrid(total);
 	const cellOf = grid.cell;
-	const eggStuds = hatchEggStuds(total);
 	const layoutSize = EGG_WORLD_LAYOUT.Size;
 	const eggScale = (grid.cellSize * 0.82) / math.max(layoutSize.X, layoutSize.Y, layoutSize.Z);
 	const petTargetSize = grid.cellSize * 0.82;
@@ -525,6 +524,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const groupGrid = makeGrid(groups.size());
 		const groupCellOf = groupGrid.cell;
 
+		const groupSizeFactor = math.clamp(1.62 - (groups.size() - 1) * 0.055, 1, 1.62);
+		const groupScaleFactor = (groupGrid.cellSize / grid.cellSize) * 1.35 * groupSizeFactor;
 		const groupStartCells: Vector3[][] = [];
 		for (let i = 0; i < groups.size(); i++) {
 			const cells: Vector3[] = [];
@@ -541,7 +542,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				for (let j = 0; j < group.Members.size(); j++) {
 					const pet = group.Members[j];
 					pet.Cell = groupStartCells[i][j].Lerp(target, eased);
-					const scale = j === 0 ? 1 + 0.32 * (easeOutBack(t, 0.14) - t) : 1 - eased;
+					const scale = j === 0 ? 1 + (groupScaleFactor - 1) * easeOutBack(t, 0.14) : 1 - eased;
 					placePet(pet, current, (1 - eased) * 0.35, 0, scale);
 				}
 			}
@@ -549,7 +550,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		if (!ok) return;
 
 		const groupedPets: HatchedPet[] = [];
-		const groupSizeFactor = math.clamp(1.62 - (groups.size() - 1) * 0.055, 1, 1.62);
 		for (let i = 0; i < groups.size(); i++) {
 			const group = groups[i];
 			const representative = group.Members[0];
@@ -561,7 +561,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const nameLabel = representative.Anchor?.FindFirstChild("PetName");
 			if (nameLabel && nameLabel.IsA("TextLabel")) nameLabel.Text = string.format("%s x%d", group.Definition?.Name ?? group.Record.PetId, group.Members.size());
 			representative.Cell = groupCellOf(i);
-			representative.BaseScale *= (groupGrid.cellSize / grid.cellSize) * 1.35 * groupSizeFactor;
+			representative.BaseScale *= groupScaleFactor;
 			groupedPets.push(representative);
 			representative.LabelShown = representative.Anchor !== undefined;
 		}
