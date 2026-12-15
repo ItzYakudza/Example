@@ -1,5 +1,6 @@
-import { TweenService } from "@rbxts/services";
-import { create, source } from "@rbxts/vide";
+
+import { cleanup, create, source } from "@rbxts/vide";
+import { Connector } from "shared/Connector";
 import { SpinController } from "client/controllers/SpinController";
 import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
@@ -103,6 +104,8 @@ function randomPrizeIndex(): number {
 
 /** Lucky Spin: лента с призами замедляется и останавливается на призе, который выбрал сервер. */
 export function SpinPanel() {
+	const lifecycle = new Connector();
+	cleanup(() => lifecycle.dispose());
 	const open = UiStore.isOpen("spin");
 	const nextFreeSpin = PlayerDataStore.getWhen<number>(open, ["NextFreeSpin"]);
 	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
@@ -149,7 +152,7 @@ export function SpinPanel() {
 		busy(true);
 		status("Spinning...");
 
-		task.spawn(() => {
+		lifecycle.spawn(() => {
 			const result = SpinController.spin();
 			if (!result.Success) {
 				status(result.Message);
@@ -166,20 +169,23 @@ export function SpinPanel() {
 
 			strip.Position = UDim2.fromOffset(0, 8);
 			const finalX = -(TARGET_INDEX * PITCH + CARD_WIDTH / 2 - VIEW_WIDTH / 2) + math.random(-55, 55);
-			const tween = TweenService.Create(
+			const animation = lifecycle.child();
+			animation.tween(
 				strip,
 				new TweenInfo(SPIN_DURATION, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 				{ Position: UDim2.fromOffset(finalX, 8) },
+				true,
+				state => {
+					if (state === Enum.PlaybackState.Completed && lifecycle.isConnected()) {
+						const prize = SPIN_PRIZES[result.PrizeIndex];
+						status(result.Message);
+						if (prize.Rarity === "Epic" || prize.Rarity === "Legendary") Effects.flash();
+						if (prize.Gems !== undefined) Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, 0), 12);
+						busy(false);
+					}
+					animation.dispose();
+				},
 			);
-			tween.Play();
-			tween.Completed.Wait();
-
-			const prize = SPIN_PRIZES[result.PrizeIndex];
-			status(result.Message);
-			if (prize.Rarity === "Epic" || prize.Rarity === "Legendary") Effects.flash();
-			if (prize.Gems !== undefined) Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, 0), 12);
-
-			busy(false);
 		});
 	};
 
