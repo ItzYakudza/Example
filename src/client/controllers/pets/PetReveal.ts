@@ -491,7 +491,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			}
 			group.Members.push(pets[i]);
 		}
-		const groupColumns = columns;
+		const groupColumns = math.min(groups.size(), math.max(1, math.ceil(math.sqrt(groups.size()))));
 		const groupRows = math.ceil(groups.size() / groupColumns);
 		const groupDepth = depth;
 		const groupCellOf = (index: number): Vector3 => {
