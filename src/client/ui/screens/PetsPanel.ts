@@ -86,7 +86,6 @@ const CLICKS_TEXT_GRADIENT = new ColorSequence([
 
 const existCache = new Map<string, { count: number | undefined; at: number }>();
 const existPending = new Map<string, Set<() => void>>();
-const existRequestTasks = new Map<string, () => void>();
 const existLifecycle = new Connector();
 
 function titleCase(text: string): string {
@@ -126,7 +125,6 @@ function requestExist(record: PetRecord, onUpdate: () => void): () => void {
 	const cancelTimeout = existLifecycle.delay(EXIST_REQUEST_TIMEOUT, () => {
 		if (existPending.get(key) !== subscribers) return;
 		existPending.delete(key);
-		existRequestTasks.delete(key);
 		existCache.set(key, { count: undefined, at: os.clock() });
 		cancelRequest();
 		for (const subscriber of subscribers) subscriber();
