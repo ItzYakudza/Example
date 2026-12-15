@@ -177,7 +177,9 @@ export class Connector {
 	/** Create a child scope that is disposed together with its parent. */
 	child(): Connector {
 		const child = new Connector();
-		this.add(() => child.dispose());
+		let detach = () => {};
+		detach = this.add(() => child.dispose());
+		child.add(() => detach());
 		return child;
 	}
 
