@@ -143,7 +143,7 @@ function buildProceduralPet(petId: string): Model {
 	addPart(model, "Tail", Enum.PartType.Ball, new Vector3(0.6, 0.6, 0.6), new Vector3(0, -0.2, 1.1), belly);
 	if (definition && (definition.Rarity === "Epic" || definition.Rarity === "Legendary")) {
 		// A small crown-like tuft distinguishes the top rarities at a glance.
-		addPart(model, "Crest", Enum.PartType.Ball, new Vector3(0.5, 0.7, 0.5), new Vector3(0, 1.15, -0.2), Theme.rarity[definition.Rarity]);
+		addPart(model, "Crest", Enum.PartType.Ball, new Vector3(0.5, 0.7, 0.5), new Vector3(0, 1.15, -0.2), Theme.rarity[definition.Rarity].Keypoints[1].Value);
 	}
 	weldModelToPrimaryPart(model);
 	return model;
@@ -362,7 +362,11 @@ export function addPetInfo(instance: Model, petId: string): BillboardGui | undef
 	rarity.Position = UDim2.fromScale(0, 0.58);
 	rarity.FontFace = Theme.fonts.display;
 	rarity.Text = definition.Rarity;
-	rarity.TextColor3 = Theme.rarity[definition.Rarity];
+	rarity.TextColor3 = WHITE;
+	const rarityGradient = new Instance("UIGradient");
+	rarityGradient.Color = Theme.rarity[definition.Rarity];
+	rarityGradient.Rotation = 90;
+	rarityGradient.Parent = rarity;
 	rarity.TextScaled = true;
 	rarity.TextWrapped = true;
 	rarity.TextStrokeTransparency = 1;
