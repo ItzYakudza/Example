@@ -91,6 +91,16 @@ export const PlayerDataService: ServiceModule & {
 		this.removeProfile(player);
 	},
 
+	Destroy() {
+		const activePlayers: Player[] = [];
+		for (const [player] of profiles) activePlayers.push(player);
+		for (const player of activePlayers) this.removeProfile(player);
+		for (const [, load] of profileLoads) load.Cancelled = true;
+		for (const [, connection] of sessionEndConnections) connection.Disconnect();
+		sessionEndConnections.clear();
+		this.onChanged.clear();
+	},
+
 	createProfile(player: Player): PlayerProfile | undefined {
 		const existing = profiles.get(player);
 		if (existing) return existing;
