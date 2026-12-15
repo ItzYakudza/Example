@@ -47,7 +47,6 @@ interface RevealUi {
 const WHITE = Color3.fromRGB(255, 255, 255);
 const COLOR_NEW = Color3.fromRGB(255, 225, 90);
 const LABEL_SIZE = new Vector2(220, 62);
-const SHARD_GRAVITY = new Vector3(0, -HATCH_VFX.ShardGravity, 0);
 
 // ---------------------------------------------------------------------------
 // Small helpers
