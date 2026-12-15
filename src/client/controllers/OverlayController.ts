@@ -1,6 +1,7 @@
 import { GuiService, Players, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
+import { Connector } from "shared/Connector";
 import { Theme } from "client/ui/theme/Theme";
 import { Rainbow } from "client/ui/utils/Rainbow";
 import { ShineEffect } from "client/ui/utils/ShineEffect";
@@ -96,6 +97,7 @@ interface BlockEntry {
 	label?: TextLabel;
 }
 
+let lifecycle = new Connector();
 const player = Players.LocalPlayer;
 const objects = new Map<GuiObject, OverlayObject>();
 let screenGui: ScreenGui | undefined;
@@ -1110,7 +1112,8 @@ export const OverlayController: ServiceModule & {
 	Id: "OverlayController",
 
 	Init() {
-		UserInputService.InputChanged.Connect((input) => {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
+		lifecycle.connect(UserInputService.InputChanged, (input) => {
 			if (input.UserInputType === Enum.UserInputType.MouseMovement) {
 				lastPointerMode = "Mouse";
 				pointerPosition = UserInputService.GetMouseLocation();
@@ -1118,7 +1121,7 @@ export const OverlayController: ServiceModule & {
 				pointerPosition = new Vector2(input.Position.X, input.Position.Y);
 			}
 		});
-		UserInputService.InputBegan.Connect((input) => {
+		lifecycle.connect(UserInputService.InputBegan, (input) => {
 			if (input.UserInputType !== Enum.UserInputType.Touch) return;
 			const active = activeOverlay;
 			if (!active) return;
@@ -1127,7 +1130,19 @@ export const OverlayController: ServiceModule & {
 			pointerPosition = point;
 			if (!pointInside(active.Object, point)) active.Hide();
 		});
-		UserInputService.WindowFocusReleased.Connect(hideAll);
+		lifecycle.connect(UserInputService.WindowFocusReleased, hideAll);
+	},
+
+	Destroy() {
+		hideAll();
+		const activeObjects: OverlayObject[] = [];
+		for (const [, overlay] of objects) activeObjects.push(overlay);
+		for (const overlay of activeObjects) overlay.Destroy();
+		lifecycle.dispose();
+		lifecycle = new Connector();
+		Rainbow.StopAll();
+		screenGui?.Destroy();
+		screenGui = undefined;
 	},
 
 	Create(object: GuiObject, data?: Record<string, unknown>) {
