@@ -19,6 +19,7 @@ export interface RevealOptions {
 	ToggleAuto: () => void;
 	/** True the first time the player sees this pet type (called once per record, in order). */
 	IsNew: (record: PetRecord) => boolean;
+	IsCancelled?: () => boolean;
 }
 
 interface Egg {
@@ -66,10 +67,12 @@ function runPhase(
 	duration: number,
 	onFrame: (camera: Camera, deltaTime: number) => void,
 	update: (t: number, elapsed: number, camera: Camera) => void,
+	isCancelled: () => boolean = () => false,
 ): boolean {
 	const start = os.clock();
 	let previous = start;
 	while (true) {
+		if (isCancelled()) return false;
 		const camera = Workspace.CurrentCamera;
 		if (!camera) return false;
 		const now = os.clock();
@@ -391,7 +394,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const amplitude = math.rad(8 + 16 * t);
 			const roll = math.sin(elapsed * frequency) * amplitude;
 			for (const entry of eggs) placeEgg(entry, current, Vector3.zero, 1, roll, 0);
-		});
+		}, options.IsCancelled);
 		if (!ok) return;
 
 		for (const entry of eggs) entry.Model.Destroy();
@@ -448,7 +451,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 					if (pet.AnchorScale) pet.AnchorScale.Scale = 0;
 					placeLabel(pet, current, false);
 				}
-			});
+			}, options.IsCancelled);
 			if (!ok) return;
 		}
 
@@ -496,7 +499,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 					placeLabel(pet, current, j === 0);
 				}
 			}
-		});
+		}, options.IsCancelled);
 		if (!ok) return;
 
 		const groupedPets: HatchedPet[] = [];
@@ -531,7 +534,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				placePet(pet, current, 0, 0, 1);
 				placeLabel(pet, current, true);
 			}
-		});
+		}, options.IsCancelled);
 		if (!ok) return;
 
 		// -- Exit: lift slightly, then follow an arc down to the bottom ----------
@@ -556,7 +559,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				if (pet.AnchorScale) pet.AnchorScale.Scale = 1 - easeOutCubic(t);
 				placeLabel(pet, current, t < HATCH_VFX.LabelDelay);
 			}
-		});
+		}, options.IsCancelled);
 	} finally {
 		for (const entry of eggs) entry.Model.Destroy();
 		for (const pet of pets) {
