@@ -179,9 +179,11 @@ export const Network = {
 	shutdown() {
 		lifecycle.dispose();
 		lifecycle = new Connector();
-		for (const name of invokeNames) {
-			const fn = remotes.get(`RemoteFunction:${name}`);
-			if (fn && fn.IsA("RemoteFunction")) fn.OnServerInvoke = undefined;
+		if (RunService.IsServer()) {
+			for (const name of invokeNames) {
+				const fn = remotes.get(`RemoteFunction:${name}`);
+				if (fn && fn.IsA("RemoteFunction")) fn.OnServerInvoke = undefined;
+			}
 		}
 		invokeNames.clear();
 	},
