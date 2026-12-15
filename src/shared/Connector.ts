@@ -76,7 +76,7 @@ export class Connector {
 		const tween = TweenService.Create(instance, info, goals as never);
 		let forget = () => {};
 		let completed: RBXScriptConnection;
-		completed = tween.Completed.Connect(() => {
+		completed = tween.Completed.Connect((state) => {
 			completed.Disconnect();
 			tween.Destroy();
 			forget();
