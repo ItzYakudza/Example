@@ -1,6 +1,7 @@
 import { MessagingService } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
+import { Connector } from "shared/Connector";
 
 const TOPIC = "AdminAnnounceBus_v1";
 
@@ -11,12 +12,15 @@ interface AnnouncementPacket {
 	OriginJobId?: string;
 }
 
+let lifecycle = new Connector();
+
 export const AnnounceService: ServiceModule = {
 	Id: "AnnounceService",
 
 	Init() {
-		task.spawn(() => {
-			while (true) {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
+		lifecycle.spawn(() => {
+			while (lifecycle.isConnected()) {
 				const [ok, result] = pcall(() =>
 					MessagingService.SubscribeAsync(TOPIC, (message) => {
 						const packet = message.Data as AnnouncementPacket;
@@ -30,6 +34,7 @@ export const AnnounceService: ServiceModule = {
 					}),
 				);
 				if (ok) {
+					lifecycle.own(result as RBXScriptConnection);
 					print("[AnnounceService] Global announcement channel connected.");
 					break;
 				}
@@ -37,5 +42,10 @@ export const AnnounceService: ServiceModule = {
 				task.wait(15);
 			}
 		});
+	},
+
+	Destroy() {
+		lifecycle.dispose();
+		lifecycle = new Connector();
 	},
 };
