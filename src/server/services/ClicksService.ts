@@ -5,6 +5,7 @@ import { clickMultiplier } from "shared/config/Economy";
 import { critChance, critMultiplier, gemFindChance, gemFindAmount } from "shared/config/ClickBonuses";
 import { Path } from "shared/utils/Path";
 import { getUpgradeLevel } from "shared/config/Upgrades";
+import { flattenPetStacks } from "shared/data/PetStacks";
 
 export const ClicksService: ServiceModule & { performClicks(player: Player, count: number, manual?: boolean): number } = {
  Id: "ClicksService",
@@ -14,7 +15,7 @@ export const ClicksService: ServiceModule & { performClicks(player: Player, coun
   const data = PlayerDataService.getData(player);
   if (!data || count <= 0) return 0;
 
-  const basePerClick = clickMultiplier(data.Rebirths, getUpgradeLevel(data, "ClickPower"), data.Pets ?? []);
+  const basePerClick = clickMultiplier(data.Rebirths, getUpgradeLevel(data, "ClickPower"), flattenPetStacks(data.Pets));
   const chance = critChance(getUpgradeLevel(data, "CritChance"));
   const critPower = critMultiplier(getUpgradeLevel(data, "CritPower"));
   let critCount = 0;
