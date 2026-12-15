@@ -174,7 +174,7 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 			Position: UDim2.fromScale(0.5, 0.5),
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
-			[0]: create("UIScale")({ Name: "ContentScale", Scale: 0 }),
+			[2]: create("UIScale")({ Name: "ContentScale", Scale: 0 }),
 			[0]: create("Frame")({
 				Name: "PetGridBackground",
 				Size: UDim2.fromOffset(406, 116),
