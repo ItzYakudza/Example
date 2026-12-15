@@ -1,6 +1,7 @@
 // shared/Bootstrap.ts
 import { Players, RunService } from "@rbxts/services";
 import { DI } from "shared/DI";
+import { Connector } from "shared/Connector";
 
 export interface ServiceModule {
 	/**
@@ -150,8 +151,11 @@ export const Bootstrap = {
 	Debug: RunService.IsStudio(),
 	_modules: [] as ModuleEntry[],
 	_started: false,
+	_scope: new Connector(),
 
 	load(folder: Folder) {
+		this._scope.dispose();
+		this._scope = new Connector();
 		const startTime = os.clock();
 		print("[Bootstrap] Loading:", folder.GetFullName());
 
@@ -224,7 +228,7 @@ export const Bootstrap = {
 			if (!hasMethod(entry.Object, "Start")) continue;
 
 			// Каждый Start в своём потоке: долгий или yield'ящий Start не блокирует остальные модули и сам Bootstrap
-			task.spawn(() => {
+			this._scope.spawn(() => {
 				const [success, , startTime] = runGuarded(entry.Name, "Start", () => {
 					callMethod(entry.Object, "Start");
 					return true;
@@ -241,17 +245,26 @@ export const Bootstrap = {
 		this._started = true;
 
 		if (RunService.IsServer()) {
-			Players.PlayerAdded.Connect((player) => this.playerAdded(player));
-			Players.PlayerRemoving.Connect((player) => this.playerRemoving(player));
+			this._scope.connect(Players.PlayerAdded, (player) => this.playerAdded(player));
+			this._scope.connect(Players.PlayerRemoving, (player) => this.playerRemoving(player));
 
 			for (const player of Players.GetPlayers()) {
-				task.spawn(() => this.playerAdded(player));
+				this._scope.spawn(() => this.playerAdded(player));
 			}
 		}
 
 		const total = (os.clock() - startTime) * 1000;
 		print(`[Bootstrap] [Server] Complete in ${formatTime(total)}`);
 		return total;
+	},
+
+	stop() {
+		if (RunService.IsServer()) {
+			for (const player of Players.GetPlayers()) this.playerRemoving(player);
+		}
+		this._scope.dispose();
+		this._started = false;
+		this._modules = [];
 	},
 
 	playerAdded(player: Player) {
