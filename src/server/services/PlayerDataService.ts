@@ -48,6 +48,7 @@ interface ProfileLoadState {
 }
 
 const profiles = new Map<Player, PlayerProfile>();
+const sessionEndConnections = new Map<Player, RBXScriptConnection>();
 const offlineEditLocks = new Map<number, BindableEvent>();
 const profileLoads = new Map<Player, ProfileLoadState>();
 
@@ -158,13 +159,19 @@ export const PlayerDataService: ServiceModule & {
 			profiles.set(player, profile);
 			loadedProfile = profile;
 
-			profile.OnSessionEnd.Connect(() => {
+			const previousConnection = sessionEndConnections.get(player);
+			previousConnection?.Disconnect();
+			let sessionEndConnection: RBXScriptConnection;
+			sessionEndConnection = profile.OnSessionEnd.Connect(() => {
+				sessionEndConnection.Disconnect();
+				sessionEndConnections.delete(player);
 				if (profiles.get(player) !== profile) return;
 				profiles.delete(player);
 				if (player.IsDescendantOf(Players)) {
 					player.Kick("Your data session has ended. Please rejoin.");
 				}
 			});
+			sessionEndConnections.set(player, sessionEndConnection);
 
 			// НЕ шлём Init здесь: клиент запросит через RequestDataSnapshot
 			return profile;
@@ -188,6 +195,9 @@ export const PlayerDataService: ServiceModule & {
 		if (pending) pending.Cancelled = true;
 
 		const profile = profiles.get(player);
+		const sessionEndConnection = sessionEndConnections.get(player);
+		sessionEndConnection?.Disconnect();
+		sessionEndConnections.delete(player);
 		if (!profile) return;
 
 		profiles.delete(player);
