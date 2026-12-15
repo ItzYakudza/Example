@@ -217,7 +217,6 @@ export function PetsPanel() {
 	const storageLimit = PetController.storageLimit;
 
 	const query = source("");
-	const searchVisible = source(false);
 	const sortMode = source<SortMode>("Power");
 	const quickFilter = source<QuickFilter>("All");
 	const actionMode = source<ActionMode>("Equip");
@@ -474,20 +473,6 @@ export function PetsPanel() {
 		return ui;
 	}
 
-	/** Hover/pressed hint using the shared tooltip, so every control in the window explains itself. */
-	function bindHint(target: GuiObject, title: string, body: () => string, accent = Color3.fromRGB(95, 165, 245)) {
-		const hint = OverlayController.Bind(target, (tip) => {
-			tip.AddBlock("Title", title, { textSize: 24, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
-			tip.AddBlock("Div");
-			tip.AddBlock("Body", "", { textSize: 17, strokeThickness: 0, textColor: Color3.fromRGB(70, 76, 96), maxWidth: 236 });
-			tip.SetDynamicHolder("Body", body);
-		});
-		hint.SetBackgroundColor(WHITE);
-		hint.SetBackgroundGradient(Color3.fromRGB(222, 228, 244));
-		hint.SetShadowEnabled(false);
-		hint.SetRarityColor(accent);
-		cleanup(() => hint.Destroy());
-	}
 
 	function Card(id: string, index: () => number, equippedCard = false) {
 		const record = () => PetController.getPet(id);
@@ -835,7 +820,7 @@ export function PetsPanel() {
 		Position: new UDim2(1, -470, 0, 12),
 		BackgroundColor3: Color3.fromRGB(242, 246, 255),
 		BorderSizePixel: 0,
-		Visible: searchVisible,
+		Visible: true,
 		ClearTextOnFocus: false,
 		PlaceholderText: "Search pets...",
 		PlaceholderColor3: Color3.fromRGB(125, 135, 155),
@@ -876,21 +861,11 @@ export function PetsPanel() {
 		if (query() === "" && searchBox.Text !== "") searchBox.Text = "";
 	});
 
-	const searchButton = makeIconButton("SearchToggle", "", UDim2.fromOffset(42, 42), Theme.gradients.blue, () => {
-		const shouldShowSearch = !searchVisible();
-		searchVisible(shouldShowSearch);
-		if (shouldShowSearch) task.defer(() => searchBox.CaptureFocus());
-		else { searchBox.ReleaseFocus(); searchBox.Text = ""; query(""); }
-	}, { icon: "rbxassetid://107425053041789", iconSize: 26, position: new UDim2(1, -222, 0, 10), anchorPoint: new Vector2(1, 0), cornerRadius: 11 });
-	bindHint(searchButton, "Search", () => "Find pets by name, rarity or variant.");
 
 	const FILTER_OFF = new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140));
 	const filterAll = makeIconButton("FilterAll", "ALL", UDim2.fromOffset(42, 42), () => quickFilter() === "All" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter("All"), { layoutOrder: 1, cornerRadius: 9, textSize: 13 });
 	const filterLocked = makeIconButton("FilterLocked", "", UDim2.fromOffset(42, 42), () => quickFilter() === "Locked" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter(quickFilter() === "Locked" ? "All" : "Locked"), { icon: Assets.lock, iconSize: 24, layoutOrder: 2, cornerRadius: 9 });
 	const filterShiny = makeIconButton("FilterShiny", "✦", UDim2.fromOffset(42, 42), () => quickFilter() === "Shiny" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter(quickFilter() === "Shiny" ? "All" : "Shiny"), { layoutOrder: 3, cornerRadius: 9, textSize: 24 });
-	bindHint(filterAll, "All Pets", () => "Show every pet in your inventory.");
-	bindHint(filterLocked, "Locked Pets", () => "Only show pets you have locked.");
-	bindHint(filterShiny, "Shiny Pets", () => "Only show shiny pets.");
 	const filterButtons = create("Frame")({
 		Name: "QuickFilters", Size: UDim2.fromOffset(134, 46), Position: new UDim2(1, -20, 0, 10),
 		AnchorPoint: new Vector2(1, 0), BackgroundTransparency: 1,
@@ -988,7 +963,6 @@ export function PetsPanel() {
 		position: new UDim2(1, 0, 0.5, 0), anchorPoint: new Vector2(1, 0.5), cornerRadius: 9, textSize: 14,
 		visible: () => actionMode() === "Delete",
 	});
-	bindHint(selectAllButton, "Select All", () => "Select every pet shown below that is not locked, or clear the selection.", Color3.fromRGB(232, 55, 72));
 	const otherDivider = create("Frame")({
 		Name: "OtherPetsDivider",
 		LayoutOrder: 3,
@@ -1091,7 +1065,6 @@ export function PetsPanel() {
 			else PetController.equipBest();
 		},
 	});
-	bindHint(equipBestButton, "Equip Best", () => bestAlreadyEquipped() ? "Send your whole team back to the inventory." : "Equip your strongest pets. Locked pets are included, so lock the ones you love.");
 	const bulkDeleteButton = makeIconButton("BulkDelete", () => actionMode() !== "Delete" ? "DEL" : checkedIds().size() === 0 ? "DONE" : confirmKey() === "MULTI_DEL" ? "SURE?" : "DEL " + checkedIds().size(), UDim2.fromOffset(58, 58), Theme.gradients.red, () => {
 		if (actionMode() !== "Delete") { switchMode("Delete"); return; }
 		const ids = checkedIds();
@@ -1100,11 +1073,8 @@ export function PetsPanel() {
 		PetController.deletePets(ids);
 		switchMode("Equip");
 	}, { position: UDim2.fromOffset(300, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 13 });
-	bindHint(bulkDeleteButton, "Delete Mode", () => "Select several pets, then press again to delete them. Locked and equipped pets are protected.", Color3.fromRGB(232, 55, 72));
 	const sortButton = makeIconButton("SortPets", () => sortMode() === "Power" ? "POWER" : sortMode() === "Rarity" ? "RARITY" : "NEWEST", UDim2.fromOffset(76, 58), new ColorSequence(Color3.fromRGB(85, 190, 255), Color3.fromRGB(30, 115, 220)), () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]), { position: UDim2.fromOffset(370, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 12 });
-	bindHint(sortButton, "Sort Pets", () => "Sorted by " + string.lower(sortMode()) + ". Click to change the order.");
 	const lockModeButton = makeIconButton("LockPets", "", UDim2.fromOffset(58, 58), () => actionMode() === "Lock" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)), () => switchMode("Lock"), { icon: Assets.lock, position: UDim2.fromOffset(452, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 });
-	bindHint(lockModeButton, "Lock Mode", () => "Click pets to lock them so they can't be deleted. Click again to unlock.", Color3.fromRGB(240, 170, 40));
 
 	const equippedCounter = create("Frame")({
 		Name: "EquippedCounter",
@@ -1127,7 +1097,6 @@ export function PetsPanel() {
 			TextXAlignment: Enum.TextXAlignment.Center,
 		}),
 	});
-	bindHint(equippedCounter, "Team Slots", () => equipped().size() + " of " + equippedLimit() + " team slots used. Upgrades unlock more slots.", Color3.fromRGB(70, 200, 95));
 	const storageRatio = () => PetController.petIds().size() / math.max(1, storageLimit());
 	const storageCounter = create("Frame")({
 		Name: "StorageCounter",
@@ -1150,7 +1119,6 @@ export function PetsPanel() {
 			TextXAlignment: Enum.TextXAlignment.Center,
 		}),
 	});
-	bindHint(storageCounter, "Pet Storage", () => storageRatio() >= 1 ? "Storage is full! Delete pets or upgrade to hatch more." : PetController.petIds().size() + " of " + storageLimit() + " pets stored.", Color3.fromRGB(255, 170, 60));
 	const makeContextMenuButton = (name: string, text: () => string, onClick: () => void, disabled: () => boolean = () => false, layoutOrder = 0) => {
 		const animation = useButtonAnimation(1.025, 0.96);
 		const scale = create("UIScale")({ Scale: animation.scale });
@@ -1294,7 +1262,7 @@ export function PetsPanel() {
 		instantClose: UiStore.isInstantClosing("pets"),
 		contentSize: UDim2.fromOffset(920, 640),
 		contentPosition: UDim2.fromOffset(0, 80),
-		children: [searchBox, searchButton, filterButtons, inventory, bottomActions, contextMenu],
+		children: [searchBox, filterButtons, inventory, bottomActions, contextMenu],
 	});
 
 	leftPanel = contextMenu.Parent as Frame;
