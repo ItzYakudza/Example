@@ -813,66 +813,102 @@ export function PetsPanel() {
 	);
 	const otherCards = values(derive(() => open() ? visibleOtherIds() : []), (id, index) => Card(id, index, false));
 
-	// ---- search ----
+	// ---- search and toolbar ----
 	const searchBox = create("TextBox")({
 		Name: "SearchInput",
-		Size: UDim2.fromOffset(194, 38),
-		Position: new UDim2(1, -470, 0, 12),
-		BackgroundColor3: Color3.fromRGB(242, 246, 255),
+		Size: UDim2.fromOffset(286, 46),
+		Position: UDim2.fromOffset(318, 10),
+		BackgroundColor3: WHITE,
 		BorderSizePixel: 0,
 		Visible: true,
 		ClearTextOnFocus: false,
-		PlaceholderText: "Search pets...",
-		PlaceholderColor3: Color3.fromRGB(125, 135, 155),
+		PlaceholderText: "Search",
+		PlaceholderColor3: Color3.fromRGB(145, 145, 145),
 		Text: "",
-		TextColor3: Color3.fromRGB(30, 35, 55),
-		TextSize: 16,
-		FontFace: Theme.fonts.bold,
-		TextXAlignment: Enum.TextXAlignment.Left,
-		0: create("UICorner")({ CornerRadius: new UDim(0, 10) }),
-		1: create("UIPadding")({ PaddingLeft: new UDim(0, 10), PaddingRight: new UDim(0, 30) }),
-		2: create("UIStroke")({ Color: OUTLINE, Thickness: 2 }),
-		3: FeatureButton({
-			name: "ClearSearch",
-			size: UDim2.fromOffset(24, 24),
-			position: new UDim2(1, 26, 0.5, 0),
-			anchorPoint: new Vector2(1, 0.5),
-			visible: () => query() !== "",
-			faceTransparency: 1,
-			lipHeight: 0,
-			outlineThickness: 0,
-			cornerRadius: 6,
-			hoverScale: 1.1,
-			pressScale: 0.9,
-			content: create("TextLabel")({
-				Size: UDim2.fromScale(1, 1),
-				BackgroundTransparency: 1,
-				Text: "✕",
-				TextSize: 18,
-				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(125, 135, 155),
-				ZIndex: 2,
-			}),
-			onClick: () => query(""),
-		}),
-	}) as TextBox;
+		TextColor3: Color3.fromRGB(30, 30, 30),
+		TextSize: 22,
+		FontFace: Theme.fonts.display,
+		TextXAlignment: Enum.TextXAlignment.Center,
+		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
+		1: create("UIStroke")({ Color: BLACK, Thickness: 3 }),
+	});
 	cleanup(searchBox.GetPropertyChangedSignal("Text").Connect(() => query(searchBox.Text)));
 	effect(() => {
 		if (query() === "" && searchBox.Text !== "") searchBox.Text = "";
 	});
 
+	function bindToolbarHint(target: GuiObject, title: string) {
+		const hint = OverlayController.Bind(target, (tooltip) => {
+			tooltip.AddBlock("Title", title, {
+				textSize: 20,
+				strokeThickness: 0,
+				textColor: BLACK,
+			});
+		});
+		hint.SetBackgroundColor(WHITE);
+		hint.SetShadowEnabled(false);
+		cleanup(() => hint.Destroy());
+	}
 
-	const FILTER_OFF = new ColorSequence(Color3.fromRGB(160, 170, 190), Color3.fromRGB(105, 115, 140));
-	const filterAll = makeIconButton("FilterAll", "ALL", UDim2.fromOffset(42, 42), () => quickFilter() === "All" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter("All"), { layoutOrder: 1, cornerRadius: 9, textSize: 13 });
-	const filterLocked = makeIconButton("FilterLocked", "", UDim2.fromOffset(42, 42), () => quickFilter() === "Locked" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter(quickFilter() === "Locked" ? "All" : "Locked"), { icon: Assets.lock, iconSize: 24, layoutOrder: 2, cornerRadius: 9 });
-	const filterShiny = makeIconButton("FilterShiny", "✦", UDim2.fromOffset(42, 42), () => quickFilter() === "Shiny" ? Theme.gradients.blue : FILTER_OFF, () => quickFilter(quickFilter() === "Shiny" ? "All" : "Shiny"), { layoutOrder: 3, cornerRadius: 9, textSize: 24 });
-	const filterButtons = create("Frame")({
-		Name: "QuickFilters", Size: UDim2.fromOffset(134, 46), Position: new UDim2(1, -20, 0, 10),
-		AnchorPoint: new Vector2(1, 0), BackgroundTransparency: 1,
-		0: create("UIListLayout")({ FillDirection: Enum.FillDirection.Horizontal, HorizontalAlignment: Enum.HorizontalAlignment.Right, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 4) }),
-		1: filterAll,
-		2: filterLocked,
-		3: filterShiny,
+	function makeToolbarButton(name: string, icon: string, title: string, onClick: () => void) {
+		const button = create("TextButton")({
+			Name: name,
+			Size: UDim2.fromOffset(42, 42),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			Text: "",
+			AutoButtonColor: false,
+			Active: true,
+			Selectable: true,
+			0: create("ImageLabel")({
+				Name: "Icon",
+				Size: UDim2.fromOffset(30, 30),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				Image: icon,
+				ImageColor3: BLACK,
+				ScaleType: Enum.ScaleType.Fit,
+			}),
+		});
+		cleanup(button.Activated.Connect(onClick));
+		bindToolbarHint(button, title);
+		return button;
+	}
+
+	const toolbar = create("Frame")({
+		Name: "PetToolbar",
+		Size: UDim2.fromOffset(274, 48),
+		Position: UDim2.fromOffset(0, 9),
+		BackgroundColor3: WHITE,
+		BorderSizePixel: 0,
+		0: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
+		1: create("UIStroke")({ Color: BLACK, Thickness: 3 }),
+		2: create("UIPadding")({
+			PaddingLeft: new UDim(0, 8),
+			PaddingRight: new UDim(0, 8),
+		}),
+		3: create("UIListLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			HorizontalAlignment: Enum.HorizontalAlignment.Center,
+			VerticalAlignment: Enum.VerticalAlignment.Center,
+			Padding: new UDim(0, 5),
+		}),
+		4: makeToolbarButton("FilterLocked", Assets.lock, "Locked pets", () => quickFilter(quickFilter() === "Locked" ? "All" : "Locked")),
+		5: makeToolbarButton("FilterShiny", Assets.pets, "Shiny pets", () => quickFilter(quickFilter() === "Shiny" ? "All" : "Shiny")),
+		6: makeToolbarButton("SortPets", Assets.rebirthAscending, "Change sorting", () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()])),
+		7: makeToolbarButton("FilterAll", Assets.equipPets, "Show all pets", () => quickFilter("All")),
+		8: makeToolbarButton("BulkDelete", Assets.petDelete, "Delete pets", () => {
+			if (actionMode() !== "Delete") switchMode("Delete");
+			else {
+				const ids = checkedIds();
+				if (ids.size() === 0) switchMode("Equip");
+				else if (askConfirm("MULTI_DEL")) {
+					PetController.deletePets(ids);
+					switchMode("Equip");
+				}
+			}
+		}),
 	});
 
 	// ---- team header ----
@@ -1262,7 +1298,7 @@ export function PetsPanel() {
 		instantClose: UiStore.isInstantClosing("pets"),
 		contentSize: UDim2.fromOffset(920, 640),
 		contentPosition: UDim2.fromOffset(0, 80),
-		children: [searchBox, filterButtons, inventory, bottomActions, contextMenu],
+		children: [toolbar, searchBox, inventory, bottomActions, contextMenu],
 	});
 
 	leftPanel = contextMenu.Parent as Frame;
