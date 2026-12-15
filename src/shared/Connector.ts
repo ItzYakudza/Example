@@ -72,7 +72,7 @@ export class Connector {
 	}
 
 	/** Create and own a tween. It is destroyed after completion or when this scope is disposed. */
-	tween<T extends Instance>(instance: T, info: TweenInfo, goals: Record<string, unknown>, play = true): Tween {
+	tween<T extends Instance>(instance: T, info: TweenInfo, goals: Record<string, unknown>, play = true, onCompleted?: (state: Enum.PlaybackState) => void): Tween {
 		const tween = TweenService.Create(instance, info, goals as never);
 		let forget = () => {};
 		let completed: RBXScriptConnection;
@@ -80,6 +80,7 @@ export class Connector {
 			completed.Disconnect();
 			tween.Destroy();
 			forget();
+			onCompleted?.(state);
 		});
 		const registration = this.register(() => {
 			completed.Disconnect();
