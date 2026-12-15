@@ -116,6 +116,8 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 
 /** Ежедневные награды: 7 дней по кругу, стрик, бонус за пройденные недели. При входе открывается сам, если награда готова. */
 export function DailyPanel() {
+	const lifecycle = new Connector();
+	cleanup(() => lifecycle.dispose());
 	const open = UiStore.isOpen("daily");
 	const streakSource = PlayerDataStore.getWhen<number>(open, ["DailyStreak"]);
 	const lastSource = PlayerDataStore.getWhen<number>(open, ["LastDaily"]);
@@ -141,7 +143,7 @@ export function DailyPanel() {
 		if (!current.Claimable) return;
 		autoOpened = true;
 		const generation = ++autoOpenGeneration;
-		task.delay(1.5, () => {
+		lifecycle.delay(1.5, () => {
 			if (generation === autoOpenGeneration && UiStore.active() === undefined) UiStore.toggle("daily");
 		});
 	});
@@ -149,7 +151,7 @@ export function DailyPanel() {
 	const claim = () => {
 		if (busy()) return;
 		busy(true);
-		task.spawn(() => {
+		lifecycle.spawn(() => {
 			const day = state().Day;
 			const result = DailyController.claim();
 			status(result.Message);
