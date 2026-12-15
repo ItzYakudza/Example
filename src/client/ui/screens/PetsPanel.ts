@@ -17,6 +17,7 @@ import {
 } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
+import { Connector } from "shared/Connector";
 
 type SortMode = "Power" | "Rarity" | "Newest";
 type QuickFilter = "All" | "Locked" | "Shiny";
@@ -84,6 +85,7 @@ const CLICKS_TEXT_GRADIENT = new ColorSequence([
 
 const existCache = new Map<string, { count: number | undefined; at: number }>();
 const existPending = new Map<string, Set<() => void>>();
+const existLifecycle = new Connector();
 
 function titleCase(text: string): string {
 	return string.upper(string.sub(text, 1, 1)) + string.lower(string.sub(text, 2));
@@ -98,13 +100,13 @@ function stackKey(record: PetRecord): string {
 	return existKey(record);
 }
 
-function requestExist(record: PetRecord, onUpdate: () => void) {
+function requestExist(record: PetRecord, onUpdate: () => void): () => void {
 	const key = existKey(record);
 	const cached = existCache.get(key);
 	const ttl = cached?.count !== undefined ? EXIST_TTL : EXIST_RETRY;
 	if (cached && os.clock() - cached.at < ttl) {
 		onUpdate();
-		return;
+		return () => {};
 	}
 
 	// Several cards can request the same pet variant at once. Join the existing
@@ -112,13 +114,13 @@ function requestExist(record: PetRecord, onUpdate: () => void) {
 	const pending = existPending.get(key);
 	if (pending) {
 		pending.add(onUpdate);
-		return;
+		return () => pending.delete(onUpdate);
 	}
 
 	const subscribers = new Set<() => void>();
 	subscribers.add(onUpdate);
 	existPending.set(key, subscribers);
-	task.spawn(() => {
+	existLifecycle.spawn(() => {
 		const [ok, count] = pcall(() =>
 			Network.invokeServer("GetPetExist", record.PetId, record.Variant ?? "Normal", record.Shiny === true),
 		);
@@ -127,6 +129,7 @@ function requestExist(record: PetRecord, onUpdate: () => void) {
 		existCache.set(key, { count: resolvedCount, at: os.clock() });
 		for (const subscriber of subscribers) subscriber();
 	});
+	return () => subscribers.delete(onUpdate);
 }
 
 function matchesQuery(record: PetRecord, query: string): boolean {
@@ -205,6 +208,8 @@ function makeIconButton(name: string, text: string | (() => string), size: UDim2
 }
 
 export function PetsPanel() {
+	const lifecycle = new Connector();
+	cleanup(() => lifecycle.dispose());
 	const open = UiStore.isOpen("pets");
 	const equippedLimit = PetController.equippedLimit;
 	const storageLimit = PetController.storageLimit;
@@ -313,7 +318,7 @@ export function PetsPanel() {
 		}
 		confirmKey(key);
 		const token = ++confirmToken;
-		task.delay(CONFIRM_SECONDS, () => {
+		lifecycle.delay(CONFIRM_SECONDS, () => {
 			if (token === confirmToken) confirmKey("");
 		});
 		return false;
@@ -383,7 +388,7 @@ export function PetsPanel() {
 		contextMenuTween?.Destroy();
 		contextMenu.Visible = false;
 		if (contextMenuScale) contextMenuScale.Scale = 0.9;
-		task.spawn(() => {
+		lifecycle.spawn(() => {
 			for (let frame = 0; frame < 4; frame++) {
 				RunService.RenderStepped.Wait();
 				if (transition !== contextMenuTransition || contextPetId() !== id || !contextMenu) return;
@@ -523,18 +528,18 @@ export function PetsPanel() {
 			scaleTween?.Destroy();
 		});
 		const revealDelay = math.min(math.max(index() - 1, 0), CARD_REVEAL_STAGGER_CAP) * CARD_REVEAL_STAGGER;
-		task.delay(revealDelay, () => {
+		lifecycle.delay(revealDelay, () => {
 			if (!alive) return;
 			entered = true;
 			const startedAt = os.clock();
-			task.spawn(() => {
-				while (alive) {
+			lifecycle.spawn(() => {
+				while (alive && lifecycle.isConnected()) {
 					const alpha = math.clamp((os.clock() - startedAt) / CARD_REVEAL_DURATION, 0, 1);
 					revealProgress(1 - math.pow(1 - alpha, 2));
 					if (alpha >= 1) break;
 					RunService.RenderStepped.Wait();
 				}
-				if (alive) revealProgress(1);
+				if (alive && lifecycle.isConnected()) revealProgress(1);
 				retarget();
 			});
 		});
@@ -741,6 +746,7 @@ export function PetsPanel() {
 				const count = existCache.get(existKey(value))?.count;
 				return count !== undefined ? formatCompact(count) + " Exist" : "???";
 			});
+			let cancelExistRequest: (() => void) | undefined;
 			if (current) {
 				const refreshExist = () => {
 					tooltip.RefreshHolder("Exist");
@@ -748,12 +754,12 @@ export function PetsPanel() {
 					if (!tooltip.Template || !latest || existCache.get(existKey(latest))?.count !== undefined) return;
 
 					// Retry transient throttling/DataStore failures while this tooltip is still open.
-					task.delay(EXIST_RETRY_DELAY, () => {
+					lifecycle.delay(EXIST_RETRY_DELAY, () => {
 						const retryRecord = record();
-						if (tooltip.Template && retryRecord) requestExist(retryRecord, refreshExist);
+						if (tooltip.Template && retryRecord) cancelExistRequest = requestExist(retryRecord, refreshExist);
 					});
 				};
-				requestExist(current, refreshExist);
+				cancelExistRequest = requestExist(current, refreshExist);
 			}
 		});
 		overlay.SetBackgroundColor(Color3.fromRGB(255, 255, 255));
@@ -761,7 +767,10 @@ export function PetsPanel() {
 		overlay.SetShadowEnabled(false);
 		overlay.SetTextOutlineColor(Color3.fromRGB(0, 0, 0));
 		overlay.SetRarityColor(rarityGradient().Keypoints[1].Value);
-		cleanup(() => overlay.Destroy());
+		cleanup(() => {
+			cancelExistRequest?.();
+			overlay.Destroy();
+		});
 
 		// The slot keeps the grid cell fixed while the card inside scales and tilts freely.
 		slot = create("Frame")({
