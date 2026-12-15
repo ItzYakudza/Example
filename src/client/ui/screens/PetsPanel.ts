@@ -703,6 +703,7 @@ export function PetsPanel() {
 			15: cardScale,
 		});
 
+		let cancelExistRequest: (() => void) | undefined;
 		const overlay = OverlayController.Bind(action, (tooltip) => {
 			const current = record();
 			const def = definition();
@@ -734,7 +735,6 @@ export function PetsPanel() {
 				const count = existCache.get(existKey(value))?.count;
 				return count !== undefined ? formatCompact(count) + " Exist" : "???";
 			});
-			let cancelExistRequest: (() => void) | undefined;
 			if (current) {
 				const refreshExist = () => {
 					tooltip.RefreshHolder("Exist");
