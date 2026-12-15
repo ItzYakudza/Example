@@ -469,6 +469,7 @@ function handleBusMessage(raw: unknown) {
 }
 
 let lifecycle = new Connector();
+const playerScopes = new Map<Player, Connector>();
 
 export const AdminService: ServiceModule = {
 	Id: "AdminService",
@@ -664,32 +665,44 @@ export const AdminService: ServiceModule = {
 
 	Destroy() {
 		lifecycle.dispose();
+		for (const [, scope] of playerScopes) scope.dispose();
+		playerScopes.clear();
 		lifecycle = new Connector();
 		busReady = false;
 	},
 
 	PlayerAdded(player: Player) {
-		task.spawn(() => {
-			const userId = player.UserId;
-			const key = tostring(userId);
-			const [ok, record] = pcall(() => BAN_STORE.GetAsync(key));
-			if (!ok) { warn(`[AdminService] Could not verify ban for ${userId}: ${record}`); return; }
-			if (record === undefined || !player.IsDescendantOf(Players)) return;
+		playerScopes.get(player)?.dispose();
+		const scope = lifecycle.child();
+		playerScopes.set(player, scope);
+		scope.spawn(() => {
+			try {
+				const userId = player.UserId;
+				const key = tostring(userId);
+				const [ok, record] = pcall(() => BAN_STORE.GetAsync(key));
+				if (!scope.isConnected()) return;
+				if (!ok) { warn(`[AdminService] Could not verify ban for ${userId}: ${record}`); return; }
+				if (record === undefined || !player.IsDescendantOf(Players)) return;
 
-			// The owner is a protected account. Clean up any legacy or accidental ban
-			// and never enforce it, even if it was written before moderation guards existed.
-			if (isOwnerUser(userId)) {
-				const [removed, removeError] = pcall(() => BAN_STORE.RemoveAsync(key));
-				if (removed) {
-					warn(`[AdminService] Removed an existing ban from the owner account on join.`);
-				} else {
-					warn(`[AdminService] Could not clear the owner's ban record: ${removeError}`);
+				// The owner is protected from legacy or accidental bans.
+				if (isOwnerUser(userId)) {
+					const [removed, removeError] = pcall(() => BAN_STORE.RemoveAsync(key));
+					if (removed) warn("[AdminService] Removed an existing ban from the owner account on join.");
+					else warn(`[AdminService] Could not clear the owner's ban record: ${removeError}`);
+					return;
 				}
-				return;
-			}
 
-			const ban = record as { Reason?: string };
-			player.Kick(`You are banned. ${ban.Reason ?? "No reason provided."}`);
+				const ban = record as { Reason?: string };
+				player.Kick(`You are banned. ${ban.Reason ?? "No reason provided."}`);
+			} finally {
+				if (playerScopes.get(player) === scope) playerScopes.delete(player);
+				scope.dispose();
+			}
 		});
+	},
+
+	PlayerRemoving(player: Player) {
+		playerScopes.get(player)?.dispose();
+		playerScopes.delete(player);
 	},
 };
