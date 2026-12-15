@@ -1,36 +1,45 @@
 import { Lighting, Players, TweenService, Workspace } from "@rbxts/services";
+import { Connector } from "shared/Connector";
 import { WINDOW_MOTION } from "client/ui/components/WindowMotion";
 
 const BACKDROP_TRANSPARENCY = 0.5;
 const BLUR_SIZE = 12;
 
+interface ActiveTween {
+	Scope: Connector;
+	Tween: Tween;
+}
+
+const lifecycle = new Connector();
 const activeWindows = new Map<object, true>();
 const originalFov = new Map<Camera, number>();
-const activeTweens = new Map<Camera, Tween>();
+const activeTweens = new Map<Camera, ActiveTween>();
+
 let updateGeneration = 0;
+let lastCamera = Workspace.CurrentCamera;
+let pendingUpdate: (() => void) | undefined;
 
 let backdropGui: ScreenGui | undefined;
 let backdropFrame: Frame | undefined;
 let blurEffect: BlurEffect | undefined;
 let backdropShown = false;
-let backdropTween: Tween | undefined;
-let blurTween: Tween | undefined;
+let backdropScope: Connector | undefined;
 
 function tweenFov(camera: Camera, target: number, onComplete?: () => void) {
-	activeTweens.get(camera)?.Cancel();
+	activeTweens.get(camera)?.Scope.dispose();
 
+	const scope = lifecycle.child();
 	const tween = TweenService.Create(
 		camera,
 		new TweenInfo(WINDOW_MOTION.cameraDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
 		{ FieldOfView: target },
 	);
-	activeTweens.set(camera, tween);
-
-	const connection = tween.Completed.Connect((state) => {
-		connection.Disconnect();
-		if (activeTweens.get(camera) !== tween) return;
-		activeTweens.delete(camera);
+	activeTweens.set(camera, { Scope: scope, Tween: tween });
+	scope.ownTween(tween);
+	scope.connect(tween.Completed, state => {
+		if (activeTweens.get(camera)?.Tween === tween) activeTweens.delete(camera);
 		if (state === Enum.PlaybackState.Completed) onComplete?.();
+		task.defer(() => scope.dispose());
 	});
 	tween.Play();
 }
@@ -75,43 +84,46 @@ function ensureBlur(): BlurEffect {
 	return blur;
 }
 
-/** Fades the dimmer and the Lighting blur together; shared by all Window instances. */
+/** Fades the dimmer and blur together. Replaced tweens are disposed immediately. */
 function setBackdrop(show: boolean) {
 	if (backdropShown === show) return;
 	const frame = ensureBackdrop();
 	if (!frame) return;
+
 	backdropShown = show;
 	const blur = ensureBlur();
+	backdropScope?.dispose();
+	const scope = lifecycle.child();
+	backdropScope = scope;
 
-	backdropTween?.Cancel();
-	blurTween?.Cancel();
+	if (show) {
+		frame.Visible = true;
+		blur.Enabled = true;
+	}
 
 	const info = new TweenInfo(
 		show ? WINDOW_MOTION.backdropOpenDuration : WINDOW_MOTION.backdropCloseDuration,
 		Enum.EasingStyle.Quad,
 		Enum.EasingDirection.Out,
 	);
-	if (show) {
-		frame.Visible = true;
-		blur.Enabled = true;
-	}
-
 	const dimTween = TweenService.Create(frame, info, {
 		BackgroundTransparency: show ? BACKDROP_TRANSPARENCY : 1,
 	});
-	const nextBlurTween = TweenService.Create(blur, info, { Size: show ? BLUR_SIZE : 0 });
-	backdropTween = dimTween;
-	blurTween = nextBlurTween;
-
-	const connection = dimTween.Completed.Connect((state) => {
-		connection.Disconnect();
-		if (state !== Enum.PlaybackState.Completed) return;
-		if (backdropTween !== dimTween || backdropShown) return;
-		frame.Visible = false;
-		blur.Enabled = false;
+	const blurTween = TweenService.Create(blur, info, { Size: show ? BLUR_SIZE : 0 });
+	scope.ownTween(dimTween);
+	scope.ownTween(blurTween);
+	scope.connect(dimTween.Completed, state => {
+		if (state === Enum.PlaybackState.Completed && backdropScope === scope && !backdropShown) {
+			frame.Visible = false;
+			blur.Enabled = false;
+		}
+		task.defer(() => {
+			if (backdropScope === scope) backdropScope = undefined;
+			scope.dispose();
+		});
 	});
 	dimTween.Play();
-	nextBlurTween.Play();
+	blurTween.Play();
 }
 
 /** Keeps modal camera zoom, dimmer and blur shared across all Window instances. */
@@ -120,10 +132,11 @@ export function setWindowOpen(token: object, isOpen: boolean) {
 	else activeWindows.delete(token);
 
 	const generation = ++updateGeneration;
-	task.defer(() => {
+	pendingUpdate?.();
+	pendingUpdate = lifecycle.delay(0, () => {
+		pendingUpdate = undefined;
 		if (generation !== updateGeneration) return;
 
-		// Deferred + generation-checked: an instant window swap (close A, open B in one frame) never flickers the backdrop.
 		setBackdrop(activeWindows.size() > 0);
 
 		const camera = Workspace.CurrentCamera;
@@ -145,3 +158,17 @@ export function setWindowOpen(token: object, isOpen: boolean) {
 		});
 	});
 }
+
+lifecycle.connect(Workspace.GetPropertyChangedSignal("CurrentCamera"), () => {
+	if (lastCamera) {
+		activeTweens.get(lastCamera)?.Scope.dispose();
+		activeTweens.delete(lastCamera);
+		originalFov.delete(lastCamera);
+	}
+	lastCamera = Workspace.CurrentCamera;
+	if (lastCamera && activeWindows.size() > 0) {
+		const baseFov = lastCamera.FieldOfView;
+		originalFov.set(lastCamera, baseFov);
+		tweenFov(lastCamera, math.max(30, baseFov - 6));
+	}
+});
