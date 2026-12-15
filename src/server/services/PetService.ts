@@ -197,8 +197,8 @@ function markVisualsDirty(player: Player) {
 // ---------------------------------------------------------------------------
 // Service
 // ---------------------------------------------------------------------------
-function sendHatchResult(player: Player, success: boolean, message: string, eggId: string, pets: PetRecord[] = []) {
-	Network.fireClient("PetHatchResult", player, success, message, pets, eggId);
+function sendHatchResult(player: Player, success: boolean, message: string, eggId: string, requestToken: number, pets: PetRecord[] = []) {
+	Network.fireClient("PetHatchResult", player, success, message, pets, eggId, requestToken);
 }
 
 export const PetService: ServiceModule & {
@@ -218,7 +218,7 @@ export const PetService: ServiceModule & {
 
 	Init() {
 		createEggs();
-		Network.onServer("HatchPets", (player, eggId, choice) => this.hatch(player, eggId, choice));
+		Network.onServer("HatchPets", (player, eggId, choice, requestToken) => this.hatch(player, eggId, choice, requestToken));
 		Network.onServer("BuyGemEgg", (player, offerId) => this.buyGemEgg(player, offerId));
 		Network.onServer("SetPetEquipped", (player, id, equipped) => this.setEquipped(player, id, equipped));
 		Network.onServer("SetPetLocked", (player, id, locked) => this.setLocked(player, id, locked));
@@ -250,15 +250,15 @@ export const PetService: ServiceModule & {
 		Network.fireAllClients("PetVisualsUpdate", player.UserId, player.Name, []);
 	},
 
-	hatch(player, eggId, choice) {
+	hatch(player, eggId, choice, requestToken) {
 		const data = PlayerDataService.getData(player);
 		const egg = getEgg(eggId);
 		if (!data || !egg || !isHatchChoice(choice)) {
-			sendHatchResult(player, false, "This egg is unavailable.", eggId);
+			sendHatchResult(player, false, "This egg is unavailable.", eggId, requestToken);
 			return;
 		}
 		if (!isNearEgg(player, eggId)) {
-			sendHatchResult(player, false, "Move closer to the egg.", eggId);
+			sendHatchResult(player, false, "Move closer to the egg.", eggId, requestToken);
 			return;
 		}
 
@@ -267,22 +267,22 @@ export const PetService: ServiceModule & {
 		const freeSlots = petInventoryLimit(getUpgradeLevel(data, "PetStorage")) - petStackCount(data.Pets);
 		const count = hatchCount(choice, maxOpen, freeSlots, data.Clicks, egg.Price);
 		if (count > freeSlots || freeSlots <= 0) {
-			sendHatchResult(player, false, "Pet inventory is full.", eggId);
+			sendHatchResult(player, false, "Pet inventory is full.", eggId, requestToken);
 			return;
 		}
 		const cost = egg.Price * count;
 		if (!canHatch(count, maxOpen, freeSlots, data.Clicks, egg.Price)) {
-			sendHatchResult(player, false, "Not enough clicks. Need " + cost + ".", eggId);
+			sendHatchResult(player, false, "Not enough clicks. Need " + cost + ".", eggId, requestToken);
 			return;
 		}
 
 		const added = addRolledPets(player, data, egg, count);
 		if (!added) {
-			sendHatchResult(player, false, "Purchase failed. Try again.", eggId);
+			sendHatchResult(player, false, "Purchase failed. Try again.", eggId, requestToken);
 			return;
 		}
 		PlayerDataService.decrement(player, ["Clicks"], cost);
-		sendHatchResult(player, true, count === 1 ? "You got " + describe(added[0]) + "!" : "Hatched " + count + " pets!", eggId, added);
+		sendHatchResult(player, true, count === 1 ? "You got " + describe(added[0]) + "!" : "Hatched " + count + " pets!", eggId, requestToken, added);
 	},
 
 	buyGemEgg(player, offerId) {
