@@ -1,6 +1,7 @@
 import { source } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord, PlayerData } from "shared/data/PlayerData";
+import { flattenPetStacks } from "shared/data/PetStacks";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { BASE_EQUIPPED_PETS, BASE_PET_INVENTORY, equippedPetLimit, petInventoryLimit } from "shared/config/Pets";
 
@@ -110,7 +111,7 @@ function getPet(id: string): PetRecord | undefined { return recordsById.get(id)?
 function getPetVisual(id: string): PetVisualData | undefined { return visualsById.get(id)?.(); }
 
 function applyAll(data: PlayerData) {
-	syncPets(data.Pets ?? []);
+	syncPets(flattenPetStacks(data.Pets));
 	hasInitialSnapshot = true;
 	clicks(data.Clicks ?? 0);
 	eggLevel(getUpgradeLevel(data, "EggOpenAmount"));
@@ -124,7 +125,7 @@ function init() {
 	connected = true;
 	PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") applyAll(data);
-		else if (action.Path[0] === "Pets") syncPets(data.Pets ?? [], hasInitialSnapshot);
+		else if (action.Path[0] === "Pets") syncPets(flattenPetStacks(data.Pets), hasInitialSnapshot);
 		else if (action.Path[0] === "Clicks") clicks(data.Clicks ?? 0);
 		else if (action.Path[0] === "Upgrades") {
 			eggLevel(getUpgradeLevel(data, "EggOpenAmount"));
