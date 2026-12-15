@@ -66,7 +66,14 @@ export function App() {
 	const spinPanel = hideDuringUpgradeTree("SpinPanelLayer", SpinPanel(), Theme.layers.window);
 	const dailyPanel = hideDuringUpgradeTree("DailyPanelLayer", DailyPanel(), Theme.layers.window);
 	const adminPanel = hideDuringUpgradeTree("AdminPanelLayer", AdminPanel(), Theme.layers.window);
-	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), Theme.layers.window);
+	const petsPanel = create("Frame")({
+		Name: "PetsPanelLayer",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundTransparency: 1,
+		Visible: () => !upgradesOpen() && UiStore.isOpen("pets")(),
+		ZIndex: Theme.layers.window,
+		[0]: PetsPanel(),
+	});
 	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), Theme.layers.window);
 	const announcementOverlay = hideOutsideWindows("AnnouncementOverlayLayer", AnnouncementOverlay(), Theme.layers.overlays);
 	const tutorialOverlay = hideOutsideWindows("TutorialOverlayLayer", TutorialOverlay(), Theme.layers.overlays);
