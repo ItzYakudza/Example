@@ -71,14 +71,6 @@ function quintOut(value: number): number {
 	return 1 - inverse * inverse * inverse * inverse * inverse;
 }
 
-function rarityGradient(color: Color3): ColorSequence {
-	return new ColorSequence([
-		new ColorSequenceKeypoint(0, color.Lerp(WHITE, 0.78)),
-		new ColorSequenceKeypoint(0.48, color.Lerp(WHITE, 0.48)),
-		new ColorSequenceKeypoint(1, color.Lerp(WHITE, 0.16)),
-	]);
-}
-
 const SHINY_GRADIENT = new ColorSequence([
 	new ColorSequenceKeypoint(0, Color3.fromRGB(245, 255, 255)),
 	new ColorSequenceKeypoint(0.5, Color3.fromRGB(155, 245, 255)),
@@ -482,7 +474,7 @@ export function PetsPanel() {
 			const current = record();
 			return current ? getPet(current.PetId) : undefined;
 		};
-		const rarityColor = () => {
+		const rarityGradient = () => {
 			const rarity = definition()?.Rarity;
 			return rarity ? Theme.rarity[rarity] : Theme.rarity.Common;
 		};
@@ -649,7 +641,7 @@ export function PetsPanel() {
 				ImageTransparency: 0.12,
 				ScaleType: Enum.ScaleType.Fit,
 				ZIndex: 0,
-				0: create("UIGradient")({ Color: () => rarityGradient(rarityColor()), Rotation: 90 }),
+				0: create("UIGradient")({ Color: rarityGradient, Rotation: 90 }),
 			}),
 			3: viewport,
 			13: petIcon,
@@ -724,7 +716,7 @@ export function PetsPanel() {
 			const variant = current?.Variant ?? "Normal";
 
 			tooltip.AddBlock("Title", def?.Name ?? "Unknown", { textSize: 30, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
-			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), textColor: WHITE, gradient: rarityGradient(rarityColor()) });
+			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 3, strokeColor: Color3.fromRGB(0, 0, 0), textColor: WHITE, gradient: rarityGradient() });
 			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: WHITE, strokeThickness: 3, strokeColor: BLACK, rainbow: variant === "Rainbow", gradient: variant === "Gold" ? GOLD_GRADIENT : undefined });
 			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: WHITE, gradient: SHINY_GRADIENT, shineAnimation: current?.Shiny === true });
 			tooltip.AddBlock("Div");
@@ -768,7 +760,7 @@ export function PetsPanel() {
 		overlay.SetBackgroundGradient(Color3.fromRGB(222, 228, 244));
 		overlay.SetShadowEnabled(false);
 		overlay.SetTextOutlineColor(Color3.fromRGB(0, 0, 0));
-		overlay.SetRarityColor(rarityColor());
+		overlay.SetRarityColor(rarityGradient().Keypoints[1].Value);
 		cleanup(() => overlay.Destroy());
 
 		// The slot keeps the grid cell fixed while the card inside scales and tilts freely.
