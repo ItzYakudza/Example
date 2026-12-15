@@ -31,12 +31,7 @@ export function connectFeedback() {
 		const key = action.Path[0];
 
 		if (key === "Gems") {
-			Effects.floatText(
-				`+${formatCompact(delta)}`,
-				CURRENCIES_ANCHORS.gems,
-				Color3.fromRGB(130, 240, 255),
-				36,
-			);
+			Effects.gemReward(Assets.gem, delta, CURRENCIES_ANCHORS.gems);
 		} else if (key === "Rebirths") {
 			Effects.flash();
 			Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, -60), 16);
