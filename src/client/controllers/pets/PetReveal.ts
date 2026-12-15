@@ -213,8 +213,7 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	countBadge.AnchorPoint = new Vector2(1, 0);
 	countBadge.Position = new UDim2(1, 3, 0, -5);
 	countBadge.Size = UDim2.fromOffset(58, 28);
-	countBadge.BackgroundColor3 = Theme.rarity[definition.Rarity];
-	countBadge.BackgroundTransparency = 0;
+	countBadge.BackgroundTransparency = 1;
 	countBadge.BorderSizePixel = 0;
 	countBadge.Text = "";
 	countBadge.TextColor3 = WHITE;
@@ -222,9 +221,6 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	countBadge.FontFace = Theme.fonts.display;
 	countBadge.Visible = false;
 	countBadge.ZIndex = 8;
-	const countCorner = new Instance("UICorner");
-	countCorner.CornerRadius = new UDim(0, 7);
-	countCorner.Parent = countBadge;
 	const countStroke = new Instance("UIStroke");
 	countStroke.Color = Theme.colors.textOutline;
 	countStroke.Thickness = 2;
@@ -600,16 +596,30 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		if (!ok) return;
 		burstCamera.FieldOfView = baseFov;
 
-		// -- Stage one: show every rolled pet separately --------------------------
-		ok = runPhase(options.Fast ? timing.IndividualHold : math.max(timing.IndividualHold, 0.62), frameHook, (_t, elapsed, current) => {
-			ui.Flash.BackgroundTransparency = 1;
-			for (const pet of pets) {
-				placePet(pet, current, 0, 0, 1);
-				if (pet.AnchorScale) pet.AnchorScale.Scale = 0;
-				placeLabel(pet, current, false);
+		// Only show the individual-results stage when at least one result repeats.
+		const seenKeys: string[] = [];
+		let hasDuplicates = false;
+		for (const record of records) {
+			const key = `${record.PetId}:${record.Variant ?? "Normal"}:${record.Shiny === true}`;
+			if (seenKeys.includes(key)) {
+				hasDuplicates = true;
+				break;
 			}
-		});
-		if (!ok) return;
+			seenKeys.push(key);
+		}
+
+		// -- Stage one: show every rolled pet separately --------------------------
+		if (hasDuplicates) {
+			ok = runPhase(options.Fast ? timing.IndividualHold : math.max(timing.IndividualHold, 0.62), frameHook, (_t, elapsed, current) => {
+				ui.Flash.BackgroundTransparency = 1;
+				for (const pet of pets) {
+					placePet(pet, current, 0, 0, 1);
+					if (pet.AnchorScale) pet.AnchorScale.Scale = 0;
+					placeLabel(pet, current, false);
+				}
+			});
+			if (!ok) return;
+		}
 
 		// Group identical results only for the second visual stage; the records remain untouched.
 		const groups: Array<{ Key: string; Members: HatchedPet[]; Record: PetRecord; Definition?: PetDefinition }> = [];
