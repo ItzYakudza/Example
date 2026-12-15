@@ -23,8 +23,8 @@ function requestInventoryToggle(toggle: () => void) {
 
 	lifecycle.spawn(() => {
 		while (pendingInventoryToggles > 0 && lifecycle.isConnected()) {
-			while (UiStore.isTransitioning() && lifecycle.connected) task.wait();
-			if (!lifecycle.connected) break;
+			while (UiStore.isTransitioning() && lifecycle.isConnected()) task.wait();
+			if (!lifecycle.isConnected()) break;
 			pendingInventoryToggles--;
 			toggle();
 		}
@@ -86,7 +86,7 @@ export const PetController: ServiceModule & {
 	resultVersion: PetHatchController.resultVersion,
 	autoHatch: PetHatchController.autoHatch,
 	Init() {
-		if (!lifecycle.connected) lifecycle = new Connector();
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		lifecycle.connect(UserInputService.InputBegan, (input) => {
 			if (input.KeyCode !== Enum.KeyCode.F) return;
 			if (UserInputService.GetFocusedTextBox()) return;
