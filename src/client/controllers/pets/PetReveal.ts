@@ -24,13 +24,12 @@ export interface RevealOptions {
 
 interface Egg {
 	Model: Model;
-	Body: BasePart;
 	Cell: Vector3;
-	Phase: number;
 }
 interface HatchedPet {
 	Model: Model;
 	BaseScale: number;
+	CenterOffset: Vector3;
 	Effect: HatchEmphasis;
 	Cell: Vector3;
 	Phase: number;
@@ -202,7 +201,7 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 // ---------------------------------------------------------------------------
 // Egg model, cracks and shell fragments
 // ---------------------------------------------------------------------------
-function buildEggModel(egg: EggDefinition, detailed: boolean): { Model: Model; Body: BasePart } {
+function buildEggModel(egg: EggDefinition, detailed: boolean): Model {
 	const model = new Instance("Model");
 	model.Name = "LocalEgg";
 
@@ -219,7 +218,7 @@ function buildEggModel(egg: EggDefinition, detailed: boolean): { Model: Model; B
 	body.Parent = model;
 	model.PrimaryPart = body;
 	addEggDecor(body, egg, model, detailed ? "Full" : "Simple");
-	return { Model: model, Body: body };
+	return model;
 }
 function emitBurst(parent: Instance, position: Vector3, color: Color3, count: number): BasePart {
 	const holder = new Instance("Part");
@@ -320,13 +319,18 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		pet.Model.ScaleTo(math.max(0.02, pet.BaseScale * scale));
 		const towardCamera = current.CFrame.Position.sub(world).Unit;
 		const facing = CFrame.fromAxisAngle(current.CFrame.UpVector, yaw).VectorToWorldSpace(towardCamera);
-		setPetFacing(pet.Model, world, facing);
+		const facingFrame = CFrame.lookAt(Vector3.zero, facing);
+		const frontCorrection = pet.Model.GetAttribute("PetFrontCorrection") === true
+			? CFrame.Angles(0, math.pi, 0)
+			: CFrame.identity;
+		const pivotOffset = facingFrame.mul(frontCorrection).VectorToWorldSpace(pet.CenterOffset);
+		setPetFacing(pet.Model, world.sub(pivotOffset), facing);
 	};
 
 	const placeLabel = (pet: HatchedPet, current: Camera, visible: boolean) => {
 		if (!pet.Anchor) return;
-		const pivot = pet.Model.GetPivot();
-		const bottom = pivot.Position.sub(new Vector3(0, getExtents(pet.Model).Y * 0.58, 0));
+		const [bounds, size] = pet.Model.GetBoundingBox();
+		const bottom = bounds.Position.sub(new Vector3(0, size.Y * 0.5, 0));
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
 		const cellWidth = current.ViewportSize.X * spacing / (2 * depth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
 		pet.Anchor.Size = UDim2.fromOffset(math.max(56, math.min(LABEL_SIZE.X, cellWidth * 0.88)), LABEL_SIZE.Y);
@@ -338,10 +342,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		// -- Entrance: eggs drop in and scale up -------------------------------
 		const detailed = total <= HATCH_LAYOUT.MaxDetailedEggs;
 		for (let i = 0; i < total; i++) {
-			const built = buildEggModel(egg, detailed);
-			built.Model.ScaleTo(eggScale * 0.05);
-			built.Model.Parent = camera;
-			eggs.push({ Model: built.Model, Body: built.Body, Cell: cellOf(i), Phase: i * 2.399 });
+			const model = buildEggModel(egg, detailed);
+			model.ScaleTo(eggScale * 0.05);
+			model.Parent = camera;
+			eggs.push({ Model: model, Cell: cellOf(i) });
 		}
 
 		let ok = runPhase(timing.Entrance + stagger * (total - 1), frameHook, (_t, elapsed, current) => {
@@ -381,9 +385,12 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				: definition ? Theme.rarity[definition.Rarity] : variantColor("Normal");
 			addHighlight(model, true, REVEAL_HIGHLIGHT_LIMIT);
 
+			const [bounds] = model.GetBoundingBox();
+			const centerOffset = model.GetPivot().PointToObjectSpace(bounds.Position);
 			const pet: HatchedPet = {
 				Model: model,
 				BaseScale: model.GetScale(),
+				CenterOffset: centerOffset,
 				Effect: effect,
 				Cell: cellOf(i),
 				Phase: i * 1.3,
