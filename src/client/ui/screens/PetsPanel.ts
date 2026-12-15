@@ -269,7 +269,7 @@ export function PetsPanel() {
 			stacks.set(key, stack);
 		}
 		const representatives: PetRecord[] = [];
-		for (const stack of stacks.values()) {
+		for (const [, stack] of stacks) {
 			const representative = stack[0];
 			if (!matchesQuery(representative, q)) continue;
 			if (filter === "Locked" && !stack.some(pet => pet.Locked)) continue;
@@ -292,10 +292,15 @@ export function PetsPanel() {
 	};
 	const isStackLocked = (id: string) => getStackRecords(id).some(record => record.Locked);
 	const isChecked = (id: string) => getStackRecords(id).some(record => checkedIds().includes(record.Id));
-	const deletableVisible = () => visibleOtherIds().flatMap(id => {
-		const stack = getStackRecords(id);
-		return stack.some(record => record.Locked || record.Equipped) ? [] : stack.map(record => record.Id);
-	});
+	const deletableVisible = (): string[] => {
+		const result: string[] = [];
+		for (const id of visibleOtherIds()) {
+			const stack = getStackRecords(id);
+			if (stack.some(record => record.Locked || record.Equipped)) continue;
+			for (const record of stack) result.push(record.Id);
+		}
+		return result;
+	};
 
 	effect(() => {
 		if (!open()) {
