@@ -1,5 +1,6 @@
 import { HttpService, Players, Workspace } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
+import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
 import { PetExistService } from "./PetExistService";
@@ -181,6 +182,7 @@ function sameEquippedPets(before: PetStack[] | undefined, after: PetStack[] | un
 }
 
 const dirtyPlayers = new Set<Player>();
+let lifecycle = new Connector();
 
 /** Coalesces any number of Pets writes in a frame into one broadcast. */
 function markVisualsDirty(player: Player) {
@@ -217,6 +219,7 @@ export const PetService: ServiceModule & {
 	DependsOn: ["PlayerDataService", "PetExistService"],
 
 	Init() {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		createEggs();
 		Network.onServer("HatchPets", (player, eggId, choice, requestToken) => this.hatch(player, eggId, choice, requestToken));
 		Network.onServer("BuyGemEgg", (player, offerId) => this.buyGemEgg(player, offerId));
@@ -234,11 +237,17 @@ export const PetService: ServiceModule & {
 		});
 
 		// Every writer (hatching, equipping, admin tools, future systems) refreshes followers through one path.
-		PlayerDataService.onChanged.connect((player, action) => {
+		lifecycle.add(PlayerDataService.onChanged.connect((player, action) => {
 			if (action.Path[0] !== "Pets") return;
 			if (sameEquippedPets(action.OldValue as PetStack[] | undefined, action.Value as PetStack[] | undefined)) return;
 			markVisualsDirty(player);
-		});
+		}));
+	},
+
+	Destroy() {
+		lifecycle.dispose();
+		lifecycle = new Connector();
+		dirtyPlayers.clear();
 	},
 
 	PlayerAdded(player: Player) {
