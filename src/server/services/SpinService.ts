@@ -3,6 +3,7 @@ import { Network } from "shared/network/Network";
 import { SpinResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
 import { rewardClickAmount } from "shared/config/Economy";
+import { flattenPetStacks } from "shared/data/PetStacks";
 import { SPIN_COST, SPIN_DURATION, SPIN_FREE_COOLDOWN, SPIN_PRIZES, rollPrize } from "shared/config/Spin";
 import { PlayerDataService } from "server/services/PlayerDataService";
 
@@ -61,7 +62,7 @@ export const SpinService: ServiceModule & {
 				PlayerDataService.increment(player, ["Gems"], prize.Gems);
 			}
 			if (prize.ClickBurst !== undefined) {
-				const perClick = rewardClickAmount(current.Rebirths, current.Upgrades.ClickPower ?? 0, current.Pets ?? []);
+				const perClick = rewardClickAmount(current.Rebirths, current.Upgrades.ClickPower ?? 0, flattenPetStacks(current.Pets));
 				const amount = perClick * prize.ClickBurst;
 				if (amount > 0) PlayerDataService.increment(player, ["Clicks"], amount);
 			}
