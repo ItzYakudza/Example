@@ -101,8 +101,10 @@ function rollRecord(egg: EggDefinition): PetRecord {
 		PetId: rollPet(egg).Id,
 		AcquiredAt: os.time(),
 		Equipped: false,
-		Variant: rollVariant(),
-		Shiny: rollShiny(),
+		Variant: egg.GuaranteedVariants
+			? egg.GuaranteedVariants[math.random(0, egg.GuaranteedVariants.size() - 1)]
+			: rollVariant(),
+		Shiny: egg.GuaranteedShiny ?? rollShiny(),
 		Locked: false,
 	};
 }
