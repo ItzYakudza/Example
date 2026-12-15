@@ -1,4 +1,4 @@
-import { RunService, TweenService, UserInputService } from "@rbxts/services";
+import { RunService, UserInputService } from "@rbxts/services";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
@@ -226,7 +226,7 @@ export function PetsPanel() {
 	let contextMenu: Frame | undefined;
 	let contextMenuScale: UIScale | undefined;
 	let contextMenuContent: Frame | undefined;
-	let contextMenuTween: Tween | undefined;
+	let contextMenuTweenScope = lifecycle.child();
 	let contextMenuTransition = 0;
 	/** First inventory row that is on screen; cards outside it keep their 3D model unloaded. */
 	const firstVisibleRow = source(0);
@@ -356,10 +356,9 @@ export function PetsPanel() {
 		if (transition === contextMenuTransition && contextPetId() === id) {
 			contextMenu.Visible = true;
 			if (contextMenuScale) {
-				contextMenuTween?.Cancel();
-				contextMenuTween?.Destroy();
-				contextMenuTween = TweenService.Create(contextMenuScale, new TweenInfo(0.09, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
-				contextMenuTween.Play();
+				contextMenuTweenScope.dispose();
+				contextMenuTweenScope = lifecycle.child();
+				contextMenuTweenScope.tween(contextMenuScale, new TweenInfo(0.09, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
 			}
 		}
 		return true;
@@ -369,9 +368,8 @@ export function PetsPanel() {
 		contextPetId(undefined);
 		confirmKey("");
 		contextMenuTransition++;
-		contextMenuTween?.Cancel();
-		contextMenuTween?.Destroy();
-		contextMenuTween = undefined;
+		contextMenuTweenScope.dispose();
+		contextMenuTweenScope = lifecycle.child();
 		if (contextMenu) contextMenu.Visible = false;
 	}
 
@@ -384,8 +382,8 @@ export function PetsPanel() {
 		contextPetId(id);
 		confirmKey("");
 		const transition = ++contextMenuTransition;
-		contextMenuTween?.Cancel();
-		contextMenuTween?.Destroy();
+		contextMenuTweenScope.dispose();
+		contextMenuTweenScope = lifecycle.child();
 		contextMenu.Visible = false;
 		if (contextMenuScale) contextMenuScale.Scale = 0.9;
 		lifecycle.spawn(() => {
@@ -449,26 +447,18 @@ export function PetsPanel() {
 	/** Small status badges use a short, restrained scale tween. */
 	function usePop(active: () => boolean): UIScale {
 		const ui = create("UIScale")({ Scale: active() ? 1 : 0 }) as UIScale;
-		let currentTween: Tween | undefined;
+		let tweenScope = new Connector();
 		let previous = active();
 		effect(() => {
 			const now = active();
 			if (now === previous) return;
 			previous = now;
-			currentTween?.Cancel();
-			currentTween?.Destroy();
+			tweenScope.dispose();
+			tweenScope = new Connector();
 			if (now) ui.Scale = 0;
-			currentTween = TweenService.Create(
-				ui,
-				new TweenInfo(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-				{ Scale: now ? 1 : 0 },
-			);
-			currentTween.Play();
+			tweenScope.tween(ui, new TweenInfo(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: now ? 1 : 0 });
 		});
-		cleanup(() => {
-			currentTween?.Cancel();
-			currentTween?.Destroy();
-		});
+		cleanup(() => tweenScope.dispose());
 		return ui;
 	}
 
@@ -506,16 +496,15 @@ export function PetsPanel() {
 		let hovered = false;
 		let pressed = false;
 		const cardScale = create("UIScale")({ Scale: 1 }) as UIScale;
-		let scaleTween: Tween | undefined;
+		let scaleTweenScope = new Connector();
 		const animateCardScale = (target: number, duration = 0.13) => {
-			scaleTween?.Cancel();
-			scaleTween?.Destroy();
-			scaleTween = TweenService.Create(
+			scaleTweenScope.dispose();
+			scaleTweenScope = new Connector();
+			scaleTweenScope.tween(
 				cardScale,
 				new TweenInfo(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 				{ Scale: target },
 			);
-			scaleTween.Play();
 		};
 		const retarget = () => {
 			if (slot) slot.ZIndex = pressed || hovered ? 3 : isSelected() ? 2 : 1;
@@ -524,8 +513,7 @@ export function PetsPanel() {
 		};
 		cleanup(() => {
 			alive = false;
-			scaleTween?.Cancel();
-			scaleTween?.Destroy();
+			scaleTweenScope.dispose();
 		});
 		const revealDelay = math.min(math.max(index() - 1, 0), CARD_REVEAL_STAGGER_CAP) * CARD_REVEAL_STAGGER;
 		lifecycle.delay(revealDelay, () => {
@@ -982,20 +970,19 @@ export function PetsPanel() {
 
 	// ---- inventory banner: doubles as the mode indicator ----
 	const bannerScale = create("UIScale")({ Scale: 1 }) as UIScale;
-	let bannerTween: Tween | undefined;
+	let bannerTweenScope = new Connector();
 	let bannerReady = false;
 	effect(() => {
 		actionMode();
 		if (bannerReady) {
-			bannerTween?.Cancel();
-			bannerTween?.Destroy();
+			bannerTweenScope.dispose();
+			bannerTweenScope = new Connector();
 			bannerScale.Scale = 1;
-			bannerTween = TweenService.Create(bannerScale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { Scale: 1.035 });
-			bannerTween.Play();
+			bannerTweenScope.tween(bannerScale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { Scale: 1.035 });
 		}
 		bannerReady = true;
 	});
-	cleanup(() => { bannerTween?.Cancel(); bannerTween?.Destroy(); });
+	cleanup(() => bannerTweenScope.dispose());
 	const selectAllButton = makeIconButton("SelectAll", () => deletableVisible().size() > 0 && deletableVisible().every((id) => isChecked(id)) ? "NONE" : "ALL", UDim2.fromOffset(62, 28), Theme.gradients.red, () => toggleSelectAll(), {
 		position: new UDim2(1, 0, 0.5, 0), anchorPoint: new Vector2(1, 0.5), cornerRadius: 9, textSize: 14,
 		visible: () => actionMode() === "Delete",
