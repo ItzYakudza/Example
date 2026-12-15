@@ -44,7 +44,6 @@ interface RevealUi {
 const WHITE = Color3.fromRGB(255, 255, 255);
 const COLOR_NEW = Color3.fromRGB(255, 225, 90);
 const LABEL_SIZE = new Vector2(244, 94);
-const MAX_MODEL_SIZE = 2.6;
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -256,14 +255,14 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const baseFov = camera.FieldOfView;
 	const visibleHeight = 2 * depth * math.tan(math.rad(baseFov) / 2);
 	const visibleWidth = visibleHeight * aspect;
-	const safeWidth = visibleWidth * 0.82;
-	const safeHeight = visibleHeight * 0.72;
+	const safeWidth = visibleWidth;
+	const safeHeight = visibleHeight;
 	const makeGrid = (count: number) => {
-		const columns = count <= 3 ? count : math.clamp(math.ceil(math.sqrt(count * aspect * 0.85)), 1, 11);
+		const columns = count <= 3 ? count : math.max(1, math.ceil(math.sqrt(count * aspect)));
 		const rows = math.ceil(count / columns);
 		const cellSize = math.min(safeWidth / columns, safeHeight / rows);
-		const gap = cellSize * 0.18;
-		const modelSize = math.min(cellSize * 0.78, MAX_MODEL_SIZE);
+		const gap = cellSize * 0.08;
+		const modelSize = cellSize * 0.9;
 		const pitch = cellSize;
 		const cell = (index: number) => {
 			const row = math.floor(index / columns);
@@ -523,11 +522,22 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		});
 		if (!ok) return;
 
-		// -- Exit: pets shrink and drop toward the inventory ---------------------
+		// -- Exit: lift slightly, then follow an arc down to the bottom ----------
 		runPhase(timing.Exit, frameHook, (t, _elapsed, current) => {
 			const eased = easeInCubic(t);
 			for (const pet of pets) {
-				placePet(pet, current, -0.18 * eased, -HATCH_VFX.ExitDrop * easeInCubic(t), 1 - eased);
+				const start = pet.Cell;
+				const end = new Vector3(start.X * 0.28, -visibleHeight * 0.48, start.Z);
+				const control = new Vector3(
+					(start.X + end.X) * 0.5,
+					math.max(start.Y, end.Y) + visibleHeight * 0.18,
+					start.Z,
+				);
+				const inverse = 1 - eased;
+				pet.Cell = start.mul(inverse * inverse)
+					.add(control.mul(2 * inverse * eased))
+					.add(end.mul(eased * eased));
+				placePet(pet, current, -0.18 * eased, 0, 1 - eased * 0.82);
 				if (pet.AnchorScale) pet.AnchorScale.Scale = 1 - easeOutCubic(t);
 				placeLabel(pet, current, t < HATCH_VFX.LabelDelay);
 			}
