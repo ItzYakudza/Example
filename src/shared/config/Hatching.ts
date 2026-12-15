@@ -45,7 +45,7 @@ export const HATCH_LAYOUT = {
 	/** Columns used for 1-8 eggs; bigger batches pick columns from the screen aspect ratio. */
 	MaxColumns: 4,
 	/** Minimum distance of the grid from the camera. */
-	Depth: 12,
+	Depth: 4,
 	/** Cell size relative to the egg size. */
 	SpacingFactor: 1.35,
 	/** Extra room kept around the whole grid so it never touches the screen edge. */
