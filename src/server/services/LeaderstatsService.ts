@@ -1,5 +1,6 @@
 // server/services/LeaderstatsService.ts
 import { ServiceModule } from "shared/Bootstrap";
+import { Connector } from "shared/Connector";
 import { PlayerDataService } from "./PlayerDataService";
 import { PlayerService } from "./PlayerService";
 import { DataSet } from "shared/network/Actions";
@@ -11,6 +12,7 @@ type StatKey = (typeof STAT_KEYS)[number];
 type LeaderstatValues = Record<StatKey, StringValue>;
 
 const stats = new Map<Player, LeaderstatValues>();
+let lifecycle = new Connector();
 
 function createLeaderstats(player: Player): LeaderstatValues {
 	const folder = new Instance("Folder");
@@ -60,17 +62,24 @@ export const LeaderstatsService: ServiceModule = {
 	DependsOn: ["PlayerDataService", "PlayerService"],
 
 	Init() {
-		PlayerService.SessionReady.connect((player: Player) => {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
+		lifecycle.add(PlayerService.SessionReady.connect((player: Player) => {
 			if (!stats.has(player)) createLeaderstats(player);
 			syncAllLeaderstats(player);
-		});
+		}));
 
-		PlayerDataService.onChanged.connect((player: Player, action: DataSet) => {
+		lifecycle.add(PlayerDataService.onChanged.connect((player: Player, action: DataSet) => {
 			const key = action.Path[0];
 			if (isStatKey(key)) {
 				updateStat(player, key);
 			}
-		});
+		}));
+	},
+
+	Destroy() {
+		lifecycle.dispose();
+		lifecycle = new Connector();
+		stats.clear();
 	},
 
 	PlayerRemoving(player: Player) {
