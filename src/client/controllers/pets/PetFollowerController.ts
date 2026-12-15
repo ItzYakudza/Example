@@ -1,5 +1,6 @@
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { Network } from "shared/network/Network";
+import { Connector } from "shared/Connector";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord } from "shared/data/PlayerData";
 import { flattenPetStacks } from "shared/data/PetStacks";
@@ -10,6 +11,7 @@ import {
 
 const PET_ROOT_NAME = "LocalPets";
 const POOL_LIMIT_PER_KEY = 6;
+const POOL_LIMIT_TOTAL = 48;
 
 interface Follower {
 	RecordId: string;
@@ -39,6 +41,11 @@ interface OwnerState {
 const followerPool = new Map<string, Model[]>();
 const owners = new Map<number, OwnerState>();
 const snapshots = new Map<number, PetRecord[]>();
+const lifecycle = new Connector();
+const playerLifecycles = new Map<number, Connector>();
+let pooledModelCount = 0;
+let initialized = false;
+let started = false;
 let animationTime = 0;
 const rayParams = new RaycastParams();
 rayParams.FilterType = Enum.RaycastFilterType.Exclude;
@@ -103,7 +110,13 @@ function setHidden(follower: Follower, hidden: boolean) {
 // ---------------------------------------------------------------------------
 function acquireFollower(record: PetRecord, ownerModel: Model): Follower {
 	const key = followerKey(record);
-	const model = followerPool.get(key)?.pop() ?? createPetModel(record.PetId, record.Variant);
+	const pool = followerPool.get(key);
+	let model: Model;
+	if (pool && pool.size() > 0) {
+		model = pool.pop()!;
+		pooledModelCount = math.max(0, pooledModelCount - 1);
+		if (pool.size() === 0) followerPool.delete(key);
+	} else model = createPetModel(record.PetId, record.Variant);
 	preparePet(model);
 	const extents = getExtents(model);
 	applyLook(model, record);
@@ -138,9 +151,10 @@ function releaseFollower(follower: Follower) {
 	setHidden(follower, false);
 	follower.Model.Parent = undefined;
 	const pool = followerPool.get(follower.Key) ?? [];
-	if (pool.size() < POOL_LIMIT_PER_KEY) {
+	if (pool.size() < POOL_LIMIT_PER_KEY && pooledModelCount < POOL_LIMIT_TOTAL) {
 		pool.push(follower.Model);
 		followerPool.set(follower.Key, pool);
+		pooledModelCount++;
 	} else follower.Model.Destroy();
 }
 
@@ -167,7 +181,10 @@ function syncOwner(player: Player, records: PetRecord[]) {
 function removeOwner(userId: number) {
 	const state = owners.get(userId);
 	if (state) {
-		for (const follower of state.Followers) follower.Model.Destroy();
+		for (const follower of state.Followers) {
+			clearLook(follower.Model);
+			follower.Model.Destroy();
+		}
 		state.Model.Destroy();
 		owners.delete(userId);
 	}
@@ -280,21 +297,26 @@ updateFormation(state.Followers);
 // Lifecycle
 // ---------------------------------------------------------------------------
 function watchPlayer(player: Player) {
-	player.CharacterAdded.Connect(() => {
+	if (playerLifecycles.has(player.UserId)) return;
+	const scope = lifecycle.child();
+	playerLifecycles.set(player.UserId, scope);
+	scope.connect(player.CharacterAdded, () => {
 		// A respawn teleports the owner: pets must re-snap instead of flying across the map.
 		const state = owners.get(player.UserId);
 		if (state) for (const follower of state.Followers) follower.Fresh = true;
-		task.defer(rebuildRayFilter);
+		scope.spawn(rebuildRayFilter);
 	});
-	player.CharacterRemoving.Connect(() => task.defer(rebuildRayFilter));
+	scope.connect(player.CharacterRemoving, () => scope.spawn(rebuildRayFilter));
 	const records = snapshots.get(player.UserId);
 	if (records) syncOwner(player, records);
 }
 
 /** Registers listeners only. Anything that yields lives in start(). */
 function init() {
+	if (initialized) return;
+	initialized = true;
 	ensureRoot();
-	Network.onClient("PetVisualsUpdate", (userId, username, pets) => {
+	lifecycle.own(Network.onClient("PetVisualsUpdate", (userId, username, pets) => {
 		const player = Players.GetPlayerByUserId(userId);
 		if (!player || player.Name !== username) {
 			if (pets.size() === 0) removeOwner(userId);
@@ -316,12 +338,14 @@ function init() {
 		const pets = flattenPetStacks(data.Pets);
 		snapshots.set(Players.LocalPlayer.UserId, pets);
 		syncOwner(Players.LocalPlayer, pets);
-	});
+	}));
 
-	RunService.PreRender.Connect(updateFollowers);
+	lifecycle.connect(RunService.PreRender, updateFollowers);
 }
 
 function start() {
+	if (started) return;
+	started = true;
 	for (const player of Players.GetPlayers()) watchPlayer(player);
 	rebuildRayFilter();
 
