@@ -98,9 +98,10 @@ function createDefaultClose(onClose: () => void): Frame {
 
 export function Window(props: WindowProps) {
 	const isAnimating = source(false);
-	const revealScale = new Instance("UIScale");
-	revealScale.Name = "WindowRevealScale";
-	revealScale.Scale = OPEN_START_SCALE;
+	const revealScale = create("UIScale")({
+		Name: "WindowRevealScale",
+		Scale: 0,
+	});
 
 	let activeTween: Tween | undefined;
 	let completedConnection: RBXScriptConnection | undefined;
@@ -166,7 +167,7 @@ export function Window(props: WindowProps) {
 			playTween(1, WINDOW_MOTION.openDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out, () => {
 				isAnimating(false);
 			});
-		} else if (revealScale.Scale > CLOSE_END_SCALE) {
+		} else if (revealScale.Scale > 0.01) {
 			isAnimating(true);
 			playTween(CLOSE_END_SCALE, WINDOW_MOTION.closeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In, () => {
 				isAnimating(false);
@@ -192,7 +193,6 @@ export function Window(props: WindowProps) {
 	cleanup(() => {
 		animationGeneration++;
 		stopTween();
-		revealScale.Destroy();
 		setWindowOpen(token, false);
 	});
 
