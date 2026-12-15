@@ -273,6 +273,7 @@ export const Bootstrap = {
 			if (!success) warn(`[Bootstrap] Destroy failed for "${entry.Name}"`);
 		}
 		this._scope.dispose();
+		DI.clear();
 		this._started = false;
 		this._modules = [];
 	},
