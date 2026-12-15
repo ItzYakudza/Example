@@ -1,7 +1,7 @@
 // shared/data/PlayerData.ts
 
-/** Версия схемы. Меняешь структуру данных: подними число и допиши миграцию в Migrations.ts. */
-export const DATA_VERSION = 14;
+/** Schema version. Bump and add a migration whenever persisted data changes. */
+export const DATA_VERSION = 15;
 
 export interface PassRecord {
 	Owned: boolean;
@@ -12,12 +12,30 @@ export interface PassRecord {
 
 export type PetVariant = "Normal" | "Gold" | "Rainbow";
 
+/** One unique pet. Instances remain individually addressable for equip order and visuals. */
+export interface PetInstance {
+	Id: string;
+	AcquiredAt: number;
+	Equipped: boolean;
+	EquippedAt?: number;
+}
+
+/** Canonical persisted inventory unit. Count is always Instances.size(). */
+export interface PetStack {
+	Id: string;
+	PetId: string;
+	Variant: PetVariant;
+	Shiny: boolean;
+	Locked: boolean;
+	Instances: PetInstance[];
+}
+
+/** Flattened client/visual representation; never persisted in PlayerData.Pets. */
 export interface PetRecord {
 	Id: string;
 	PetId: string;
 	AcquiredAt: number;
 	Equipped: boolean;
-	/** Monotonic equip order; absent for legacy records until migration. */
 	EquippedAt?: number;
 	Variant: PetVariant;
 	Shiny: boolean;
@@ -25,19 +43,9 @@ export interface PetRecord {
 }
 
 export type UpgradeStorageKey =
-	| "ClickPower"
-	| "AutoClicker"
-	| "GemBoost"
-	| "RebirthSlots"
-	| "CritChance"
-	| "CritPower"
-	| "GemFinder"
-	| "EggOpenAmount"
-	| "EquipPets"
-	| "PetStorage"
-	| "Category_Precision"
-	| "Category_Fortune"
-	| "Category_Pets";
+	| "ClickPower" | "AutoClicker" | "GemBoost" | "RebirthSlots" | "CritChance" | "CritPower"
+	| "GemFinder" | "EggOpenAmount" | "EquipPets" | "PetStorage"
+	| "Category_Precision" | "Category_Fortune" | "Category_Pets";
 export type UpgradeProgress = Partial<Record<UpgradeStorageKey, number>>;
 
 export interface PlayerData {
@@ -60,28 +68,12 @@ export interface PlayerData {
 	SpinCount: number;
 	DailyStreak: number;
 	LastDaily: number;
-	Pets: PetRecord[];
+	Pets: PetStack[];
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
-	Version: DATA_VERSION,
-	Playtime: 0,
-	Clicks: 0,
-	Gems: 0,
-	Rebirths: 0,
-	FirstJoin: 0,
-	ClickCount: 0,
-	AutoClick: false,
-	AutoRebirth: { Enabled: false, RebirthCount: 0 },
-	GamePasses: {},
-	Receipts: {},
-	Upgrades: {},
-	TutorialCompleted: false,
-	RedeemedCodes: {},
-	NextFreeSpin: 0,
-	CritCount: 0,
-	SpinCount: 0,
-	DailyStreak: 0,
-	LastDaily: 0,
-	Pets: [],
+	Version: DATA_VERSION, Playtime: 0, Clicks: 0, Gems: 0, Rebirths: 0, FirstJoin: 0, ClickCount: 0,
+	AutoClick: false, AutoRebirth: { Enabled: false, RebirthCount: 0 }, GamePasses: {}, Receipts: {},
+	Upgrades: {}, TutorialCompleted: false, RedeemedCodes: {}, NextFreeSpin: 0, CritCount: 0,
+	SpinCount: 0, DailyStreak: 0, LastDaily: 0, Pets: [],
 };
