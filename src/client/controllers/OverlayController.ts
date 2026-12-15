@@ -220,7 +220,7 @@ function resolveStyle(background: Color3, outline: Color3, rarity: Color3, backg
 		background,
 		backgroundBottom,
 		strokeColor: outline,
-		strokeThickness: 3,
+		strokeThickness: 2,
 		rarityColor: rarity,
 		corner: 8,
 		paddingX: 16,
@@ -409,7 +409,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		LineJoinMode: Enum.LineJoinMode.Round,
 		Color: style.strokeColor,
-		Thickness: 3,
+		Thickness: 2,
 		ZIndex: 1,
 	});
 	const rarityStroke = create("UIStroke")({
@@ -417,7 +417,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		ApplyStrokeMode: Enum.ApplyStrokeMode.Border,
 		LineJoinMode: Enum.LineJoinMode.Round,
 		Color: style.rarityColor,
-		Thickness: 6,
+		Thickness: 4,
 		ZIndex: 0,
 	});
 
