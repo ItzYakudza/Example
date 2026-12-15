@@ -85,6 +85,13 @@ export const PlayerService: ServiceModule & {
 		}
 	},
 
+	Destroy() {
+		for (const [, thread] of playtimeThreads) pcall(() => task.cancel(thread));
+		playtimeThreads.clear();
+		sessionReady.clear();
+		this.SessionReady.clear();
+	},
+
 	isSessionReady(player: Player): boolean {
 		return sessionReady.has(player);
 	},
