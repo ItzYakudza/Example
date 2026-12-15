@@ -226,7 +226,7 @@ export function AdminPanel() {
 			return;
 		}
 
-		task.spawn(() => {
+		requests.spawn(() => {
 			const [requestOk, response] = pcall(() => Network.invokeServer("AdminSetStat", targetUserId, stat, value));
 			if (!open()) return;
 			if (!requestOk || !response) {
