@@ -167,7 +167,6 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 		Active: true,
 		LightInfluence: 0,
 		MaxDistance: 1000,
-		Adornee: props.adornee,
 		Enabled: false,
 		[0]: create("Frame")({
 			Name: "EggBillboardContent",
@@ -204,28 +203,69 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 
 	let visibilityTween: Tween | undefined;
 	let visibilityGeneration = 0;
+	let displayedAdornee: BasePart | undefined;
+	let displayedVisible = false;
 	const showSize = UDim2.fromOffset(410, 218);
-	const visibilityInfo = new TweenInfo(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out);
+	const hiddenSize = UDim2.fromOffset(0, 0);
+	const showInfo = new TweenInfo(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out);
+	const hideInfo = new TweenInfo(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In);
+
+	const playShow = (adornee: BasePart, generation: number) => {
+		if (generation !== visibilityGeneration) return;
+		// Attach first; only then enable and animate the billboard in world space.
+		billboard.Adornee = adornee;
+		displayedAdornee = adornee;
+		billboard.Size = hiddenSize;
+		billboard.Enabled = true;
+		displayedVisible = true;
+		const tween = TweenService.Create(billboard, showInfo, { Size: showSize });
+		visibilityTween = tween;
+		tween.Play();
+	};
+
 	effect(() => {
-		const shouldShow = props.visible() && !props.panelOpen();
+		const targetAdornee = props.adornee();
+		const shouldShow = props.visible() && !props.panelOpen() && targetAdornee !== undefined;
 		const generation = ++visibilityGeneration;
 		visibilityTween?.Cancel();
 		visibilityTween?.Destroy();
 		visibilityTween = undefined;
 
-		if (shouldShow) billboard.Enabled = true;
-		const tween = TweenService.Create(billboard, visibilityInfo, {
-			Size: shouldShow ? showSize : UDim2.fromOffset(0, 0),
-		});
-		visibilityTween = tween;
-		if (!shouldShow) {
-			tween.Completed.Connect(() => {
-				if (generation === visibilityGeneration && !(props.visible() && !props.panelOpen())) {
-					billboard.Enabled = false;
-				}
+		const needsHandoff = displayedVisible && (displayedAdornee !== targetAdornee || !shouldShow);
+		if (needsHandoff) {
+			// Keep the old Adornee until its hide animation has fully completed.
+			const tween = TweenService.Create(billboard, hideInfo, { Size: hiddenSize });
+			visibilityTween = tween;
+			const connection = tween.Completed.Connect(() => {
+				connection.Disconnect();
+				if (generation !== visibilityGeneration) return;
+				billboard.Enabled = false;
+				displayedVisible = false;
+				billboard.Adornee = targetAdornee;
+				displayedAdornee = targetAdornee;
+				if (shouldShow && targetAdornee) playShow(targetAdornee, generation);
 			});
+			tween.Play();
+			return;
 		}
-		tween.Play();
+
+		if (shouldShow && targetAdornee) {
+			if (!displayedVisible || displayedAdornee !== targetAdornee) {
+				playShow(targetAdornee, generation);
+			} else {
+				const tween = TweenService.Create(billboard, showInfo, { Size: showSize });
+				visibilityTween = tween;
+				tween.Play();
+			}
+			return;
+		}
+
+		// When already hidden, keep the target attached so the next appearance starts at the right egg.
+		billboard.Adornee = targetAdornee;
+		displayedAdornee = targetAdornee;
+		billboard.Size = hiddenSize;
+		billboard.Enabled = false;
+		displayedVisible = false;
 	});
 	cleanup(() => {
 		visibilityGeneration++;
