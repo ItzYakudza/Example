@@ -1282,32 +1282,21 @@ export function PetsPanel() {
 		5: storageCounter,
 	});
 
-	leftPanel = create("Frame")({
-		Name: "PetsInventoryWindow",
-		Size: UDim2.fromOffset(920, 640),
-		Position: UDim2.fromOffset(0, 80),
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		ClipsDescendants: false,
-		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
-		1: create("UIStroke")({ Color: OUTLINE, Thickness: 4, ApplyStrokeMode: Enum.ApplyStrokeMode.Border }),
-		3: searchBox,
-		4: searchButton,
-		5: filterButtons,
-		10: inventory,
-		11: bottomActions,
-		12: contextMenu,
-	});
-
-	return Window({
+	const layer = Window({
 		name: "PetsPanel",
 		title: "PETS",
 		size: UDim2.fromOffset(920, 720),
 		isFully: true,
+		backgroundColor: WHITE,
 		shadow: false,
 		visible: open,
 		onClose: () => UiStore.close("pets"),
 		instantClose: UiStore.isInstantClosing("pets"),
-		content: leftPanel,
+		contentSize: UDim2.fromOffset(920, 640),
+		contentPosition: UDim2.fromOffset(0, 80),
+		children: [searchBox, searchButton, filterButtons, inventory, bottomActions, contextMenu],
 	});
+
+	leftPanel = contextMenu.Parent as Frame;
+	return layer;
 }
