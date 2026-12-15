@@ -1304,7 +1304,6 @@ export function PetsPanel() {
 		title: "PETS",
 		size: UDim2.fromOffset(920, 720),
 		isFully: true,
-		backgroundColor: WHITE,
 		shadow: false,
 		visible: open,
 		onClose: () => UiStore.close("pets"),
