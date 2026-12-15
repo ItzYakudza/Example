@@ -194,12 +194,25 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	if (isNew) addText(anchor, "NewBadge", HATCH_TEXT.New, COLOR_NEW, 0, 22, 18, Theme.fonts.display);
 	addText(anchor, "PetName", `${definition.Name} x${count}`, WHITE, 24, 30, 26, Theme.fonts.display);
 
+	const variant = record.Variant ?? "Normal";
 	const tags: string[] = [];
-	if (record.Variant !== "Normal") tags.push(string.upper(record.Variant));
+	if (variant !== "Normal") tags.push(string.upper(variant));
 	if (record.Shiny) tags.push("SHINY");
 	tags.push(string.upper(definition.Rarity));
-	const accent = record.Variant !== "Normal" ? variantColor(record.Variant) : Theme.rarity[definition.Rarity];
-	addText(anchor, "PetType", tags.join(" • "), accent, 56, 22, 17, Theme.fonts.bold);
+	const accent = variant !== "Normal" ? variantColor(variant) : Theme.rarity[definition.Rarity];
+	const typeLabel = addText(anchor, "PetType", tags.join(" • "), accent, 56, 22, 17, Theme.fonts.bold);
+	if (variant !== "Normal") {
+		const gradient = new Instance("UIGradient");
+		gradient.Color = variant === "Gold"
+			? new ColorSequence(Color3.fromRGB(255, 244, 170), Color3.fromRGB(255, 160, 25))
+			: new ColorSequence([
+				new ColorSequenceKeypoint(0, Color3.fromRGB(255, 90, 110)),
+				new ColorSequenceKeypoint(0.33, Color3.fromRGB(255, 225, 90)),
+				new ColorSequenceKeypoint(0.66, Color3.fromRGB(100, 235, 180)),
+				new ColorSequenceKeypoint(1, Color3.fromRGB(115, 145, 255)),
+			]);
+		gradient.Parent = typeLabel;
+	}
 
 	anchor.Parent = details;
 	return { Anchor: anchor, Scale: scale };
@@ -254,7 +267,45 @@ function emitBurst(parent: Instance, position: Vector3, color: Color3, count: nu
 	emitter.RotSpeed = new NumberRange(-240, 240);
 	emitter.Parent = holder;
 	emitter.Emit(count);
+
+	const flash = new Instance("Part");
+	flash.Name = "BurstFlash";
+	flash.Shape = Enum.PartType.Ball;
+	flash.Size = new Vector3(0.2, 0.2, 0.2);
+	flash.CFrame = CFrame.new(position);
+	flash.Color = WHITE;
+	flash.Material = Enum.Material.Neon;
+	flash.Transparency = 0.08;
+	flash.Anchored = true;
+	flash.CanCollide = false;
+	flash.CanTouch = false;
+	flash.CanQuery = false;
+	flash.CastShadow = false;
+	flash.Parent = holder;
 	return holder;
+}
+
+function emitShellFragments(parent: Instance, position: Vector3, color: Color3) {
+	for (let i = 0; i < 3; i++) {
+		const angle = (math.pi * 2 * i) / 3;
+		const direction = new Vector3(math.cos(angle), 0.55 + 0.12 * i, math.sin(angle)).Unit;
+		const fragment = new Instance("Part");
+		fragment.Name = "EggShellFragment";
+		fragment.Shape = Enum.PartType.Wedge;
+		fragment.Size = new Vector3(0.55, 0.42, 0.2);
+		fragment.Color = color;
+		fragment.Material = Enum.Material.SmoothPlastic;
+		fragment.CFrame = CFrame.new(position).mul(CFrame.lookAt(Vector3.zero, direction));
+		fragment.Anchored = false;
+		fragment.CanCollide = false;
+		fragment.CanTouch = false;
+		fragment.CanQuery = false;
+		fragment.Massless = true;
+		fragment.CastShadow = false;
+		fragment.Parent = parent;
+		fragment.AssemblyLinearVelocity = direction.mul(15).add(new Vector3(0, 7, 0));
+		fragment.AssemblyAngularVelocity = new Vector3(5 + i, 8 - i, 6 + i);
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -436,6 +487,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (const entry of eggs) {
 			const origin = entry.Model.GetPivot().Position;
 			bursts.push(emitBurst(hatchModels, origin, egg.Color, particlesPerEgg));
+			emitShellFragments(hatchModels, origin, egg.Color);
 			entry.Model.Destroy();
 		}
 		eggs.clear();
@@ -474,7 +526,16 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const flashIn = easeOutCubic(clamp01(elapsed / 0.055));
 			const flashOut = 1 - easeOutCubic(clamp01(elapsed / HATCH_VFX.FlashSeconds));
 			const flashStrength = flashIn * flashOut * HATCH_VFX.FlashOpacity * batch.Flash;
+			ui.Flash.BackgroundColor3 = batchRarity === "Common" ? WHITE : Theme.rarity[batchRarity];
 			ui.Flash.BackgroundTransparency = 1 - flashStrength;
+			for (const holder of bursts) {
+				const flash = holder.FindFirstChild("BurstFlash");
+				if (flash && flash.IsA("BasePart")) {
+					const burstProgress = clamp01(elapsed / 0.15);
+					flash.Size = new Vector3(0.2, 0.2, 0.2).Lerp(new Vector3(4, 4, 4), easeOutCubic(burstProgress));
+					flash.Transparency = burstProgress;
+				}
+			}
 			const punchIn = easeOutCubic(clamp01(elapsed / 0.09));
 			const punchOut = 1 - easeOutCubic(clamp01(elapsed / HATCH_VFX.FovRecoverSeconds));
 			current.FieldOfView = baseFov - batch.FovPunch * punchIn * punchOut;
