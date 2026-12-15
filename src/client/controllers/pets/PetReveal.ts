@@ -542,16 +542,16 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			for (let i = 0; i < pets.size(); i++) {
 				const pet = pets[i];
 				const start = exitStartCells[i];
-				const end = new Vector3(start.X * 0.28, -visibleHeight * 0.48, start.Z);
+				const endPosition = new Vector3(start.X * 0.28, -visibleHeight * 0.48, start.Z);
 				const control = new Vector3(
-					(start.X + end.X) * 0.5,
-					math.max(start.Y, end.Y) + visibleHeight * 0.18,
+					(start.X + endPosition.X) * 0.5,
+					math.max(start.Y, endPosition.Y) + visibleHeight * 0.18,
 					start.Z,
 				);
 				const inverse = 1 - eased;
 				pet.Cell = start.mul(inverse * inverse)
 					.add(control.mul(2 * inverse * eased))
-					.add(end.mul(eased * eased));
+					.add(endPosition.mul(eased * eased));
 				placePet(pet, current, -0.18 * eased, 0, 1 - eased * 0.82);
 				if (pet.AnchorScale) pet.AnchorScale.Scale = 1 - easeOutCubic(t);
 				placeLabel(pet, current, t < HATCH_VFX.LabelDelay);
