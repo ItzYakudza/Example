@@ -298,7 +298,7 @@ export const Effects = {
 	},
 
 
-	/** Gems appear along the left side, then fly directly into the HUD gem icon. */
+	/** Gems pop in from the left, arc across the screen, then snap into the HUD icon. */
 	gemReward(image: string, count: number) {
 		if (layer === undefined) return;
 
@@ -315,27 +315,11 @@ export const Effects = {
 
 		const total = math.clamp(math.floor(count), 1, 18);
 		for (let i = 0; i < total; i++) {
-			task.delay(i * 0.065, () => {
+			task.delay(i * 0.075, () => {
 				const parent = layer;
 				if (!parent || !parent.Parent || !gemIcon.Parent) return;
 
-				const start = UDim2.fromScale(rng.NextNumber(0.035, 0.22), rng.NextNumber(0.14, 0.86));
-				const glow = create("Frame")({
-					Name: "GemRewardGlow",
-					Size: UDim2.fromOffset(0, 0),
-					Position: start,
-					AnchorPoint: new Vector2(0.5, 0.5),
-					BackgroundColor3: Color3.fromRGB(105, 220, 255),
-					BackgroundTransparency: 0.68,
-					BorderSizePixel: 0,
-					ZIndex: 19,
-					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-					[1]: create("UIStroke")({
-						Color: Color3.fromRGB(190, 245, 255),
-						Thickness: 2,
-						Transparency: 0.18,
-					}),
-				});
+				const start = UDim2.fromScale(rng.NextNumber(0.035, 0.2), rng.NextNumber(0.16, 0.84));
 				const piece = create("ImageLabel")({
 					Name: "GemRewardParticle",
 					Size: UDim2.fromOffset(0, 0),
@@ -345,64 +329,72 @@ export const Effects = {
 					Image: image,
 					ImageTransparency: 1,
 					ScaleType: Enum.ScaleType.Fit,
-					Rotation: rng.NextInteger(-22, 22),
+					Rotation: rng.NextInteger(-28, 28),
 					ZIndex: 20,
-					[0]: create("UIStroke")({
-						Color: Color3.fromRGB(205, 248, 255),
-						Thickness: 1.5,
-						Transparency: 0.25,
-					}),
 				});
-				glow.Parent = parent;
 				piece.Parent = parent;
 
-				const appear = new TweenInfo(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out);
-				TweenService.Create(piece, appear, {
-					Size: UDim2.fromOffset(72, 72),
+				// A quick overshoot and settle gives each gem a more tactile entrance.
+				const appear = TweenService.Create(piece, new TweenInfo(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Size: UDim2.fromOffset(82, 82),
 					ImageTransparency: 0,
-					Rotation: rng.NextInteger(-10, 10),
-				}).Play();
-				TweenService.Create(glow, appear, {
-					Size: UDim2.fromOffset(88, 88),
-					BackgroundTransparency: 0.88,
-				}).Play();
-
-				task.delay(0.23, () => {
+					Rotation: rng.NextInteger(-12, 12),
+				});
+				appear.Play();
+				let appearConnection: RBXScriptConnection;
+				appearConnection = appear.Completed.Connect(() => {
+					appearConnection.Disconnect();
+					appear.Destroy();
 					if (piece.Parent !== parent || !gemIcon.Parent) return;
-					const iconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
-					const destination = Effects.screenPosition(iconCenter);
-					const flightDuration = 0.62;
-					const flightInfo = new TweenInfo(flightDuration, Enum.EasingStyle.Quint, Enum.EasingDirection.In);
-					const fly = TweenService.Create(piece, flightInfo, {
-						Position: destination,
-						Size: UDim2.fromOffset(24, 24),
-						Rotation: piece.Rotation + rng.NextInteger(180, 360),
+
+					const settle = TweenService.Create(piece, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						Size: UDim2.fromOffset(68, 68),
 					});
-					const glowFly = TweenService.Create(glow, flightInfo, {
-						Position: destination,
-						Size: UDim2.fromOffset(34, 34),
-						BackgroundTransparency: 1,
+					settle.Play();
+					settle.Completed.Once(() => settle.Destroy());
+
+					task.delay(0.1, () => {
+						if (piece.Parent !== parent || !gemIcon.Parent) return;
+						const iconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
+						const destination = Effects.screenPosition(iconCenter);
+						const startX = piece.Position.X.Scale * parent.AbsoluteSize.X + piece.Position.X.Offset;
+						const startY = piece.Position.Y.Scale * parent.AbsoluteSize.Y + piece.Position.Y.Offset;
+						const endX = destination.X.Scale * parent.AbsoluteSize.X + destination.X.Offset;
+						const endY = destination.Y.Scale * parent.AbsoluteSize.Y + destination.Y.Offset;
+						const arc = UDim2.fromOffset(
+							(startX + endX) / 2 + rng.NextInteger(-70, 70),
+						(startY + endY) / 2 - rng.NextInteger(90, 170),
+						);
+						const arcPosition = Effects.screenPosition(new Vector2(
+							(parent.AbsolutePosition.X + arc.X.Offset),
+							(parent.AbsolutePosition.Y + arc.Y.Offset),
+						));
+						const firstLeg = TweenService.Create(piece, new TweenInfo(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+							Position: arcPosition,
+						Rotation: piece.Rotation + rng.NextInteger(100, 190),
+						Size: UDim2.fromOffset(58, 58),
 					});
-					let fadeTween: Tween | undefined;
-					task.delay(flightDuration - 0.17, () => {
-						if (piece.Parent !== parent) return;
-						fadeTween = TweenService.Create(piece, new TweenInfo(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+						firstLeg.Play();
+						let firstConnection: RBXScriptConnection;
+						firstConnection = firstLeg.Completed.Connect(() => {
+							firstConnection.Disconnect();
+							firstLeg.Destroy();
+							if (piece.Parent !== parent || !gemIcon.Parent) return;
+
+							const currentIconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
+							const finalDestination = Effects.screenPosition(currentIconCenter);
+							const finalLeg = TweenService.Create(piece, new TweenInfo(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+								Position: finalDestination,
+							Size: UDim2.fromOffset(18, 18),
+							Rotation: piece.Rotation + rng.NextInteger(180, 300),
 							ImageTransparency: 1,
+							});
+							finalLeg.Play();
+							finalLeg.Completed.Once(() => {
+								finalLeg.Destroy();
+								if (piece.Parent) piece.Destroy();
+							});
 						});
-						fadeTween.Play();
-						const stroke = piece.FindFirstChildOfClass("UIStroke");
-						if (stroke) TweenService.Create(stroke, new TweenInfo(0.16), { Transparency: 1 }).Play();
-					});
-					fly.Play();
-					glowFly.Play();
-					let connection: RBXScriptConnection;
-					connection = fly.Completed.Connect(() => {
-						connection.Disconnect();
-						fly.Destroy();
-						glowFly.Destroy();
-						fadeTween?.Destroy();
-						if (piece.Parent) piece.Destroy();
-						if (glow.Parent) glow.Destroy();
 					});
 				});
 			});
