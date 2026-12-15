@@ -89,15 +89,15 @@ export function AnnouncementOverlay() {
 	const lifecycle = new Connector();
 	const slotTimers = new Map<number, () => void>();
 	const connection = Network.onClient("Announce", (adminName, message) => {
-		const slot = slots[nextSlot];
+		const slotIndex = nextSlot;
+		const slot = slots[slotIndex];
 		nextSlot = (nextSlot + 1) % slots.size();
-		slotTimers.get(nextSlot === 0 ? slots.size() - 1 : nextSlot - 1)?.();
+		slotTimers.get(slotIndex)?.();
 		slot.sequence++;
 		const sequence = slot.sequence;
 		slot.admin(adminName);
 		slot.message(message);
 		slot.visible(true);
-		const slotIndex = nextSlot === 0 ? slots.size() - 1 : nextSlot - 1;
 		slotTimers.set(slotIndex, lifecycle.delay(4, () => {
 			slotTimers.delete(slotIndex);
 			if (slot.sequence === sequence) slot.visible(false);
