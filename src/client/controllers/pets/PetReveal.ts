@@ -199,21 +199,13 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	}
 	const variant = record.Variant ?? "Normal";
 	const variantPrefix = variant === "Gold" ? "Golden" : variant;
-	const hasVariant = variant !== "Normal";
-	const hasShiny = record.Shiny === true;
+	const namePrefix = [record.Shiny === true ? "Shiny" : undefined, variant !== "Normal" ? variantPrefix : undefined]
+		.filter((part) => part !== undefined)
+		.join(" ");
 	const nameY = isNew ? 19 : 0;
-	addText(anchor, "PetName", definition.Name, WHITE, nameY, 31, 27, Theme.fonts.display);
+	addText(anchor, "PetName", namePrefix.size() > 0 ? `${namePrefix} ${definition.Name}` : definition.Name, WHITE, nameY, 31, 27, Theme.fonts.display);
 
-	let detailY = nameY + 31;
-	if (hasShiny) {
-		addText(anchor, "ShinyLabel", "Shiny", WHITE, detailY, 17, 15, Theme.fonts.bold);
-		detailY += 16;
-	}
-	if (hasVariant) {
-		addText(anchor, "VariantLabel", variantPrefix, WHITE, detailY, 18, 16, Theme.fonts.bold);
-		detailY += 17;
-	}
-
+	const detailY = nameY + 31;
 	const accent = Theme.rarity[definition.Rarity];
 	const rarityText = string.sub(definition.Rarity, 1, 1).upper() + string.sub(definition.Rarity, 2).lower();
 	const typeLabel = addText(anchor, "PetType", rarityText, WHITE, detailY, 18, 15, Theme.fonts.bold);
