@@ -33,9 +33,9 @@ export interface HatchTiming {
 	Stagger: number;
 }
 export const HATCH_TIMING: { readonly Normal: HatchTiming; readonly Fast: HatchTiming } = {
-	Normal: { Entrance: 0.4, Pop: 0.5, IndividualHold: 0.8, Combine: 0.75, Hold: 1.8, Exit: 0.45, Stagger: 0.05 },
+	Normal: { Entrance: 0.52, Pop: 0.68, IndividualHold: 0.9, Combine: 0.95, Hold: 1.8, Exit: 0.58, Stagger: 0.055 },
 	/** Used while auto-hatching. */
-	Fast: { Entrance: 0.22, Pop: 0.32, IndividualHold: 0.35, Combine: 0.38, Hold: 0.7, Exit: 0.28, Stagger: 0.03 },
+	Fast: { Entrance: 0.3, Pop: 0.44, IndividualHold: 0.4, Combine: 0.52, Hold: 0.7, Exit: 0.38, Stagger: 0.035 },
 };
 
 // ---------------------------------------------------------------------------
