@@ -345,6 +345,21 @@ function init() {
 	lifecycle.connect(RunService.PreRender, updateFollowers);
 }
 
+function destroy() {
+	lifecycle.dispose();
+	for (const [, scope] of playerLifecycles) scope.dispose();
+	playerLifecycles.clear();
+	const userIds: number[] = [];
+	for (const [userId] of owners) userIds.push(userId);
+	for (const userId of userIds) removeOwner(userId);
+	for (const [, pool] of followerPool) for (const model of pool) model.Destroy();
+	followerPool.clear();
+	pooledModelCount = 0;
+	rayParams.FilterDescendantsInstances = [];
+	initialized = false;
+	started = false;
+}
+
 function start() {
 	if (started) return;
 	started = true;
@@ -366,4 +381,4 @@ function start() {
 	}
 }
 
-export const PetFollowerController = { init, start };
+export const PetFollowerController = { init, start, destroy };
