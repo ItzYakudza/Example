@@ -88,12 +88,13 @@ function copyRecord(pet: PetRecord): PetRecord {
 	};
 }
 
-function copyInventory(pets: PetRecord[] | undefined): PetRecord[] {
-	const result: PetRecord[] = [];
-	for (const pet of pets ?? []) result.push(copyRecord(pet));
-	return result;
+function copyInventory(pets: PetStack[] | undefined): PetRecord[] {
+	return flattenPetStacks(pets).map(pet => copyRecord(pet));
 }
 
+function saveInventory(player: Player, records: PetRecord[]): boolean {
+	return PlayerDataService.set(player, ["Pets"], groupPetRecords(records));
+}
 function rollRecord(egg: EggDefinition): PetRecord {
 	return {
 		Id: HttpService.GenerateGUID(false),
