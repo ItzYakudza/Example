@@ -10,7 +10,7 @@ import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
 import {
-	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyVariantOverlay, createPetModel, fitToSize, getExtents, preparePet, setPetFacing, variantColor,
+	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyVariantOverlay, createPetModel, fitToSize, preparePet, setPetFacing, variantColor,
 } from "./PetVisuals";
 
 export interface RevealOptions {
