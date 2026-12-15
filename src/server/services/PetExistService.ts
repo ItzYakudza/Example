@@ -2,6 +2,7 @@ import { DataStoreService } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
 import { PetRecord, PetVariant } from "shared/data/PlayerData";
+import { Connector } from "shared/Connector";
 
 const CACHE_SECONDS = 60;
 const FLUSH_INTERVAL_SECONDS = 60;
@@ -21,6 +22,8 @@ const cache = new Map<string, { Count: number; ExpiresAt: number }>();
 const pendingUpdates = new Map<string, PendingPetUpdate>();
 let flushRunning = false;
 let snapshot: PetExistData | undefined;
+let lifecycle = new Connector();
+let closeHandlerBound = false;
 
 function getCategory(variant: PetVariant, shiny: boolean): PetExistCategory {
 	if (shiny) {
@@ -130,19 +133,21 @@ export const PetExistService: ServiceModule & {
 } = {
 	Id: "PetExistService",
 	Init() {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		Network.onServerInvoke("GetPetExist", (_player, petId, variant, shiny) => this.getCount(petId, variant, shiny));
-		task.spawn(() => {
-			flushPendingUpdates();
-			while (true) {
-				task.wait(FLUSH_INTERVAL_SECONDS);
-				flushPendingUpdates();
-			}
-		});
+		lifecycle.delay(0, () => flushPendingUpdates());
+		lifecycle.every(FLUSH_INTERVAL_SECONDS, () => flushPendingUpdates());
 
-		game.BindToClose(() => {
+		if (!closeHandlerBound) game.BindToClose(() => {
 			while (flushRunning) task.wait();
 			flushPendingUpdates();
 		});
+		closeHandlerBound = true;
+	},
+
+	Destroy() {
+		lifecycle.dispose();
+		lifecycle = new Connector();
 	},
 	register(pet) { return this.update(pet.Id, pet.PetId, pet.Variant ?? "Normal", pet.Shiny === true, true); },
 	unregister(pet) { return this.update(pet.Id, pet.PetId, pet.Variant ?? "Normal", pet.Shiny === true, false); },
