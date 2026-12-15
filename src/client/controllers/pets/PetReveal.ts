@@ -381,8 +381,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			applyVariantOverlay(model, record.Variant ?? "Normal");
 			const effectRarity = definition ? hatchEffectRarity(definition.Rarity, record.Variant, record.Shiny) : "Common";
 			const effect = HATCH_EMPHASIS[effectRarity];
-			const accent = record.Variant !== "Normal" ? variantColor(record.Variant)
-				: definition ? Theme.rarity[definition.Rarity] : variantColor("Normal");
 			addHighlight(model, true, REVEAL_HIGHLIGHT_LIMIT);
 
 			const [bounds] = model.GetBoundingBox();
