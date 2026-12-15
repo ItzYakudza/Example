@@ -1,6 +1,7 @@
 import { RunService, UserInputService, Workspace } from "@rbxts/services";
+import { Connector } from "shared/Connector";
 
-let connections: RBXScriptConnection[] = [];
+let lifecycle = new Connector();
 let camera: Camera | undefined;
 let previousType: Enum.CameraType | undefined;
 let previousSubject: Instance | undefined;
@@ -14,8 +15,8 @@ let lastMousePosition = Vector2.zero;
 const keys = new Set<Enum.KeyCode>();
 
 function disconnect() {
- for (const connection of connections) connection.Disconnect();
- connections = [];
+ lifecycle.dispose();
+ lifecycle = new Connector();
  keys.clear();
  mouseDown = false;
  panning = false;
@@ -55,7 +56,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
  camera.FieldOfView = 35;
  updateCamera();
 
- connections.push(UserInputService.InputBegan.Connect((input, processed) => {
+ lifecycle.connect(UserInputService.InputBegan,((input, processed) => {
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
    mouseDown = true;
    panning = false;
@@ -65,9 +66,9 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   }
   if (processed) return;
   if (input.UserInputType === Enum.UserInputType.Keyboard) keys.add(input.KeyCode);
- }));
+ });
 
- connections.push(UserInputService.InputEnded.Connect((input) => {
+ lifecycle.connect(UserInputService.InputEnded,((input) => {
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
    mouseDown = false;
    panning = false;
@@ -76,13 +77,13 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   }
  }));
 
- connections.push(UserInputService.WindowFocusReleased.Connect(() => {
+ lifecycle.connect(UserInputService.WindowFocusReleased,(() => {
   mouseDown = false;
   panning = false;
   keys.clear();
  }));
 
- connections.push(UserInputService.InputChanged.Connect((input) => {
+ lifecycle.connect(UserInputService.InputChanged,((input) => {
   if (!camera) return;
   if (input.UserInputType === Enum.UserInputType.MouseWheel) {
    const zoom = input.Position.Z * math.max(100, math.abs(position.Z) * 0.12);
@@ -91,7 +92,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   }
  }));
 
- connections.push(RunService.PreRender.Connect((dt) => {
+ lifecycle.connect(RunService.PreRender,((dt) => {
   if (!camera) return;
 
   if (mouseDown) {
@@ -133,5 +134,5 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
    );
    updateCamera();
   }
- }));
+ });
 }
