@@ -33,9 +33,9 @@ export interface HatchTiming {
 	Stagger: number;
 }
 export const HATCH_TIMING: { readonly Normal: HatchTiming; readonly Fast: HatchTiming } = {
-	Normal: { Entrance: 0.52, Pop: 0.68, IndividualHold: 0.9, Combine: 0.95, Hold: 1.8, Exit: 0.58, Stagger: 0.055 },
+	Normal: { Entrance: 0.22, Pop: 0.42, IndividualHold: 0.65, Combine: 0.35, Hold: 0.9, Exit: 0.58, Stagger: 0.015 },
 	/** Used while auto-hatching. */
-	Fast: { Entrance: 0.3, Pop: 0.44, IndividualHold: 0.4, Combine: 0.52, Hold: 0.7, Exit: 0.38, Stagger: 0.035 },
+	Fast: { Entrance: 0.18, Pop: 0.32, IndividualHold: 0.3, Combine: 0.28, Hold: 0.7, Exit: 0.38, Stagger: 0.015 },
 };
 
 // ---------------------------------------------------------------------------
@@ -53,7 +53,7 @@ export const HATCH_LAYOUT = {
 	PetToEggRatio: 0.85,
 	/** Eggs drop in from this many studs above their cell. */
 	EggRise: 5,
-	MaxStaggerSeconds: 0.3,
+	MaxStaggerSeconds: 0.25,
 	/** Name labels are hidden for bigger batches to keep the screen readable. */
 	MaxLabeledPets: 12,
 	/** Batches up to this size get fully decorated eggs; bigger ones get a simple shell. */
