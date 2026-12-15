@@ -298,7 +298,7 @@ export const Effects = {
 	},
 
 
-	/** Gems pop in from the left, arc across the screen, then snap into the HUD icon. */
+	/** Gems ease in from the left, follow a soft arc, then glide into the HUD icon. */
 	gemReward(image: string, count: number) {
 		if (layer === undefined) return;
 
@@ -319,26 +319,26 @@ export const Effects = {
 				const parent = layer;
 				if (!parent || !parent.Parent || !gemIcon.Parent) return;
 
-				const start = UDim2.fromScale(rng.NextNumber(0.035, 0.2), rng.NextNumber(0.16, 0.84));
+				const startPosition = UDim2.fromScale(rng.NextNumber(0.035, 0.2), rng.NextNumber(0.16, 0.84));
+				const initialRotation = rng.NextInteger(-8, 8);
 				const piece = create("ImageLabel")({
 					Name: "GemRewardParticle",
 					Size: UDim2.fromOffset(0, 0),
-					Position: start,
+					Position: startPosition,
 					AnchorPoint: new Vector2(0.5, 0.5),
 					BackgroundTransparency: 1,
 					Image: image,
 					ImageTransparency: 1,
 					ScaleType: Enum.ScaleType.Fit,
-					Rotation: rng.NextInteger(-28, 28),
+					Rotation: initialRotation,
 					ZIndex: 20,
 				});
 				piece.Parent = parent;
 
-				// A quick overshoot and settle gives each gem a more tactile entrance.
-				const appear = TweenService.Create(piece, new TweenInfo(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-					Size: UDim2.fromOffset(82, 82),
+				const appear = TweenService.Create(piece, new TweenInfo(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Size: UDim2.fromOffset(72, 72),
 					ImageTransparency: 0,
-					Rotation: rng.NextInteger(-12, 12),
+					Rotation: initialRotation + rng.NextInteger(-4, 4),
 				});
 				appear.Play();
 				let appearConnection: RBXScriptConnection;
@@ -347,28 +347,20 @@ export const Effects = {
 					appear.Destroy();
 					if (piece.Parent !== parent || !gemIcon.Parent) return;
 
-					const settle = TweenService.Create(piece, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-						Size: UDim2.fromOffset(68, 68),
-					});
-					settle.Play();
-					settle.Completed.Once(() => settle.Destroy());
-
-					task.delay(0.1, () => {
+					task.delay(0.14, () => {
 						if (piece.Parent !== parent || !gemIcon.Parent) return;
-						const iconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
-						const destination = Effects.screenPosition(iconCenter);
 						const startCenter = piece.AbsolutePosition.add(piece.AbsoluteSize.div(2));
 						const endCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
 						const arcCenter = startCenter.add(endCenter).div(2).add(new Vector2(
-							rng.NextInteger(-70, 70),
-							-rng.NextInteger(90, 170),
+							rng.NextInteger(-36, 36),
+							-rng.NextInteger(70, 125),
 						));
 						const arcPosition = Effects.screenPosition(arcCenter);
-						const firstLeg = TweenService.Create(piece, new TweenInfo(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						const firstLeg = TweenService.Create(piece, new TweenInfo(0.46, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 							Position: arcPosition,
-						Rotation: piece.Rotation + rng.NextInteger(100, 190),
-						Size: UDim2.fromOffset(58, 58),
-					});
+							Rotation: piece.Rotation + rng.NextInteger(-12, 12),
+							Size: UDim2.fromOffset(64, 64),
+						});
 						firstLeg.Play();
 						let firstConnection: RBXScriptConnection;
 						firstConnection = firstLeg.Completed.Connect(() => {
@@ -378,13 +370,20 @@ export const Effects = {
 
 							const currentIconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
 							const finalDestination = Effects.screenPosition(currentIconCenter);
-							const finalLeg = TweenService.Create(piece, new TweenInfo(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+							const finalLegDuration = 0.44;
+							const finalLeg = TweenService.Create(piece, new TweenInfo(finalLegDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 								Position: finalDestination,
-							Size: UDim2.fromOffset(18, 18),
-							Rotation: piece.Rotation + rng.NextInteger(180, 300),
-							ImageTransparency: 1,
+								Size: UDim2.fromOffset(28, 28),
+								Rotation: piece.Rotation + rng.NextInteger(-18, 18),
 							});
 							finalLeg.Play();
+
+							task.delay(finalLegDuration - 0.16, () => {
+								if (piece.Parent !== parent) return;
+								TweenService.Create(piece, new TweenInfo(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+									ImageTransparency: 1,
+								}).Play();
+							});
 							finalLeg.Completed.Once(() => {
 								finalLeg.Destroy();
 								if (piece.Parent) piece.Destroy();
