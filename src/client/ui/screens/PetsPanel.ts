@@ -828,11 +828,12 @@ export function PetsPanel() {
 		PlaceholderColor3: Color3.fromRGB(145, 145, 145),
 		Text: "",
 		TextColor3: Color3.fromRGB(30, 30, 30),
+		TextStrokeTransparency: 1,
 		TextSize: 22,
 		FontFace: Theme.fonts.display,
 		TextXAlignment: Enum.TextXAlignment.Center,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
-		1: create("UIStroke")({ Color: BLACK, Thickness: 3 }),
+		1: create("UIStroke")({ Color: BLACK, Thickness: 3, LineJoinMode: Enum.LineJoinMode.Bevel }),
 	});
 	cleanup(searchBox.GetPropertyChangedSignal("Text").Connect(() => query(searchBox.Text)));
 	effect(() => {
