@@ -18,7 +18,7 @@ export interface ClientEvents {
 	CritClick: [amount: number];
 	ClickPopup: [amount: number, auto: boolean, crit: boolean];
 	PetVisualsUpdate: [userId: number, username: string, pets: PetRecord[]];
-	PetHatchResult: [success: boolean, message: string, pets: PetRecord[], eggId: string];
+	PetHatchResult: [success: boolean, message: string, pets: PetRecord[], eggId: string, requestToken: number];
 	PetNotice: [message: string];
 	ShopPurchaseResult: [success: boolean, message: string];
 	Announce: [adminName: string, message: string];
@@ -33,7 +33,7 @@ export interface ServerEvents {
 	SetAuto: [enabled: boolean];
 	SetAutoRebirth: [enabled: boolean];
 	SetAutoRebirthCount: [count: number];
-	HatchPets: [eggId: string, choice: number];
+	HatchPets: [eggId: string, choice: number, requestToken: number];
 	BuyGemEgg: [offerId: string];
 	SetPetEquipped: [petInstanceId: string, equipped: boolean];
 	SetPetLocked: [petInstanceId: string, locked: boolean];
@@ -82,7 +82,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 	SetAutoRebirth: (a): a is [boolean] => a.size() === 1 && typeIs(a[0], "boolean"),
 	SetAutoRebirthCount: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && (a[0] === 0 || isRebirthOption(a[0])),
 	Rebirth: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && isRebirthOption(a[0]),
-	HatchPets: (a): a is [string, number] => a.size() === 2 && typeIs(a[0], "string") && getEgg(a[0]) !== undefined && typeIs(a[1], "number") && isHatchChoice(a[1]),
+	HatchPets: (a): a is [string, number, number] => a.size() === 3 && typeIs(a[0], "string") && getEgg(a[0]) !== undefined && typeIs(a[1], "number") && isHatchChoice(a[1]) && typeIs(a[2], "number") && a[2] > 0 && math.floor(a[2]) === a[2],
 	BuyGemEgg: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
 	SetPetEquipped: (a): a is [string, boolean] => a.size() === 2 && typeIs(a[0], "string") && a[0].size() <= 64 && typeIs(a[1], "boolean"),
 	SetPetLocked: (a): a is [string, boolean] => a.size() === 2 && typeIs(a[0], "string") && a[0].size() <= 64 && typeIs(a[1], "boolean"),
