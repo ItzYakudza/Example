@@ -45,7 +45,7 @@ interface RevealUi {
 
 const WHITE = Color3.fromRGB(255, 255, 255);
 const COLOR_NEW = Color3.fromRGB(255, 225, 90);
-const LABEL_SIZE = new Vector2(220, 62);
+const LABEL_SIZE = new Vector2(244, 78);
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -180,26 +180,26 @@ function createRevealUi(options: RevealOptions): RevealUi {
 	};
 }
 
-function createLabel(details: Frame, record: PetRecord, definition: PetDefinition, count: number, isNew: boolean): { Anchor: Frame; Scale: UIScale } {
+function createLabel(details: Frame, record: PetRecord, definition: PetDefinition, count: number, isNew: boolean, sizeFactor: number): { Anchor: Frame; Scale: UIScale } {
 	const anchor = new Instance("Frame");
 	anchor.Name = "PetLabel";
 	anchor.AnchorPoint = new Vector2(0.5, 0);
-	anchor.Size = UDim2.fromOffset(LABEL_SIZE.X, LABEL_SIZE.Y);
+	anchor.Size = UDim2.fromOffset(LABEL_SIZE.X * sizeFactor, LABEL_SIZE.Y * sizeFactor);
 	anchor.BackgroundTransparency = 1;
 	anchor.Visible = false;
 	const scale = new Instance("UIScale");
 	scale.Scale = 0;
 	scale.Parent = anchor;
 
-	if (isNew) addText(anchor, "NewBadge", HATCH_TEXT.New, COLOR_NEW, 0, 18, 16, Theme.fonts.display);
-	addText(anchor, "PetName", `${definition.Name} x${count}`, WHITE, 18, 26, 22, Theme.fonts.display);
+	if (isNew) addText(anchor, "NewBadge", HATCH_TEXT.New, COLOR_NEW, 0, 22, 18, Theme.fonts.display);
+	addText(anchor, "PetName", `${definition.Name} x${count}`, WHITE, 24, 30, 26, Theme.fonts.display);
 
 	const tags: string[] = [];
 	if (record.Variant !== "Normal") tags.push(string.upper(record.Variant));
 	if (record.Shiny) tags.push("SHINY");
 	tags.push(string.upper(definition.Rarity));
 	const accent = record.Variant !== "Normal" ? variantColor(record.Variant) : Theme.rarity[definition.Rarity];
-	addText(anchor, "PetType", tags.join(" • "), accent, 44, 18, 14, Theme.fonts.bold);
+	addText(anchor, "PetType", tags.join(" • "), accent, 56, 22, 17, Theme.fonts.bold);
 
 	anchor.Parent = details;
 	return { Anchor: anchor, Scale: scale };
@@ -379,7 +379,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
 		const petDepth = math.max(0.1, -pet.Cell.Z);
 		const cellWidth = current.ViewportSize.X * displaySpacing / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
-		pet.Anchor.Size = UDim2.fromOffset(math.max(56, math.min(LABEL_SIZE.X, cellWidth * 0.88)), LABEL_SIZE.Y);
+		pet.Anchor.Size = UDim2.fromOffset(math.max(64, math.min(LABEL_SIZE.X * 1.7, cellWidth * 0.96)), pet.Anchor.Size.Y.Offset);
 		pet.Anchor.Visible = visible && onScreen && point.Z > 0;
 		pet.Anchor.Position = UDim2.fromOffset(point.X, point.Y + 4);
 	};
@@ -397,9 +397,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		let ok = runPhase(timing.Entrance + stagger * (total - 1), frameHook, (_t, elapsed, current) => {
 			for (let i = 0; i < eggs.size(); i++) {
 				const progress = clamp01((elapsed - i * stagger) / timing.Entrance);
-				const rise = HATCH_LAYOUT.EggRise * (1 - easeOutQuint(progress));
-				const scale = math.max(0.05, easeOutBack(progress, 0.1));
-				placeEgg(eggs[i], current, new Vector3(0, rise, 0), scale, 0, 0);
+				const rise = (HATCH_LAYOUT.EggRise + 0.8) * (1 - easeOutQuint(progress));
+				const scale = math.max(0.05, easeOutBack(progress, 0.18));
+				const settle = math.sin(progress * math.pi) * 0.045;
+				placeEgg(eggs[i], current, new Vector3(0, rise, 0), scale, settle, -settle * 0.45);
 			}
 		});
 		if (!ok) return;
@@ -467,9 +468,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				const pet = pets[i];
 				const progress = clamp01((elapsed - i * stagger) / timing.Pop);
 				const eased = easeOutCubic(progress);
-				const rise = -0.8 * (1 - eased);
-				const scale = 0.68 + 0.32 * easeOutBack(progress, pet.Effect.PopOvershoot);
-				placePet(pet, current, (1 - eased) * math.pi * 0.35, rise, scale);
+				const rise = -1.25 * (1 - eased);
+				const scale = 0.58 + 0.42 * easeOutBack(progress, pet.Effect.PopOvershoot + 0.08);
+				const turn = (1 - eased) * math.pi * 0.7;
+				placePet(pet, current, turn, rise, scale);
 				placeLabel(pet, current, false);
 			}
 		});
@@ -522,30 +524,31 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Stage two: identical pets converge into one enlarged result ----------
 		ok = runPhase(timing.Combine, frameHook, (t, _elapsed, current) => {
-			const eased = easeInOutCubic(t);
+			const eased = easeOutCubic(t);
 			for (let i = 0; i < groups.size(); i++) {
 				const group = groups[i];
 				const target = groupCellOf(i);
 				for (let j = 0; j < group.Members.size(); j++) {
 					const pet = group.Members[j];
 					pet.Cell = groupStartCells[i][j].Lerp(target, eased);
-					const scale = j === 0 ? 1 + 0.22 * (easeOutBack(t, 0.08) - t) : 1 - eased;
-					placePet(pet, current, 0, 0, scale);
+					const scale = j === 0 ? 1 + 0.32 * (easeOutBack(t, 0.14) - t) : 1 - eased;
+					placePet(pet, current, (1 - eased) * 0.35, 0, scale);
 				}
 			}
 		});
 		if (!ok) return;
 
 		const groupedPets: HatchedPet[] = [];
+		const groupSizeFactor = math.clamp(1.62 - (groups.size() - 1) * 0.055, 1, 1.62);
 		for (let i = 0; i < groups.size(); i++) {
 			const group = groups[i];
 			const representative = group.Members[0];
 			for (let j = 1; j < group.Members.size(); j++) group.Members[j].Model.Destroy();
 			representative.Cell = groupCellOf(i);
-			representative.BaseScale *= 1.35;
+			representative.BaseScale *= 1.35 * groupSizeFactor;
 			groupedPets.push(representative);
 			if (group.Definition && groups.size() <= HATCH_LAYOUT.MaxLabeledPets) {
-				const label = createLabel(ui.Details, group.Record, group.Definition, group.Members.size(), options.IsNew(group.Record));
+				const label = createLabel(ui.Details, group.Record, group.Definition, group.Members.size(), options.IsNew(group.Record), groupSizeFactor);
 				representative.Anchor = label.Anchor;
 				representative.AnchorScale = label.Scale;
 				representative.LabelShown = true;
@@ -556,9 +559,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Final hold: grouped results hover with their names and counts ---------
 		ok = runPhase(timing.Hold + batch.HoldBonus, frameHook, (_t, elapsed, current) => {
-			const labelProgress = easeOutBack(clamp01(elapsed / 0.24), 0.06);
+			const labelProgress = easeOutBack(clamp01(elapsed / 0.32), 0.14);
+			const settle = 1 + 0.035 * math.sin(math.min(1, elapsed / 0.42) * math.pi);
 			for (const pet of pets) {
-				placePet(pet, current, 0, 0, 1);
+				placePet(pet, current, 0, 0, settle);
 				if (pet.AnchorScale) pet.AnchorScale.Scale = labelProgress;
 				placeLabel(pet, current, true);
 			}
@@ -567,9 +571,9 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Exit: pets shrink and drop toward the inventory ---------------------
 		runPhase(timing.Exit, frameHook, (t, _elapsed, current) => {
-			const eased = easeInOutCubic(t);
+			const eased = easeInCubic(t);
 			for (const pet of pets) {
-				placePet(pet, current, 0, -HATCH_VFX.ExitDrop * easeInCubic(t), 1 - eased);
+				placePet(pet, current, -0.18 * eased, -HATCH_VFX.ExitDrop * easeInCubic(t), 1 - eased);
 				if (pet.AnchorScale) pet.AnchorScale.Scale = 1 - easeOutCubic(t);
 				placeLabel(pet, current, t < HATCH_VFX.LabelDelay);
 			}
