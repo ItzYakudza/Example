@@ -258,14 +258,14 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const baseFov = camera.FieldOfView;
 	const visibleHeight = 2 * depth * math.tan(math.rad(baseFov) / 2);
 	const visibleWidth = visibleHeight * aspect;
-	const safeWidth = visibleWidth;
-	const safeHeight = visibleHeight;
+	const safeWidth = visibleWidth * 0.92;
+	const safeHeight = visibleHeight * 0.92;
 	const makeGrid = (count: number) => {
 		const columns = count <= 3 ? count : math.max(1, math.ceil(math.sqrt(count * aspect)));
 		const rows = math.ceil(count / columns);
 		const cellSize = math.min(safeWidth / columns, safeHeight / rows);
 		const gap = cellSize * 0.08;
-		const modelSize = cellSize * 0.9;
+		const modelSize = cellSize * (count <= 3 ? 0.64 : 0.84);
 		const pitch = cellSize;
 		const cell = (index: number) => {
 			const row = math.floor(index / columns);
