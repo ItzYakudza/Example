@@ -150,10 +150,6 @@ function addText(parent: Instance, name: string, text: string, color: Color3, y:
 }
 
 function createRevealUi(options: RevealOptions): RevealUi {
-	const localPlayer = Players.LocalPlayer;
-	const wasHatchRevealActive = localPlayer.GetAttribute("PetHatchRevealActive") === true;
-	localPlayer.SetAttribute("PetHatchRevealActive", true);
-
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 	const gui = new Instance("ScreenGui");
 	gui.Name = "PetHatchReveal";
@@ -472,9 +468,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		ok = runPhase(timing.IndividualHold, frameHook, (_t, elapsed, current) => {
 			ui.Flash.BackgroundTransparency = 1;
 			for (const pet of pets) {
-				const bob = math.sin(elapsed * 2.2 + pet.Phase) * HATCH_VFX.HoverAmplitude;
-				const sway = math.sin(elapsed * 1.3 + pet.Phase) * HATCH_VFX.SwayAmplitude;
-				placePet(pet, current, sway, bob, 1);
+				placePet(pet, current, 0, 0, 1);
 			}
 		});
 		if (!ok) return;
@@ -552,9 +546,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		ok = runPhase(timing.Hold + batch.HoldBonus, frameHook, (_t, elapsed, current) => {
 			const labelProgress = easeOutBack(clamp01(elapsed / 0.24), 0.06);
 			for (const pet of pets) {
-				const bob = math.sin(elapsed * 2.2 + pet.Phase) * HATCH_VFX.HoverAmplitude;
-				const sway = math.sin(elapsed * 1.3 + pet.Phase) * HATCH_VFX.SwayAmplitude;
-				placePet(pet, current, sway, bob, 1);
+				placePet(pet, current, 0, 0, 1);
 				if (pet.AnchorScale) pet.AnchorScale.Scale = labelProgress;
 				placeLabel(pet, current, true);
 			}
@@ -579,7 +571,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (const [part, transparency] of hiddenParts) {
 			if (part.Parent) part.LocalTransparencyModifier = transparency;
 		}
-		localPlayer.SetAttribute("PetHatchRevealActive", wasHatchRevealActive ? true : undefined);
 		hatchModels.Destroy();
 		ui.Destroy();
 		for (const entry of hiddenGuis) {
