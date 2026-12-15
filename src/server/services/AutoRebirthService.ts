@@ -1,4 +1,5 @@
 import { ServiceModule } from "shared/Bootstrap";
+import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
 import { REBIRTH_OPTIONS, rebirthOptionIndex } from "shared/config/RebirthOptions";
 import { getUpgradeLevel, rebirthSlots } from "shared/config/Upgrades";
@@ -9,6 +10,7 @@ import { RebirthService } from "server/services/RebirthService";
 
 /** Auto rebirth reacts to authoritative data changes instead of polling every player. */
 const processing = new Set<Player>();
+let lifecycle = new Connector();
 
 function tryAutoRebirth(player: Player) {
 	if (processing.has(player)) return;
@@ -43,6 +45,7 @@ export const AutoRebirthService: ServiceModule = {
 	Id: "AutoRebirthService",
 	DependsOn: ["PlayerDataService", "PlayerService", "RebirthService"],
 	Init() {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		Network.onServer("SetAutoRebirth", (player, enabled) => {
 			const data = PlayerDataService.getData(player);
 			if (!data || !typeIs(enabled, "boolean") || (enabled && !ownsPass(data, "AutoRebirth"))) return;
@@ -60,9 +63,15 @@ export const AutoRebirthService: ServiceModule = {
 			if (index < 0 || index >= slots) return;
 			PlayerDataService.set(player, ["AutoRebirth", "RebirthCount"], count);
 		});
-		PlayerDataService.onChanged.connect((player, action) => {
+		lifecycle.add(PlayerDataService.onChanged.connect((player, action) => {
 			if (affectsAutoRebirth(action.Path)) tryAutoRebirth(player);
-		});
-		PlayerService.SessionReady.connect(tryAutoRebirth);
+		}));
+		lifecycle.add(PlayerService.SessionReady.connect(tryAutoRebirth));
+	},
+
+	Destroy() {
+		lifecycle.dispose();
+		lifecycle = new Connector();
+		processing.clear();
 	},
 };
