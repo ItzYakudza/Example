@@ -278,16 +278,16 @@ function addVariantGlow(instance: Model, variant: "Gold" | "Rainbow") {
 }
 
 /** Applies a variant directly to the base model; original geometry and texture assets remain intact. */
-export function applyVariantOverlay(instance: Model, variant: PetVariant | undefined) {
+export function applyVariantOverlay(instance: Model, variant: PetVariant | undefined, showGlow = true) {
 	const resolved = variant ?? "Normal";
 	stopRainbow(instance);
 	removeVariantGlow(instance);
 	if (resolved === "Gold") {
 		applyGolden(instance);
-		addVariantGlow(instance, "Gold");
+		if (showGlow) addVariantGlow(instance, "Gold");
 	} else if (resolved === "Rainbow") {
 		startRainbow(instance);
-		addVariantGlow(instance, "Rainbow");
+		if (showGlow) addVariantGlow(instance, "Rainbow");
 	}
 }
 
