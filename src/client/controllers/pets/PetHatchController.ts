@@ -38,6 +38,7 @@ let autoStepTimer: (() => void) | undefined;
 const eggParts = new Map<string, BasePart>();
 let requestToken = 0;
 let autoGeneration = 0;
+let revealGeneration = 0;
 let messageToken = 0;
 /** Pet types the player owned when the current hatch was requested, used for the NEW! badge. */
 let ownedPetIds = new Set<string>();
@@ -198,11 +199,13 @@ function revealHatchedPets(pets: PetRecord[], eggId: string) {
 	const egg = getEgg(eggId);
 	if (!egg) { revealing(false); stopAutoHatch(); return; }
 	resultPets(pets);
+	const generation = ++revealGeneration;
 	const seen = new Set<string>();
 	for (const id of ownedPetIds) seen.add(id);
 	const [ok, err] = pcall(() =>
 		revealPets(egg, pets, {
 			Fast: autoHatch(), AutoOpen: autoHatch, ToggleAuto: toggleAutoHatch,
+			IsCancelled: () => generation !== revealGeneration || !lifecycle.isConnected(),
 			IsNew: (record) => {
 				if (seen.has(record.PetId)) return false;
 				seen.add(record.PetId);
@@ -345,6 +348,7 @@ function destroy() {
 	messageToken++;
 	requestToken++;
 	autoGeneration++;
+	revealGeneration++;
 	messageTimer?.();
 	requestTimeout?.();
 	autoStepTimer?.();
