@@ -453,7 +453,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const frontCorrection = pet.Model.GetAttribute("PetFrontCorrection") === true
 			? CFrame.Angles(0, math.pi, 0)
 			: CFrame.identity;
-		const pivotOffset = facingFrame.mul(frontCorrection).VectorToWorldSpace(pet.CenterOffset.mul(scale));
+		// Model:ScaleTo already scales the pivot-to-bounds offset.
+		const pivotOffset = facingFrame.mul(frontCorrection).VectorToWorldSpace(pet.CenterOffset);
 		setPetFacing(pet.Model, world.sub(pivotOffset), facing);
 	};
 
@@ -662,11 +663,13 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Final hold: grouped results hover with their names and counts ---------
 		ok = runPhase(timing.Hold + batch.HoldBonus, frameHook, (_t, elapsed, current) => {
-			const labelProgress = easeOutBack(clamp01(elapsed / 0.32), 0.14);
 			const settle = 1 + 0.035 * math.sin(math.min(1, elapsed / 0.42) * math.pi);
 			for (const pet of pets) {
 				placePet(pet, current, 0, 0, settle);
-				if (pet.AnchorScale) pet.AnchorScale.Scale = labelProgress;
+				if (pet.AnchorScale) {
+					const pump = math.sin(math.pi * clamp01(elapsed / 0.42));
+					pet.AnchorScale.Scale = 1 + 0.15 * pump;
+				}
 				placeLabel(pet, current, true);
 			}
 		});
