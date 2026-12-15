@@ -75,13 +75,13 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   } else if (input.UserInputType === Enum.UserInputType.Keyboard) {
    keys.delete(input.KeyCode);
   }
- }));
+ });
 
  lifecycle.connect(UserInputService.WindowFocusReleased, () => {
   mouseDown = false;
   panning = false;
   keys.clear();
- }));
+ });
 
  lifecycle.connect(UserInputService.InputChanged, (input) => {
   if (!camera) return;
@@ -90,7 +90,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
    position = new Vector3(position.X, position.Y, math.clamp(position.Z + zoom, -12000, -350));
    updateCamera();
   }
- }));
+ });
 
  lifecycle.connect(RunService.PreRender, (dt) => {
   if (!camera) return;
