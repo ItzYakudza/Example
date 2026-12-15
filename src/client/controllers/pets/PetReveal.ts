@@ -176,7 +176,6 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	petName.TextWrapped = true;
 
 	const detailY = nameY + 47;
-	const accent = Theme.rarity[definition.Rarity];
 	const rarityText = string.sub(definition.Rarity, 1, 1).upper() + string.sub(definition.Rarity, 2).lower();
 	const typeLabel = addText(anchor, "PetType", rarityText, WHITE, detailY, 18, 15, Theme.fonts.bold);
 
@@ -199,11 +198,7 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	countStroke.Parent = countBadge;
 	countBadge.Parent = anchor;
 	const rarityGradient = new Instance("UIGradient");
-	rarityGradient.Color = new ColorSequence([
-		new ColorSequenceKeypoint(0, accent.Lerp(WHITE, 0.78)),
-		new ColorSequenceKeypoint(0.48, accent.Lerp(WHITE, 0.48)),
-		new ColorSequenceKeypoint(1, accent.Lerp(WHITE, 0.16)),
-	]);
+	rarityGradient.Color = Theme.rarity[definition.Rarity];
 	rarityGradient.Rotation = 90;
 	rarityGradient.Parent = typeLabel;
 
