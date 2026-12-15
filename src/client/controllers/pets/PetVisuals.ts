@@ -456,7 +456,10 @@ export function fillViewport(viewport: ViewportFrame, petId: string | undefined,
 		camera.Parent = viewport;
 		viewport.CurrentCamera = camera;
 	}
-	world.ClearAllChildren();
+	for (const child of world.GetChildren()) {
+		if (child.IsA("Model")) clearLook(child);
+		child.Destroy();
+	}
 	if (petId === undefined) return;
 
 	const model = createPetModel(petId, variant);
