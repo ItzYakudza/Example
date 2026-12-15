@@ -67,6 +67,12 @@ function easeOutCubic(t: number): number {
 function easeInCubic(t: number): number {
 	return t * t * t;
 }
+function easeInOutCubic(t: number): number {
+	return t < 0.5 ? 4 * t * t * t : 1 - math.pow(-2 * t + 2, 3) / 2;
+}
+function easeOutQuint(t: number): number {
+	return 1 - math.pow(1 - t, 5);
+}
 function playSound(name: HatchSoundName) {
 	const id = HATCH_SOUNDS[name];
 	if (id === "") return;
@@ -314,6 +320,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	hatchModels.Name = "PetHatchModels";
 	hatchModels.Parent = camera;
 	const hiddenParts = new Map<BasePart, number>();
+	let lastOcclusionCheck = 0;
 	const raycastParams = new RaycastParams();
 	raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
 	const excluded: Instance[] = [hatchModels];
@@ -324,6 +331,9 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		hatchModels.Parent = current;
 	};
 	const hideOccluders = (target: Vector3) => {
+		const now = os.clock();
+		if (now - lastOcclusionCheck < 0.075) return;
+		lastOcclusionCheck = now;
 		const origin = Workspace.CurrentCamera?.CFrame.Position;
 		if (!origin) return;
 		const direction = target.sub(origin);
@@ -387,8 +397,9 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		let ok = runPhase(timing.Entrance + stagger * (total - 1), frameHook, (_t, elapsed, current) => {
 			for (let i = 0; i < eggs.size(); i++) {
 				const progress = clamp01((elapsed - i * stagger) / timing.Entrance);
-				const rise = HATCH_LAYOUT.EggRise * (1 - easeOutCubic(progress));
-				placeEgg(eggs[i], current, new Vector3(0, rise, 0), math.max(0.05, easeOutBack(progress, 0.1)), 0, 0);
+				const rise = HATCH_LAYOUT.EggRise * (1 - easeOutQuint(progress));
+				const scale = math.max(0.05, easeOutBack(progress, 0.1));
+				placeEgg(eggs[i], current, new Vector3(0, rise, 0), scale, 0, 0);
 			}
 		});
 		if (!ok) return;
@@ -436,9 +447,13 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		}
 
 		ok = runPhase(timing.Pop + stagger * (total - 1), frameHook, (_t, elapsed, current) => {
-			const flashProgress = clamp01(elapsed / HATCH_VFX.FlashSeconds);
-			ui.Flash.BackgroundTransparency = 1 - HATCH_VFX.FlashOpacity * batch.Flash * math.pow(1 - flashProgress, 2);
-			current.FieldOfView = baseFov - batch.FovPunch * (1 - easeOutCubic(clamp01(elapsed / HATCH_VFX.FovRecoverSeconds)));
+			const flashIn = easeOutCubic(clamp01(elapsed / 0.055));
+			const flashOut = 1 - easeOutCubic(clamp01(elapsed / HATCH_VFX.FlashSeconds));
+			const flashStrength = flashIn * flashOut * HATCH_VFX.FlashOpacity * batch.Flash;
+			ui.Flash.BackgroundTransparency = 1 - flashStrength;
+			const punchIn = easeOutCubic(clamp01(elapsed / 0.09));
+			const punchOut = 1 - easeOutCubic(clamp01(elapsed / HATCH_VFX.FovRecoverSeconds));
+			current.FieldOfView = baseFov - batch.FovPunch * punchIn * punchOut;
 			for (let i = 0; i < pets.size(); i++) {
 				const pet = pets[i];
 				const progress = clamp01((elapsed - i * stagger) / timing.Pop);
@@ -478,7 +493,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			}
 			group.Members.push(pets[i]);
 		}
-		const groupColumns = math.min(groups.size(), math.max(1, math.ceil(math.sqrt(groups.size()))));
+		const groupColumns = columns;
 		const groupRows = math.ceil(groups.size() / groupColumns);
 		const groupDepth = depth;
 		const groupCellOf = (index: number): Vector3 => {
@@ -497,14 +512,14 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Stage two: identical pets converge into one enlarged result ----------
 		ok = runPhase(timing.Combine, frameHook, (t, _elapsed, current) => {
-			const eased = easeOutCubic(t);
+			const eased = easeInOutCubic(t);
 			for (let i = 0; i < groups.size(); i++) {
 				const group = groups[i];
 				const target = groupCellOf(i);
 				for (let j = 0; j < group.Members.size(); j++) {
 					const pet = group.Members[j];
 					pet.Cell = groupStartCells[i][j].Lerp(target, eased);
-					const scale = j === 0 ? 1 + 0.35 * easeOutBack(t, 0.12) : 1 - eased;
+					const scale = j === 0 ? 1 + 0.22 * (easeOutBack(t, 0.08) - t) : 1 - eased;
 					placePet(pet, current, 0, 0, scale);
 				}
 			}
@@ -523,7 +538,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				const label = createLabel(ui.Details, group.Record, group.Definition, group.Members.size(), options.IsNew(group.Record));
 				representative.Anchor = label.Anchor;
 				representative.AnchorScale = label.Scale;
-				representative.AnchorScale.Scale = 1;
 				representative.LabelShown = true;
 			}
 		}
@@ -532,10 +546,12 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Final hold: grouped results hover with their names and counts ---------
 		ok = runPhase(timing.Hold + batch.HoldBonus, frameHook, (_t, elapsed, current) => {
+			const labelProgress = easeOutBack(clamp01(elapsed / 0.24), 0.06);
 			for (const pet of pets) {
 				const bob = math.sin(elapsed * 2.2 + pet.Phase) * HATCH_VFX.HoverAmplitude;
 				const sway = math.sin(elapsed * 1.3 + pet.Phase) * HATCH_VFX.SwayAmplitude;
 				placePet(pet, current, sway, bob, 1);
+				if (pet.AnchorScale) pet.AnchorScale.Scale = labelProgress;
 				placeLabel(pet, current, true);
 			}
 		});
@@ -543,9 +559,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Exit: pets shrink and drop toward the inventory ---------------------
 		runPhase(timing.Exit, frameHook, (t, _elapsed, current) => {
-			const eased = easeInCubic(t);
+			const eased = easeInOutCubic(t);
 			for (const pet of pets) {
-				placePet(pet, current, 0, -HATCH_VFX.ExitDrop * eased, 1 - eased);
+				placePet(pet, current, 0, -HATCH_VFX.ExitDrop * easeInCubic(t), 1 - eased);
+				if (pet.AnchorScale) pet.AnchorScale.Scale = 1 - easeOutCubic(t);
 				placeLabel(pet, current, t < HATCH_VFX.LabelDelay);
 			}
 		});
