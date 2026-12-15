@@ -380,7 +380,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (let i = 0; i < total; i++) {
 			const model = buildEggModel(egg, detailed);
 			model.ScaleTo(eggScale * 0.05);
-			model.Parent = hatchModels
+			model.Parent = hatchModels;
 			eggs.push({ Model: model, Cell: cellOf(i) });
 		}
 
@@ -480,7 +480,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		}
 		const groupColumns = math.min(groups.size(), math.max(1, math.ceil(math.sqrt(groups.size()))));
 		const groupRows = math.ceil(groups.size() / groupColumns);
-		const groupPetSize = eggStuds * HATCH_LAYOUT.PetToEggRatio * 1.35;
 		const groupDepth = depth;
 		const groupCellOf = (index: number): Vector3 => {
 			const row = math.floor(index / groupColumns);
