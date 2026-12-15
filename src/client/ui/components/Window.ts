@@ -136,7 +136,10 @@ export function Window(props: WindowProps) {
 		nextTween.Play();
 	};
 
-	const driverConnection = driver.Changed.Connect((value) => progress(value));
+	const driverConnection = driver.Changed.Connect((value) => {
+		progress(value);
+		aspectRatio.AspectRatio = collapsedAspectRatio + (targetAspectRatio - collapsedAspectRatio) * math.clamp(value, 0, 1);
+	});
 
 	effect(() => {
 		const isVisible = props.visible();
@@ -151,18 +154,25 @@ export function Window(props: WindowProps) {
 		}
 
 		if (isVisible) {
-			playTween(1.12, WINDOW_MOTION.openDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, () => {
-				playTween(1, WINDOW_MOTION.bounceSettleDuration, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out);
-			});
+			playTween(1, WINDOW_MOTION.openDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out);
 		} else {
-			playTween(0, WINDOW_MOTION.closeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+			playTween(0, WINDOW_MOTION.closeDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.In);
 		}
 	});
 
 	const instantClosed = () => props.instantClose?.() ?? false;
 	const layerVisible = () => !instantClosed() && (props.visible() || progress() > 0.01);
-	const scale = () => 0.76 + 0.24 * progress();
-	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 18;
+	const targetAspectRatio = props.size.X.Offset > 0 && props.size.Y.Offset > 0
+		? props.size.X.Offset / props.size.Y.Offset
+		: 1.35;
+	// Pet Simulator-style reveal: preserve the window width and unfold its height through UIAspectRatioConstraint.
+	const collapsedAspectRatio = targetAspectRatio * 3.2;
+	const aspectRatio = create("UIAspectRatioConstraint")({
+		AspectRatio: collapsedAspectRatio,
+		DominantAxis: Enum.DominantAxis.Width,
+		AspectType: Enum.AspectType.FitWithinMaxSize,
+	});
+	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 8;
 
 	effect(() => {
 		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
@@ -231,7 +241,7 @@ export function Window(props: WindowProps) {
 		BorderSizePixel: 0,
 		Active: props.active ?? true,
 		ZIndex: 1,
-		[0]: create("UIScale")({ Scale: scale }),
+		[0]: aspectRatio,
 		...windowKids,
 	});
 
