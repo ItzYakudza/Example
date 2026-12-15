@@ -1,6 +1,6 @@
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { Players, RunService, TweenService, UserInputService } from "@rbxts/services";
+import { Players, RunService, UserInputService } from "@rbxts/services";
 import { getDevice } from "shared/utils/GetDevice";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
@@ -34,6 +34,7 @@ import {
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { Badge } from "client/ui/components/Badge";
+import { Connector } from "shared/Connector";
 
 // Строгие пропорции правильного Flat-Top шестиугольника (Width = Height * 2 / sqrt(3))
 const HEX_HEIGHT = 175;
@@ -349,6 +350,7 @@ function UpgradeNodeCard(
 	selectedCategoryForNode: (id: UpgradeCategoryId) => void,
 	onAppearComplete: () => void,
 ) {
+	const lifecycle = new Connector();
 	const revealProgressTarget = source(0);
 	const [revealProgress] = tween(revealProgressTarget, UPGRADE_MOTION.nodeRevealDuration);
 	const buttonAnimation = useButtonAnimation();
@@ -363,6 +365,7 @@ function UpgradeNodeCard(
 	cleanup(() => {
 		alive = false;
 		generation++;
+		lifecycle.dispose();
 	});
 
 	effect(() => {
@@ -379,7 +382,7 @@ function UpgradeNodeCard(
 		wasVisible = true;
 		const token = ++generation;
 		revealProgressTarget(0);
-		task.delay(appearDelay, () => {
+		lifecycle.delay(appearDelay, () => {
 			if (!alive || token !== generation || !state.visible()) return;
 			revealStarted = true;
 			revealProgressTarget(1);
@@ -760,7 +763,7 @@ function UpgradeNodeCard(
 		if (def && previousLevel < state.targetLevel && currentLevel >= state.targetLevel) {
 			const purchaseCost = upgradeTierCost(def, state.nodeLevel, previousLevel);
 			revealProgressTarget(1.18);
-			task.delay(0.2, () => {
+			lifecycle.delay(0.2, () => {
 				if (alive) revealProgressTarget(1);
 			});
 
@@ -768,7 +771,7 @@ function UpgradeNodeCard(
 			purchaseText("-" + formatGrouped(purchaseCost));
 			textVisible(true);
 			textTarget(1);
-			task.delay(0.5, () => {
+			lifecycle.delay(0.5, () => {
 				if (!alive) return;
 				textVisible(false);
 			});
@@ -780,6 +783,7 @@ function UpgradeNodeCard(
 }
 
 function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay = 0) {
+	const lifecycle = new Connector();
 	const revealProgressTarget = source(0);
 	const [revealProgress] = tween(revealProgressTarget, UPGRADE_MOTION.nodeRevealDuration);
 
@@ -789,6 +793,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 
 	cleanup(() => {
 		alive = false;
+		lifecycle.dispose();
 	});
 
 	effect(() => {
@@ -802,7 +807,7 @@ function MysteryNodeCard(position: Vector2, visible: () => boolean, appearDelay 
 		if (wasVisible) return;
 		wasVisible = true;
 		const generation = ++revealGeneration;
-		task.delay(appearDelay, () => {
+		lifecycle.delay(appearDelay, () => {
 			if (!alive || !visible() || generation !== revealGeneration) return;
 			revealProgressTarget(1);
 		});
@@ -955,19 +960,15 @@ function buildMap(
 		const hubCenterY = CANVAS_PADDING - metrics.minY;
 		let hubHovered = false;
 		let hubPressed = false;
-		let hubScaleTween: Tween | undefined;
+		let hubScaleScope = new Connector();
 		const hubScale = create("UIScale")({ Scale: 1 });
 		const animateHub = () => {
-			hubScaleTween?.Cancel();
-			hubScaleTween?.Destroy();
+			hubScaleScope.dispose();
+			hubScaleScope = new Connector();
 			const scale = hubPressed ? 0.9 : hubHovered ? 1.06 : 1;
-			hubScaleTween = TweenService.Create(
-				hubScale,
-				new TweenInfo(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				{ Scale: scale },
-			);
-			hubScaleTween.Play();
+			hubScaleScope.tween(hubScale, new TweenInfo(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale: scale });
 		};
+		cleanup(() => hubScaleScope.dispose());
 		const hubAction = FeatureButton({
 			name: "HubAction",
 			size: UDim2.fromOffset(HEX_WIDTH, HEX_HEIGHT),
