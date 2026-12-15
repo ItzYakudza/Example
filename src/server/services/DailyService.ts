@@ -3,6 +3,7 @@ import { Network } from "shared/network/Network";
 import { DailyResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
 import { rewardClickAmount } from "shared/config/Economy";
+import { flattenPetStacks } from "shared/data/PetStacks";
 import { DAILY_REWARDS, dailyState } from "shared/config/Daily";
 import { PlayerDataService } from "server/services/PlayerDataService";
 
@@ -33,7 +34,7 @@ export const DailyService: ServiceModule & {
 		const gems = reward.Gems !== undefined ? math.floor(reward.Gems * state.Bonus) : 0;
 		let clicks = 0;
 		if (reward.ClickBurst !== undefined) {
-			const perClick = rewardClickAmount(data.Rebirths, data.Upgrades.ClickPower ?? 0, data.Pets ?? []);
+			const perClick = rewardClickAmount(data.Rebirths, data.Upgrades.ClickPower ?? 0, flattenPetStacks(data.Pets));
 			clicks = perClick * reward.ClickBurst * state.Bonus;
 		}
 
