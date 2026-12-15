@@ -279,7 +279,7 @@ function emitBurst(parent: Instance, position: Vector3, color: Color3, count: nu
 	flash.Name = "BurstFlash";
 	flash.Shape = Enum.PartType.Ball;
 	flash.Size = new Vector3(0.2, 0.2, 0.2);
-	flash.CFrame = CFrame.new(position);
+	flash.CFrame = CFrame.lookAt(position, position.add(Vector3.zAxis));
 	flash.Color = WHITE;
 	flash.Material = Enum.Material.Neon;
 	flash.Transparency = 0.08;
@@ -320,7 +320,7 @@ function emitShellFragments(parent: Instance, position: Vector3, color: Color3) 
 		fragment.Size = new Vector3(0.55, 0.42, 0.2);
 		fragment.Color = color;
 		fragment.Material = Enum.Material.SmoothPlastic;
-		fragment.CFrame = CFrame.new(position).mul(CFrame.lookAt(Vector3.zero, direction));
+		fragment.CFrame = CFrame.lookAt(position, position.add(direction));
 		fragment.Anchored = false;
 		fragment.CanCollide = false;
 		fragment.CanTouch = false;
