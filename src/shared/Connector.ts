@@ -169,9 +169,19 @@ export class Connector {
 		return this.add(() => RunService.UnbindFromRenderStep(name));
 	}
 
-	/** Own an Instance and destroy it with this scope. */
+	/** Own an Instance and remove it from this scope if it is destroyed manually. */
 	instance<T extends Instance>(value: T): T {
-		this.add(() => value.Destroy());
+		let forget = () => {};
+		let destroying: RBXScriptConnection;
+		destroying = value.Destroying.Connect(() => {
+			destroying.Disconnect();
+			forget();
+		});
+		const registration = this.register(() => {
+			destroying.Disconnect();
+			value.Destroy();
+		});
+		forget = registration.Forget;
 		return value;
 	}
 
