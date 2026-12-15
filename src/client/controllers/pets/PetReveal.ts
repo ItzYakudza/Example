@@ -378,7 +378,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const model = createPetModel(record.PetId, record.Variant);
 			preparePet(model);
 			fitToSize(model, eggStuds * HATCH_LAYOUT.PetToEggRatio);
-			applyVariantOverlay(model, record.Variant ?? "Normal");
+			applyVariantOverlay(model, record.Variant ?? "Normal", false);
 			const effectRarity = definition ? hatchEffectRarity(definition.Rarity, record.Variant, record.Shiny) : "Common";
 			const effect = HATCH_EMPHASIS[effectRarity];
 			addHighlight(model, true, REVEAL_HIGHLIGHT_LIMIT);
