@@ -118,15 +118,15 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 			const oldLabel = makeGlyph(cell, oldCharacter, 0);
 			const nextLabel = makeGlyph(cell, nextCharacter, -direction);
 
-			TweenService.Create(oldLabel, new TweenInfo(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+			lifecycle.tween(oldLabel, new TweenInfo(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 				Position: UDim2.fromScale(0, direction),
-			}).Play();
+			});
 
-			TweenService.Create(nextLabel, new TweenInfo(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			lifecycle.tween(nextLabel, new TweenInfo(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
 				Position: UDim2.fromScale(0, 0),
-			}).Play();
+			});
 
-			task.delay(duration, () => {
+			lifecycle.delay(duration, () => {
 				if (alive && nextLabel.Parent === cell) oldLabel.Destroy();
 			});
 		}
