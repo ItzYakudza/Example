@@ -292,6 +292,24 @@ function emitBurst(parent: Instance, position: Vector3, color: Color3, count: nu
 	return holder;
 }
 
+function addRarityParticles(model: Model) {
+	const primary = model.PrimaryPart;
+	if (!primary) return;
+	const stars = new Instance("ParticleEmitter");
+	stars.Name = "HatchRarityStars";
+	stars.Texture = "rbxasset://textures/particles/sparkles_main.dds";
+	stars.Rate = 4;
+	stars.Lifetime = new NumberRange(0.7, 1.1);
+	stars.Speed = new NumberRange(0.4, 1.1);
+	stars.SpreadAngle = new Vector2(180, 180);
+	stars.Size = new NumberSequence([new NumberSequenceKeypoint(0, 0.3), new NumberSequenceKeypoint(1, 0)]);
+	stars.LightEmission = 1;
+	stars.Rotation = new NumberRange(0, 360);
+	stars.RotSpeed = new NumberRange(-65, 65);
+	stars.Color = new ColorSequence(Color3.fromRGB(255, 235, 145), Color3.fromRGB(255, 255, 255));
+	stars.Parent = primary;
+}
+
 function emitShellFragments(parent: Instance, position: Vector3, color: Color3) {
 	for (let i = 0; i < 3; i++) {
 		const angle = (math.pi * 2 * i) / 3;
@@ -510,6 +528,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const effectRarity = definition ? hatchEffectRarity(definition.Rarity, record.Variant, record.Shiny) : "Common";
 			const effect = HATCH_EMPHASIS[effectRarity];
 			addHighlight(model, true, REVEAL_HIGHLIGHT_LIMIT);
+			if (definition?.Rarity === "Legendary") addRarityParticles(model);
 
 			const [bounds] = model.GetBoundingBox();
 			const centerOffset = model.GetPivot().PointToObjectSpace(bounds.Position);
