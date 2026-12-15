@@ -203,7 +203,7 @@ function sendHatchResult(player: Player, success: boolean, message: string, eggI
 
 export const PetService: ServiceModule & {
 	/** `choice` is the hatch button (1..HATCH_BUTTON_COUNT); the server decides how many eggs that means. */
-	hatch(player: Player, eggId: string, choice: number): void;
+	hatch(player: Player, eggId: string, choice: number, requestToken: number): void;
 	buyGemEgg(player: Player, offerId: string): void;
 	setEquipped(player: Player, instanceId: string, equipped: boolean): void;
 	setLocked(player: Player, instanceId: string, locked: boolean): void;
