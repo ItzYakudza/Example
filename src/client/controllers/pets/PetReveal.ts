@@ -515,6 +515,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			for (let j = 1; j < group.Members.size(); j++) {
 				const duplicate = group.Members[j];
 				duplicate.Anchor?.Destroy();
+				clearLook(duplicate.Model);
 				duplicate.Model.Destroy();
 			}
 			const countBadge = representative.Anchor?.FindFirstChild("CountBadge");
