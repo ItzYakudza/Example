@@ -54,13 +54,6 @@ function clamp01(value: number): number {
 	return math.clamp(value, 0, 1);
 }
 
-/** Overshooting ease: `overshoot` is how far past 1 the value travels (0.12 = 12%). */
-function easeOutBack(t: number, overshoot: number): number {
-	const c1 = overshoot * 17;
-	const c3 = c1 + 1;
-	const p = t - 1;
-	return 1 + c3 * p * p * p + c1 * p * p;
-}
 function easeOutCubic(t: number): number {
 	return 1 - math.pow(1 - t, 3);
 }
@@ -270,6 +263,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	// Camera-space layout uses the actual visible plane at a fixed depth.
 	const aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1);
 	const depth = HATCH_LAYOUT.Depth;
+	const baseFov = camera.FieldOfView;
 	const visibleHeight = 2 * depth * math.tan(math.rad(baseFov) / 2);
 	const visibleWidth = visibleHeight * aspect;
 	const safeWidth = visibleWidth * 0.82;
@@ -393,7 +387,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Egg wobble: six increasingly fast side-to-side swings -----------------
 		const wobbleDuration = options.Fast ? 0.72 : 1.2;
-		ok = runPhase(wobbleDuration, frameHook, (t, elapsed, current) => {
+		let ok = runPhase(wobbleDuration, frameHook, (t, elapsed, current) => {
 			const frequency = 12 + 23 * t;
 			const amplitude = math.rad(8 + 16 * t);
 			const roll = math.sin(elapsed * frequency) * amplitude;
