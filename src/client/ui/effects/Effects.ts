@@ -315,7 +315,7 @@ export const Effects = {
 
 		const total = math.clamp(math.floor(count), 1, 18);
 		for (let i = 0; i < total; i++) {
-			task.delay(i * 0.075, () => {
+			task.delay(i * 0.055, () => {
 				const parent = layer;
 				if (!parent || !parent.Parent || !gemIcon.Parent) return;
 
@@ -335,10 +335,10 @@ export const Effects = {
 				});
 				piece.Parent = parent;
 
-				const appear = TweenService.Create(piece, new TweenInfo(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-					Size: UDim2.fromOffset(72, 72),
+				const appear = TweenService.Create(piece, new TweenInfo(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Size: UDim2.fromOffset(76, 76),
 					ImageTransparency: 0,
-					Rotation: initialRotation + rng.NextInteger(-4, 4),
+					Rotation: initialRotation + rng.NextInteger(-3, 3),
 				});
 				appear.Play();
 				let appearConnection: RBXScriptConnection;
@@ -347,20 +347,21 @@ export const Effects = {
 					appear.Destroy();
 					if (piece.Parent !== parent || !gemIcon.Parent) return;
 
-					task.delay(0.14, () => {
+					task.delay(0.07, () => {
 						if (piece.Parent !== parent || !gemIcon.Parent) return;
 						const currentIconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
 						const destination = Effects.screenPosition(currentIconCenter);
-						const flightDuration = 1.05;
-						const flight = TweenService.Create(piece, new TweenInfo(flightDuration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+						const flightDuration = 0.82;
+						const flight = TweenService.Create(piece, new TweenInfo(flightDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 							Position: destination,
-							Size: UDim2.fromOffset(32, 32),
+							Size: UDim2.fromOffset(30, 30),
+							Rotation: initialRotation + rng.NextInteger(-10, 10),
 					});
 						flight.Play();
 
-						task.delay(flightDuration - 0.18, () => {
+						task.delay(flightDuration - 0.14, () => {
 							if (piece.Parent !== parent) return;
-							TweenService.Create(piece, new TweenInfo(0.18, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+							TweenService.Create(piece, new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 								ImageTransparency: 1,
 							}).Play();
 						});
