@@ -1,7 +1,7 @@
 import { RunService, TweenService } from "@rbxts/services";
 
 type Cleanup = () => void;
-type Callback = (...args: any[]) => void;
+type Callback = (...args: unknown[]) => void;
 
 /**
  * Owns connections, tweens, tasks and other disposable resources.
@@ -12,7 +12,7 @@ export class Connector {
 	private nextId = 0;
 	private readonly cleanups = new Map<number, Cleanup>();
 
-	get connected(): boolean {
+	isConnected(): boolean {
 		return this.active;
 	}
 
