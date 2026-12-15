@@ -222,7 +222,7 @@ function resolveStyle(background: Color3, outline: Color3, rarity: Color3, backg
 		strokeColor: outline,
 		strokeThickness: 3,
 		rarityColor: rarity,
-		corner: 14,
+		corner: 8,
 		paddingX: 16,
 		paddingY: 9,
 		gap: 3,
@@ -771,6 +771,8 @@ export class OverlayObject {
 		} else {
 			for (const entry of this.entries) this.instantiate(entry);
 		}
+		const rarityOutline = surface.FindFirstChild("RarityOutline");
+		if (rarityOutline?.IsA("UIStroke")) rarityOutline.Enabled = this.entries.some(entry => entry.name === "Rarity");
 		this.RefreshAll();
 		this.refreshDividers();
 
