@@ -32,6 +32,7 @@ interface HatchedPet {
 	CenterOffset: Vector3;
 	Effect: HatchEmphasis;
 	Cell: Vector3;
+	CellSize: number;
 	Phase: number;
 	Anchor?: Frame;
 	AnchorScale?: UIScale;
@@ -437,7 +438,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const bottom = bounds.Position.sub(new Vector3(0, size.Y * 0.5, 0));
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
 		const petDepth = math.max(0.1, -pet.Cell.Z);
-		const cellWidth = current.ViewportSize.X * grid.cellSize / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
+		const cellWidth = current.ViewportSize.X * pet.CellSize / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
 		pet.Anchor.Size = UDim2.fromOffset(math.max(64, math.min(LABEL_SIZE.X * 1.7, cellWidth * 0.96)), pet.Anchor.Size.Y.Offset);
 		pet.Anchor.Visible = visible && onScreen && point.Z > 0;
 		pet.Anchor.Position = UDim2.fromOffset(point.X, point.Y + 4);
@@ -512,6 +513,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				CenterOffset: centerOffset,
 				Effect: effect,
 				Cell: cellOf(i),
+				CellSize: grid.cellSize,
 				Phase: i * 1.3,
 				LabelShown: false,
 				Anchor: label?.Anchor,
@@ -605,6 +607,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 					pet.Cell = groupStartCells[i][j].Lerp(target, eased);
 					const scale = j === 0 ? 1 + (groupScaleFactor - 1) * easeOutBack(t, 0.14) : 1 - eased;
 					placePet(pet, current, (1 - eased) * 0.35, 0, scale);
+					if (pet.AnchorScale) pet.AnchorScale.Scale = j === 0 ? 1 : 1 - eased;
+					placeLabel(pet, current, true);
 				}
 			}
 		});
@@ -622,6 +626,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const nameLabel = representative.Anchor?.FindFirstChild("PetName");
 			if (nameLabel && nameLabel.IsA("TextLabel")) nameLabel.Text = string.format("%s x%d", group.Definition?.Name ?? group.Record.PetId, group.Members.size());
 			representative.Cell = groupCellOf(i);
+			representative.CellSize = groupGrid.cellSize;
 			representative.BaseScale *= groupScaleFactor;
 			groupedPets.push(representative);
 			representative.LabelShown = representative.Anchor !== undefined;
