@@ -464,8 +464,31 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const groupCellOf = groupGrid.cell;
 
 		const groupScaleFactor = groupGrid.modelSize / grid.modelSize;
+		const groupStartCells: Vector3[][] = [];
+		for (let i = 0; i < groups.size(); i++) {
+			const cells: Vector3[] = [];
+			for (const member of groups[i].Members) cells.push(member.Cell);
+			groupStartCells.push(cells);
+		}
 
-		// Stage two is displayed immediately without a convergence animation.
+		// Stage two: identical pets converge into their grouped positions.
+		ok = runPhase(options.Fast ? timing.Combine * 0.8 : timing.Combine, frameHook, (t, _elapsed, current) => {
+			const eased = easeOutCubic(t);
+			for (let i = 0; i < groups.size(); i++) {
+				const group = groups[i];
+				const target = groupCellOf(i);
+				for (let j = 0; j < group.Members.size(); j++) {
+					const pet = group.Members[j];
+					pet.Cell = groupStartCells[i][j].Lerp(target, eased);
+					const scale = j === 0 ? 1 + (groupScaleFactor - 1) * eased : 1 - eased;
+					placePet(pet, current, 0, 0, scale);
+					if (pet.AnchorScale) pet.AnchorScale.Scale = j === 0 ? eased : 1 - eased;
+					placeLabel(pet, current, j === 0);
+				}
+			}
+		});
+		if (!ok) return;
+
 		const groupedPets: HatchedPet[] = [];
 		for (let i = 0; i < groups.size(); i++) {
 			const group = groups[i];
