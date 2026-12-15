@@ -2,7 +2,6 @@ import { cleanup } from "@rbxts/vide";
 import { EventsController } from "client/controllers/EventsController";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { Effects } from "client/ui/effects/Effects";
-import { CURRENCIES_ANCHORS } from "client/ui/screens/Currencies";
 import { Assets } from "client/ui/theme/Assets";
 import { clickAreaPosition } from "client/ui/utils/ClickAreaPosition";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -31,7 +30,7 @@ export function connectFeedback() {
 		const key = action.Path[0];
 
 		if (key === "Gems") {
-			Effects.gemReward(Assets.gem, delta, CURRENCIES_ANCHORS.gems);
+			Effects.gemReward(Assets.gem, delta);
 		} else if (key === "Rebirths") {
 			Effects.flash();
 			Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, -60), 16);
