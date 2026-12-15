@@ -349,47 +349,25 @@ export const Effects = {
 
 					task.delay(0.14, () => {
 						if (piece.Parent !== parent || !gemIcon.Parent) return;
-						const startCenter = piece.AbsolutePosition.add(piece.AbsoluteSize.div(2));
-						const endCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
-						const arcCenter = startCenter.add(endCenter).div(2).add(new Vector2(
-							rng.NextInteger(-36, 36),
-							-rng.NextInteger(70, 125),
-						));
-						const arcPosition = Effects.screenPosition(arcCenter);
-						const firstLeg = TweenService.Create(piece, new TweenInfo(0.46, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-							Position: arcPosition,
-							Rotation: piece.Rotation + rng.NextInteger(-12, 12),
-							Size: UDim2.fromOffset(64, 64),
-						});
-						firstLeg.Play();
-						let firstConnection: RBXScriptConnection;
-						firstConnection = firstLeg.Completed.Connect(() => {
-							firstConnection.Disconnect();
-							firstLeg.Destroy();
-							if (piece.Parent !== parent || !gemIcon.Parent) return;
-
-							const currentIconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
-							const finalDestination = Effects.screenPosition(currentIconCenter);
-							const finalLegDuration = 0.44;
-							const finalLeg = TweenService.Create(piece, new TweenInfo(finalLegDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-								Position: finalDestination,
-								Size: UDim2.fromOffset(28, 28),
-								Rotation: piece.Rotation + rng.NextInteger(-18, 18),
-							});
-							finalLeg.Play();
-
-							task.delay(finalLegDuration - 0.16, () => {
-								if (piece.Parent !== parent) return;
-								TweenService.Create(piece, new TweenInfo(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-									ImageTransparency: 1,
-								}).Play();
-							});
-							finalLeg.Completed.Once(() => {
-								finalLeg.Destroy();
-								if (piece.Parent) piece.Destroy();
-							});
-						});
+						const currentIconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
+						const destination = Effects.screenPosition(currentIconCenter);
+						const flightDuration = 1.05;
+						const flight = TweenService.Create(piece, new TweenInfo(flightDuration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+							Position: destination,
+							Size: UDim2.fromOffset(32, 32),
 					});
+						flight.Play();
+
+						task.delay(flightDuration - 0.18, () => {
+							if (piece.Parent !== parent) return;
+							TweenService.Create(piece, new TweenInfo(0.18, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+								ImageTransparency: 1,
+							}).Play();
+						});
+						flight.Completed.Once(() => {
+							flight.Destroy();
+							if (piece.Parent) piece.Destroy();
+						});					});
 				});
 			});
 		}
