@@ -432,7 +432,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		// -- Stage one: show every rolled pet separately --------------------------
 		if (hasDuplicates) {
 			ok = runPhase(options.Fast ? timing.IndividualHold : math.max(timing.IndividualHold, 0.62), frameHook, (_t, _elapsed, current) => {
-				ui.Flash.BackgroundTransparency = 1;
 				for (const pet of pets) {
 					placePet(pet, current, 0, 0, 1);
 					if (pet.AnchorScale) pet.AnchorScale.Scale = 0;
