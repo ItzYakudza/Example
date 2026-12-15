@@ -199,14 +199,14 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	}
 	const variant = record.Variant ?? "Normal";
 	const variantPrefix = variant === "Gold" ? "Golden" : variant;
-	const name = variant !== "Normal" ? `${variantPrefix} ${definition.Name}` : definition.Name;
-	addText(anchor, "PetName", name, WHITE, isNew ? 21 : 0, 34, 27, Theme.fonts.display);
+	const nameParts: string[] = [];
+	if (record.Shiny) nameParts.push("Shiny");
+	if (variant !== "Normal") nameParts.push(variantPrefix);
+	nameParts.push(definition.Name);
+	addText(anchor, "PetName", nameParts.join(" "), WHITE, isNew ? 21 : 0, 34, 27, Theme.fonts.display);
 
-	const tags: string[] = [];
-	if (record.Shiny) tags.push("SHINY");
-	tags.push(string.upper(definition.Rarity));
 	const accent = Theme.rarity[definition.Rarity];
-	const typeLabel = addText(anchor, "PetType", tags.join(" • "), accent, isNew ? 56 : 38, 24, 18, Theme.fonts.bold);
+	const typeLabel = addText(anchor, "PetType", string.upper(definition.Rarity), accent, isNew ? 56 : 38, 24, 18, Theme.fonts.bold);
 
 	const countBadge = new Instance("TextLabel");
 	countBadge.Name = "CountBadge";
@@ -230,15 +230,14 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	countStroke.Thickness = 2;
 	countStroke.Parent = countBadge;
 	countBadge.Parent = anchor;
-	if (definition.Rarity === "Rare" || definition.Rarity === "Epic" || definition.Rarity === "Legendary") {
-		const gradient = new Instance("UIGradient");
-		gradient.Color = definition.Rarity === "Rare"
-			? new ColorSequence(Color3.fromRGB(110, 205, 255), Color3.fromRGB(100, 115, 255))
-			: definition.Rarity === "Epic"
-				? new ColorSequence(Color3.fromRGB(225, 125, 255), Color3.fromRGB(125, 95, 255))
-				: new ColorSequence(Color3.fromRGB(255, 230, 125), Color3.fromRGB(255, 145, 65));
-		gradient.Parent = typeLabel;
-	}
+	const rarityGradient = new Instance("UIGradient");
+	rarityGradient.Color = new ColorSequence([
+		new ColorSequenceKeypoint(0, accent.Lerp(WHITE, 0.78)),
+		new ColorSequenceKeypoint(0.48, accent.Lerp(WHITE, 0.48)),
+		new ColorSequenceKeypoint(1, accent.Lerp(WHITE, 0.16)),
+	]);
+	rarityGradient.Rotation = 90;
+	rarityGradient.Parent = typeLabel;
 
 	anchor.Parent = details;
 	return { Anchor: anchor, Scale: scale };
