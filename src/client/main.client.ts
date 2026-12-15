@@ -1,8 +1,11 @@
 // client/main.client.ts
 import { Players } from "@rbxts/services";
+import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
 import { Bootstrap } from "shared/Bootstrap";
 import { mountApp } from "client/ui/App";
+
+const lifecycle = new Connector();
 
 // Remove Roblox's default character sound controller from PlayerScripts, including respawns.
 const playerScripts = Players.LocalPlayer.WaitForChild("PlayerScripts");
@@ -11,22 +14,21 @@ const removeDefaultCharacterSounds = (child: Instance) => {
 		child.Destroy();
 	}
 };
-playerScripts.ChildAdded.Connect(removeDefaultCharacterSounds);
+lifecycle.connect(playerScripts.ChildAdded, removeDefaultCharacterSounds);
 for (const child of playerScripts.GetChildren()) removeDefaultCharacterSounds(child);
 
-// 1. Bootstrap controllers
+// Bootstrap controllers and mount the UI once their listeners are registered.
 const controllersFolder = script.Parent!.WaitForChild("controllers") as Folder;
 const loadTime = Bootstrap.load(controllersFolder);
-
-// Mount immediately after controller listeners are registered. Snapshot loading can yield,
-// but it must not block the first UI frame.
 const destroyUi = mountApp();
+lifecycle.add(destroyUi);
 print("[Client] UI layer mounted (Vide)");
 
 // Load the authoritative snapshot independently from UI startup.
 const SNAPSHOT_ATTEMPTS = 3;
-task.spawn(() => {
+lifecycle.spawn(() => {
 	for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS; attempt++) {
+		if (!lifecycle.connected) return;
 		const [ok, received] = pcall(() => Network.invokeServer("RequestDataSnapshot"));
 		if (ok && received === true) {
 			print("[Client] Data snapshot requested successfully");
@@ -36,6 +38,11 @@ task.spawn(() => {
 		if (attempt < SNAPSHOT_ATTEMPTS) task.wait(1);
 	}
 	warn("[Client] RequestDataSnapshot failed — server session not ready in time");
+});
+
+lifecycle.once(script.Destroying, () => {
+	lifecycle.dispose();
+	Bootstrap.stop();
 });
 
 export { destroyUi };
