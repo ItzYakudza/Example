@@ -87,7 +87,7 @@ export const PurchaseController: ServiceModule & {
    callback(undefined);
    return;
   }
-  task.spawn(() => {
+  lifecycle.spawn(() => {
    const [ok, result] = pcall(() => MarketplaceService.GetProductInfo(def.ProductId, Enum.InfoType.Product));
    callback(ok && result !== undefined ? (result as ProductInfo).PriceInRobux : undefined);
   });
