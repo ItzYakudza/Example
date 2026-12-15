@@ -46,7 +46,7 @@ interface RevealUi {
 
 const WHITE = Color3.fromRGB(255, 255, 255);
 const COLOR_NEW = Color3.fromRGB(255, 225, 90);
-const LABEL_SIZE = new Vector2(240, 84);
+const LABEL_SIZE = new Vector2(220, 62);
 const SHARD_GRAVITY = new Vector3(0, -HATCH_VFX.ShardGravity, 0);
 
 // ---------------------------------------------------------------------------
@@ -69,10 +69,6 @@ function easeOutCubic(t: number): number {
 function easeInCubic(t: number): number {
 	return t * t * t;
 }
-function randomRange(minimum: number, maximum: number): number {
-	return minimum + math.random() * (maximum - minimum);
-}
-
 function playSound(name: HatchSoundName) {
 	const id = HATCH_SOUNDS[name];
 	if (id === "") return;
@@ -129,6 +125,14 @@ function addText(parent: Instance, name: string, text: string, color: Color3, y:
 	label.BackgroundTransparency = 1;
 	label.Text = text;
 	label.TextSize = size;
+	label.TextScaled = true;
+	label.TextWrapped = true;
+	label.TextXAlignment = Enum.TextXAlignment.Center;
+	label.TextYAlignment = Enum.TextYAlignment.Center;
+	const textConstraint = new Instance("UITextSizeConstraint");
+	textConstraint.MinTextSize = 8;
+	textConstraint.MaxTextSize = size;
+	textConstraint.Parent = label;
 	label.FontFace = font;
 	label.TextColor3 = color;
 	label.ZIndex = 6;
@@ -182,15 +186,15 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	scale.Scale = 0;
 	scale.Parent = anchor;
 
-	if (isNew) addText(anchor, "NewBadge", HATCH_TEXT.New, COLOR_NEW, 0, 22, 22, Theme.fonts.display);
-	addText(anchor, "PetName", `${definition.Name} x${count}`, WHITE, 22, 32, 28, Theme.fonts.display);
+	if (isNew) addText(anchor, "NewBadge", HATCH_TEXT.New, COLOR_NEW, 0, 18, 16, Theme.fonts.display);
+	addText(anchor, "PetName", `${definition.Name} x${count}`, WHITE, 18, 26, 22, Theme.fonts.display);
 
 	const tags: string[] = [];
 	if (record.Variant !== "Normal") tags.push(string.upper(record.Variant));
 	if (record.Shiny) tags.push("SHINY");
 	tags.push(string.upper(definition.Rarity));
 	const accent = record.Variant !== "Normal" ? variantColor(record.Variant) : Theme.rarity[definition.Rarity];
-	addText(anchor, "PetType", tags.join(" • "), accent, 56, 22, 18, Theme.fonts.bold);
+	addText(anchor, "PetType", tags.join(" • "), accent, 44, 18, 14, Theme.fonts.bold);
 
 	anchor.Parent = details;
 	return { Anchor: anchor, Scale: scale };
@@ -325,8 +329,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const pivot = pet.Model.GetPivot();
 		const bottom = pivot.Position.sub(new Vector3(0, getExtents(pet.Model).Y * 0.58, 0));
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
+		const cellWidth = current.ViewportSize.X * spacing / (2 * depth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
+		pet.Anchor.Size = UDim2.fromOffset(math.max(56, math.min(LABEL_SIZE.X, cellWidth * 0.88)), LABEL_SIZE.Y);
 		pet.Anchor.Visible = visible && onScreen && point.Z > 0;
-		pet.Anchor.Position = UDim2.fromOffset(point.X, point.Y + 6);
+		pet.Anchor.Position = UDim2.fromOffset(point.X, point.Y + 4);
 	};
 
 	try {
@@ -356,7 +362,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		if (rarityRank(batchRarity) >= rarityRank("Epic")) playSound("Rare");
 
 		const particlesPerEgg = math.clamp(math.floor(HATCH_VFX.BurstParticleBudget / total), 2, HATCH_VFX.BurstParticlesPerEgg);
-		const shardsPerEgg = math.clamp(math.floor(HATCH_VFX.ShardBudget / total), 2, HATCH_VFX.ShardsPerEgg);
 		for (const entry of eggs) {
 			const origin = entry.Model.GetPivot().Position;
 			bursts.push(emitBurst(burstCamera, origin, egg.Color, particlesPerEgg));
