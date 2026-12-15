@@ -1,7 +1,7 @@
 import { RunService, TweenService } from "@rbxts/services";
 
 type Cleanup = () => void;
-type Callback = (...args: unknown[]) => void;
+type Callback = (...args: never[]) => void;
 
 /**
  * Owns connections, tweens, tasks and other disposable resources.
