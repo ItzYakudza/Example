@@ -16,6 +16,10 @@ export class Signal<A extends unknown[] = []> {
 		};
 	}
 
+	clear() {
+		this.listeners.clear();
+	}
+
 	fire(...args: A) {
 		for (const listener of [...this.listeners]) {
 			task.spawn(listener, ...args);
