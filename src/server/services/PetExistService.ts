@@ -5,6 +5,7 @@ import { PetRecord, PetVariant } from "shared/data/PlayerData";
 
 const SHARD_COUNT = 16;
 const CACHE_SECONDS = 10;
+const FLUSH_INTERVAL_SECONDS = 60;
 const STORE = DataStoreService.GetDataStore("GlobalPetExist_v1");
 
 interface PetExistShard {
@@ -12,6 +13,10 @@ interface PetExistShard {
  Pets: Record<string, string>;
 }
 const cache = new Map<string, { Count: number; ExpiresAt: number }>();
+
+interface PendingPetUpdate { Key: string; Active: boolean }
+const pendingUpdates = new Map<string, PendingPetUpdate>();
+let flushRunning = false;
 const shardSnapshotReady = new Instance("BindableEvent");
 let shardSnapshot: PetExistShard[] | undefined;
 let shardSnapshotExpiresAt = 0;
@@ -94,60 +99,106 @@ function normalize(value: unknown): PetExistShard {
  };
 }
 
-export const PetExistService: ServiceModule & {
- register(pet: PetRecord): boolean;
- unregister(pet: PetRecord): boolean;
- getCount(petId: string, variant: PetVariant, shiny: boolean): number | undefined;
- update(id: string, key: string, active: boolean): boolean;
-} = {
- Id: "PetExistService",
- Init() {
-  Network.onServerInvoke("GetPetExist", (_player, petId, variant, shiny) => this.getCount(petId, variant, shiny));
- },
- register(pet) { return this.update(pet.Id, variantKey(pet), true); },
- unregister(pet) { return this.update(pet.Id, variantKey(pet), false); },
- update(id, key, active) {
-  const storageKey = shardName(shardIndex(id));
-  for (let attempt = 0; attempt < 3; attempt++) {
-   const [ok, result] = pcall(() => STORE.UpdateAsync(storageKey, current => {
-    const data = normalize(current);
-    const previous = data.Pets[id];
-    if (active && previous === undefined) {
-     data.Pets[id] = key;
-     data.Counts[key] = (data.Counts[key] ?? 0) + 1;
-    } else if (active && previous !== key) {
-     data.Counts[previous] = math.max(0, (data.Counts[previous] ?? 0) - 1);
-     data.Counts[key] = (data.Counts[key] ?? 0) + 1;
-     data.Pets[id] = key;
-    } else if (!active && previous !== undefined) {
-     data.Pets[id] = undefined as unknown as string;
-     data.Counts[previous] = math.max(0, (data.Counts[previous] ?? 0) - 1);
-    }
-    return $tuple(data);
-   }));
-   if (ok) {
-    for (const [cacheKey] of cache) cache.delete(cacheKey);
-    shardRevision++;
-    shardSnapshot = undefined;
-    shardSnapshotExpiresAt = 0;
-    shardSnapshotRetryAt = 0;
-    return true;
-   }
-   warn("[PetExistService] DataStore update failed for " + id + ": " + tostring(result));
-   if (attempt < 2) task.wait(attempt + 1);
-  }
-  return false;
- },
- getCount(petId, variant, shiny) {
-  const key = petId + ":" + (shiny ? "Shiny" : "") + variant;
-  const cached = cache.get(key);
-  if (cached && cached.ExpiresAt > os.clock()) return cached.Count;
-  const shards = getShardSnapshot();
-  if (!shards) return undefined;
+function invalidateSnapshot() {
+	for (const [cacheKey] of cache) cache.delete(cacheKey);
+	shardRevision++;
+	shardSnapshot = undefined;
+	shardSnapshotExpiresAt = 0;
+	shardSnapshotRetryAt = 0;
+}
 
-  let total = 0;
-  for (const shard of shards) total += shard.Counts[key] ?? 0;
-  cache.set(key, { Count: total, ExpiresAt: os.clock() + CACHE_SECONDS });
-  return total;
- },
+/** Applies all queued pet changes with one DataStore request per affected shard. */
+function flushPendingUpdates(): boolean {
+	if (flushRunning || pendingUpdates.size() === 0) return true;
+	flushRunning = true;
+
+	const batches = new Map<number, Array<[string, PendingPetUpdate]>>();
+	for (const [id, update] of pendingUpdates) {
+		const index = shardIndex(id);
+		let batch = batches.get(index);
+		if (!batch) {
+			batch = [];
+			batches.set(index, batch);
+		}
+		batch.push([id, update]);
+	}
+
+	let allSucceeded = true;
+	for (const [index, batch] of batches) {
+		let succeeded = false;
+		for (let attempt = 0; attempt < 3; attempt++) {
+			const [ok, result] = pcall(() => STORE.UpdateAsync(shardName(index), current => {
+				const data = normalize(current);
+				for (const [id, update] of batch) {
+					const previous = data.Pets[id];
+					if (update.Active && previous === undefined) {
+						data.Pets[id] = update.Key;
+						data.Counts[update.Key] = (data.Counts[update.Key] ?? 0) + 1;
+					} else if (update.Active && previous !== update.Key) {
+						if (previous !== undefined) data.Counts[previous] = math.max(0, (data.Counts[previous] ?? 0) - 1);
+						data.Counts[update.Key] = (data.Counts[update.Key] ?? 0) + 1;
+						data.Pets[id] = update.Key;
+					} else if (!update.Active && previous !== undefined) {
+						data.Pets[id] = undefined as unknown as string;
+						data.Counts[previous] = math.max(0, (data.Counts[previous] ?? 0) - 1);
+					}
+				}
+				return $tuple(data);
+			}));
+			if (ok) {
+				succeeded = true;
+				break;
+			}
+			warn("[PetExistService] Batch update failed for " + shardName(index) + ": " + tostring(result));
+			if (attempt < 2) task.wait(attempt + 1);
+		}
+		if (!succeeded) {
+			allSucceeded = false;
+			continue;
+		}
+
+		for (const [id, update] of batch) {
+			// Do not remove a newer change queued while this batch was yielding.
+			if (pendingUpdates.get(id) === update) pendingUpdates.delete(id);
+		}
+		invalidateSnapshot();
+	}
+	flushRunning = false;
+	return allSucceeded;
+}
+
+export const PetExistService: ServiceModule & {
+	register(pet: PetRecord): boolean;
+	unregister(pet: PetRecord): boolean;
+	getCount(petId: string, variant: PetVariant, shiny: boolean): number | undefined;
+	update(id: string, key: string, active: boolean): boolean;
+} = {
+	Id: "PetExistService",
+	Init() {
+		Network.onServerInvoke("GetPetExist", (_player, petId, variant, shiny) => this.getCount(petId, variant, shiny));
+		task.spawn(() => {
+			while (true) {
+				task.wait(FLUSH_INTERVAL_SECONDS);
+				flushPendingUpdates();
+			}
+		});
+	},
+	register(pet) { return this.update(pet.Id, variantKey(pet), true); },
+	unregister(pet) { return this.update(pet.Id, variantKey(pet), false); },
+	update(id, key, active) {
+		pendingUpdates.set(id, { Key: key, Active: active });
+		return true;
+	},
+	getCount(petId, variant, shiny) {
+		const key = petId + ":" + (shiny ? "Shiny" : "") + variant;
+		const cached = cache.get(key);
+		if (cached && cached.ExpiresAt > os.clock()) return cached.Count;
+		const shards = getShardSnapshot();
+		if (!shards) return undefined;
+
+		let total = 0;
+		for (const shard of shards) total += shard.Counts[key] ?? 0;
+		cache.set(key, { Count: total, ExpiresAt: os.clock() + CACHE_SECONDS });
+		return total;
+	},
 };
