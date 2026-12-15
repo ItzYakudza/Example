@@ -2,7 +2,7 @@ import { PetInstance, PetRecord, PetStack, PetVariant } from "./PlayerData";
 
 /** Stable identity shared by every copy of the same pet type and variant. */
 export function petStackId(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
-	return pet.PetId + ":" + (pet.Variant ?? "Normal") + ":" + (pet.Shiny ? "1" : "0");
+	return pet.PetId + ":" + (pet.Variant ?? "Normal") + ":" + (pet.Shiny ? "S" : "N");
 }
 
 export function flattenPetStacks(stacks: PetStack[] | undefined): PetRecord[] {
