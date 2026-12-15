@@ -2,6 +2,7 @@ import { tween } from "client/ui/utils/tween";
 import { cleanup, create, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { Theme } from "client/ui/theme/Theme";
+import { Connector } from "shared/Connector";
 
 interface AnnouncementSlot {
 	admin: ReturnType<typeof source<string | undefined>>;
@@ -85,19 +86,28 @@ export function AnnouncementOverlay() {
 	}
 
 	let nextSlot = 0;
+	const lifecycle = new Connector();
+	const slotTimers = new Map<number, () => void>();
 	const connection = Network.onClient("Announce", (adminName, message) => {
 		const slot = slots[nextSlot];
 		nextSlot = (nextSlot + 1) % slots.size();
+		slotTimers.get(nextSlot === 0 ? slots.size() - 1 : nextSlot - 1)?.();
 		slot.sequence++;
 		const sequence = slot.sequence;
 		slot.admin(adminName);
 		slot.message(message);
 		slot.visible(true);
-		task.delay(4, () => {
+		const slotIndex = nextSlot === 0 ? slots.size() - 1 : nextSlot - 1;
+		slotTimers.set(slotIndex, lifecycle.delay(4, () => {
+			slotTimers.delete(slotIndex);
 			if (slot.sequence === sequence) slot.visible(false);
-		});
+		}));
 	});
-	cleanup(() => connection.Disconnect());
+	cleanup(() => {
+		connection.Disconnect();
+		lifecycle.dispose();
+		slotTimers.clear();
+	});
 
 	return create("Frame")({
 		Name: "AnnouncementOverlay",
