@@ -205,6 +205,7 @@ export const PetService: ServiceModule & {
 	buyGemEgg(player: Player, offerId: string): void;
 	setEquipped(player: Player, instanceId: string, equipped: boolean): void;
 	setLocked(player: Player, instanceId: string, locked: boolean): void;
+	setStackLocked(player: Player, stackId: string, locked: boolean): void;
 	deletePets(player: Player, instanceIds: string[]): void;
 	deleteUnequippedPets(player: Player): void;
 	equipBest(player: Player): void;
@@ -219,6 +220,7 @@ export const PetService: ServiceModule & {
 		Network.onServer("BuyGemEgg", (player, offerId) => this.buyGemEgg(player, offerId));
 		Network.onServer("SetPetEquipped", (player, id, equipped) => this.setEquipped(player, id, equipped));
 		Network.onServer("SetPetLocked", (player, id, locked) => this.setLocked(player, id, locked));
+		Network.onServer("SetPetStackLocked", (player, id, locked) => this.setStackLocked(player, id, locked));
 		Network.onServer("DeletePets", (player, ids) => this.deletePets(player, ids));
 		Network.onServer("DeleteUnequippedPets", player => this.deleteUnequippedPets(player));
 		Network.onServer("EquipBestPets", player => this.equipBest(player));
@@ -339,19 +341,23 @@ export const PetService: ServiceModule & {
 	setLocked(player, instanceId, locked) {
 		const data = PlayerDataService.getData(player);
 		if (!data) return;
-		const inventory = copyInventory(data.Pets);
-		const target = inventory.find(pet => pet.Id === instanceId);
-		if (!target) return;
-		const key = petStackId(target);
-		let changed = false;
-		for (const pet of inventory) {
-			if (petStackId(pet) !== key || pet.Locked === locked) continue;
-			pet.Locked = locked;
-			changed = true;
-		}
-		if (changed) saveInventory(player, inventory);
+		const pet = flattenPetStacks(data.Pets).find(record => record.Id === instanceId);
+		if (pet) this.setStackLocked(player, petStackId(pet), locked);
 	},
 
+	setStackLocked(player, stackId, locked) {
+		const data = PlayerDataService.getData(player);
+		if (!data) return;
+		const stacks: PetStack[] = [];
+		let changed = false;
+		for (const stack of data.Pets ?? []) {
+			if (stack.Id === stackId && stack.Locked !== locked) {
+				stacks.push({ ...stack, Locked: locked });
+				changed = true;
+			} else stacks.push(stack);
+		}
+		if (changed) PlayerDataService.set(player, ["Pets"], stacks);
+	},
 	deletePets(player, instanceIds) {
 		const data = PlayerDataService.getData(player);
 		if (!data) return;
