@@ -4,7 +4,7 @@ import { EGG_WORLD_LAYOUT, EggDefinition, PetDefinition, PetRarity, getPet, rari
 import { PetRecord } from "shared/data/PlayerData";
 import {
 	HATCH_EMPHASIS, HATCH_LAYOUT, HATCH_SOUNDS, HATCH_SOUND_VOLUME, HATCH_TEXT, HATCH_TIMING,
-	HATCH_VFX, HatchEmphasis, HatchSoundName, hatchColumns, hatchEffectRarity, hatchEggStuds,
+	HATCH_VFX, HatchEmphasis, HatchSoundName, hatchEffectRarity, hatchEggStuds,
 } from "shared/config/Hatching";
 import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
@@ -550,7 +550,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const representative = group.Members[0];
 			for (let j = 1; j < group.Members.size(); j++) group.Members[j].Model.Destroy();
 			representative.Cell = groupCellOf(i);
-			representative.BaseScale *= (groupGrid.cellSize * 0.82 / math.max(eggStuds * HATCH_LAYOUT.PetToEggRatio, 0.01)) * 1.35 * groupSizeFactor;
+			representative.BaseScale *= (groupGrid.cellSize / grid.cellSize) * 1.35 * groupSizeFactor;
 			groupedPets.push(representative);
 			if (group.Definition && groups.size() <= HATCH_LAYOUT.MaxLabeledPets) {
 				const label = createLabel(ui.Details, group.Record, group.Definition, group.Members.size(), options.IsNew(group.Record), groupSizeFactor);
