@@ -1,4 +1,4 @@
-import { TweenService } from "@rbxts/services";
+
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, source, effect } from "@rbxts/vide";
 import { RebirthController } from "client/controllers/RebirthController";
@@ -20,6 +20,7 @@ import {
 } from "shared/config/Economy";
 import { rebirthSlots } from "shared/config/Upgrades";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
+import { Connector } from "shared/Connector";
 
 const CARD_WIDTH = 220;
 const CARD_HEIGHT = 170;
@@ -55,6 +56,8 @@ function RebirthCard(
 	descending: () => boolean,
 	open: () => boolean,
 ) {
+	const lifecycle = new Connector();
+	cleanup(() => lifecycle.dispose());
 	const cost = () => rebirthBatchCost(rebirths(), count);
 	const affordable = () => clicks() >= cost();
 	const progress = () => math.clamp(clicks() / cost(), 0, 1);
@@ -101,10 +104,10 @@ function RebirthCard(
 			const visibleSlots = slots();
 			const visualIndex = isDescending ? visibleSlots - 1 - optionIndex : optionIndex;
 			const stagger = visibleSlots <= 1 ? 0 : (visualIndex / (visibleSlots - 1)) * 0.28;
-			task.delay(stagger, () => {
+			lifecycle.delay(stagger, () => {
 				if (generation !== revealGeneration || !open() || optionIndex >= slots()) return;
 				const startedAt = os.clock();
-				task.spawn(() => {
+				lifecycle.spawn(() => {
 					while (generation === revealGeneration && open() && optionIndex < slots()) {
 						const alpha = math.clamp((os.clock() - startedAt) / 0.28, 0, 1);
 						revealProgress(1 - math.pow(1 - alpha, 2));
@@ -225,10 +228,10 @@ function RebirthCard(
 					insufficientPulseGeneration++;
 					const generation = insufficientPulseGeneration;
 					insufficientPulseTarget(1);
-					task.delay(0.38, () => {
+					lifecycle.delay(0.38, () => {
 						if (generation === insufficientPulseGeneration) insufficientPulseTarget(0);
 					});
-					task.spawn(() => {
+					lifecycle.spawn(() => {
 						for (const angle of [-5, 5, -4, 4, -2, 2, 0]) {
 							if (generation !== insufficientPulseGeneration) return;
 							insufficientShakeTarget(angle);
@@ -261,6 +264,9 @@ function RebirthCard(
 
 /** Реберты: сетка кнопок на всё окно, со скроллом и отступами. */
 export function RebirthPanel() {
+	const lifecycle = new Connector();
+	cleanup(() => lifecycle.dispose());
+	let arrowScope = lifecycle.child();
 	const arrowImage = create("ImageLabel")({
 		Name: "Arrow",
 		Size: UDim2.fromOffset(30, 30),
@@ -272,8 +278,6 @@ export function RebirthPanel() {
 		ScaleType: Enum.ScaleType.Fit,
 		ZIndex: 2,
 	}) as ImageLabel;
-	let arrowTween: Tween | undefined;
-	cleanup(() => arrowTween?.Cancel());
 	const open = UiStore.isOpen("rebirth");
 	const clicksSource = PlayerDataStore.getWhen<number>(open, ["Clicks"]);
 	const rebirthsSource = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
@@ -317,7 +321,7 @@ export function RebirthPanel() {
 		}
 		const generation = ++lockedHintGeneration;
 		lockedHintRevealTarget(0);
-		task.delay(0.5, () => {
+		lifecycle.delay(0.5, () => {
 			if (!lockedHintAlive || !open() || generation !== lockedHintGeneration || slots() >= REBIRTH_OPTIONS.size()) return;
 			lockedHintRevealTarget(1);
 		});
@@ -462,13 +466,13 @@ export function RebirthPanel() {
 					onClick: () => {
 						const nextDescending = !descending();
 						descendingSource(nextDescending);
-						arrowTween?.Cancel();
-						arrowTween = TweenService.Create(
+						arrowScope.dispose();
+						arrowScope = lifecycle.child();
+						arrowScope.tween(
 							arrowImage,
 							new TweenInfo(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 							{ Rotation: nextDescending ? 180 : 0 },
 						);
-						arrowTween.Play();
 					},
 				}),
 			}),
