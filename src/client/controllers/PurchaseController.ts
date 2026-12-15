@@ -1,8 +1,11 @@
 // client/controllers/PurchaseController.ts
 import { MarketplaceService, Players } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
+import { Connector } from "shared/Connector";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { GAME_PASSES, DEVELOPER_PRODUCTS, GamePassId, ProductId } from "shared/config/Monetization";
+
+let lifecycle = new Connector();
 
 type ProductInfo = {
  PriceInRobux?: number;
@@ -19,7 +22,7 @@ function getIconImage(assetId: number, infoType: Enum.InfoType, customImage: str
   return;
  }
 
- task.spawn(() => {
+ lifecycle.spawn(() => {
   const [ok, result] = pcall(() => MarketplaceService.GetProductInfo(assetId, infoType));
   if (!ok || result === undefined) {
    callback(undefined);
@@ -39,6 +42,15 @@ export const PurchaseController: ServiceModule & {
  getProductImage(id: ProductId, callback: (image: string | undefined) => void): void;
 } = {
  Id: "PurchaseController",
+
+ Init() {
+  if (!lifecycle.isConnected()) lifecycle = new Connector();
+ },
+
+ Destroy() {
+  lifecycle.dispose();
+  lifecycle = new Connector();
+ },
 
  promptGamePass(id: GamePassId) {
   const def = GAME_PASSES[id];
@@ -63,7 +75,7 @@ export const PurchaseController: ServiceModule & {
    callback(undefined);
    return;
   }
-  task.spawn(() => {
+  lifecycle.spawn(() => {
    const [ok, result] = pcall(() => MarketplaceService.GetProductInfo(def.AssetId, Enum.InfoType.GamePass));
    callback(ok && result !== undefined ? (result as ProductInfo).PriceInRobux : undefined);
   });
