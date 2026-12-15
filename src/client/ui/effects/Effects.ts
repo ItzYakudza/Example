@@ -333,14 +333,17 @@ export const Effects = {
 						Size: UDim2.fromOffset(18, 18),
 						Rotation: piece.Rotation + rng.NextInteger(-150, 150),
 				});
-					fly.Completed.Connect((state) => {
+					let flyConnection: RBXScriptConnection;
+					flyConnection = fly.Completed.Connect((state) => {
+						flyConnection.Disconnect();
+						fly.Destroy();
 						if (state !== Enum.PlaybackState.Completed || piece.Parent !== parent) return;
 						TweenService.Create(piece, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 							Size: UDim2.fromOffset(0, 0),
 							ImageTransparency: 1,
-					}).Play();
+						}).Play();
 						track(piece, 0.12);
-				});
+					});
 					fly.Play();
 				});
 			});
