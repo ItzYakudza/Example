@@ -522,7 +522,7 @@ export function PetsPanel() {
 			scaleTween?.Destroy();
 			scaleTween = TweenService.Create(
 				cardScale,
-				new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				new TweenInfo(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 				{ Scale: target },
 			);
 			scaleTween.Play();
@@ -530,7 +530,7 @@ export function PetsPanel() {
 		const retarget = () => {
 			if (slot) slot.ZIndex = pressed || hovered ? 3 : isSelected() ? 2 : 1;
 			if (!entered) return;
-			animateCardScale(pressed ? 0.97 : hovered ? 1.035 : isSelected() ? 1.015 : 1);
+			animateCardScale(pressed ? 0.91 : hovered ? 1.075 : isSelected() ? 1.025 : 1, pressed ? 0.09 : hovered ? 0.18 : 0.16);
 		};
 		cleanup(() => {
 			alive = false;
@@ -682,17 +682,15 @@ export function PetsPanel() {
 				Size: UDim2.fromOffset(48, 25),
 				Position: new UDim2(1, -7, 0, 7),
 				AnchorPoint: new Vector2(1, 0),
-				BackgroundColor3: Color3.fromRGB(25, 32, 48),
-				BackgroundTransparency: 0.18,
+				BackgroundTransparency: 1,
 				BorderSizePixel: 0,
 				Text: () => stackCount() > 1 ? "x" + formatCompact(stackCount()) : "",
-				TextSize: 17,
+				TextSize: 21,
 				FontFace: Theme.fonts.display,
 				TextColor3: WHITE,
 				Visible: () => stackCount() > 1,
 				ZIndex: 3,
-				0: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-				1: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Bevel }),
+				0: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Bevel }),
 			}),
 
 			7: create("ImageLabel")({
