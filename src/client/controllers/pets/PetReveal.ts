@@ -150,6 +150,10 @@ function addText(parent: Instance, name: string, text: string, color: Color3, y:
 }
 
 function createRevealUi(options: RevealOptions): RevealUi {
+	const localPlayer = Players.LocalPlayer;
+	const wasHatchRevealActive = localPlayer.GetAttribute("PetHatchRevealActive") === true;
+	localPlayer.SetAttribute("PetHatchRevealActive", true);
+
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 	const gui = new Instance("ScreenGui");
 	gui.Name = "PetHatchReveal";
@@ -575,6 +579,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (const [part, transparency] of hiddenParts) {
 			if (part.Parent) part.LocalTransparencyModifier = transparency;
 		}
+		localPlayer.SetAttribute("PetHatchRevealActive", wasHatchRevealActive ? true : undefined);
 		hatchModels.Destroy();
 		ui.Destroy();
 		for (const entry of hiddenGuis) {
