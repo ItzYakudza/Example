@@ -1,5 +1,6 @@
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
+import { Connector } from "shared/Connector";
 import { AdminGamePass, AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
@@ -135,6 +136,7 @@ export function AdminPanel() {
 		[1]: create("UIStroke")({ Color: Color3.fromRGB(12, 14, 28), Thickness: Theme.sizes.inputStroke }),
 	});
 
+	const requests = new Connector();
 	const setStatus = (message: string, success: boolean) => {
 		status(message);
 		statusColor(success ? COLOR_OK : COLOR_ERROR);
@@ -150,7 +152,7 @@ export function AdminPanel() {
 		playerEntries.clear();
 		status(query.size() === 0 ? "Loading players on this server..." : "Checking this server first...");
 		statusColor(Color3.fromRGB(255, 220, 120));
-		task.spawn(() => {
+		requests.spawn(() => {
 			const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", query));
 			if (!open() || generation !== refreshGeneration) return;
 			playerEntries.clear();
@@ -395,6 +397,7 @@ export function AdminPanel() {
 		refreshPlayers();
 	});
 	cleanup(() => {
+		requests.dispose();
 		searchConnection.Disconnect();
 		if (statsRefreshThread) task.cancel(statsRefreshThread);
 	});
