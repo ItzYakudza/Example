@@ -345,7 +345,7 @@ export function PetsPanel() {
 		const menuScale = contextMenuScale?.Scale ?? 1;
 		const measuredSize = contentSize.div(parentScale * math.max(menuScale, 0.01));
 		contextMenu.Size = UDim2.fromOffset(math.ceil(measuredSize.X), math.ceil(measuredSize.Y));
-		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
+		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(game.GetService("GuiService").GetGuiInset()[0]);
 		const pointerLocal = pointer.sub(leftPanel.AbsolutePosition).div(parentScale);
 		const panelSize = leftPanel.AbsoluteSize.div(parentScale);
 		const gap = 14;
