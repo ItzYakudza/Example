@@ -431,7 +431,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				LabelShown: false,
 			};
 			model.ScaleTo(math.max(0.02, pet.BaseScale * 0.02));
-			model.Parent = hatchModels
+			model.Parent = hatchModels;
 			pets.push(pet);
 		}
 
