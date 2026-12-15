@@ -7,7 +7,7 @@ import { ClicksService } from "server/services/ClicksService";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { PlayerService } from "server/services/PlayerService";
 
-const lifecycle = new Connector();
+let lifecycle = new Connector();
 const playerScopes = new Map<Player, Connector>();
 
 /** Серверный автокликер: каждый клик проходит через общий click pipeline отдельно. */
@@ -38,6 +38,7 @@ export const AutoClickerService: ServiceModule = {
 	DependsOn: ["ClicksService", "PlayerService"],
 
 	Init() {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		lifecycle.add(PlayerService.SessionReady.connect((player) => {
 			if (playerScopes.has(player)) return;
 			const scope = lifecycle.child();
@@ -54,5 +55,6 @@ export const AutoClickerService: ServiceModule = {
 		lifecycle.dispose();
 		for (const [, scope] of playerScopes) scope.dispose();
 		playerScopes.clear();
+		lifecycle = new Connector();
 	},
 };
