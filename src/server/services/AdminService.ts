@@ -594,13 +594,16 @@ export const AdminService: ServiceModule = {
 				return makeResult(false, "Cross-server messaging is unavailable. No changes were made.");
 			}
 
-			task.delay(ACTION_TIMEOUT, () => {
+			let timedOut = false;
+			const timeoutThread = task.delay(ACTION_TIMEOUT, () => {
 				const current = pendingActions.get(requestId);
 				if (!current || current.Done) return;
+				timedOut = true;
 				current.Done = true;
 				current.Event.Fire();
 			});
 			if (!pending.Done) event.Event.Wait();
+			if (!timedOut) pcall(() => task.cancel(timeoutThread));
 			pendingActions.delete(requestId);
 			event.Destroy();
 			return pending.Result ?? makeResult(false, "The owning server did not confirm the action. No offline write was attempted.");
