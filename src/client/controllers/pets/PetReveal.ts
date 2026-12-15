@@ -454,6 +454,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 			const [bounds] = model.GetBoundingBox();
 			const centerOffset = model.GetPivot().PointToObjectSpace(bounds.Position);
+			const label = definition ? createLabel(ui.Details, record, definition, 1, options.IsNew(record), batchPetSizeFactor) : undefined;
 			const pet: HatchedPet = {
 				Model: model,
 				BaseScale: model.GetScale() * batchPetSizeFactor,
@@ -462,6 +463,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				Cell: cellOf(i),
 				Phase: i * 1.3,
 				LabelShown: false,
+				Anchor: label?.Anchor,
+				AnchorScale: label?.Scale,
 			};
 			model.ScaleTo(math.max(0.02, pet.BaseScale * 0.02));
 			model.Parent = hatchModels;
@@ -495,6 +498,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			ui.Flash.BackgroundTransparency = 1;
 			for (const pet of pets) {
 				placePet(pet, current, 0, 0, 1);
+				if (pet.AnchorScale) pet.AnchorScale.Scale = easeOutBack(clamp01(elapsed / 0.2), 0.12);
+				placeLabel(pet, current, true);
 			}
 		});
 		if (!ok) return;
@@ -548,16 +553,17 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (let i = 0; i < groups.size(); i++) {
 			const group = groups[i];
 			const representative = group.Members[0];
-			for (let j = 1; j < group.Members.size(); j++) group.Members[j].Model.Destroy();
+			for (let j = 1; j < group.Members.size(); j++) {
+				const duplicate = group.Members[j];
+				duplicate.Anchor?.Destroy();
+				duplicate.Model.Destroy();
+			}
+			const nameLabel = representative.Anchor?.FindFirstChild("PetName");
+			if (nameLabel && nameLabel.IsA("TextLabel")) nameLabel.Text = string.format("%s x%d", group.Definition?.Name ?? group.Record.PetId, group.Members.size());
 			representative.Cell = groupCellOf(i);
 			representative.BaseScale *= (groupGrid.cellSize / grid.cellSize) * 1.35 * groupSizeFactor;
 			groupedPets.push(representative);
-			if (group.Definition && groups.size() <= HATCH_LAYOUT.MaxLabeledPets) {
-				const label = createLabel(ui.Details, group.Record, group.Definition, group.Members.size(), options.IsNew(group.Record), groupSizeFactor);
-				representative.Anchor = label.Anchor;
-				representative.AnchorScale = label.Scale;
-				representative.LabelShown = true;
-			}
+			representative.LabelShown = representative.Anchor !== undefined;
 		}
 		pets.clear();
 		for (const pet of groupedPets) pets.push(pet);
