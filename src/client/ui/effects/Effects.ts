@@ -357,18 +357,13 @@ export const Effects = {
 						if (piece.Parent !== parent || !gemIcon.Parent) return;
 						const iconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
 						const destination = Effects.screenPosition(iconCenter);
-						const startX = piece.Position.X.Scale * parent.AbsoluteSize.X + piece.Position.X.Offset;
-						const startY = piece.Position.Y.Scale * parent.AbsoluteSize.Y + piece.Position.Y.Offset;
-						const endX = destination.X.Scale * parent.AbsoluteSize.X + destination.X.Offset;
-						const endY = destination.Y.Scale * parent.AbsoluteSize.Y + destination.Y.Offset;
-						const arc = UDim2.fromOffset(
-							(startX + endX) / 2 + rng.NextInteger(-70, 70),
-						(startY + endY) / 2 - rng.NextInteger(90, 170),
-						);
-						const arcPosition = Effects.screenPosition(new Vector2(
-							(parent.AbsolutePosition.X + arc.X.Offset),
-							(parent.AbsolutePosition.Y + arc.Y.Offset),
+						const startCenter = piece.AbsolutePosition.add(piece.AbsoluteSize.div(2));
+						const endCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
+						const arcCenter = startCenter.add(endCenter).div(2).add(new Vector2(
+							rng.NextInteger(-70, 70),
+							-rng.NextInteger(90, 170),
 						));
+						const arcPosition = Effects.screenPosition(arcCenter);
 						const firstLeg = TweenService.Create(piece, new TweenInfo(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 							Position: arcPosition,
 						Rotation: piece.Rotation + rng.NextInteger(100, 190),
