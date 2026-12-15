@@ -335,7 +335,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	// Camera-space layout uses the actual visible plane at a fixed depth.
 	const baseFov = camera.FieldOfView;
 	const aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1);
-	const depth = 8.5;
+	const depth = HATCH_LAYOUT.Depth;
 	const visibleHeight = 2 * depth * math.tan(math.rad(baseFov) / 2);
 	const visibleWidth = visibleHeight * aspect;
 	const safeWidth = visibleWidth * 0.82;
@@ -345,6 +345,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const rows = math.ceil(count / columns);
 		const cellSize = math.min(safeWidth / columns, safeHeight / rows);
 		const gap = cellSize * 0.18;
+		const modelSize = cellSize - gap;
 		const pitch = cellSize;
 		const cell = (index: number) => {
 			const row = math.floor(index / columns);
@@ -356,13 +357,13 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				-depth,
 			);
 		};
-		return { columns, rows, cellSize, gap, cell };
+		return { columns, rows, cellSize, modelSize, cell };
 	};
 	const grid = makeGrid(total);
 	const cellOf = grid.cell;
 	const layoutSize = EGG_WORLD_LAYOUT.Size;
-	const eggScale = (grid.cellSize * 0.82) / math.max(layoutSize.X, layoutSize.Y, layoutSize.Z);
-	const petTargetSize = grid.cellSize * 0.82;
+	const eggScale = grid.modelSize / math.max(layoutSize.X, layoutSize.Y, layoutSize.Z);
+	const petTargetSize = grid.modelSize;
 
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 	const hiddenGuis: Array<{ Gui: ScreenGui | BillboardGui; Enabled: boolean }> = [];
