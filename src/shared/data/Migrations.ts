@@ -32,11 +32,7 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 		}
 		const migrated: PetStack[] = [];
 		for (const [, stack] of stacks) migrated.push(stack);
-		migrated.sort((a, b) => {
-			const left = a.Instances[0]?.AcquiredAt ?? 0;
-			const right = b.Instances[0]?.AcquiredAt ?? 0;
-			return left < right;
-		});
+		// Map insertion order preserves the first appearance of each stack in the legacy inventory.
 		data.Pets = migrated;
 	},
 	[13]: (data) => {
