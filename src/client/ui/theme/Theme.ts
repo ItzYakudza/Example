@@ -14,13 +14,33 @@ export const Theme = {
 		outline: Color3.fromRGB(15, 16, 32),
 		textOutline: Color3.fromRGB(20, 20, 30),
 	},
-	/** Pet rarity colors shared by egg cards, the inventory and the hatch reveal. */
+	/** Rarity is exposed only as gradients so labels share one visual treatment. */
 	rarity: {
-		Common: Color3.fromRGB(75, 170, 245),
-		Uncommon: Color3.fromRGB(80, 205, 120),
-		Rare: Color3.fromRGB(75, 170, 245),
-		Epic: Color3.fromRGB(185, 100, 245),
-		Legendary: Color3.fromRGB(255, 190, 65),
+		Common: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(190, 235, 255)),
+			new ColorSequenceKeypoint(0.48, Color3.fromRGB(135, 205, 250)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(75, 170, 245)),
+		]),
+		Uncommon: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(205, 255, 220)),
+			new ColorSequenceKeypoint(0.48, Color3.fromRGB(145, 235, 175)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(80, 205, 120)),
+		]),
+		Rare: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(190, 235, 255)),
+			new ColorSequenceKeypoint(0.48, Color3.fromRGB(135, 205, 250)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(75, 170, 245)),
+		]),
+		Epic: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(235, 210, 255)),
+			new ColorSequenceKeypoint(0.48, Color3.fromRGB(205, 155, 250)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(185, 100, 245)),
+		]),
+		Legendary: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(255, 240, 190)),
+			new ColorSequenceKeypoint(0.48, Color3.fromRGB(255, 215, 125)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(255, 190, 65)),
+		]),
 	},
 	gradients: {
 		rainbow: new ColorSequence([
