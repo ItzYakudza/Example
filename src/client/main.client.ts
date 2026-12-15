@@ -28,7 +28,7 @@ print("[Client] UI layer mounted (Vide)");
 const SNAPSHOT_ATTEMPTS = 3;
 lifecycle.spawn(() => {
 	for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS; attempt++) {
-		if (!lifecycle.connected) return;
+		if (!lifecycle.isConnected()) return;
 		const [ok, received] = pcall(() => Network.invokeServer("RequestDataSnapshot"));
 		if (ok && received === true) {
 			print("[Client] Data snapshot requested successfully");
