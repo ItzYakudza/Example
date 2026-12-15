@@ -21,6 +21,9 @@ export interface WindowProps {
 	close?: Instance | false;
 	/** Replace the standard padded content container with a custom body. */
 	content?: Instance;
+	/** Override the standard content container bounds. */
+	contentSize?: UDim2;
+	contentPosition?: UDim2;
 	/** Disable the decorative window shadow. */
 	shadow?: boolean;
 	active?: boolean;
@@ -230,8 +233,8 @@ export function Window(props: WindowProps) {
 
 	const content = props.content ?? create("Frame")({
 		Name: "Content",
-		Size: new UDim2(1, -48, 1, -100),
-		Position: UDim2.fromOffset(24, 88),
+		Size: props.contentSize ?? new UDim2(1, -48, 1, -100),
+		Position: props.contentPosition ?? UDim2.fromOffset(24, 88),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ClipsDescendants: false,
