@@ -154,7 +154,8 @@ export const Bootstrap = {
 	_scope: new Connector(),
 
 	load(folder: Folder) {
-		this._scope.dispose();
+		if (this._started) this.stop();
+		else this._scope.dispose();
 		this._scope = new Connector();
 		const startTime = os.clock();
 		print("[Bootstrap] Loading:", folder.GetFullName());
@@ -261,6 +262,12 @@ export const Bootstrap = {
 	stop() {
 		if (RunService.IsServer()) {
 			for (const player of Players.GetPlayers()) this.playerRemoving(player);
+		}
+		for (let i = this._modules.size() - 1; i >= 0; i--) {
+			const entry = this._modules[i];
+			if (!hasMethod(entry.Object, "Destroy")) continue;
+			const [success] = runGuarded(entry.Name, "Destroy", () => callMethod(entry.Object, "Destroy"));
+			if (!success) warn(`[Bootstrap] Destroy failed for "${entry.Name}"`);
 		}
 		this._scope.dispose();
 		this._started = false;
