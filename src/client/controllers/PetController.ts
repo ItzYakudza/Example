@@ -1,4 +1,5 @@
 import { ServiceModule } from "shared/Bootstrap";
+import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
 import { PetHatchController } from "client/controllers/pets/PetHatchController";
 import { PetFollowerController } from "client/controllers/pets/PetFollowerController";
@@ -6,6 +7,7 @@ import { PetInventory } from "client/controllers/pets/PetInventory";
 import { UserInputService } from "@rbxts/services";
 import { UiStore } from "client/ui/stores/UiStore";
 
+let lifecycle = new Connector();
 let pendingInventoryToggles = 0;
 let processingInventoryToggles = false;
 
@@ -19,9 +21,10 @@ function requestInventoryToggle(toggle: () => void) {
 	if (processingInventoryToggles) return;
 	processingInventoryToggles = true;
 
-	task.spawn(() => {
-		while (pendingInventoryToggles > 0) {
-			while (UiStore.isTransitioning()) task.wait();
+	lifecycle.spawn(() => {
+		while (pendingInventoryToggles > 0 && lifecycle.connected) {
+			while (UiStore.isTransitioning() && lifecycle.connected) task.wait();
+			if (!lifecycle.connected) break;
 			pendingInventoryToggles--;
 			toggle();
 		}
@@ -83,18 +86,27 @@ export const PetController: ServiceModule & {
 	resultVersion: PetHatchController.resultVersion,
 	autoHatch: PetHatchController.autoHatch,
 	Init() {
-		UserInputService.InputBegan.Connect((input) => {
+		if (!lifecycle.connected) lifecycle = new Connector();
+		lifecycle.connect(UserInputService.InputBegan, (input) => {
 			if (input.KeyCode !== Enum.KeyCode.F) return;
 			if (UserInputService.GetFocusedTextBox()) return;
 			requestInventoryToggle(() => this.toggleInventory());
 		});
 		PetHatchController.init();
 		PetFollowerController.init();
-		Network.onClient("PetNotice", message => PetHatchController.setMessage(message));
+		lifecycle.own(Network.onClient("PetNotice", message => PetHatchController.setMessage(message)));
 	},
 	Start() {
-		task.spawn(() => PetFollowerController.start());
+		lifecycle.spawn(() => PetFollowerController.start());
 		PetHatchController.start();
+	},
+	Destroy() {
+		lifecycle.dispose();
+		lifecycle = new Connector();
+		pendingInventoryToggles = 0;
+		processingInventoryToggles = false;
+		PetHatchController.destroy();
+		PetFollowerController.destroy();
 	},
 	openEgg(id: string, choice: number) { PetHatchController.openEgg(id, choice); },
 	hatch(choice: number) { PetHatchController.hatch(choice); },
