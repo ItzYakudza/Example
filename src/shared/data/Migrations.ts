@@ -3,7 +3,7 @@ import { DATA_VERSION, PetRecord, PetStack, PlayerData } from "./PlayerData";
 import { bestPetIds } from "shared/config/Pets";
 
 function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
-	return pet.PetId + ":" + (pet.Variant ?? "Normal") + ":" + (pet.Shiny === true ? "1" : "0");
+	return pet.PetId + ":" + (pet.Variant ?? "Normal") + ":" + (pet.Shiny === true ? "S" : "N");
 }
 
 /** migrations[n] converts schema n to n + 1. */
