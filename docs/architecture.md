@@ -16,6 +16,33 @@
 
 A module intended only as a helper must not export lifecycle-shaped members such as `Init`, `Start` or `DependsOn`, otherwise Bootstrap may discover it as a service.
 
+## Resource ownership and cleanup
+
+Use `shared/Connector` for resources that have a clear lifetime. Create one scope per controller/service, UI window, player, character or temporary action, then dispose it when that owner ends.
+
+```ts
+import { Connector } from "shared/Connector";
+
+const scope = new Connector();
+scope.connect(button.Activated, onActivated);
+scope.own(Network.onClient("PetNotice", onNotice));
+scope.delay(2, showHint);
+scope.tween(frame, tweenInfo, { Position: target });
+const characterScope = scope.child();
+
+// When the owner is removed:
+scope.dispose();
+```
+
+- `connect` / `once` own Roblox event connections. `own` tracks a connection or a custom cleanup function via `add`.
+- `tween` creates a tween and destroys it on completion; disposing the scope cancels and destroys it. Use `ownTween` for an already-created tween.
+- `delay`, `spawn` and `every` return release functions. Disposing the parent scope cancels pending work. A repeating callback should not start another untracked loop.
+- `instance` owns an Instance and destroys it on disposal. `bindToRenderStep` pairs Bind/Unbind.
+- `child` creates a nested lifetime; manually disposing a child also detaches it from the parent.
+- A resource must have exactly one clear owner. Do not register permanent game-wide listeners in transient scopes, and do not dispose a shared service scope from a UI component.
+
+Existing Vide UI should continue using Vide `cleanup` for resources created inside its scope. Connector complements Vide; it does not replace reactive cleanup.
+
 ## Data flow
 
 Server services mutate persisted data through `PlayerDataService.set/increment/decrement/incrementMany`. The service emits `onChanged` after successful mutations. Derived systems such as leaderstats subscribe and filter the paths they need. The client receives typed actions, applies them through the shared path helper and notifies reactive stores.
