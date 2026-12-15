@@ -37,7 +37,6 @@ interface HatchedPet {
 	LabelShown: boolean;
 }
 interface RevealUi {
-	Flash: Frame;
 	Details: Frame;
 	Destroy: () => void;
 }
@@ -136,9 +135,6 @@ function createRevealUi(options: RevealOptions): RevealUi {
 	const details = fullFrame("Details", WHITE, 5);
 	details.Parent = gui;
 
-	const flash = fullFrame("Flash", WHITE, 20);
-	flash.Parent = gui;
-
 	const unmount = mount(
 		() => AutoOpenSwitch({ enabled: options.AutoOpen, onToggle: options.ToggleAuto }),
 		gui,
@@ -146,7 +142,6 @@ function createRevealUi(options: RevealOptions): RevealUi {
 
 	gui.Parent = playerGui;
 	return {
-		Flash: flash,
 		Details: details,
 		Destroy: () => {
 			if (unmount) unmount();
@@ -441,7 +436,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Stage one: show every rolled pet separately --------------------------
 		if (hasDuplicates) {
-			ok = runPhase(options.Fast ? timing.IndividualHold : math.max(timing.IndividualHold, 0.62), frameHook, (_t, elapsed, current) => {
+			ok = runPhase(options.Fast ? timing.IndividualHold : math.max(timing.IndividualHold, 0.62), frameHook, (_t, _elapsed, current) => {
 				ui.Flash.BackgroundTransparency = 1;
 				for (const pet of pets) {
 					placePet(pet, current, 0, 0, 1);
