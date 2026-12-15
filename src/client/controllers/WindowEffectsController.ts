@@ -1,4 +1,4 @@
-import { Lighting, Players, TweenService, Workspace } from "@rbxts/services";
+import { Lighting, Players, Workspace } from "@rbxts/services";
 import { Connector } from "shared/Connector";
 import { WINDOW_MOTION } from "client/ui/components/WindowMotion";
 
@@ -7,7 +7,6 @@ const BLUR_SIZE = 12;
 
 interface ActiveTween {
 	Scope: Connector;
-	Tween: Tween;
 }
 
 const lifecycle = new Connector();
@@ -29,19 +28,19 @@ function tweenFov(camera: Camera, target: number, onComplete?: () => void) {
 	activeTweens.get(camera)?.Scope.dispose();
 
 	const scope = lifecycle.child();
-	const tween = TweenService.Create(
+	const entry: ActiveTween = { Scope: scope };
+	activeTweens.set(camera, entry);
+	scope.tween(
 		camera,
 		new TweenInfo(WINDOW_MOTION.cameraDuration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
 		{ FieldOfView: target },
+		true,
+		state => {
+			if (activeTweens.get(camera) === entry) activeTweens.delete(camera);
+			if (state === Enum.PlaybackState.Completed) onComplete?.();
+			scope.dispose();
+		},
 	);
-	activeTweens.set(camera, { Scope: scope, Tween: tween });
-	scope.ownTween(tween);
-	scope.connect(tween.Completed, state => {
-		if (activeTweens.get(camera)?.Tween === tween) activeTweens.delete(camera);
-		if (state === Enum.PlaybackState.Completed) onComplete?.();
-		task.defer(() => scope.dispose());
-	});
-	tween.Play();
 }
 
 /** Dark dimmer that sits below every game UI layer (DisplayOrder -1). */
@@ -106,24 +105,29 @@ function setBackdrop(show: boolean) {
 		Enum.EasingStyle.Quad,
 		Enum.EasingDirection.Out,
 	);
-	const dimTween = TweenService.Create(frame, info, {
-		BackgroundTransparency: show ? BACKDROP_TRANSPARENCY : 1,
-	});
-	const blurTween = TweenService.Create(blur, info, { Size: show ? BLUR_SIZE : 0 });
-	scope.ownTween(dimTween);
-	scope.ownTween(blurTween);
-	scope.connect(dimTween.Completed, state => {
-		if (state === Enum.PlaybackState.Completed && backdropScope === scope && !backdropShown) {
-			frame.Visible = false;
-			blur.Enabled = false;
+	let dimCompleted = false;
+	let blurCompleted = false;
+	const finish = () => {
+		if (!dimCompleted || !blurCompleted) return;
+		if (backdropScope === scope) {
+			if (!backdropShown) {
+				frame.Visible = false;
+				blur.Enabled = false;
+			}
+			backdropScope = undefined;
 		}
-		task.defer(() => {
-			if (backdropScope === scope) backdropScope = undefined;
-			scope.dispose();
-		});
+		scope.dispose();
+	};
+	scope.tween(frame, info, {
+		BackgroundTransparency: show ? BACKDROP_TRANSPARENCY : 1,
+	}, true, state => {
+		dimCompleted = state === Enum.PlaybackState.Completed;
+		finish();
 	});
-	dimTween.Play();
-	blurTween.Play();
+	scope.tween(blur, info, { Size: show ? BLUR_SIZE : 0 }, true, state => {
+		blurCompleted = state === Enum.PlaybackState.Completed;
+		finish();
+	});
 }
 
 /** Keeps modal camera zoom, dimmer and blur shared across all Window instances. */
