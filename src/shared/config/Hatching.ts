@@ -91,7 +91,7 @@ export const HATCH_LIGHTS: readonly HatchLightDef[] = [
 	{ Offset: new Vector3(-9, 8, -2), Color: Color3.fromRGB(255, 238, 210), Brightness: 1.15, Range: 30, BehindGrid: false },
 	// Cool fill from the right so shadows never go black.
 	{ Offset: new Vector3(10, 1, -2), Color: Color3.fromRGB(150, 190, 255), Brightness: 0.65, Range: 30, BehindGrid: false },
-	// Rim light from behind: outlines the shells and pets against the dimmed scene.
+	// Rim light from behind: outlines the shells and pets against the world.
 	{ Offset: new Vector3(0, 6, -6), Color: Color3.fromRGB(255, 255, 255), Brightness: 0.8, Range: 26, BehindGrid: true },
 ];
 /** Each pet carries a small light in its rarity color; rarer pets glow brighter. */
@@ -128,6 +128,8 @@ export const HATCH_VFX = {
 	HoverAmplitude: 0.12,
 	SwayAmplitude: 0.25,
 	ExitDrop: 4,
+	/** Group labels remain visible through most of the exit animation. */
+	LabelDelay: 0.65,
 } as const;
 
 export interface HatchEmphasis {
