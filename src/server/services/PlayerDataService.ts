@@ -48,7 +48,8 @@ interface ProfileLoadState {
 }
 
 const profiles = new Map<Player, PlayerProfile>();
-const sessionEndConnections = new Map<Player, RBXScriptConnection>();
+const sessionEndConnections = new Map<Player, { Disconnect(): void }>();
+
 const offlineEditLocks = new Map<number, BindableEvent>();
 const profileLoads = new Map<Player, ProfileLoadState>();
 
