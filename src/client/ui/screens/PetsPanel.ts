@@ -48,6 +48,7 @@ const PET_CARD = {
 const OUTLINE = Theme.colors.outline;
 const CONFIRM_SECONDS = 3;
 const INVENTORY_COLUMNS = 5;
+const INVENTORY_COMPACT_COLUMNS = 4;
 const INVENTORY_ROW_HEIGHT = 124;
 const INVENTORY_VISIBLE_ROWS = 4;
 /** Pet cards use the same staggered spring reveal as rebirth and upgrade cards. */
@@ -217,6 +218,7 @@ export function PetsPanel() {
 	const storageLimit = PetController.storageLimit;
 
 	const query = source("");
+	const gridMode = source(true);
 	const sortMode = source<SortMode>("Power");
 	const quickFilter = source<QuickFilter>("All");
 	const actionMode = source<ActionMode>("Equip");
@@ -588,7 +590,7 @@ export function PetsPanel() {
 		// Inventory cards only build their 3D model while their row is on (or next to) the screen.
 		const nearView = derive(() => {
 			if (equippedCard) return true;
-			const row = math.floor(math.max(index() - 1, 0) / INVENTORY_COLUMNS);
+			const row = math.floor(math.max(index() - 1, 0) / (gridMode() ? INVENTORY_COLUMNS : INVENTORY_COMPACT_COLUMNS));
 			const first = firstVisibleRow();
 			return row >= first - 1 && row <= first + INVENTORY_VISIBLE_ROWS + 1;
 		});
@@ -894,10 +896,8 @@ export function PetsPanel() {
 			Padding: new UDim(0, 5),
 		}),
 		4: makeToolbarButton("ToggleLocking", Assets.lock, "Toggle Locking", () => switchMode("Lock")),
-		5: makeToolbarButton("FilterShiny", Assets.pets, "Shiny pets", () => quickFilter(quickFilter() === "Shiny" ? "All" : "Shiny")),
-		6: makeToolbarButton("SortPets", Assets.rebirthAscending, "Change sorting", () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()])),
-		7: makeToolbarButton("FilterAll", Assets.equipPets, "Show all pets", () => quickFilter("All")),
-		8: makeToolbarButton("BulkDelete", Assets.petDelete, "Delete Pets", () => {
+		5: 6: makeToolbarButton("ToggleGridMode", Assets.equipPets, "Toggle Grid Mode", () => gridMode(!gridMode())),
+		7: makeToolbarButton("BulkDelete", Assets.petDelete, "Delete Pets", () => {
 			if (actionMode() !== "Delete") switchMode("Delete");
 			else {
 				const ids = checkedIds();
@@ -970,8 +970,8 @@ export function PetsPanel() {
 			CellSize: UDim2.fromOffset(124, 124),
 			CellPadding: UDim2.fromOffset(14, 14),
 			FillDirection: Enum.FillDirection.Horizontal,
-			FillDirectionMaxCells: INVENTORY_COLUMNS,
-			HorizontalAlignment: Enum.HorizontalAlignment.Left,
+			FillDirectionMaxCells: () => gridMode() ? INVENTORY_COLUMNS : INVENTORY_COMPACT_COLUMNS,
+			HorizontalAlignment: Enum.HorizontalAlignment.Center,
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		2: equippedCards,
@@ -1064,7 +1064,7 @@ export function PetsPanel() {
 				CellPadding: UDim2.fromOffset(14, 14),
 				FillDirection: Enum.FillDirection.Horizontal,
 				FillDirectionMaxCells: INVENTORY_COLUMNS,
-				HorizontalAlignment: Enum.HorizontalAlignment.Left,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
 				SortOrder: Enum.SortOrder.LayoutOrder,
 			}),
 			2: otherCards,
