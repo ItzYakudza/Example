@@ -98,7 +98,7 @@ function HatchOption(
 		[0]: Price({
 			name: "HatchPrice" + choice,
 			icon: Assets.baseCurrency,
-			value: () => formatCompact(option()?.Price ?? 0),
+			value: () => option()?.Price === 0 ? 0 : formatCompact(option()?.Price ?? 0),
 			height: 32,
 			iconSize: 30,
 			textSize: 32,
