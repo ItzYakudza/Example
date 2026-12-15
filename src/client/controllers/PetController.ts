@@ -6,6 +6,29 @@ import { PetInventory } from "client/controllers/pets/PetInventory";
 import { UserInputService } from "@rbxts/services";
 import { UiStore } from "client/ui/stores/UiStore";
 
+let pendingInventoryToggles = 0;
+let processingInventoryToggles = false;
+
+function requestInventoryToggle(toggle: () => void) {
+	if (!UiStore.isTransitioning()) {
+		toggle();
+		return;
+	}
+
+	pendingInventoryToggles++;
+	if (processingInventoryToggles) return;
+	processingInventoryToggles = true;
+
+	task.spawn(() => {
+		while (pendingInventoryToggles > 0) {
+			while (UiStore.isTransitioning()) task.wait();
+			pendingInventoryToggles--;
+			toggle();
+		}
+		processingInventoryToggles = false;
+	});
+}
+
 export const PetController: ServiceModule & {
 	pets: typeof PetInventory.pets;
 	petIds: typeof PetInventory.petIds;
@@ -63,7 +86,7 @@ export const PetController: ServiceModule & {
 		UserInputService.InputBegan.Connect((input) => {
 			if (input.KeyCode !== Enum.KeyCode.F) return;
 			if (UserInputService.GetFocusedTextBox()) return;
-			this.toggleInventory();
+			requestInventoryToggle(() => this.toggleInventory());
 		});
 		PetHatchController.init();
 		PetFollowerController.init();
