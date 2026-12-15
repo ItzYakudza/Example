@@ -136,6 +136,17 @@ export function Window(props: WindowProps) {
 		nextTween.Play();
 	};
 
+	const targetAspectRatio = props.size.X.Offset > 0 && props.size.Y.Offset > 0
+		? props.size.X.Offset / props.size.Y.Offset
+		: 1.35;
+	// Keep the window width fixed and animate its height via a real Roblox constraint.
+	const collapsedAspectRatio = targetAspectRatio * 3.2;
+	const aspectRatio = new Instance("UIAspectRatioConstraint");
+	aspectRatio.Name = "WindowRevealAspectRatio";
+	aspectRatio.AspectRatio = collapsedAspectRatio;
+	aspectRatio.DominantAxis = Enum.DominantAxis.Width;
+	aspectRatio.AspectType = Enum.AspectType.FitWithinMaxSize;
+
 	const driverConnection = driver.Changed.Connect((value) => {
 		progress(value);
 		aspectRatio.AspectRatio = collapsedAspectRatio + (targetAspectRatio - collapsedAspectRatio) * math.clamp(value, 0, 1);
@@ -162,16 +173,6 @@ export function Window(props: WindowProps) {
 
 	const instantClosed = () => props.instantClose?.() ?? false;
 	const layerVisible = () => !instantClosed() && (props.visible() || progress() > 0.01);
-	const targetAspectRatio = props.size.X.Offset > 0 && props.size.Y.Offset > 0
-		? props.size.X.Offset / props.size.Y.Offset
-		: 1.35;
-	// Pet Simulator-style reveal: preserve the window width and unfold its height through UIAspectRatioConstraint.
-	const collapsedAspectRatio = targetAspectRatio * 3.2;
-	const aspectRatio = create("UIAspectRatioConstraint")({
-		AspectRatio: collapsedAspectRatio,
-		DominantAxis: Enum.DominantAxis.Width,
-		AspectType: Enum.AspectType.FitWithinMaxSize,
-	});
 	const slide = () => (1 - math.clamp(progress(), 0, 1)) * 8;
 
 	effect(() => {
@@ -187,6 +188,7 @@ export function Window(props: WindowProps) {
 		stopTween();
 		driverConnection.Disconnect();
 		driver.Destroy();
+		aspectRatio.Destroy();
 		setWindowOpen(token, false);
 	});
 
@@ -241,12 +243,12 @@ export function Window(props: WindowProps) {
 		BorderSizePixel: 0,
 		Active: props.active ?? true,
 		ZIndex: 1,
-		[0]: aspectRatio,
 		...windowKids,
 	});
+	aspectRatio.Parent = window;
 
 
-if (props.shadow !== false) {
+	if (props.shadow !== false) {
 		const shadow = new Instance("UIShadow") as Instance & {
 			BlurRadius: UDim;
 			Color: Color3;
