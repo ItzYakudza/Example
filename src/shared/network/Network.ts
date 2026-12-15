@@ -1,5 +1,6 @@
 // shared/network/Network.ts
 import { RunService, ReplicatedStorage } from "@rbxts/services";
+import { Connector } from "shared/Connector";
 import { allowCall } from "shared/utils/RateLimiter";
 import {
 	CLIENT_EVENTS,
@@ -42,6 +43,8 @@ const rootName = obfuscate("__root");
 const DEBUG_NETWORK = RunService.IsStudio();
 
 const remotes = new Map<string, Instance>();
+const invokeNames = new Set<string>();
+let lifecycle = new Connector();
 let root: Folder | undefined;
 
 function ensureRoot(): Folder {
@@ -103,7 +106,7 @@ export const Network = {
 
 	onClient<K extends keyof ClientEvents>(name: K, callback: (...args: ClientEvents[K]) => void) {
 		const event = getRemote(name, "RemoteEvent") as RemoteEvent;
-		return event.OnClientEvent.Connect(callback);
+		return lifecycle.own(event.OnClientEvent.Connect(callback));
 	},
 
 	fireClient<K extends keyof ClientEvents>(name: K, player: Player, ...args: ClientEvents[K]) {
@@ -127,7 +130,7 @@ export const Network = {
 		const validate = SERVER_EVENT_VALIDATORS[name] as (args: unknown[]) => boolean;
 		const limit = RATE_LIMITS[name] ?? DEFAULT_RATE_LIMIT;
 
-		return event.OnServerEvent.Connect((player: Player, ...args: unknown[]) => {
+		return lifecycle.own(event.OnServerEvent.Connect((player: Player, ...args: unknown[]) => {
 			if (!allowCall(player, name, limit)) {
 				if (DEBUG_NETWORK && name !== "Click") warn(`[Network] Rate limit: dropped "${name}" from ${player.Name}`);
 				return;
@@ -137,7 +140,7 @@ export const Network = {
 				return;
 			}
 			callback(player, ...(args as unknown as ServerEvents[K]));
-		});
+		}));
 	},
 
 	fireServer<K extends keyof ServerEvents>(name: K, ...args: ServerEvents[K]) {
@@ -156,6 +159,7 @@ export const Network = {
 		const validate = FUNCTION_VALIDATORS[name] as (args: unknown[]) => boolean;
 		const limit = RATE_LIMITS[name] ?? DEFAULT_RATE_LIMIT;
 
+		invokeNames.add(name as string);
 		fn.OnServerInvoke = (player: Player, ...args: unknown[]) => {
 			if (!allowCall(player, name, limit)) return undefined;
 			if (!validate(args)) {
@@ -169,5 +173,16 @@ export const Network = {
 	invokeServer<K extends keyof Functions>(name: K, ...args: Functions[K]["Args"]): Functions[K]["Return"] {
 		const fn = getRemote(name, "RemoteFunction") as RemoteFunction;
 		return fn.InvokeServer(...args) as Functions[K]["Return"];
+	},
+
+	/** Disconnect every event listener and release every invoke callback registered by this runtime. */
+	shutdown() {
+		lifecycle.dispose();
+		lifecycle = new Connector();
+		for (const name of invokeNames) {
+			const fn = remotes.get(`RemoteFunction:${name}`);
+			if (fn && fn.IsA("RemoteFunction")) fn.OnServerInvoke = undefined;
+		}
+		invokeNames.clear();
 	},
 };
