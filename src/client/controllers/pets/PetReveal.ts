@@ -443,7 +443,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			}
 			group.Members.push(pets[i]);
 		}
-		const groupColumns = math.min(groups.size(), math.max(1, math.ceil(math.sqrt(groups.size() * aspect))));
+		const groupColumns = math.min(groups.size(), math.max(1, math.ceil(math.sqrt(groups.size()))));
 		const groupRows = math.ceil(groups.size() / groupColumns);
 		const groupPetSize = eggStuds * HATCH_LAYOUT.PetToEggRatio * 1.35;
 		const groupDepth = math.max(
