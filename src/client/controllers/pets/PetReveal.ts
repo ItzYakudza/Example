@@ -10,7 +10,7 @@ import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
 import {
-	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyVariantOverlay, createPetModel, fitToSize, preparePet, setPetFacing, variantColor,
+	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyLook, createPetModel, fitToSize, preparePet, setPetFacing, variantColor,
 } from "./PetVisuals";
 
 export interface RevealOptions {
@@ -280,30 +280,38 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	}
 	const batch = HATCH_EMPHASIS[batchRarity];
 
-	// Grid in camera space, sized so the whole batch fits on any screen shape.
+	// Camera-space layout uses the actual visible plane at a fixed depth.
 	const baseFov = camera.FieldOfView;
 	const aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1);
-	const columns = hatchColumns(total, aspect);
-	const rows = math.ceil(total / columns);
-	const eggStuds = hatchEggStuds(total);
-	const spacing = eggStuds * HATCH_LAYOUT.SpacingFactor;
-	const halfTan = math.tan(math.rad(baseFov) / 2);
-	const calculatedDepth = math.max(
-		HATCH_LAYOUT.Depth,
-		(columns * spacing * HATCH_LAYOUT.EdgePadding) / (2 * halfTan * aspect),
-		(rows * spacing * HATCH_LAYOUT.EdgePadding) / (2 * halfTan),
-	);
-	const depth = 1.5;
-	const layoutScale = depth / calculatedDepth;
-	const displaySpacing = spacing * layoutScale;
-	const cellOf = (index: number): Vector3 => {
-		const row = math.floor(index / columns);
-		const inRow = math.min(columns, total - row * columns);
-		const column = index % columns;
-		return new Vector3((column - (inRow - 1) / 2) * displaySpacing, ((rows - 1) / 2 - row) * displaySpacing, -depth);
+	const depth = 8.5;
+	const visibleHeight = 2 * depth * math.tan(math.rad(baseFov) / 2);
+	const visibleWidth = visibleHeight * aspect;
+	const safeWidth = visibleWidth * 0.82;
+	const safeHeight = visibleHeight * 0.72;
+	const makeGrid = (count: number) => {
+		const columns = count <= 3 ? count : math.clamp(math.ceil(math.sqrt(count * aspect * 0.85)), 1, 11);
+		const rows = math.ceil(count / columns);
+		const cellSize = math.min(safeWidth / columns, safeHeight / rows);
+		const gap = cellSize * 0.18;
+		const pitch = cellSize;
+		const cell = (index: number) => {
+			const row = math.floor(index / columns);
+			const itemsInRow = math.min(columns, count - row * columns);
+			const col = index % columns;
+			return new Vector3(
+				(col - (itemsInRow - 1) / 2) * pitch,
+				((rows - 1) / 2 - row) * pitch,
+				-depth,
+			);
+		};
+		return { columns, rows, cellSize, gap, cell };
 	};
+	const grid = makeGrid(total);
+	const cellOf = grid.cell;
+	const eggStuds = hatchEggStuds(total);
 	const layoutSize = EGG_WORLD_LAYOUT.Size;
-	const eggScale = (eggStuds / math.max(layoutSize.X, layoutSize.Y, layoutSize.Z)) * layoutScale;
+	const eggScale = (grid.cellSize * 0.82) / math.max(layoutSize.X, layoutSize.Y, layoutSize.Z);
+	const petTargetSize = grid.cellSize * 0.82;
 
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 	const hiddenGuis: Array<{ Gui: ScreenGui | BillboardGui; Enabled: boolean }> = [];
@@ -379,7 +387,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const bottom = bounds.Position.sub(new Vector3(0, size.Y * 0.5, 0));
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
 		const petDepth = math.max(0.1, -pet.Cell.Z);
-		const cellWidth = current.ViewportSize.X * displaySpacing / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
+		const cellWidth = current.ViewportSize.X * grid.cellSize / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
 		pet.Anchor.Size = UDim2.fromOffset(math.max(64, math.min(LABEL_SIZE.X * 1.7, cellWidth * 0.96)), pet.Anchor.Size.Y.Offset);
 		pet.Anchor.Visible = visible && onScreen && point.Z > 0;
 		pet.Anchor.Position = UDim2.fromOffset(point.X, point.Y + 4);
@@ -398,20 +406,23 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		let ok = runPhase(timing.Entrance + stagger * (total - 1), frameHook, (_t, elapsed, current) => {
 			for (let i = 0; i < eggs.size(); i++) {
 				const progress = clamp01((elapsed - i * stagger) / timing.Entrance);
-				const rise = (HATCH_LAYOUT.EggRise + 0.8) * (1 - easeOutQuint(progress));
-				const scale = math.max(0.05, easeOutBack(progress, 0.18));
-				const settle = math.sin(progress * math.pi) * 0.045;
-				placeEgg(eggs[i], current, new Vector3(0, rise, 0), scale, settle, -settle * 0.45);
+				const rise = -4 * (1 - easeOutBack(progress, 0.22));
+				const scale = math.max(0.02, easeOutBack(progress, 0.22));
+				placeEgg(eggs[i], current, new Vector3(0, rise, 0), scale, 0, 0);
 			}
 		});
 		if (!ok) return;
 
 		// -- Egg wobble: six increasingly fast side-to-side swings -----------------
 		const wobbleDuration = options.Fast ? 0.72 : 1.2;
-		ok = runPhase(wobbleDuration, frameHook, (t, _elapsed, current) => {
-			const phase = 6 * math.pi * (0.35 * t + 0.65 * t * t);
-			const roll = math.sin(phase) * 0.2 * (1 - 0.12 * t);
-			for (const entry of eggs) placeEgg(entry, current, Vector3.zero, 1, roll, 0);
+		ok = runPhase(wobbleDuration, frameHook, (t, elapsed, current) => {
+			const frequency = 12 + 23 * t;
+			const amplitude = math.rad(8 + 16 * t);
+			const roll = math.sin(elapsed * frequency) * amplitude;
+			const squash = elapsed >= wobbleDuration - 0.08
+				? 1 - 0.15 * easeOutCubic(clamp01((elapsed - (wobbleDuration - 0.08)) / 0.08))
+				: 1;
+			for (const entry of eggs) placeEgg(entry, current, Vector3.zero, squash, roll, 0);
 		});
 		if (!ok) return;
 
@@ -435,8 +446,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const definition = getPet(record.PetId);
 			const model = createPetModel(record.PetId, record.Variant);
 			preparePet(model);
-			fitToSize(model, eggStuds * HATCH_LAYOUT.PetToEggRatio * layoutScale);
-			applyVariantOverlay(model, record.Variant ?? "Normal", false);
+			fitToSize(model, petTargetSize);
+			applyLook(model, { Variant: record.Variant ?? "Normal", Shiny: record.Shiny === true });
 			const effectRarity = definition ? hatchEffectRarity(definition.Rarity, record.Variant, record.Shiny) : "Common";
 			const effect = HATCH_EMPHASIS[effectRarity];
 			addHighlight(model, true, REVEAL_HIGHLIGHT_LIMIT);
@@ -480,7 +491,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		burstCamera.FieldOfView = baseFov;
 
 		// -- Stage one: show every rolled pet separately --------------------------
-		ok = runPhase(timing.IndividualHold, frameHook, (_t, elapsed, current) => {
+		ok = runPhase(options.Fast ? timing.IndividualHold : math.max(timing.IndividualHold, 0.62), frameHook, (_t, elapsed, current) => {
 			ui.Flash.BackgroundTransparency = 1;
 			for (const pet of pets) {
 				placePet(pet, current, 0, 0, 1);
@@ -506,15 +517,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			}
 			group.Members.push(pets[i]);
 		}
-		const groupColumns = math.min(groups.size(), math.max(1, math.ceil(math.sqrt(groups.size()))));
-		const groupRows = math.ceil(groups.size() / groupColumns);
-		const groupDepth = depth;
-		const groupCellOf = (index: number): Vector3 => {
-			const row = math.floor(index / groupColumns);
-			const inRow = math.min(groupColumns, groups.size() - row * groupColumns);
-			const column = index % groupColumns;
-			return new Vector3((column - (inRow - 1) / 2) * displaySpacing, ((groupRows - 1) / 2 - row) * displaySpacing, -groupDepth);
-		};
+		const groupGrid = makeGrid(groups.size());
+		const groupCellOf = groupGrid.cell;
 
 		const groupStartCells: Vector3[][] = [];
 		for (let i = 0; i < groups.size(); i++) {
@@ -546,7 +550,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const representative = group.Members[0];
 			for (let j = 1; j < group.Members.size(); j++) group.Members[j].Model.Destroy();
 			representative.Cell = groupCellOf(i);
-			representative.BaseScale *= 1.35 * groupSizeFactor;
+			representative.BaseScale *= (groupGrid.cellSize * 0.82 / math.max(eggStuds * HATCH_LAYOUT.PetToEggRatio, 0.01)) * 1.35 * groupSizeFactor;
 			groupedPets.push(representative);
 			if (group.Definition && groups.size() <= HATCH_LAYOUT.MaxLabeledPets) {
 				const label = createLabel(ui.Details, group.Record, group.Definition, group.Members.size(), options.IsNew(group.Record), groupSizeFactor);
