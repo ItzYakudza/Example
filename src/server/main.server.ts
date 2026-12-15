@@ -1,11 +1,18 @@
 // server/main.server.ts
+import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
 import { Bootstrap } from "shared/Bootstrap";
+
+const lifecycle = new Connector();
 
 // 1. Network remotes
 Network.initialize();
 
 // 2. Bootstrap services (Init → Start → PlayerAdded для уже сидящих)
-// out/server -> ServerScriptService.TS
 const servicesFolder = script.Parent!.WaitForChild("services") as Folder;
-const loadTime = Bootstrap.load(servicesFolder);
+Bootstrap.load(servicesFolder);
+
+lifecycle.once(script.Destroying, () => {
+	Bootstrap.stop();
+	lifecycle.dispose();
+});
