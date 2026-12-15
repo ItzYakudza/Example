@@ -323,7 +323,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const frontCorrection = pet.Model.GetAttribute("PetFrontCorrection") === true
 			? CFrame.Angles(0, math.pi, 0)
 			: CFrame.identity;
-		const pivotOffset = facingFrame.mul(frontCorrection).VectorToWorldSpace(pet.CenterOffset);
+		const pivotOffset = facingFrame.mul(frontCorrection).VectorToWorldSpace(pet.CenterOffset.mul(scale));
 		setPetFacing(pet.Model, world.sub(pivotOffset), facing);
 	};
 
