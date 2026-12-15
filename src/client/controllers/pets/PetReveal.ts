@@ -199,9 +199,9 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	}
 	const variant = record.Variant ?? "Normal";
 	const variantPrefix = variant === "Gold" ? "Golden" : variant;
-	const namePrefix = [record.Shiny === true ? "Shiny" : undefined, variant !== "Normal" ? variantPrefix : undefined]
-		.filter((part) => part !== undefined)
-		.join(" ");
+	let namePrefix = "";
+	if (record.Shiny === true) namePrefix = "Shiny";
+	if (variant !== "Normal") namePrefix = namePrefix.size() > 0 ? `${namePrefix} ${variantPrefix}` : variantPrefix;
 	const nameY = isNew ? 19 : 0;
 	addText(anchor, "PetName", namePrefix.size() > 0 ? `${namePrefix} ${definition.Name}` : definition.Name, WHITE, nameY, 31, 27, Theme.fonts.display);
 
