@@ -325,7 +325,7 @@ function init() {
 		if (userId === Players.LocalPlayer.UserId) return; // the localData player is driven by their own data
 		snapshots.set(userId, pets);
 		syncOwner(player, pets);
-	})));
+	}));
 
 	lifecycle.connect(Players.PlayerAdded, watchPlayer);
 	lifecycle.connect(Players.PlayerRemoving, player => {
