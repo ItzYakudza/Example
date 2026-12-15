@@ -41,7 +41,7 @@ interface OwnerState {
 const followerPool = new Map<string, Model[]>();
 const owners = new Map<number, OwnerState>();
 const snapshots = new Map<number, PetRecord[]>();
-const lifecycle = new Connector();
+let lifecycle = new Connector();
 const playerLifecycles = new Map<number, Connector>();
 let pooledModelCount = 0;
 let initialized = false;
@@ -354,8 +354,11 @@ function destroy() {
 	for (const userId of userIds) removeOwner(userId);
 	for (const [, pool] of followerPool) for (const model of pool) model.Destroy();
 	followerPool.clear();
+	snapshots.clear();
 	pooledModelCount = 0;
 	rayParams.FilterDescendantsInstances = [];
+	lifecycle = new Connector();
+	petRoot = undefined;
 	initialized = false;
 	started = false;
 }
