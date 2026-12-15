@@ -523,10 +523,13 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		if (!ok) return;
 
 		// -- Exit: lift slightly, then follow an arc down to the bottom ----------
+		const exitStartCells: Vector3[] = [];
+		for (const pet of pets) exitStartCells.push(pet.Cell);
 		runPhase(timing.Exit, frameHook, (t, _elapsed, current) => {
 			const eased = easeInCubic(t);
-			for (const pet of pets) {
-				const start = pet.Cell;
+			for (let i = 0; i < pets.size(); i++) {
+				const pet = pets[i];
+				const start = exitStartCells[i];
 				const end = new Vector3(start.X * 0.28, -visibleHeight * 0.48, start.Z);
 				const control = new Vector3(
 					(start.X + end.X) * 0.5,
