@@ -211,7 +211,7 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	const countBadge = new Instance("TextLabel");
 	countBadge.Name = "CountBadge";
 	countBadge.AnchorPoint = new Vector2(1, 0);
-	countBadge.Position = UDim2.new(1, 3, 0, -5);
+	countBadge.Position = new UDim2(1, 3, 0, -5);
 	countBadge.Size = UDim2.fromOffset(58, 28);
 	countBadge.BackgroundColor3 = Theme.rarity[definition.Rarity];
 	countBadge.BackgroundTransparency = 0;
