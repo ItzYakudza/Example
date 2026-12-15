@@ -30,6 +30,7 @@ const panelErrorMessage = source("");
 
 const eggParts = new Map<string, BasePart>();
 let requestToken = 0;
+let autoGeneration = 0;
 let messageToken = 0;
 /** Pet types the player owned when the current hatch was requested, used for the NEW! badge. */
 let ownedPetIds = new Set<string>();
@@ -68,6 +69,7 @@ function hasPetAccess(): boolean {
 }
 
 function stopAutoHatch() {
+	autoGeneration++;
 	autoHatch(false);
 }
 
@@ -94,10 +96,11 @@ function hatch(choice: number) {
 	setMessage("");
 	resultPets([]);
 	const token = ++requestToken;
-	Network.fireServer("HatchPets", eggId, choice);
+	Network.fireServer("HatchPets", eggId, choice, token);
 	// The server drops calls over its rate limit without replying, so never wait forever.
 	task.delay(REQUEST_TIMEOUT, () => {
 		if (!busy() || token !== requestToken) return;
+		requestToken++;
 		busy(false);
 		setMessage("The egg did not respond. Please try again.");
 		stopAutoHatch();
@@ -105,8 +108,8 @@ function hatch(choice: number) {
 }
 
 /** Auto hatch always uses the last button: the most eggs the player can open right now. */
-function autoStep() {
-	if (!autoHatch() || busy() || revealing()) return;
+function autoStep(generation = autoGeneration) {
+	if (!autoHatch() || generation !== autoGeneration || busy() || revealing()) return;
 	const eggId = activeEggId();
 	const options = eggId ? currentOptions(eggId) : [];
 	const option = options[options.size() - 1];
@@ -126,8 +129,9 @@ function startAutoHatch() {
 		return;
 	}
 	// Start the first hatch immediately; subsequent hatches continue after each reveal.
+	autoGeneration++;
 	autoHatch(true);
-	autoStep();
+	autoStep(autoGeneration);
 }
 
 function toggleAutoHatch() {
@@ -167,6 +171,13 @@ function openEgg(id: string, choice: number) {
 	hatch(choice);
 }
 
+function scheduleAutoStep() {
+	const generation = autoGeneration;
+	task.delay(0.1, () => {
+		if (autoHatch() && generation === autoGeneration) autoStep(generation);
+	});
+}
+
 function revealHatchedPets(pets: PetRecord[], eggId: string) {
 	const egg = getEgg(eggId);
 	if (!egg) { revealing(false); stopAutoHatch(); return; }
@@ -185,10 +196,11 @@ function revealHatchedPets(pets: PetRecord[], eggId: string) {
 	);
 	if (!ok) warn(`[PetHatchController] Reveal failed: ${err}`);
 	revealing(false);
-	if (autoHatch()) task.delay(0.1, autoStep);
+	if (autoHatch()) scheduleAutoStep();
 }
 
-function onHatchResult(success: boolean, message: string, pets: PetRecord[], eggId: string) {
+function onHatchResult(success: boolean, message: string, pets: PetRecord[], eggId: string, token: number) {
+	if (token !== requestToken || !busy()) return;
 	busy(false);
 	setMessage(message);
 	if (!success) {
@@ -199,7 +211,7 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 	}
 	if (!getEgg(eggId) || pets.size() === 0) {
 		resultPets([]);
-		if (autoHatch()) task.delay(0.1, autoStep);
+		if (autoHatch()) scheduleAutoStep();
 		return;
 	}
 	revealing(true);
