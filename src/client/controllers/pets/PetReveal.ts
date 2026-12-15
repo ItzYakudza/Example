@@ -47,6 +47,7 @@ interface RevealUi {
 const WHITE = Color3.fromRGB(255, 255, 255);
 const COLOR_NEW = Color3.fromRGB(255, 225, 90);
 const LABEL_SIZE = new Vector2(244, 94);
+const MAX_MODEL_SIZE = 2.6;
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -360,7 +361,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	if (!camera || records.size() === 0) return;
 
 	const total = records.size();
-	const batchPetSizeFactor = math.clamp(1.3 - (total - 1) * 0.035, 0.88, 1.3);
+	const batchLabelSizeFactor = math.clamp(1.3 - (total - 1) * 0.035, 0.88, 1.3);
 	const timing = options.Fast ? HATCH_TIMING.Fast : HATCH_TIMING.Normal;
 	const stagger = total > 1 ? math.min(timing.Stagger, HATCH_LAYOUT.MaxStaggerSeconds / (total - 1)) : 0;
 
@@ -387,7 +388,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const rows = math.ceil(count / columns);
 		const cellSize = math.min(safeWidth / columns, safeHeight / rows);
 		const gap = cellSize * 0.18;
-		const modelSize = cellSize - gap;
+		const modelSize = math.min(cellSize * 0.78, MAX_MODEL_SIZE);
 		const pitch = cellSize;
 		const cell = (index: number) => {
 			const row = math.floor(index / columns);
@@ -551,10 +552,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 			const [bounds] = model.GetBoundingBox();
 			const centerOffset = model.GetPivot().PointToObjectSpace(bounds.Position);
-			const label = definition ? createLabel(ui.Details, record, definition, options.IsNew(record), batchPetSizeFactor) : undefined;
+			const label = definition ? createLabel(ui.Details, record, definition, options.IsNew(record), batchLabelSizeFactor) : undefined;
 			const pet: HatchedPet = {
 				Model: model,
-				BaseScale: model.GetScale() * batchPetSizeFactor,
+				BaseScale: model.GetScale(),
 				CenterOffset: centerOffset,
 				Effect: effect,
 				Cell: cellOf(i),
@@ -632,8 +633,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const groupGrid = makeGrid(groups.size());
 		const groupCellOf = groupGrid.cell;
 
-		const groupSizeFactor = math.clamp(1.62 - (groups.size() - 1) * 0.055, 1, 1.62);
-		const groupScaleFactor = (groupGrid.cellSize / grid.cellSize) * 1.35 * groupSizeFactor;
+		const groupScaleFactor = groupGrid.modelSize / grid.modelSize;
 		const groupStartCells: Vector3[][] = [];
 		for (let i = 0; i < groups.size(); i++) {
 			const cells: Vector3[] = [];
