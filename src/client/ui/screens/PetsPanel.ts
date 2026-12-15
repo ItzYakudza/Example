@@ -422,7 +422,7 @@ export function PetsPanel() {
 		const stack = getStackRecords(id);
 		if (mode === "Lock") {
 			const locked = stack.some(pet => pet.Locked);
-			for (const pet of stack) PetController.setPetLocked(pet.Id, !locked);
+			PetController.setPetLocked(id, !locked);
 			return;
 		}
 		if (mode === "Delete") {
