@@ -325,15 +325,17 @@ function init() {
 		if (userId === Players.LocalPlayer.UserId) return; // the localData player is driven by their own data
 		snapshots.set(userId, pets);
 		syncOwner(player, pets);
-	});
+	})));
 
-	Players.PlayerAdded.Connect(watchPlayer);
-	Players.PlayerRemoving.Connect(player => {
+	lifecycle.connect(Players.PlayerAdded, watchPlayer);
+	lifecycle.connect(Players.PlayerRemoving, player => {
+		playerLifecycles.get(player.UserId)?.dispose();
+		playerLifecycles.delete(player.UserId);
 		removeOwner(player.UserId);
-		task.defer(rebuildRayFilter);
+		lifecycle.spawn(rebuildRayFilter);
 	});
 
-	PlayerDataController.onChanged.connect((data, action) => {
+	lifecycle.add(PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type !== "Init" && action.Path[0] !== "Pets") return;
 		const pets = flattenPetStacks(data.Pets);
 		snapshots.set(Players.LocalPlayer.UserId, pets);
