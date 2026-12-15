@@ -3,8 +3,7 @@ import { mount } from "@rbxts/vide";
 import { EGG_WORLD_LAYOUT, EggDefinition, PetDefinition, PetRarity, getPet, rarityRank } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
 import {
-	HATCH_EMPHASIS, HATCH_LAYOUT, HATCH_SOUNDS, HATCH_SOUND_VOLUME, HATCH_TEXT, HATCH_TIMING,
-	HATCH_VFX, HatchEmphasis, HatchSoundName, hatchEffectRarity,
+	HATCH_EMPHASIS, HATCH_LAYOUT, HATCH_TEXT, HATCH_TIMING, HATCH_VFX, hatchEffectRarity,
 } from "shared/config/Hatching";
 import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
@@ -30,7 +29,6 @@ interface HatchedPet {
 	Model: Model;
 	BaseScale: number;
 	CenterOffset: Vector3;
-	Effect: HatchEmphasis;
 	Cell: Vector3;
 	CellSize: number;
 	Phase: number;
@@ -75,18 +73,6 @@ function easeInOutCubic(t: number): number {
 function easeOutQuint(t: number): number {
 	return 1 - math.pow(1 - t, 5);
 }
-function playSound(name: HatchSoundName) {
-	const id = HATCH_SOUNDS[name];
-	if (id === "") return;
-	const sound = new Instance("Sound");
-	sound.SoundId = id;
-	sound.Volume = HATCH_SOUND_VOLUME;
-	sound.Parent = SoundService;
-	sound.Ended.Once(() => sound.Destroy());
-	sound.Play();
-	task.delay(15, () => sound.Destroy());
-}
-
 /** Runs `update` every frame for `duration` seconds. Returns false if the camera disappeared. */
 function runPhase(
 	duration: number,
@@ -203,9 +189,11 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	if (record.Shiny === true) namePrefix = "Shiny";
 	if (variant !== "Normal") namePrefix = namePrefix.size() > 0 ? `${namePrefix} ${variantPrefix}` : variantPrefix;
 	const nameY = isNew ? 19 : 0;
-	addText(anchor, "PetName", namePrefix.size() > 0 ? `${namePrefix} ${definition.Name}` : definition.Name, WHITE, nameY, 31, 27, Theme.fonts.display);
+	const petName = addText(anchor, "PetName", namePrefix.size() > 0 ? `${namePrefix} ${definition.Name}` : definition.Name, WHITE, nameY, 47, 27, Theme.fonts.display);
+	petName.Size = new UDim2(1, 0, 0, 47);
+	petName.TextWrapped = true;
 
-	const detailY = nameY + 31;
+	const detailY = nameY + 47;
 	const accent = Theme.rarity[definition.Rarity];
 	const rarityText = string.sub(definition.Rarity, 1, 1).upper() + string.sub(definition.Rarity, 2).lower();
 	const typeLabel = addText(anchor, "PetType", rarityText, WHITE, detailY, 18, 15, Theme.fonts.bold);
@@ -263,92 +251,6 @@ function buildEggModel(egg: EggDefinition, detailed: boolean): Model {
 	addEggDecor(body, egg, model, detailed ? "Full" : "Simple");
 	return model;
 }
-function emitBurst(parent: Instance, position: Vector3, color: Color3, count: number): BasePart {
-	const holder = new Instance("Part");
-	holder.Name = "PetHatchBurst";
-	holder.Size = new Vector3(0.2, 0.2, 0.2);
-	holder.Transparency = 1;
-	holder.Anchored = true;
-	holder.CanCollide = false;
-	holder.CanTouch = false;
-	holder.CanQuery = false;
-	holder.CastShadow = false;
-	holder.Position = position;
-	holder.Parent = parent;
-
-	const emitter = new Instance("ParticleEmitter");
-	emitter.Rate = 0;
-	emitter.Lifetime = new NumberRange(0.55, 1);
-	emitter.Speed = new NumberRange(12, 24);
-	emitter.SpreadAngle = new Vector2(180, 180);
-	emitter.Size = new NumberSequence([new NumberSequenceKeypoint(0, 0.6), new NumberSequenceKeypoint(1, 0)]);
-	emitter.Color = new ColorSequence(color, WHITE);
-	emitter.LightEmission = 0.8;
-	emitter.Acceleration = new Vector3(0, -30, 0);
-	emitter.Drag = 2;
-	emitter.Rotation = new NumberRange(0, 360);
-	emitter.RotSpeed = new NumberRange(-240, 240);
-	emitter.Parent = holder;
-	emitter.Emit(count);
-
-	const flash = new Instance("Part");
-	flash.Name = "BurstFlash";
-	flash.Shape = Enum.PartType.Ball;
-	flash.Size = new Vector3(0.2, 0.2, 0.2);
-	flash.CFrame = CFrame.lookAt(position, position.add(Vector3.zAxis));
-	flash.Color = WHITE;
-	flash.Material = Enum.Material.Neon;
-	flash.Transparency = 0.08;
-	flash.Anchored = true;
-	flash.CanCollide = false;
-	flash.CanTouch = false;
-	flash.CanQuery = false;
-	flash.CastShadow = false;
-	flash.Parent = holder;
-	return holder;
-}
-
-function addRarityParticles(model: Model) {
-	const primary = model.PrimaryPart;
-	if (!primary) return;
-	const stars = new Instance("ParticleEmitter");
-	stars.Name = "HatchRarityStars";
-	stars.Texture = "rbxasset://textures/particles/sparkles_main.dds";
-	stars.Rate = 4;
-	stars.Lifetime = new NumberRange(0.7, 1.1);
-	stars.Speed = new NumberRange(0.4, 1.1);
-	stars.SpreadAngle = new Vector2(180, 180);
-	stars.Size = new NumberSequence([new NumberSequenceKeypoint(0, 0.3), new NumberSequenceKeypoint(1, 0)]);
-	stars.LightEmission = 1;
-	stars.Rotation = new NumberRange(0, 360);
-	stars.RotSpeed = new NumberRange(-65, 65);
-	stars.Color = new ColorSequence(Color3.fromRGB(255, 235, 145), Color3.fromRGB(255, 255, 255));
-	stars.Parent = primary;
-}
-
-function emitShellFragments(parent: Instance, position: Vector3, color: Color3) {
-	for (let i = 0; i < 3; i++) {
-		const angle = (math.pi * 2 * i) / 3;
-		const direction = new Vector3(math.cos(angle), 0.55 + 0.12 * i, math.sin(angle)).Unit;
-		const fragment = new Instance("Part");
-		fragment.Name = "EggShellFragment";
-		fragment.Shape = Enum.PartType.Wedge;
-		fragment.Size = new Vector3(0.55, 0.42, 0.2);
-		fragment.Color = color;
-		fragment.Material = Enum.Material.SmoothPlastic;
-		fragment.CFrame = CFrame.lookAt(position, position.add(direction));
-		fragment.Anchored = false;
-		fragment.CanCollide = false;
-		fragment.CanTouch = false;
-		fragment.CanQuery = false;
-		fragment.Massless = true;
-		fragment.CastShadow = false;
-		fragment.Parent = parent;
-		fragment.AssemblyLinearVelocity = direction.mul(15).add(new Vector3(0, 7, 0));
-		fragment.AssemblyAngularVelocity = new Vector3(5 + i, 8 - i, 6 + i);
-	}
-}
-
 // ---------------------------------------------------------------------------
 // Reveal
 // ---------------------------------------------------------------------------
@@ -416,7 +318,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const ui = createRevealUi(options);
 	const eggs: Egg[] = [];
 	const pets: HatchedPet[] = [];
-	const bursts: BasePart[] = [];
 	const hatchModels = new Instance("Folder");
 	hatchModels.Name = "PetHatchModels";
 	hatchModels.Parent = camera;
@@ -481,30 +382,22 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
 		const petDepth = math.max(0.1, -pet.Cell.Z);
 		const cellWidth = current.ViewportSize.X * pet.CellSize / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
-		pet.Anchor.Size = UDim2.fromOffset(math.max(64, math.min(LABEL_SIZE.X * 1.7, cellWidth * 0.96)), pet.Anchor.Size.Y.Offset);
+		pet.Anchor.Size = UDim2.fromOffset(math.max(64, math.min(LABEL_SIZE.X, cellWidth * 0.96)), pet.Anchor.Size.Y.Offset);
 		pet.Anchor.Visible = visible && onScreen && point.Z > 0;
 		pet.Anchor.Position = UDim2.fromOffset(point.X, point.Y + 4);
 	};
 
 	try {
-		// -- Entrance: eggs drop in and scale up -------------------------------
+		// Eggs appear immediately; only their rotation is animated below.
 		const detailed = total <= HATCH_LAYOUT.MaxDetailedEggs;
 		for (let i = 0; i < total; i++) {
 			const model = buildEggModel(egg, detailed);
-			model.ScaleTo(eggScale * 0.05);
+			model.ScaleTo(eggScale);
 			model.Parent = hatchModels;
-			eggs.push({ Model: model, Cell: cellOf(i) });
+			const entry = { Model: model, Cell: cellOf(i) };
+			eggs.push(entry);
+			placeEgg(entry, camera, Vector3.zero, 1, 0, 0);
 		}
-
-		let ok = runPhase(timing.Entrance + stagger * (total - 1), frameHook, (_t, elapsed, current) => {
-			for (let i = 0; i < eggs.size(); i++) {
-				const progress = clamp01((elapsed - i * stagger) / timing.Entrance);
-				const rise = -4 * (1 - easeOutBack(progress, 0.22));
-				const scale = math.max(0.02, easeOutBack(progress, 0.22));
-				placeEgg(eggs[i], current, new Vector3(0, rise, 0), scale, 0, 0);
-			}
-		});
-		if (!ok) return;
 
 		// -- Egg wobble: six increasingly fast side-to-side swings -----------------
 		const wobbleDuration = options.Fast ? 0.72 : 1.2;
@@ -512,27 +405,14 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const frequency = 12 + 23 * t;
 			const amplitude = math.rad(8 + 16 * t);
 			const roll = math.sin(elapsed * frequency) * amplitude;
-			const squash = elapsed >= wobbleDuration - 0.08
-				? 1 - 0.15 * easeOutCubic(clamp01((elapsed - (wobbleDuration - 0.08)) / 0.08))
-				: 1;
-			for (const entry of eggs) placeEgg(entry, current, Vector3.zero, squash, roll, 0);
+			for (const entry of eggs) placeEgg(entry, current, Vector3.zero, 1, roll, 0);
 		});
 		if (!ok) return;
 
 		// -- Burst: shells fly apart, pets pop out ----------------------------------
 		const burstCamera = Workspace.CurrentCamera;
 		if (!burstCamera) return;
-		playSound("Burst");
-		playSound("Reveal");
-		if (rarityRank(batchRarity) >= rarityRank("Epic")) playSound("Rare");
-
-		const particlesPerEgg = math.clamp(math.floor(HATCH_VFX.BurstParticleBudget / total), 2, HATCH_VFX.BurstParticlesPerEgg);
-		for (const entry of eggs) {
-			const origin = entry.Model.GetPivot().Position;
-			bursts.push(emitBurst(hatchModels, origin, egg.Color, particlesPerEgg));
-			emitShellFragments(hatchModels, origin, egg.Color);
-			entry.Model.Destroy();
-		}
+		for (const entry of eggs) entry.Model.Destroy();
 		eggs.clear();
 
 		for (let i = 0; i < total; i++) {
@@ -542,10 +422,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			preparePet(model);
 			fitToSize(model, petTargetSize);
 			applyLook(model, { Variant: record.Variant ?? "Normal", Shiny: record.Shiny === true });
-			const effectRarity = definition ? hatchEffectRarity(definition.Rarity, record.Variant, record.Shiny) : "Common";
-			const effect = HATCH_EMPHASIS[effectRarity];
 			addHighlight(model, true, REVEAL_HIGHLIGHT_LIMIT);
-			if (definition?.Rarity === "Legendary") addRarityParticles(model);
 
 			const [bounds] = model.GetBoundingBox();
 			const centerOffset = model.GetPivot().PointToObjectSpace(bounds.Position);
@@ -554,7 +431,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				Model: model,
 				BaseScale: model.GetScale(),
 				CenterOffset: centerOffset,
-				Effect: effect,
 				Cell: cellOf(i),
 				CellSize: grid.cellSize,
 				Phase: i * 1.3,
@@ -562,41 +438,11 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				Anchor: label?.Anchor,
 				AnchorScale: label?.Scale,
 			};
-			model.ScaleTo(math.max(0.02, pet.BaseScale * 0.02));
 			model.Parent = hatchModels;
 			pets.push(pet);
+			placePet(pet, camera, 0, 0, 1);
+			placeLabel(pet, camera, false);
 		}
-
-		ok = runPhase(timing.Pop + stagger * (total - 1), frameHook, (_t, elapsed, current) => {
-			const flashIn = easeOutCubic(clamp01(elapsed / 0.055));
-			const flashOut = 1 - easeOutCubic(clamp01(elapsed / HATCH_VFX.FlashSeconds));
-			const flashStrength = flashIn * flashOut * HATCH_VFX.FlashOpacity * batch.Flash;
-			ui.Flash.BackgroundColor3 = batchRarity === "Common" ? WHITE : Theme.rarity[batchRarity];
-			ui.Flash.BackgroundTransparency = 1 - flashStrength;
-			for (const holder of bursts) {
-				const flash = holder.FindFirstChild("BurstFlash");
-				if (flash && flash.IsA("BasePart")) {
-					const burstProgress = clamp01(elapsed / 0.15);
-					flash.Size = new Vector3(0.2, 0.2, 0.2).Lerp(new Vector3(4, 4, 4), easeOutCubic(burstProgress));
-					flash.Transparency = burstProgress;
-				}
-			}
-			const punchIn = easeOutCubic(clamp01(elapsed / 0.09));
-			const punchOut = 1 - easeOutCubic(clamp01(elapsed / HATCH_VFX.FovRecoverSeconds));
-			current.FieldOfView = baseFov - batch.FovPunch * punchIn * punchOut;
-			for (let i = 0; i < pets.size(); i++) {
-				const pet = pets[i];
-				const progress = clamp01((elapsed - i * stagger) / timing.Pop);
-				const eased = easeOutCubic(progress);
-				const rise = -1.25 * (1 - eased);
-				const scale = 0.58 + 0.42 * easeOutBack(progress, pet.Effect.PopOvershoot + 0.08);
-				const turn = (1 - eased) * math.pi * 0.7;
-				placePet(pet, current, turn, rise, scale);
-				placeLabel(pet, current, false);
-			}
-		});
-		if (!ok) return;
-		burstCamera.FieldOfView = baseFov;
 
 		// Only show the individual-results stage when at least one result repeats.
 		const seenKeys: string[] = [];
@@ -695,13 +541,9 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Final hold: grouped results hover with their names and counts ---------
 		ok = runPhase(timing.Hold + batch.HoldBonus, frameHook, (_t, elapsed, current) => {
-						const settle = 1 + 0.035 * math.sin(math.min(1, elapsed / 0.42) * math.pi);
-			for (const pet of pets) {
-				placePet(pet, current, 0, 0, settle);
-				if (pet.AnchorScale) {
-					const pump = math.sin(math.pi * clamp01(elapsed / 0.42));
-					pet.AnchorScale.Scale = 1 + 0.15 * pump;
-				}
+						for (const pet of pets) {
+				placePet(pet, current, 0, 0, 1);
+				if (pet.AnchorScale) pet.AnchorScale.Scale = 1;
 				placeLabel(pet, current, true);
 			}
 		});
@@ -718,10 +560,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		});
 	} finally {
 		const current = Workspace.CurrentCamera;
-		if (current) current.FieldOfView = baseFov;
 		for (const entry of eggs) entry.Model.Destroy();
 		for (const pet of pets) pet.Model.Destroy();
-		for (const holder of bursts) holder.Destroy();
 		for (const [part, transparency] of hiddenParts) {
 			if (part.Parent) part.LocalTransparencyModifier = transparency;
 		}
