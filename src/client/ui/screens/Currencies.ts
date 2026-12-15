@@ -8,6 +8,7 @@ import { createCounter } from "client/ui/utils/animateNumber";
 import { createRollingText } from "client/ui/utils/rollingText";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { UiStore } from "client/ui/stores/UiStore";
+import { Connector } from "shared/Connector";
 
 type StatKey = "Rebirths" | "Clicks" | "Gems";
 
@@ -31,6 +32,7 @@ function useAnimatedStat(key: StatKey) {
 	const pulseTarget = source(1);
 	const [pulse] = tween(pulseTarget, 0.1);
 	let pulseGeneration = 0;
+	const lifecycle = new Connector();
 
 	const disconnect = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") {
@@ -42,7 +44,7 @@ function useAnimatedStat(key: StatKey) {
 			if (action.Delta !== undefined && action.Delta > 0) {
 				const generation = ++pulseGeneration;
 				pulseTarget(1.12);
-				task.delay(0.06, () => {
+				lifecycle.delay(0.06, () => {
 					if (generation === pulseGeneration) pulseTarget(1);
 				});
 			}
