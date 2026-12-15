@@ -1,4 +1,4 @@
-import { Players, RunService, SoundService, Workspace } from "@rbxts/services";
+import { Players, RunService, Workspace } from "@rbxts/services";
 import { mount } from "@rbxts/vide";
 import { EGG_WORLD_LAYOUT, EggDefinition, PetDefinition, PetRarity, getPet, rarityRank } from "shared/config/Pets";
 import { PetRecord } from "shared/data/PlayerData";
@@ -66,12 +66,6 @@ function easeOutCubic(t: number): number {
 }
 function easeInCubic(t: number): number {
 	return t * t * t;
-}
-function easeInOutCubic(t: number): number {
-	return t < 0.5 ? 4 * t * t * t : 1 - math.pow(-2 * t + 2, 3) / 2;
-}
-function easeOutQuint(t: number): number {
-	return 1 - math.pow(1 - t, 5);
 }
 /** Runs `update` every frame for `duration` seconds. Returns false if the camera disappeared. */
 function runPhase(
@@ -262,7 +256,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const total = records.size();
 	const batchLabelSizeFactor = math.clamp(1.3 - (total - 1) * 0.035, 0.88, 1.3);
 	const timing = options.Fast ? HATCH_TIMING.Fast : HATCH_TIMING.Normal;
-	const stagger = total > 1 ? math.min(timing.Stagger, HATCH_LAYOUT.MaxStaggerSeconds / (total - 1)) : 0;
 
 	// The best result of the batch decides how dramatic the shared effects are.
 	let batchRarity: PetRarity = "Common";
@@ -275,7 +268,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const batch = HATCH_EMPHASIS[batchRarity];
 
 	// Camera-space layout uses the actual visible plane at a fixed depth.
-	const baseFov = camera.FieldOfView;
 	const aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1);
 	const depth = HATCH_LAYOUT.Depth;
 	const visibleHeight = 2 * depth * math.tan(math.rad(baseFov) / 2);
@@ -409,9 +401,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		});
 		if (!ok) return;
 
-		// -- Burst: shells fly apart, pets pop out ----------------------------------
-		const burstCamera = Workspace.CurrentCamera;
-		if (!burstCamera) return;
 		for (const entry of eggs) entry.Model.Destroy();
 		eggs.clear();
 
@@ -491,35 +480,18 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const groupCellOf = groupGrid.cell;
 
 		const groupScaleFactor = groupGrid.modelSize / grid.modelSize;
-		const groupStartCells: Vector3[][] = [];
-		for (let i = 0; i < groups.size(); i++) {
-			const cells: Vector3[] = [];
-			for (let j = 0; j < groups[i].Members.size(); j++) cells.push(groups[i].Members[j].Cell);
-			groupStartCells.push(cells);
-		}
 
-		// -- Stage two: identical pets converge into one enlarged result ----------
-		ok = runPhase(timing.Combine, frameHook, (t, _elapsed, current) => {
-			const eased = easeOutCubic(t);
-			for (let i = 0; i < groups.size(); i++) {
-				const group = groups[i];
-				const target = groupCellOf(i);
-				for (let j = 0; j < group.Members.size(); j++) {
-					const pet = group.Members[j];
-					pet.Cell = groupStartCells[i][j].Lerp(target, eased);
-					const scale = j === 0 ? 1 + (groupScaleFactor - 1) * easeOutBack(t, 0.14) : 1 - eased;
-					placePet(pet, current, (1 - eased) * 0.35, 0, scale);
-					if (pet.AnchorScale) pet.AnchorScale.Scale = j === 0 ? easeOutBack(eased, 0.12) : 0;
-					placeLabel(pet, current, j === 0);
-				}
-			}
-		});
-		if (!ok) return;
-
+		// Stage two is displayed immediately without a convergence animation.
 		const groupedPets: HatchedPet[] = [];
 		for (let i = 0; i < groups.size(); i++) {
 			const group = groups[i];
 			const representative = group.Members[0];
+			representative.Cell = groupCellOf(i);
+			representative.CellSize = groupGrid.cellSize;
+			representative.BaseScale *= groupScaleFactor;
+			placePet(representative, camera, 0, 0, 1);
+			if (representative.AnchorScale) representative.AnchorScale.Scale = 1;
+			placeLabel(representative, camera, true);
 			for (let j = 1; j < group.Members.size(); j++) {
 				const duplicate = group.Members[j];
 				duplicate.Anchor?.Destroy();
@@ -530,9 +502,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				countBadge.Visible = group.Members.size() > 1;
 				if (group.Members.size() > 1) countBadge.Text = `x${group.Members.size()}`;
 			}
-			representative.Cell = groupCellOf(i);
-			representative.CellSize = groupGrid.cellSize;
-			representative.BaseScale *= groupScaleFactor;
 			groupedPets.push(representative);
 			representative.LabelShown = representative.Anchor !== undefined;
 		}
@@ -540,10 +509,9 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (const pet of groupedPets) pets.push(pet);
 
 		// -- Final hold: grouped results hover with their names and counts ---------
-		ok = runPhase(timing.Hold + batch.HoldBonus, frameHook, (_t, elapsed, current) => {
-						for (const pet of pets) {
+		ok = runPhase(timing.Hold + batch.HoldBonus, frameHook, (_t, _elapsed, current) => {
+			for (const pet of pets) {
 				placePet(pet, current, 0, 0, 1);
-				if (pet.AnchorScale) pet.AnchorScale.Scale = 1;
 				placeLabel(pet, current, true);
 			}
 		});
@@ -559,7 +527,6 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			}
 		});
 	} finally {
-		const current = Workspace.CurrentCamera;
 		for (const entry of eggs) entry.Model.Destroy();
 		for (const pet of pets) pet.Model.Destroy();
 		for (const [part, transparency] of hiddenParts) {
