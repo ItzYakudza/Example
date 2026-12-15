@@ -172,7 +172,7 @@ export const PlayerDataService: ServiceModule & {
 
 			const previousConnection = sessionEndConnections.get(player);
 			previousConnection?.Disconnect();
-			let sessionEndConnection: RBXScriptConnection;
+			let sessionEndConnection: { Disconnect(): void };
 			sessionEndConnection = profile.OnSessionEnd.Connect(() => {
 				sessionEndConnection.Disconnect();
 				sessionEndConnections.delete(player);
