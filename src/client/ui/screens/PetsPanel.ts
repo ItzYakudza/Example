@@ -896,7 +896,7 @@ export function PetsPanel() {
 			Padding: new UDim(0, 5),
 		}),
 		4: makeToolbarButton("ToggleLocking", Assets.lock, "Toggle Locking", () => switchMode("Lock")),
-		5: 6: makeToolbarButton("ToggleGridMode", Assets.equipPets, "Toggle Grid Mode", () => gridMode(!gridMode())),
+		5: makeToolbarButton("ToggleGridMode", Assets.equipPets, "Toggle Grid Mode", () => gridMode(!gridMode())),
 		7: makeToolbarButton("BulkDelete", Assets.petDelete, "Delete Pets", () => {
 			if (actionMode() !== "Delete") switchMode("Delete");
 			else {
