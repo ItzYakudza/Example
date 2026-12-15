@@ -867,7 +867,6 @@ export function PetsPanel() {
 				AnchorPoint: new Vector2(0.5, 0.5),
 				BackgroundTransparency: 1,
 				Image: icon,
-				ImageColor3: BLACK,
 				ScaleType: Enum.ScaleType.Fit,
 			}),
 		});
@@ -894,11 +893,11 @@ export function PetsPanel() {
 			VerticalAlignment: Enum.VerticalAlignment.Center,
 			Padding: new UDim(0, 5),
 		}),
-		4: makeToolbarButton("FilterLocked", Assets.lock, "Locked pets", () => quickFilter(quickFilter() === "Locked" ? "All" : "Locked")),
+		4: makeToolbarButton("ToggleLocking", Assets.lock, "Toggle Locking", () => switchMode("Lock")),
 		5: makeToolbarButton("FilterShiny", Assets.pets, "Shiny pets", () => quickFilter(quickFilter() === "Shiny" ? "All" : "Shiny")),
 		6: makeToolbarButton("SortPets", Assets.rebirthAscending, "Change sorting", () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()])),
 		7: makeToolbarButton("FilterAll", Assets.equipPets, "Show all pets", () => quickFilter("All")),
-		8: makeToolbarButton("BulkDelete", Assets.petDelete, "Delete pets", () => {
+		8: makeToolbarButton("BulkDelete", Assets.petDelete, "Delete Pets", () => {
 			if (actionMode() !== "Delete") switchMode("Delete");
 			else {
 				const ids = checkedIds();
