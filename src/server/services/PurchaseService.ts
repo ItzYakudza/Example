@@ -1,5 +1,6 @@
 // server/services/PurchaseService.ts
 import { MarketplaceService, Players } from "@rbxts/services";
+import { Connector } from "shared/Connector";
 import { ServiceModule } from "shared/Bootstrap";
 import {
 	DEVELOPER_PRODUCTS,
@@ -40,6 +41,8 @@ function grantProduct(player: Player, productKey: string): boolean {
 	return false;
 }
 
+let lifecycle = new Connector();
+
 /** Синхронизация GamePass из Roblox → профиль (покупка вне игры / старый владелец). */
 function syncGamePasses(player: Player) {
 	const data = PlayerDataService.getData(player);
@@ -63,8 +66,9 @@ export const PurchaseService: ServiceModule = {
 	DependsOn: ["PlayerDataService", "PlayerService"],
 
 	Init() {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		// Dev products
-		MarketplaceService.ProcessReceipt = (info) => {
+		const processReceipt = (info: ReceiptInfo) => {
 			const player = Players.GetPlayerByUserId(info.PlayerId);
 			if (!player) return Enum.ProductPurchaseDecision.NotProcessedYet;
 
@@ -89,15 +93,24 @@ export const PurchaseService: ServiceModule = {
 			PlayerDataService.set(player, ["Receipts", purchaseId], true);
 			return Enum.ProductPurchaseDecision.PurchaseGranted;
 		};
+		MarketplaceService.ProcessReceipt = processReceipt;
+		lifecycle.add(() => {
+			if (MarketplaceService.ProcessReceipt === processReceipt) MarketplaceService.ProcessReceipt = undefined;
+		});
 
 		// GamePass купили в сессии
-		MarketplaceService.PromptGamePassPurchaseFinished.Connect((player, assetId, wasPurchased) => {
+		lifecycle.connect(MarketplaceService.PromptGamePassPurchaseFinished, (player, assetId, wasPurchased) => {
 			if (!wasPurchased) return;
 			const def = gamePassByAssetId(assetId);
 			if (!def) return;
 			ensurePassRecord(player, def.Id, 0);
 		});
 
-        PlayerService.SessionReady.connect((player) => syncGamePasses(player));
+        lifecycle.add(PlayerService.SessionReady.connect((player) => syncGamePasses(player)));
+	},
+
+	Destroy() {
+		lifecycle.dispose();
+		lifecycle = new Connector();
 	},
 };
