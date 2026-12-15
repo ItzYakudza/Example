@@ -35,6 +35,9 @@ export interface ServiceModule {
 
 	/** Только сервер. В обратном порядке DependsOn. */
 	PlayerRemoving?(player: Player): void;
+
+	/** Освобождает ресурсы модуля при остановке Bootstrap. */
+	Destroy?(): void;
 }
 
 interface ModuleEntry {
