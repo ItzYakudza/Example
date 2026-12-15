@@ -28,7 +28,7 @@ const resultMessage = source("");
 const resultVersion = source(0);
 const autoHatch = source(false);
 const panelErrorMessage = source("");
-const lifecycle = new Connector();
+let lifecycle = new Connector();
 let initialized = false;
 let started = false;
 let messageTimer: (() => void) | undefined;
@@ -341,6 +341,32 @@ function init() {
 	});
 }
 
+function destroy() {
+	messageToken++;
+	requestToken++;
+	autoGeneration++;
+	messageTimer?.();
+	requestTimeout?.();
+	autoStepTimer?.();
+	messageTimer = undefined;
+	requestTimeout = undefined;
+	autoStepTimer = undefined;
+	lifecycle.dispose();
+	lifecycle = new Connector();
+	eggParts.clear();
+	ownedPetIds.clear();
+	busy(false);
+	revealing(false);
+	autoHatch(false);
+	activeEggId(undefined);
+	activeEggPart(undefined);
+	panelErrorMessage("");
+	resultPets([]);
+	resultMessage("");
+	initialized = false;
+	started = false;
+}
+
 function createUiProps(): EggBillboardProps {
 	const activeEgg = derive(() => {
 		const id = activeEggId();
@@ -381,5 +407,5 @@ function start() {
 
 export const PetHatchController = {
 	selectedEgg, busy, revealing, resultPets, resultMessage, resultVersion, autoHatch, panelOpen,
-	init, start, createUiProps, openEgg, hatch, startAutoHatch, stopAutoHatch, setMessage,
+	init, start, destroy, createUiProps, openEgg, hatch, startAutoHatch, stopAutoHatch, setMessage,
 };
