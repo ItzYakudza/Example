@@ -652,6 +652,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			return new Vector3((column - (inRow - 1) / 2) * spacing, ((groupRows - 1) / 2 - row) * spacing, -depth);
 		};
 
+		const groupStartCells = groups.map((group) => group.Members.map((pet) => pet.Cell));
+
 		// -- Stage two: identical pets converge into one enlarged result ----------
 		ok = runPhase(timing.Combine, frameHook, (t, _elapsed, current) => {
 			const eased = easeOutCubic(t);
@@ -660,7 +662,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				const target = groupCellOf(i);
 				for (let j = 0; j < group.Members.size(); j++) {
 					const pet = group.Members[j];
-					pet.Cell = pet.Cell.Lerp(target, eased);
+					pet.Cell = groupStartCells[i][j].Lerp(target, eased);
 					const scale = j === 0 ? 1 + 0.35 * easeOutBack(t, 0.12) : 1 - eased;
 					placePet(pet, current, 0, 0, scale);
 				}
@@ -668,14 +670,14 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		});
 		if (!ok) return;
 
-		pets.clear();
+		const groupedPets: HatchedPet[] = [];
 		for (let i = 0; i < groups.size(); i++) {
 			const group = groups[i];
 			const representative = group.Members[0];
 			for (let j = 1; j < group.Members.size(); j++) group.Members[j].Model.Destroy();
 			representative.Cell = groupCellOf(i);
 			representative.BaseScale *= 1.35;
-			pets.push(representative);
+			groupedPets.push(representative);
 			if (group.Definition && groups.size() <= HATCH_LAYOUT.MaxLabeledPets) {
 				const label = createLabel(ui.Details, group.Record, group.Definition, group.Members.size(), options.IsNew(group.Record));
 				representative.Anchor = label.Anchor;
@@ -684,6 +686,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				representative.LabelShown = true;
 			}
 		}
+		pets.clear();
+		for (const pet of groupedPets) pets.push(pet);
 
 		// -- Final hold: grouped results hover with their names and counts ---------
 		ok = runPhase(timing.Hold + batch.HoldBonus, frameHook, (_t, elapsed, current) => {
