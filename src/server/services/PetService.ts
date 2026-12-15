@@ -242,10 +242,6 @@ export const PetService: ServiceModule & {
 	},
 
 	PlayerAdded(player: Player) {
-		const data = PlayerDataService.getData(player);
-		for (const pet of flattenPetStacks(data?.Pets)) {
-			if (!PetExistService.register(pet)) warn("[PetService] Failed to reconcile Pet Exist for " + pet.Id);
-		}
 		markVisualsDirty(player);
 	},
 
