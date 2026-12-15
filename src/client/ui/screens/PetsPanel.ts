@@ -59,6 +59,7 @@ const CARD_REVEAL_STAGGER_CAP = 8;
 const EXIST_TTL = 60;
 const EXIST_RETRY = 0.75;
 const EXIST_RETRY_DELAY = 1;
+const EXIST_REQUEST_TIMEOUT = 10;
 
 function backOut(value: number): number {
 	const c1 = 1.70158;
@@ -85,6 +86,7 @@ const CLICKS_TEXT_GRADIENT = new ColorSequence([
 
 const existCache = new Map<string, { count: number | undefined; at: number }>();
 const existPending = new Map<string, Set<() => void>>();
+const existRequestTasks = new Map<string, () => void>();
 const existLifecycle = new Connector();
 
 function titleCase(text: string): string {
@@ -120,15 +122,30 @@ function requestExist(record: PetRecord, onUpdate: () => void): () => void {
 	const subscribers = new Set<() => void>();
 	subscribers.add(onUpdate);
 	existPending.set(key, subscribers);
-	existLifecycle.spawn(() => {
+	let cancelRequest: () => void = () => {};
+	const cancelTimeout = existLifecycle.delay(EXIST_REQUEST_TIMEOUT, () => {
+		if (existPending.get(key) !== subscribers) return;
+		existPending.delete(key);
+		existRequestTasks.delete(key);
+		existCache.set(key, { count: undefined, at: os.clock() });
+		cancelRequest();
+		for (const subscriber of subscribers) subscriber();
+		subscribers.clear();
+	});
+	cancelRequest = existLifecycle.spawn(() => {
 		const [ok, count] = pcall(() =>
 			Network.invokeServer("GetPetExist", record.PetId, record.Variant ?? "Normal", record.Shiny === true),
 		);
-		const resolvedCount = ok && typeIs(count, "number") && count >= 0 ? count as number : undefined;
+		if (existPending.get(key) !== subscribers) return;
+		cancelTimeout();
+		existRequestTasks.delete(key);
 		existPending.delete(key);
+		const resolvedCount = ok && typeIs(count, "number") && count >= 0 ? count as number : undefined;
 		existCache.set(key, { count: resolvedCount, at: os.clock() });
 		for (const subscriber of subscribers) subscriber();
+		subscribers.clear();
 	});
+	existRequestTasks.set(key, cancelRequest);
 	return () => subscribers.delete(onUpdate);
 }
 
