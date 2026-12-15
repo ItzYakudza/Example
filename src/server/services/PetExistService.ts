@@ -3,7 +3,7 @@ import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
 import { PetRecord, PetVariant } from "shared/data/PlayerData";
 
-const CACHE_SECONDS = 10;
+const CACHE_SECONDS = 60;
 const FLUSH_INTERVAL_SECONDS = 60;
 const STORE = DataStoreService.GetDataStore("GlobalPetExist_v2");
 const STORE_KEY = "AllPets";
@@ -20,10 +20,8 @@ interface PendingPetUpdate {
 const cache = new Map<string, { Count: number; ExpiresAt: number }>();
 const pendingUpdates = new Map<string, PendingPetUpdate>();
 let flushRunning = false;
-const snapshotReady = new Instance("BindableEvent");
 let snapshot: PetExistData | undefined;
 let snapshotExpiresAt = 0;
-let snapshotRetryAt = 0;
 let snapshotLoading = false;
 let snapshotRevision = 0;
 
@@ -58,42 +56,23 @@ function normalize(value: unknown): PetExistData {
 	return result;
 }
 
-function invalidateSnapshot() {
-	cache.clear();
-	snapshotRevision++;
-	snapshot = undefined;
-	snapshotExpiresAt = 0;
-	snapshotRetryAt = 0;
+function refreshSnapshot() {
+	if (snapshotLoading) return;
+	snapshotLoading = true;
+	const revision = snapshotRevision;
+	const [ok, value] = pcall(() => STORE.GetAsync(STORE_KEY));
+	if (ok && revision === snapshotRevision) {
+		snapshot = normalize(value);
+		snapshotExpiresAt = os.clock() + CACHE_SECONDS;
+		cache.clear();
+	} else if (!ok) {
+		warn("[PetExistService] DataStore read failed: " + tostring(value));
+	}
+	snapshotLoading = false;
 }
 
 function getSnapshot(): PetExistData | undefined {
-	while (true) {
-		const now = os.clock();
-		if (snapshot && snapshotExpiresAt > now) return snapshot;
-		if (snapshotRetryAt > now) return undefined;
-
-		if (snapshotLoading) {
-			snapshotReady.Event.Wait();
-			continue;
-		}
-
-		snapshotLoading = true;
-		const revision = snapshotRevision;
-		const [ok, value] = pcall(() => STORE.GetAsync(STORE_KEY));
-		if (ok && revision === snapshotRevision) {
-			snapshot = normalize(value);
-			snapshotExpiresAt = os.clock() + CACHE_SECONDS;
-			snapshotRetryAt = 0;
-		} else {
-			snapshot = undefined;
-			snapshotExpiresAt = 0;
-			snapshotRetryAt = os.clock() + 1;
-			if (!ok) warn("[PetExistService] DataStore read failed: " + tostring(value));
-		}
-		snapshotLoading = false;
-		snapshotReady.Fire();
-		return snapshot;
-	}
+	return snapshot;
 }
 
 function removePet(data: PetExistData, id: string) {
@@ -154,7 +133,10 @@ function flushPendingUpdates(): boolean {
 			// Keep any newer operation queued while UpdateAsync was yielding.
 			if (pendingUpdates.get(id) === update) pendingUpdates.delete(id);
 		}
-		invalidateSnapshot();
+		if (snapshot) applyUpdates(snapshot, batch);
+		snapshotRevision++;
+		snapshotExpiresAt = os.clock() + CACHE_SECONDS;
+		cache.clear();
 	}
 	flushRunning = false;
 	return succeeded;
@@ -170,8 +152,10 @@ export const PetExistService: ServiceModule & {
 	Init() {
 		Network.onServerInvoke("GetPetExist", (_player, petId, variant, shiny) => this.getCount(petId, variant, shiny));
 		task.spawn(() => {
+			refreshSnapshot();
 			while (true) {
 				task.wait(FLUSH_INTERVAL_SECONDS);
+				refreshSnapshot();
 				flushPendingUpdates();
 			}
 		});
