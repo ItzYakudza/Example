@@ -459,6 +459,13 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const eggScale = eggStuds / math.max(layoutSize.X, layoutSize.Y, layoutSize.Z);
 
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
+	const hiddenGuis: Array<{ Gui: ScreenGui | BillboardGui; Enabled: boolean }> = [];
+	for (const child of playerGui.GetDescendants()) {
+		if (child.IsA("ScreenGui") || child.IsA("BillboardGui")) {
+			hiddenGuis.push({ Gui: child, Enabled: child.Enabled });
+			child.Enabled = false;
+		}
+	}
 	const ui = createRevealUi(options);
 	const rig = createLightRig(camera);
 	const eggs: Egg[] = [];
@@ -727,5 +734,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (const shard of shards) shard.Part.Destroy();
 		for (const entry of rig) entry.Holder.Destroy();
 		ui.Destroy();
+		for (const entry of hiddenGuis) {
+			if (entry.Gui.Parent) entry.Gui.Enabled = entry.Enabled;
+		}
 	}
 }
