@@ -1,9 +1,14 @@
-import { TweenService } from "@rbxts/services";
+import { Connector } from "shared/Connector";
 import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
 
 const rng = new Random();
 let layer: Frame | undefined;
+let layerLifecycle: Connector | undefined;
+
+function createEffectScope(): Connector {
+	return layerLifecycle?.child() ?? new Connector();
+}
 
 const OUTLINE = Theme.colors.textOutline;
 
@@ -17,18 +22,13 @@ function getResponsiveScale(parent: Instance): number {
 	return scale?.IsA("UIScale") ? math.max(scale.Scale, 0.01) : 1;
 }
 
-function track(instance: Instance, lifetime: number) {
-	let finished = false;
-	let thread: thread;
-	const destroying = instance.Destroying.Connect(() => {
-		if (!finished) task.cancel(thread);
-		destroying.Disconnect();
+function track(instance: Instance, lifetime: number, scope = createEffectScope()): Connector {
+	scope.once(instance.Destroying, () => scope.dispose());
+	scope.delay(lifetime, () => {
+		if (instance.Parent) instance.Destroy();
+		scope.dispose();
 	});
-	thread = task.delay(lifetime, () => {
-		finished = true;
-		destroying.Disconnect();
-		instance.Destroy();
-	});
+	return scope;
 }
 
 /** Слой поверх интерфейса, куда эффекты кладут временные элементы. */
@@ -40,8 +40,14 @@ export function EffectsLayer() {
 	});
 
 	layer = frame;
+	const scope = new Connector();
+	layerLifecycle = scope;
 	cleanup(() => {
-		if (layer === frame) layer = undefined;
+		scope.dispose();
+		if (layer === frame) {
+			layer = undefined;
+			layerLifecycle = undefined;
+		}
 	});
 
 	return frame;
@@ -78,7 +84,8 @@ export const Effects = {
 		label.Parent = layer;
 
 		const info = new TweenInfo(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
-		TweenService.Create(label, info, {
+		const scope = track(label, 0.85);
+		scope.tween(label, info, {
 			Position: new UDim2(
 				position.X.Scale,
 				position.X.Offset + rng.NextInteger(-30, 30),
@@ -86,10 +93,8 @@ export const Effects = {
 				position.Y.Offset - 90,
 			),
 			TextTransparency: 1,
-		}).Play();
-		TweenService.Create(stroke, info, { Transparency: 1 }).Play();
-
-		track(label, 0.85);
+		});
+		scope.tween(stroke, info, { Transparency: 1 });
 	},
 
 	/** Перевод экранной позиции мыши/касания в координаты слоя эффектов. */
@@ -128,13 +133,13 @@ export const Effects = {
 
 		const duration = 0.3;
 		const tween = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
-		TweenService.Create(ring, tween, {
+		const ringScope = track(ring, duration + 0.05);
+		ringScope.tween(ring, tween, {
 			Size: UDim2.fromOffset(200, 200),
 			BackgroundTransparency: 1,
-		}).Play();
+		});
 		const stroke = ring.FindFirstChildOfClass("UIStroke");
-		if (stroke) TweenService.Create(stroke, tween, { Transparency: 1 }).Play();
-		track(ring, duration + 0.05);
+		if (stroke) ringScope.tween(stroke, tween, { Transparency: 1 });
 
 		// Яркие искры с коротким светящимся следом, разлетающиеся от клика.
 		const particleCount = 10;
@@ -162,7 +167,8 @@ export const Effects = {
 			particle.Parent = layer;
 
 			const particleTween = new TweenInfo(particleDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
-			TweenService.Create(particle, particleTween, {
+			const particleScope = track(particle, particleDuration + 0.05);
+			particleScope.tween(particle, particleTween, {
 				Position: new UDim2(
 					position.X.Scale,
 					position.X.Offset + math.cos(angle) * distance,
@@ -171,10 +177,9 @@ export const Effects = {
 				),
 				Size: UDim2.fromOffset(1, 1),
 				BackgroundTransparency: 1,
-			}).Play();
+			});
 			const particleStroke = particle.FindFirstChildOfClass("UIStroke");
-			if (particleStroke) TweenService.Create(particleStroke, particleTween, { Transparency: 1 }).Play();
-			track(particle, particleDuration + 0.05);
+			if (particleStroke) particleScope.tween(particleStroke, particleTween, { Transparency: 1 });
 		}
 	},
 
@@ -201,11 +206,11 @@ export const Effects = {
 		overlay.Parent = parent;
 
 		const duration = 0.48;
-		TweenService.Create(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		const scope = track(overlay, duration + 0.05);
+		scope.tween(overlay, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Size: UDim2.fromOffset(designButtonSize.X + 76, designButtonSize.Y + 76),
 			BackgroundTransparency: 1,
-		}).Play();
-		track(overlay, duration + 0.05);
+		});
 	},
 
 	/** Минималистичный текстовый popup для клика. */
@@ -247,17 +252,17 @@ export const Effects = {
 
 		const duration = 0.75;
 		const info = new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
-		TweenService.Create(scale, new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1.12 }).Play();
-		task.delay(0.12, () => {
+		const scope = track(container, duration + 0.05);
+		scope.tween(scale, new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1.12 });
+		scope.delay(0.12, () => {
 			if (scale.Parent === undefined) return;
-			TweenService.Create(scale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale: 1 }).Play();
+			scope.tween(scale, new TweenInfo(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale: 1 });
 		});
-		TweenService.Create(container, info, {
+		scope.tween(container, info, {
 			Position: new UDim2(position.X.Scale, position.X.Offset + rng.NextInteger(-10, 10), position.Y.Scale, position.Y.Offset - 54),
-		}).Play();
-		TweenService.Create(label, info, { TextTransparency: 1 }).Play();
-		TweenService.Create(stroke, info, { Transparency: 1 }).Play();
-		track(container, duration + 0.05);
+		});
+		scope.tween(label, info, { TextTransparency: 1 });
+		scope.tween(stroke, info, { Transparency: 1 });
 	},
 
 	/** Россыпь картинок (гемов) из точки: разлетаются, вращаются и тают. */
@@ -282,7 +287,8 @@ export const Effects = {
 			});
 			piece.Parent = layer;
 
-			TweenService.Create(piece, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			const scope = track(piece, duration + 0.05);
+			scope.tween(piece, new TweenInfo(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 				Position: new UDim2(
 					origin.X.Scale,
 					origin.X.Offset + math.cos(angle) * distance,
@@ -291,9 +297,7 @@ export const Effects = {
 				),
 				Rotation: rng.NextInteger(-300, 300),
 				ImageTransparency: 1,
-			}).Play();
-
-			track(piece, duration + 0.05);
+			});
 		}
 	},
 
@@ -314,8 +318,9 @@ export const Effects = {
 		if (!gemIcon || !gemIcon.IsA("GuiObject")) return;
 
 		const total = math.clamp(math.floor(count), 1, 18);
+		const batchScope = createEffectScope();
 		for (let i = 0; i < total; i++) {
-			task.delay(i * 0.055, () => {
+			batchScope.delay(i * 0.055, () => {
 				const parent = layer;
 				if (!parent || !parent.Parent || !gemIcon.Parent) return;
 
@@ -335,43 +340,41 @@ export const Effects = {
 				});
 				piece.Parent = parent;
 
-				const appear = TweenService.Create(piece, new TweenInfo(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				const pieceScope = batchScope.child();
+				pieceScope.once(piece.Destroying, () => pieceScope.dispose());
+				pieceScope.delay(1.5, () => {
+					if (piece.Parent) piece.Destroy();
+					pieceScope.dispose();
+				});
+				pieceScope.tween(piece, new TweenInfo(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 					Size: UDim2.fromOffset(76, 76),
 					ImageTransparency: 0,
 					Rotation: initialRotation + rng.NextInteger(-3, 3),
-				});
-				appear.Play();
-				let appearConnection: RBXScriptConnection;
-				appearConnection = appear.Completed.Connect(() => {
-					appearConnection.Disconnect();
-					appear.Destroy();
-					if (piece.Parent !== parent || !gemIcon.Parent) return;
-
-					task.delay(0.07, () => {
+				}, true, state => {
+					if (state !== Enum.PlaybackState.Completed || piece.Parent !== parent || !gemIcon.Parent) return;
+					pieceScope.delay(0.07, () => {
 						if (piece.Parent !== parent || !gemIcon.Parent) return;
 						const currentIconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
 						const destination = Effects.screenPosition(currentIconCenter);
 						const flightDuration = 0.82;
-						const flight = TweenService.Create(piece, new TweenInfo(flightDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						pieceScope.tween(piece, new TweenInfo(flightDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 							Position: destination,
 							Size: UDim2.fromOffset(30, 30),
 							Rotation: initialRotation + rng.NextInteger(-10, 10),
-					});
-						flight.Play();
-
-						task.delay(flightDuration - 0.14, () => {
-							if (piece.Parent !== parent) return;
-							TweenService.Create(piece, new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-								ImageTransparency: 1,
-							}).Play();
+						}, true, flightState => {
+							if (flightState === Enum.PlaybackState.Completed && piece.Parent) piece.Destroy();
 						});
-						flight.Completed.Once(() => {
-							flight.Destroy();
-							if (piece.Parent) piece.Destroy();
-						});					});
+						pieceScope.delay(flightDuration - 0.14, () => {
+							if (!piece.Parent) return;
+							pieceScope.tween(piece, new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+								ImageTransparency: 1,
+							});
+						});
+					});
 				});
 			});
 		}
+		batchScope.delay(total * 0.055 + 1.6, () => batchScope.dispose());
 	},
 
 	/** Быстрая белая вспышка на весь экран. */
@@ -388,11 +391,10 @@ export const Effects = {
 		});
 		overlay.Parent = layer;
 
-		TweenService.Create(overlay, new TweenInfo(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		const scope = track(overlay, 0.5);
+		scope.tween(overlay, new TweenInfo(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			BackgroundTransparency: 1,
-		}).Play();
-
-		track(overlay, 0.5);
+		});
 	},
 
 	/** Большая надпись по центру: вылетает с отскоком, висит и сжимается. */
@@ -448,16 +450,15 @@ export const Effects = {
 		});
 		frame.Parent = layer;
 
-		TweenService.Create(scale, new TweenInfo(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		const scope = track(frame, 2);
+		scope.tween(scale, new TweenInfo(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Scale: 1,
-		}).Play();
-		task.delay(1.6, () => {
-			if (scale.Parent === undefined) return;
-			TweenService.Create(scale, new TweenInfo(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-				Scale: 0,
-			}).Play();
 		});
-
-		track(frame, 2);
+		scope.delay(1.6, () => {
+			if (scale.Parent === undefined) return;
+			scope.tween(scale, new TweenInfo(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Scale: 0,
+			});
+		});
 	},
 };
