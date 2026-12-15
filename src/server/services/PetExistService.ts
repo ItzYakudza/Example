@@ -21,7 +21,6 @@ const cache = new Map<string, { Count: number; ExpiresAt: number }>();
 const pendingUpdates = new Map<string, PendingPetUpdate>();
 let flushRunning = false;
 let snapshot: PetExistData | undefined;
-let snapshotExpiresAt = 0;
 let snapshotLoading = false;
 let snapshotRevision = 0;
 
@@ -54,21 +53,6 @@ function normalize(value: unknown): PetExistData {
 		result[petId] = categories;
 	}
 	return result;
-}
-
-function refreshSnapshot() {
-	if (snapshotLoading) return;
-	snapshotLoading = true;
-	const revision = snapshotRevision;
-	const [ok, value] = pcall(() => STORE.GetAsync(STORE_KEY));
-	if (ok && revision === snapshotRevision) {
-		snapshot = normalize(value);
-		snapshotExpiresAt = os.clock() + CACHE_SECONDS;
-		cache.clear();
-	} else if (!ok) {
-		warn("[PetExistService] DataStore read failed: " + tostring(value));
-	}
-	snapshotLoading = false;
 }
 
 function getSnapshot(): PetExistData | undefined {
@@ -107,7 +91,7 @@ function applyUpdates(data: PetExistData, updates: Array<[string, PendingPetUpda
 }
 
 function flushPendingUpdates(): boolean {
-	if (flushRunning || pendingUpdates.size() === 0) return true;
+	if (flushRunning) return true;
 	flushRunning = true;
 
 	const batch: Array<[string, PendingPetUpdate]> = [];
@@ -121,6 +105,7 @@ function flushPendingUpdates(): boolean {
 			return $tuple(data);
 		}));
 		if (ok) {
+			snapshot = normalize(result);
 			succeeded = true;
 			break;
 		}
@@ -133,9 +118,7 @@ function flushPendingUpdates(): boolean {
 			// Keep any newer operation queued while UpdateAsync was yielding.
 			if (pendingUpdates.get(id) === update) pendingUpdates.delete(id);
 		}
-		if (snapshot) applyUpdates(snapshot, batch);
 		snapshotRevision++;
-		snapshotExpiresAt = os.clock() + CACHE_SECONDS;
 		cache.clear();
 	}
 	flushRunning = false;
@@ -152,10 +135,9 @@ export const PetExistService: ServiceModule & {
 	Init() {
 		Network.onServerInvoke("GetPetExist", (_player, petId, variant, shiny) => this.getCount(petId, variant, shiny));
 		task.spawn(() => {
-			refreshSnapshot();
+			flushPendingUpdates();
 			while (true) {
 				task.wait(FLUSH_INTERVAL_SECONDS);
-				refreshSnapshot();
 				flushPendingUpdates();
 			}
 		});
