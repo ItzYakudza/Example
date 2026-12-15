@@ -22,7 +22,7 @@ function requestInventoryToggle(toggle: () => void) {
 	processingInventoryToggles = true;
 
 	lifecycle.spawn(() => {
-		while (pendingInventoryToggles > 0 && lifecycle.connected) {
+		while (pendingInventoryToggles > 0 && lifecycle.isConnected()) {
 			while (UiStore.isTransitioning() && lifecycle.connected) task.wait();
 			if (!lifecycle.connected) break;
 			pendingInventoryToggles--;
