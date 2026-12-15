@@ -175,6 +175,11 @@ export const PetExistService: ServiceModule & {
 				flushPendingUpdates();
 			}
 		});
+
+		game.BindToClose(() => {
+			while (flushRunning) task.wait();
+			flushPendingUpdates();
+		});
 	},
 	register(pet) { return this.update(pet.Id, pet.PetId, pet.Variant ?? "Normal", pet.Shiny === true, true); },
 	unregister(pet) { return this.update(pet.Id, pet.PetId, pet.Variant ?? "Normal", pet.Shiny === true, false); },
