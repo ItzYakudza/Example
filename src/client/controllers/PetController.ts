@@ -107,6 +107,7 @@ export const PetController: ServiceModule & {
 		processingInventoryToggles = false;
 		PetHatchController.destroy();
 		PetFollowerController.destroy();
+		PetInventory.destroy();
 	},
 	openEgg(id: string, choice: number) { PetHatchController.openEgg(id, choice); },
 	hatch(choice: number) { PetHatchController.hatch(choice); },
