@@ -21,8 +21,6 @@ const cache = new Map<string, { Count: number; ExpiresAt: number }>();
 const pendingUpdates = new Map<string, PendingPetUpdate>();
 let flushRunning = false;
 let snapshot: PetExistData | undefined;
-let snapshotLoading = false;
-let snapshotRevision = 0;
 
 function getCategory(variant: PetVariant, shiny: boolean): PetExistCategory {
 	if (shiny) {
@@ -118,7 +116,6 @@ function flushPendingUpdates(): boolean {
 			// Keep any newer operation queued while UpdateAsync was yielding.
 			if (pendingUpdates.get(id) === update) pendingUpdates.delete(id);
 		}
-		snapshotRevision++;
 		cache.clear();
 	}
 	flushRunning = false;
