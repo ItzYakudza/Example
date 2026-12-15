@@ -41,6 +41,9 @@ export function ShineEffect(props: ShineEffectProps = {}): Frame {
 	if (visible) tween.Play();
 	// Tooltip blocks are created imperatively, outside Vide scopes. Tie the tween lifetime to
 	// the actual Instance instead of registering reactive cleanup from an unstable scope.
-	shine.Destroying.Once(() => tween.Cancel());
+	shine.Destroying.Once(() => {
+		tween.Cancel();
+		tween.Destroy();
+	});
 	return shine;
 }
