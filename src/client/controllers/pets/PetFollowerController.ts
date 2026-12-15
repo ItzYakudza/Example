@@ -2,6 +2,7 @@ import { Players, RunService, Workspace } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetRecord } from "shared/data/PlayerData";
+import { flattenPetStacks } from "shared/data/PetStacks";
 import { MAX_EQUIPPED_PETS, PET_FOLLOW, PetMovementType, getPet } from "shared/config/Pets";
 import {
 	addPetInfo, addPetOutline, applyLook, clearLook, collectParts, createPetModel, followerKey, getExtents, getPivot, getPrimary, preparePet, setPivot,
@@ -311,7 +312,7 @@ function init() {
 
 	PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type !== "Init" && action.Path[0] !== "Pets") return;
-		const pets = [...(data.Pets ?? [])];
+		const pets = flattenPetStacks(data.Pets);
 		snapshots.set(Players.LocalPlayer.UserId, pets);
 		syncOwner(Players.LocalPlayer, pets);
 	});
@@ -325,8 +326,9 @@ function start() {
 
 	const localData = PlayerDataController.getData();
 	if (localData) {
-		snapshots.set(Players.LocalPlayer.UserId, [...(localData.Pets ?? [])]);
-		syncOwner(Players.LocalPlayer, localData.Pets ?? []);
+		const localPets = flattenPetStacks(localData.Pets);
+		snapshots.set(Players.LocalPlayer.UserId, localPets);
+		syncOwner(Players.LocalPlayer, localPets);
 	}
 
 	for (const snapshot of Network.invokeServer("RequestPetVisuals") ?? []) {
