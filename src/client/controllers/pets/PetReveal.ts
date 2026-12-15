@@ -24,11 +24,14 @@ export interface RevealOptions {
 interface Egg {
 	Model: Model;
 	Cell: Vector3;
+	LastScale: number;
 }
 interface HatchedPet {
 	Model: Model;
 	BaseScale: number;
+	LastScale: number;
 	CenterOffset: Vector3;
+	BoundsHeight: number;
 	Cell: Vector3;
 	CellSize: number;
 	Phase: number;
@@ -294,19 +297,16 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const eggs: Egg[] = [];
 	const pets: HatchedPet[] = [];
 	const hatchModels = new Instance("Folder");
-	hatchModels.Name = "PetHatchModels";
-	hatchModels.Parent = camera;
+	hatchModels.Name = "LocalHatch";
+	hatchModels.Parent = Workspace;
 	const hiddenParts = new Map<BasePart, number>();
 	let lastOcclusionCheck = 0;
 	const raycastParams = new RaycastParams();
 	raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
-	const excluded: Instance[] = [hatchModels];
+	const baseExcluded: Instance[] = [hatchModels];
 	const character = Players.LocalPlayer.Character;
-	if (character) excluded.push(character);
-	raycastParams.FilterDescendantsInstances = excluded;
-	const frameHook = (current: Camera) => {
-		hatchModels.Parent = current;
-	};
+	if (character) baseExcluded.push(character);
+	const frameHook = (_current: Camera) => {};
 	const hideOccluders = (target: Vector3) => {
 		const now = os.clock();
 		if (now - lastOcclusionCheck < 0.075) return;
@@ -315,7 +315,9 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		if (!origin) return;
 		const direction = target.sub(origin);
 		if (direction.Magnitude <= 0.1) return;
-		for (let hitIndex = 0; hitIndex < 8; hitIndex++) {
+		const excluded = [...baseExcluded];
+		for (let hitIndex = 0; hitIndex < 2; hitIndex++) {
+			raycastParams.FilterDescendantsInstances = excluded;
 			const result = Workspace.Raycast(origin, direction, raycastParams);
 			if (!result) break;
 			const hit = result.Instance;
@@ -324,21 +326,28 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				hit.LocalTransparencyModifier = 1;
 			}
 			excluded.push(hit);
-			raycastParams.FilterDescendantsInstances = excluded;
 		}
 	};
 
 	const placeEgg = (entry: Egg, current: Camera, offset: Vector3, scale: number, roll: number, pitch: number) => {
 		const world = current.CFrame.PointToWorldSpace(entry.Cell.add(offset));
 		hideOccluders(world);
-		entry.Model.ScaleTo(math.max(0.02, eggScale * scale));
+		const targetScale = math.max(0.02, eggScale * scale);
+		if (math.abs(entry.LastScale - targetScale) > 0.0001) {
+			entry.Model.ScaleTo(targetScale);
+			entry.LastScale = targetScale;
+		}
 		entry.Model.PivotTo(CFrame.lookAt(world, current.CFrame.Position).mul(CFrame.Angles(pitch, 0, roll)));
 	};
 
 	const placePet = (pet: HatchedPet, current: Camera, yaw: number, bob: number, scale: number) => {
 		const world = current.CFrame.PointToWorldSpace(pet.Cell.add(new Vector3(0, bob, 0)));
 		hideOccluders(world);
-		pet.Model.ScaleTo(math.max(0.02, pet.BaseScale * scale));
+		const targetScale = math.max(0.02, pet.BaseScale * scale);
+		if (math.abs(pet.LastScale - targetScale) > 0.0001) {
+			pet.Model.ScaleTo(targetScale);
+			pet.LastScale = targetScale;
+		}
 		const towardCamera = current.CFrame.Position.sub(world).Unit;
 		const facing = CFrame.fromAxisAngle(current.CFrame.UpVector, yaw).VectorToWorldSpace(towardCamera);
 		const facingFrame = CFrame.lookAt(Vector3.zero, facing);
@@ -352,8 +361,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 	const placeLabel = (pet: HatchedPet, current: Camera, visible: boolean) => {
 		if (!pet.Anchor) return;
-		const [bounds, size] = pet.Model.GetBoundingBox();
-		const bottom = bounds.Position.sub(new Vector3(0, size.Y * 0.5, 0));
+		const pivot = pet.Model.GetPivot();
+		const bottom = pivot.PointToWorldSpace(pet.CenterOffset).sub(current.CFrame.UpVector.mul(pet.BoundsHeight * 0.5));
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
 		const petDepth = math.max(0.1, -pet.Cell.Z);
 		const cellWidth = current.ViewportSize.X * pet.CellSize / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
@@ -369,7 +378,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const model = buildEggModel(egg, detailed);
 			model.ScaleTo(eggScale);
 			model.Parent = hatchModels;
-			const entry = { Model: model, Cell: cellOf(i) };
+			const entry = { Model: model, Cell: cellOf(i), LastScale: eggScale };
 			eggs.push(entry);
 			placeEgg(entry, camera, Vector3.zero, 1, 0, 0);
 		}
@@ -396,13 +405,15 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			applyLook(model, { Variant: record.Variant ?? "Normal", Shiny: record.Shiny === true });
 			addHighlight(model, true, REVEAL_HIGHLIGHT_LIMIT);
 
-			const [bounds] = model.GetBoundingBox();
+			const [bounds, boundsSize] = model.GetBoundingBox();
 			const centerOffset = model.GetPivot().PointToObjectSpace(bounds.Position);
 			const label = definition ? createLabel(ui.Details, record, definition, options.IsNew(record), batchLabelSizeFactor) : undefined;
 			const pet: HatchedPet = {
 				Model: model,
 				BaseScale: model.GetScale(),
+				LastScale: model.GetScale(),
 				CenterOffset: centerOffset,
+				BoundsHeight: boundsSize.Y,
 				Cell: cellOf(i),
 				CellSize: grid.cellSize,
 				Phase: i * 1.3,
