@@ -1,6 +1,7 @@
 import { Players, RunService, UserInputService, Workspace } from "@rbxts/services";
 import { derive, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
+import { Connector } from "shared/Connector";
 import { PetRecord } from "shared/data/PlayerData";
 import type { EggBillboardProps } from "client/ui/screens/EggBillboard";
 import {
@@ -27,6 +28,12 @@ const resultMessage = source("");
 const resultVersion = source(0);
 const autoHatch = source(false);
 const panelErrorMessage = source("");
+const lifecycle = new Connector();
+let initialized = false;
+let started = false;
+let messageTimer: (() => void) | undefined;
+let requestTimeout: (() => void) | undefined;
+let autoStepTimer: (() => void) | undefined;
 
 const eggParts = new Map<string, BasePart>();
 let requestToken = 0;
@@ -39,11 +46,14 @@ let ownedPetIds = new Set<string>();
 // Messages
 // ---------------------------------------------------------------------------
 function setMessage(message: string) {
+	messageTimer?.();
+	messageTimer = undefined;
 	resultMessage(message);
 	resultVersion(resultVersion() + 1);
 	const token = ++messageToken;
 	if (message === "") return;
-	task.delay(MESSAGE_LIFETIME, () => {
+	messageTimer = lifecycle.delay(MESSAGE_LIFETIME, () => {
+		messageTimer = undefined;
 		if (token === messageToken) resultMessage("");
 	});
 }
@@ -71,6 +81,8 @@ function hasPetAccess(): boolean {
 function stopAutoHatch() {
 	autoGeneration++;
 	autoHatch(false);
+	autoStepTimer?.();
+	autoStepTimer = undefined;
 }
 
 function hatch(choice: number) {
@@ -96,9 +108,11 @@ function hatch(choice: number) {
 	setMessage("");
 	resultPets([]);
 	const token = ++requestToken;
+	requestTimeout?.();
 	Network.fireServer("HatchPets", eggId, choice, token);
 	// The server drops calls over its rate limit without replying, so never wait forever.
-	task.delay(REQUEST_TIMEOUT, () => {
+	requestTimeout = lifecycle.delay(REQUEST_TIMEOUT, () => {
+		requestTimeout = undefined;
 		if (!busy() || token !== requestToken) return;
 		requestToken++;
 		busy(false);
@@ -172,8 +186,10 @@ function openEgg(id: string, choice: number) {
 }
 
 function scheduleAutoStep() {
+	autoStepTimer?.();
 	const generation = autoGeneration;
-	task.delay(0.1, () => {
+	autoStepTimer = lifecycle.delay(0.1, () => {
+		autoStepTimer = undefined;
 		if (autoHatch() && generation === autoGeneration) autoStep(generation);
 	});
 }
@@ -201,6 +217,8 @@ function revealHatchedPets(pets: PetRecord[], eggId: string) {
 
 function onHatchResult(success: boolean, message: string, pets: PetRecord[], eggId: string, token: number) {
 	if (token !== requestToken || !busy()) return;
+	requestTimeout?.();
+	requestTimeout = undefined;
 	busy(false);
 	setMessage(message);
 	if (!success) {
@@ -304,16 +322,18 @@ function updateNearestEgg() {
 // ---------------------------------------------------------------------------
 /** Registers listeners only. Anything that yields lives in start(). */
 function init() {
+	if (initialized) return;
+	initialized = true;
 	PetInventory.init();
-	Network.onClient("PetHatchResult", onHatchResult);
+	lifecycle.own(Network.onClient("PetHatchResult", onHatchResult));
 
-	UserInputService.InputBegan.Connect((input, processed) => {
+	lifecycle.connect(UserInputService.InputBegan, (input, processed) => {
 		if (revealing() || processed || busy()) return;
 		if (input.KeyCode === HATCH_PANEL_KEY) openPanel();
 	});
 
 	let elapsed = 0;
-	RunService.Heartbeat.Connect((deltaTime) => {
+	lifecycle.connect(RunService.Heartbeat, (deltaTime) => {
 		elapsed += deltaTime;
 		if (elapsed < PROXIMITY_INTERVAL) return;
 		elapsed = 0;
@@ -345,6 +365,8 @@ function createUiProps(): EggBillboardProps {
 }
 
 function start() {
+	if (started) return;
+	started = true;
 	// Wait until the server-created folder replicates. Subscribe before scanning so
 	// eggs added during startup cannot be missed.
 	const folder = Workspace.WaitForChild(PET_EGGS_FOLDER);
@@ -352,8 +374,8 @@ function start() {
 		warn(`[PetHatchController] ${PET_EGGS_FOLDER} exists but is not a Folder.`);
 		return;
 	}
-	folder.DescendantAdded.Connect(registerEgg);
-	folder.DescendantRemoving.Connect(unregisterEgg);
+	lifecycle.connect(folder.DescendantAdded, registerEgg);
+	lifecycle.connect(folder.DescendantRemoving, unregisterEgg);
 	scanEggs(folder);
 }
 
