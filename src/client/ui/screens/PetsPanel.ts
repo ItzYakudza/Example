@@ -1229,7 +1229,7 @@ export function PetsPanel() {
 				if (!id) return;
 				const stack = getStackRecords(id);
 				const locked = stack.some(pet => pet.Locked);
-				for (const pet of stack) PetController.setPetLocked(pet.Id, !locked);
+				PetController.setPetLocked(id, !locked);
 			}, () => false, 1),
 			3: makeContextMenuButton("Delete", () => {
 				const id = contextPetId();
