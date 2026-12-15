@@ -1,5 +1,6 @@
 import { TweenService } from "@rbxts/services";
 import { cleanup, effect } from "@rbxts/vide";
+import { Connector } from "shared/Connector";
 
 export interface RollingTextOptions {
 	textSize: number;
@@ -37,6 +38,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 		value + string.rep(" ", math.max(0, (options.minCharacters ?? 0) - value.size()));
 	let previous = "";
 	let alive = true;
+	const lifecycle = new Connector();
 	let cells: Frame[] = [];
 
 	const getGlyphWidth = (character: string) => {
@@ -141,6 +143,7 @@ export function createRollingText(getText: () => string, options: RollingTextOpt
 
 	cleanup(() => {
 		alive = false;
+		lifecycle.dispose();
 	});
 	return frame;
 }
