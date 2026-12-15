@@ -1,4 +1,5 @@
-import { create, effect, source } from "@rbxts/vide";
+import { cleanup, create, effect, source } from "@rbxts/vide";
+import { Connector } from "shared/Connector";
 import { DailyController } from "client/controllers/DailyController";
 import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
