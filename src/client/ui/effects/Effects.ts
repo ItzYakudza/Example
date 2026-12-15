@@ -298,53 +298,112 @@ export const Effects = {
 	},
 
 
-	/** Each gem pops in at a different screen position, then flies into the Gems counter. */
-	gemReward(image: string, count: number, target: UDim2) {
+	/** Gems appear along the left side, then fly directly into the HUD gem icon. */
+	gemReward(image: string, count: number) {
 		if (layer === undefined) return;
+
+		let screenGui: Instance | undefined = layer;
+		while (screenGui !== undefined && !screenGui.IsA("ScreenGui")) {
+			screenGui = screenGui.Parent ?? undefined;
+		}
+		if (screenGui === undefined) return;
+
+		const currencies = screenGui.FindFirstChild("CurrenciesHud", true);
+		const gemsRow = currencies?.FindFirstChild("GemsRow");
+		const gemIcon = gemsRow?.FindFirstChild("Icon");
+		if (!gemIcon || !gemIcon.IsA("GuiObject")) return;
+
 		const total = math.clamp(math.floor(count), 1, 18);
-
 		for (let i = 0; i < total; i++) {
-			const delay = i * 0.055;
-			task.delay(delay, () => {
+			task.delay(i * 0.065, () => {
 				const parent = layer;
-				if (!parent || !parent.Parent) return;
+				if (!parent || !parent.Parent || !gemIcon.Parent) return;
 
+				const start = UDim2.fromScale(rng.NextNumber(0.035, 0.22), rng.NextNumber(0.14, 0.86));
+				const glow = create("Frame")({
+					Name: "GemRewardGlow",
+					Size: UDim2.fromOffset(0, 0),
+					Position: start,
+					AnchorPoint: new Vector2(0.5, 0.5),
+					BackgroundColor3: Color3.fromRGB(105, 220, 255),
+					BackgroundTransparency: 0.68,
+					BorderSizePixel: 0,
+					ZIndex: 19,
+					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+					[1]: create("UIStroke")({
+						Color: Color3.fromRGB(190, 245, 255),
+						Thickness: 2,
+						Transparency: 0.18,
+					}),
+				});
 				const piece = create("ImageLabel")({
 					Name: "GemRewardParticle",
 					Size: UDim2.fromOffset(0, 0),
-					Position: UDim2.fromScale(rng.NextNumber(0.08, 0.92), rng.NextNumber(0.12, 0.84)),
+					Position: start,
 					AnchorPoint: new Vector2(0.5, 0.5),
 					BackgroundTransparency: 1,
 					Image: image,
+					ImageTransparency: 1,
 					ScaleType: Enum.ScaleType.Fit,
-					Rotation: rng.NextInteger(-25, 25),
+					Rotation: rng.NextInteger(-22, 22),
 					ZIndex: 20,
+					[0]: create("UIStroke")({
+						Color: Color3.fromRGB(205, 248, 255),
+						Thickness: 1.5,
+						Transparency: 0.25,
+					}),
 				});
+				glow.Parent = parent;
 				piece.Parent = parent;
 
-				TweenService.Create(piece, new TweenInfo(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-					Size: UDim2.fromOffset(38, 38),
+				const appear = new TweenInfo(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out);
+				TweenService.Create(piece, appear, {
+					Size: UDim2.fromOffset(72, 72),
+					ImageTransparency: 0,
+					Rotation: rng.NextInteger(-10, 10),
+				}).Play();
+				TweenService.Create(glow, appear, {
+					Size: UDim2.fromOffset(88, 88),
+					BackgroundTransparency: 0.88,
 				}).Play();
 
-				task.delay(0.16, () => {
-					if (piece.Parent !== parent) return;
-					const fly = TweenService.Create(piece, new TweenInfo(0.48, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
-						Position: target,
-						Size: UDim2.fromOffset(18, 18),
-						Rotation: piece.Rotation + rng.NextInteger(-150, 150),
-				});
-					let flyConnection: RBXScriptConnection;
-					flyConnection = fly.Completed.Connect((state) => {
-						flyConnection.Disconnect();
-						fly.Destroy();
-						if (state !== Enum.PlaybackState.Completed || piece.Parent !== parent) return;
-						TweenService.Create(piece, new TweenInfo(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-							Size: UDim2.fromOffset(0, 0),
+				task.delay(0.23, () => {
+					if (piece.Parent !== parent || !gemIcon.Parent) return;
+					const iconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
+					const destination = Effects.screenPosition(iconCenter);
+					const flightDuration = 0.62;
+					const flightInfo = new TweenInfo(flightDuration, Enum.EasingStyle.Quint, Enum.EasingDirection.In);
+					const fly = TweenService.Create(piece, flightInfo, {
+						Position: destination,
+						Size: UDim2.fromOffset(24, 24),
+						Rotation: piece.Rotation + rng.NextInteger(180, 360),
+					});
+					const glowFly = TweenService.Create(glow, flightInfo, {
+						Position: destination,
+						Size: UDim2.fromOffset(34, 34),
+						BackgroundTransparency: 1,
+					});
+					let fadeTween: Tween | undefined;
+					task.delay(flightDuration - 0.17, () => {
+						if (piece.Parent !== parent) return;
+						fadeTween = TweenService.Create(piece, new TweenInfo(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 							ImageTransparency: 1,
-						}).Play();
-						track(piece, 0.12);
+						});
+						fadeTween.Play();
+						const stroke = piece.FindFirstChildOfClass("UIStroke");
+						if (stroke) TweenService.Create(stroke, new TweenInfo(0.16), { Transparency: 1 }).Play();
 					});
 					fly.Play();
+					glowFly.Play();
+					let connection: RBXScriptConnection;
+					connection = fly.Completed.Connect(() => {
+						connection.Disconnect();
+						fly.Destroy();
+						glowFly.Destroy();
+						fadeTween?.Destroy();
+						if (piece.Parent) piece.Destroy();
+						if (glow.Parent) glow.Destroy();
+					});
 				});
 			});
 		}
