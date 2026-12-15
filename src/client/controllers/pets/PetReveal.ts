@@ -9,7 +9,6 @@ import {
 import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
-import { Rainbow } from "client/ui/utils/Rainbow";
 import {
 	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyLook, createPetModel, fitToSize, preparePet, setPetFacing,
 } from "./PetVisuals";
@@ -205,40 +204,19 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	const nameY = isNew ? 19 : 0;
 	addText(anchor, "PetName", definition.Name, WHITE, nameY, 31, 27, Theme.fonts.display);
 
-	const goldGradient = new ColorSequence([
-		new ColorSequenceKeypoint(0, Color3.fromRGB(255, 250, 190)),
-		new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 218, 105)),
-		new ColorSequenceKeypoint(1, Color3.fromRGB(220, 145, 25)),
-	]);
-	const shinyGradient = new ColorSequence([
-		new ColorSequenceKeypoint(0, Color3.fromRGB(245, 255, 255)),
-		new ColorSequenceKeypoint(0.5, Color3.fromRGB(130, 225, 255)),
-		new ColorSequenceKeypoint(1, Color3.fromRGB(180, 145, 255)),
-	]);
 	let detailY = nameY + 31;
 	if (hasShiny) {
-		const shinyLabel = addText(anchor, "ShinyLabel", "Shiny", WHITE, detailY, 17, 15, Theme.fonts.bold);
-		const gradient = new Instance("UIGradient");
-		gradient.Color = shinyGradient;
-		gradient.Rotation = 0;
-		gradient.Parent = shinyLabel;
+		addText(anchor, "ShinyLabel", "Shiny", WHITE, detailY, 17, 15, Theme.fonts.bold);
 		detailY += 16;
 	}
 	if (hasVariant) {
-		const variantLabel = addText(anchor, "VariantLabel", variantPrefix, WHITE, detailY, 18, 16, Theme.fonts.bold);
-		if (variant === "Rainbow") Rainbow.Apply(variantLabel);
-		else if (variant === "Gold") {
-			const gradient = new Instance("UIGradient");
-			gradient.Color = goldGradient;
-			gradient.Rotation = 0;
-			gradient.Parent = variantLabel;
-		}
+		addText(anchor, "VariantLabel", variantPrefix, WHITE, detailY, 18, 16, Theme.fonts.bold);
 		detailY += 17;
 	}
 
 	const accent = Theme.rarity[definition.Rarity];
 	const rarityText = string.sub(definition.Rarity, 1, 1).upper() + string.sub(definition.Rarity, 2).lower();
-	const typeLabel = addText(anchor, "PetType", rarityText, accent, detailY, 18, 15, Theme.fonts.bold);
+	const typeLabel = addText(anchor, "PetType", rarityText, WHITE, detailY, 18, 15, Theme.fonts.bold);
 
 	const countBadge = new Instance("TextLabel");
 	countBadge.Name = "CountBadge";
