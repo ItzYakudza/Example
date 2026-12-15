@@ -9,7 +9,7 @@ import {
 	rollPet, rollShiny, rollVariant,
 } from "shared/config/Pets";
 import { PlayerData, PetRecord, PetStack } from "shared/data/PlayerData";
-import { flattenPetStacks, groupPetRecords, petStackId } from "shared/data/PetStacks";
+import { flattenPetStacks, groupPetRecords, petStackId, petStackCount } from "shared/data/PetStacks";
 import { PetVisualSnapshot } from "shared/network/Events";
 import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
 import { canHatch, eggOpenAmount, hatchCount, isHatchChoice } from "shared/config/EggOpening";
@@ -263,7 +263,7 @@ export const PetService: ServiceModule & {
 
 		// The client only names a button. How many eggs it means is decided here from the player's own data.
 		const maxOpen = eggOpenAmount(getUpgradeLevel(data, "EggOpenAmount"));
-		const freeSlots = petInventoryLimit(getUpgradeLevel(data, "PetStorage")) - flattenPetStacks(data.Pets).size();
+		const freeSlots = petInventoryLimit(getUpgradeLevel(data, "PetStorage")) - petStackCount(data.Pets);
 		const count = hatchCount(choice, maxOpen, freeSlots, data.Clicks, egg.Price);
 		if (count > freeSlots || freeSlots <= 0) {
 			sendHatchResult(player, false, "Pet inventory is full.", eggId);
@@ -292,7 +292,7 @@ export const PetService: ServiceModule & {
 			Network.fireClient("ShopPurchaseResult", player, false, "This offer is unavailable.");
 			return;
 		}
-		if (flattenPetStacks(data.Pets).size() >= petInventoryLimit(getUpgradeLevel(data, "PetStorage"))) {
+		if (petStackCount(data.Pets) >= petInventoryLimit(getUpgradeLevel(data, "PetStorage"))) {
 			Network.fireClient("ShopPurchaseResult", player, false, "Pet inventory is full.");
 			return;
 		}
