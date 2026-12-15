@@ -132,7 +132,6 @@ export function Window(props: WindowProps) {
 	) => {
 		stopTween();
 		const generation = animationGeneration;
-		print("[UI][Window]", props.name, "tween start", "from=", revealScale.Scale, "to=", target, "duration=", duration, "generation=", generation);
 		const nextTween = TweenService.Create(
 			revealScale,
 			new TweenInfo(duration, style, direction),
@@ -148,7 +147,6 @@ export function Window(props: WindowProps) {
 			activeTween = undefined;
 			nextTween.Destroy();
 
-			print("[UI][Window]", props.name, "tween finished", "state=", state.Name, "target=", target, "generation=", generation, "currentGeneration=", animationGeneration);
 			if (state !== Enum.PlaybackState.Completed || generation !== animationGeneration) return;
 			revealScale.Scale = target;
 			onComplete?.();
@@ -160,7 +158,6 @@ export function Window(props: WindowProps) {
 		const isVisible = props.visible();
 		const shouldCloseImmediately = props.instantClose?.() ?? false;
 		animationGeneration++;
-		print("[UI][Window]", props.name, "state", "visible=", isVisible, "instantClose=", shouldCloseImmediately, "scale=", revealScale.Scale, "generation=", animationGeneration);
 
 		if (shouldCloseImmediately) {
 			stopTween();
@@ -175,7 +172,7 @@ export function Window(props: WindowProps) {
 			playTween(1, WINDOW_MOTION.openDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out, () => {
 				isAnimating(false);
 			});
-		} else if (revealScale.Scale > 0.01) {
+		} else if (revealScale.Scale > 0.01 && math.abs(revealScale.Scale - CLOSE_END_SCALE) > 0.001) {
 			isAnimating(true);
 			playTween(CLOSE_END_SCALE, WINDOW_MOTION.closeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In, () => {
 				isAnimating(false);
@@ -196,12 +193,10 @@ export function Window(props: WindowProps) {
 	const token = {};
 	effect(() => {
 		const isOpen = props.visible();
-		print("[UI][Window]", props.name, "setWindowOpen", isOpen);
 		setWindowOpen(token, isOpen);
 	});
 
 	cleanup(() => {
-		print("[UI][Window]", props.name, "cleanup");
 		animationGeneration++;
 		stopTween();
 		setWindowOpen(token, false);
