@@ -43,6 +43,7 @@ lifecycle.spawn(() => {
 lifecycle.once(script.Destroying, () => {
 	lifecycle.dispose();
 	Bootstrap.stop();
+	Network.shutdown();
 });
 
 export { destroyUi };
