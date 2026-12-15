@@ -41,7 +41,8 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 	},
 	[13]: (data) => {
 		let order = 0;
-		for (const pet of data.Pets ?? []) {
+		const legacy = (data as unknown as { Pets?: PetRecord[] }).Pets ?? [];
+		for (const pet of legacy) {
 			if (!pet.Equipped) { pet.EquippedAt = undefined; continue; }
 			pet.EquippedAt = ++order;
 		}
@@ -50,9 +51,10 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 		const upgrades = data.Upgrades ?? {};
 		if (upgrades.PetStorage === undefined) upgrades.PetStorage = 2;
 		data.Upgrades = upgrades;
-		const previouslyEquipped = (data.Pets ?? []).filter(pet => pet.Equipped);
+		const legacy = (data as unknown as { Pets?: PetRecord[] }).Pets ?? [];
+		const previouslyEquipped = legacy.filter(pet => pet.Equipped);
 		const keepEquipped = new Set(bestPetIds(previouslyEquipped, 3));
-		for (const pet of data.Pets ?? []) if (pet.Equipped && !keepEquipped.has(pet.Id)) pet.Equipped = false;
+		for (const pet of legacy) if (pet.Equipped && !keepEquipped.has(pet.Id)) pet.Equipped = false;
 	},
 	[11]: (data) => {
 		const record = data as unknown as Record<string, unknown>;
@@ -108,7 +110,7 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 		data.Gems += refund; delete upgrades.AutoPower;
 	},
 	[2]: (data) => {
-		for (const pet of data.Pets ?? []) {
+		for (const pet of ((data as unknown as { Pets?: PetRecord[] }).Pets ?? [])) {
 			const record = pet as PetRecord & { Variant?: string; Shiny?: boolean; Locked?: boolean };
 			record.Variant = record.Variant === "Gold" || record.Variant === "Rainbow" ? record.Variant : "Normal";
 			record.Shiny = record.Shiny === true; record.Locked = record.Locked === true;
