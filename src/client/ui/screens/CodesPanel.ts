@@ -11,6 +11,8 @@ const COLOR_ERROR = Color3.fromRGB(255, 110, 110);
 
 /** Ввод промокода. Награды и проверку делает сервер, клиент только показывает ответ. */
 export function CodesPanel() {
+	const lifecycle = new Connector();
+	cleanup(() => lifecycle.dispose());
 	const status = source("");
 	const statusColor = source(COLOR_OK);
 	let busy = false;
@@ -45,7 +47,7 @@ export function CodesPanel() {
 		busy = true;
 
 		// Ответ сервера приходит с задержкой: ждём в отдельном потоке
-		task.spawn(() => {
+		lifecycle.spawn(() => {
 			const result = CodesController.redeem(box.Text);
 			status(result.Message);
 			statusColor(result.Success ? COLOR_OK : COLOR_ERROR);
