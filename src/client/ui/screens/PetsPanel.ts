@@ -585,8 +585,9 @@ export function PetsPanel() {
 		action.ZIndex = 4;
 		const faceButton = action.FindFirstChild("FaceButton", true) as TextButton | undefined;
 		if (faceButton) {
-			cleanup(faceButton.InputBegan.Connect((input) => {
-				if (input.UserInputType === Enum.UserInputType.MouseButton2) openContextMenu(id, input.Position);
+			cleanup(faceButton.MouseButton2Click.Connect(() => {
+				const mousePosition = GuiService.GetMouseLocation();
+				openContextMenu(id, new Vector3(mousePosition.X, mousePosition.Y, 0));
 			}));
 		}
 
@@ -1221,8 +1222,6 @@ export function PetsPanel() {
 		BorderSizePixel: 0,
 		ZIndex: 100,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 11) }),
-		2: contextMenuScale,
-		3: contextMenuHoverScale,
 		4: contextMenuContent = create("Frame")({
 			Name: "Content",
 			Size: UDim2.fromOffset(0, 0),
@@ -1231,7 +1230,9 @@ export function PetsPanel() {
 			BorderSizePixel: 0,
 			ZIndex: 101,
 			0: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
-			2: makeContextMenuButton("Lock", () => {
+			1: contextMenuScale,
+			2: contextMenuHoverScale,
+			3: makeContextMenuButton("Lock", () => {
 				const id = contextPetId();
 				return id && isStackLocked(id) ? "Unlock" : "Lock";
 			}, () => {
@@ -1241,7 +1242,7 @@ export function PetsPanel() {
 				const locked = stack.some(pet => pet.Locked);
 				PetController.setStackLocked(stackKey(stack[0]), !locked);
 			}, () => false, 1),
-			3: makeContextMenuButton("Delete", () => {
+			4: makeContextMenuButton("Delete", () => {
 				const id = contextPetId();
 				return id && confirmKey() === "CTX_DEL_" + id ? "Confirm Delete x" + getStackRecords(id).size() : "Delete";
 			}, deleteFromContext, () => {
@@ -1249,7 +1250,7 @@ export function PetsPanel() {
 				const record = id ? PetController.getPet(id) : undefined;
 				return !record || isStackLocked(id!) || record.Equipped;
 			}, 2),
-			4: makeContextMenuButton("Equip", () => {
+			5: makeContextMenuButton("Equip", () => {
 				const id = contextPetId();
 				return id && PetController.getPet(id)?.Equipped ? "Unequip" : "Equip";
 			}, () => {
