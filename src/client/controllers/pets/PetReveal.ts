@@ -632,18 +632,23 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		if (!ok) return;
 
 		// Group identical results only for the second visual stage; the records remain untouched.
-		const grouped = new Map<string, { Members: HatchedPet[]; Record: PetRecord; Definition?: PetDefinition }>();
+		const groups: Array<{ Key: string; Members: HatchedPet[]; Record: PetRecord; Definition?: PetDefinition }> = [];
 		for (let i = 0; i < pets.size(); i++) {
 			const record = records[i];
 			const key = `${record.PetId}:${record.Variant ?? "Normal"}:${record.Shiny === true}`;
-			let group = grouped.get(key);
+			let group: { Key: string; Members: HatchedPet[]; Record: PetRecord; Definition?: PetDefinition } | undefined;
+			for (let j = 0; j < groups.size(); j++) {
+				if (groups[j].Key === key) {
+					group = groups[j];
+					break;
+				}
+			}
 			if (!group) {
-				group = { Members: [], Record: record, Definition: getPet(record.PetId) };
-				grouped.set(key, group);
+				group = { Key: key, Members: [], Record: record, Definition: getPet(record.PetId) };
+				groups.push(group);
 			}
 			group.Members.push(pets[i]);
 		}
-		const groups = [...grouped.values()];
 		const groupRows = math.ceil(groups.size() / columns);
 		const groupCellOf = (index: number): Vector3 => {
 			const row = math.floor(index / columns);
@@ -652,7 +657,12 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			return new Vector3((column - (inRow - 1) / 2) * spacing, ((groupRows - 1) / 2 - row) * spacing, -depth);
 		};
 
-		const groupStartCells = groups.map((group) => group.Members.map((pet) => pet.Cell));
+		const groupStartCells: Vector3[][] = [];
+		for (let i = 0; i < groups.size(); i++) {
+			const cells: Vector3[] = [];
+			for (let j = 0; j < groups[i].Members.size(); j++) cells.push(groups[i].Members[j].Cell);
+			groupStartCells.push(cells);
+		}
 
 		// -- Stage two: identical pets converge into one enlarged result ----------
 		ok = runPhase(timing.Combine, frameHook, (t, _elapsed, current) => {
