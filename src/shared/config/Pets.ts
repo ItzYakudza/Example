@@ -19,6 +19,8 @@ export interface EggDefinition {
 	Price: number;
 	Color: Color3;
 	Pets: PetDefinition[];
+	GuaranteedVariants?: PetVariant[];
+	GuaranteedShiny?: boolean;
 }
 export interface PetLike {
 	PetId: string;
@@ -106,6 +108,13 @@ export const SHINY_CHANCE = 5;
 // Content
 // ---------------------------------------------------------------------------
 export const EGGS: EggDefinition[] = [
+	{
+		Id: "Mystic", Name: "Mystic Egg", Price: 0, Color: Color3.fromRGB(105, 75, 190),
+		GuaranteedVariants: ["Gold", "Rainbow"], GuaranteedShiny: true,
+		Pets: [
+			{ Id: "MysticLuckyDragon", Name: "Mystic Lucky Dragon", Rarity: "Legendary", Multiplier: 512.99e9, Weight: 1, Movement: "Flying" },
+		],
+	},
 	{
 		Id: "Forest", Name: "Forest Egg", Price: 250, Color: Color3.fromRGB(90, 190, 110), Pets: [
 			{ Id: "Bunny", Name: "Bunny", Rarity: "Common", Multiplier: 1.10, Weight: 45, Movement: "Walk", },
