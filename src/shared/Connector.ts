@@ -5,7 +5,7 @@ type Callback = (...args: any[]) => void;
 
 /**
  * Owns connections, tweens, tasks and other disposable resources.
- * Dispose the connector when the owning controller, player, character or UI scope ends.
+ * Create one connector per lifetime: controller, UI, player, character or temporary action.
  */
 export class Connector {
 	private active = true;
@@ -16,7 +16,29 @@ export class Connector {
 		return this.active;
 	}
 
-	/** Register any cleanup function. The returned function releases that resource immediately. */
+	private register(cleanup: Cleanup): { Release: Cleanup; Forget: Cleanup } {
+		if (!this.active) {
+			this.runCleanup(cleanup);
+			return { Release: () => {}, Forget: () => {} };
+		}
+
+		const id = ++this.nextId;
+		let registered = true;
+		const forget = () => {
+			if (!registered) return;
+			registered = false;
+			this.cleanups.delete(id);
+		};
+		const release = () => {
+			if (!registered) return;
+			forget();
+			this.runCleanup(cleanup);
+		};
+		this.cleanups.set(id, release);
+		return { Release: release, Forget: forget };
+	}
+
+	/** Register any cleanup function. The returned function immediately runs that cleanup. */
 	add(cleanup: Cleanup): Cleanup {
 		return this.register(cleanup).Release;
 	}
@@ -27,12 +49,12 @@ export class Connector {
 		return connection;
 	}
 
-	/** Connect a signal and automatically ignore callbacks after disposal. */
+	/** Connect a Roblox signal and ignore callbacks after disposal. */
 	connect<T extends Callback>(signal: RBXScriptSignal<T>, callback: T): RBXScriptConnection {
-		const connection = signal.Connect((...args: Parameters<T>) => {
+		const guarded = ((...args: Parameters<T>) => {
 			if (this.active) callback(...args);
-		});
-		return this.own(connection);
+		}) as T;
+		return this.own(signal.Connect(guarded));
 	}
 
 	/** Connect once and release the connection as soon as it fires. */
@@ -49,81 +71,93 @@ export class Connector {
 		return connection;
 	}
 
-	/** Track a tween; it is cancelled and destroyed when completed or disposed. */
+	/** Create and own a tween. It is destroyed after completion or when this scope is disposed. */
 	tween<T extends Instance>(instance: T, info: TweenInfo, goals: Record<string, unknown>, play = true): Tween {
 		const tween = TweenService.Create(instance, info, goals as never);
-		let release = () => {};
-		const completed = tween.Completed.Connect(() => {
-			release();
+		let forget = () => {};
+		let completed: RBXScriptConnection;
+		completed = tween.Completed.Connect(() => {
+			completed.Disconnect();
+			tween.Destroy();
+			forget();
 		});
-		release = this.add(() => {
+		const registration = this.register(() => {
 			completed.Disconnect();
 			tween.Cancel();
 			tween.Destroy();
 		});
+		forget = registration.Forget;
 		if (play && this.active) tween.Play();
 		return tween;
 	}
 
 	/** Track an existing tween without changing its playback state. */
 	ownTween<T extends Tween>(tween: T): T {
-		let release = () => {};
-		const completed = tween.Completed.Connect(() => release());
-		release = this.add(() => {
+		let forget = () => {};
+		let completed: RBXScriptConnection;
+		completed = tween.Completed.Connect(() => {
+			completed.Disconnect();
+			tween.Destroy();
+			forget();
+		});
+		const registration = this.register(() => {
 			completed.Disconnect();
 			tween.Cancel();
 			tween.Destroy();
 		});
+		forget = registration.Forget;
 		return tween;
 	}
 
-	/** Schedule a callback that is cancelled when this connector is disposed. */
+	/** Schedule a callback that is cancelled when this scope is disposed. */
 	delay(seconds: number, callback: () => void): Cleanup {
-		let release = () => {};
+		let forget = () => {};
 		const thread = task.delay(math.max(0, seconds), () => {
-			release();
+			forget();
 			if (this.active) callback();
 		});
-		release = this.add(() => task.cancel(thread));
-		return release;
+		const registration = this.register(() => task.cancel(thread));
+		forget = registration.Forget;
+		return registration.Release;
 	}
 
 	/** Start a cancellable task. Its handle is released when the callback finishes. */
 	spawn(callback: () => void): Cleanup {
-		let release = () => {};
+		let forget = () => {};
 		const thread = task.defer(() => {
 			if (!this.active) {
-				release();
+				forget();
 				return;
 			}
 			const [success, message] = pcall(callback);
-			release();
+			forget();
 			if (!success) warn(`[Connector] Task failed: ${message}`);
 		});
-		release = this.add(() => task.cancel(thread));
-		return release;
+		const registration = this.register(() => task.cancel(thread));
+		forget = registration.Forget;
+		return registration.Release;
 	}
 
-	/** Run a callback repeatedly until its returned handle is released or this connector is disposed. */
+	/** Run a callback repeatedly until its returned handle is released or this scope is disposed. */
 	every(interval: number, callback: () => void): Cleanup {
 		let running = true;
 		let cancelNext: Cleanup = () => {};
-		const release = this.add(() => {
+		const registration = this.register(() => {
 			running = false;
 			cancelNext();
 		});
 		const step = () => {
 			if (!running || !this.active) {
-				release();
+				registration.Forget();
 				return;
 			}
 			const [success, message] = pcall(callback);
 			if (!success) warn(`[Connector] Repeating task failed: ${message}`);
 			if (running && this.active) cancelNext = this.delay(math.max(interval, 1 / 240), step);
-			else release();
+			else registration.Forget();
 		};
 		cancelNext = this.delay(0, step);
-		return release;
+		return registration.Release;
 	}
 
 	/** Bind a render-step callback and automatically unbind it on disposal. */
@@ -154,13 +188,14 @@ export class Connector {
 		}) as T;
 	}
 
-	/** Disconnect, cancel and destroy every resource owned by this connector. Safe to call more than once. */
+	/** Disconnect, cancel and destroy all owned resources. Safe to call more than once. */
 	dispose(): void {
 		if (!this.active) return;
 		this.active = false;
-		const cleanups = new Map(this.cleanups);
+		const cleanups: Cleanup[] = [];
+		for (const [, cleanup] of this.cleanups) cleanups.push(cleanup);
 		this.cleanups.clear();
-		for (const [, cleanup] of pairs(cleanups)) cleanup();
+		for (const cleanup of cleanups) cleanup();
 	}
 
 	Destroy(): void {
