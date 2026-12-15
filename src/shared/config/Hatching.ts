@@ -44,8 +44,8 @@ export const HATCH_TIMING: { readonly Normal: HatchTiming; readonly Fast: HatchT
 export const HATCH_LAYOUT = {
 	/** Columns used for 1-8 eggs; bigger batches pick columns from the screen aspect ratio. */
 	MaxColumns: 4,
-	/** Minimum distance of the grid from the camera. */
-	Depth: 4,
+	/** Fixed camera-relative distance of the reveal grid. */
+	Depth: 8.5,
 	/** Cell size relative to the egg size. */
 	SpacingFactor: 1.35,
 	/** Extra room kept around the whole grid so it never touches the screen edge. */
@@ -54,8 +54,6 @@ export const HATCH_LAYOUT = {
 	/** Eggs drop in from this many studs above their cell. */
 	EggRise: 5,
 	MaxStaggerSeconds: 0.25,
-	/** Name labels are hidden for bigger batches to keep the screen readable. */
-	MaxLabeledPets: 12,
 	/** Batches up to this size get fully decorated eggs; bigger ones get a simple shell. */
 	MaxDetailedEggs: 8,
 } as const;
