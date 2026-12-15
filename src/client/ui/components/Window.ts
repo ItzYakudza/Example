@@ -26,12 +26,10 @@ export interface WindowProps {
 	isFully?: boolean;
 }
 
-/** Pop-in: starts at 78% scale, tilts slightly, overshoots, then settles. */
+/** Pop-in starts slightly smaller; Back.Out supplies the overshoot. */
 const OPEN_START_SCALE = 0.78;
-const OPEN_START_TILT = 2;
-const OPEN_OVERSHOOT_GAIN = 0.35;
 
-/** Pop-out: shrinks to 84% before the layer is hidden. */
+/** Pop-out shrinks to 84% before the layer is hidden. */
 const CLOSE_END_SCALE = 0.84;
 
 const WINDOW_GRADIENT = new ColorSequence(
@@ -99,12 +97,11 @@ function createDefaultClose(onClose: () => void): Frame {
 }
 
 export function Window(props: WindowProps) {
-	const progress = source(0);
-	const opening = source(true);
-	const driver = new Instance("NumberValue");
-	driver.Value = 0;
+	const isAnimating = source(false);
+	const revealScale = new Instance("UIScale");
+	revealScale.Name = "WindowRevealScale";
+	revealScale.Scale = OPEN_START_SCALE;
 
-	let startTilt = -OPEN_START_TILT;
 	let activeTween: Tween | undefined;
 	let completedConnection: RBXScriptConnection | undefined;
 	let animationGeneration = 0;
@@ -128,12 +125,11 @@ export function Window(props: WindowProps) {
 		onComplete?: () => void,
 	) => {
 		stopTween();
-
 		const generation = animationGeneration;
 		const nextTween = TweenService.Create(
-			driver,
+			revealScale,
 			new TweenInfo(duration, style, direction),
-			{ Value: target },
+			{ Scale: target },
 		);
 
 		activeTween = nextTween;
@@ -146,17 +142,11 @@ export function Window(props: WindowProps) {
 			nextTween.Destroy();
 
 			if (state !== Enum.PlaybackState.Completed || generation !== animationGeneration) return;
-
-			driver.Value = target;
+			revealScale.Scale = target;
 			onComplete?.();
 		});
-
 		nextTween.Play();
 	};
-
-	const driverConnection = driver.Changed.Connect((value) => {
-		progress(value);
-	});
 
 	effect(() => {
 		const isVisible = props.visible();
@@ -165,41 +155,30 @@ export function Window(props: WindowProps) {
 
 		if (shouldCloseImmediately) {
 			stopTween();
-			opening(true);
-			driver.Value = 0;
-			progress(0);
+			revealScale.Scale = 0;
+			isAnimating(false);
 			return;
 		}
 
 		if (isVisible) {
-			startTilt = math.random() < 0.5 ? -OPEN_START_TILT : OPEN_START_TILT;
-			opening(true);
-			playTween(1, WINDOW_MOTION.openDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out);
+			revealScale.Scale = OPEN_START_SCALE;
+			isAnimating(true);
+			playTween(1, WINDOW_MOTION.openDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out, () => {
+				isAnimating(false);
+			});
+		} else if (revealScale.Scale > CLOSE_END_SCALE) {
+			isAnimating(true);
+			playTween(CLOSE_END_SCALE, WINDOW_MOTION.closeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In, () => {
+				isAnimating(false);
+			});
 		} else {
-			opening(false);
-			playTween(0, WINDOW_MOTION.closeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In);
+			stopTween();
+			isAnimating(false);
 		}
 	});
 
 	const instantClosed = () => props.instantClose?.() ?? false;
-	const layerVisible = () => !instantClosed() && (props.visible() || progress() > 0.01);
-
-	const windowScale = () => {
-		const value = math.max(progress(), 0);
-
-		if (!opening()) {
-			return CLOSE_END_SCALE + (1 - CLOSE_END_SCALE) * math.min(value, 1);
-		}
-
-		// Amplify only Back.Out's overshoot so the peak reaches roughly 103-104%.
-		if (value > 1) return 1 + (value - 1) * OPEN_OVERSHOOT_GAIN;
-		return OPEN_START_SCALE + (1 - OPEN_START_SCALE) * value;
-	};
-
-	const windowRotation = () => {
-		if (!opening()) return 0;
-		return startTilt * (1 - math.clamp(progress(), 0, 1));
-	};
+	const layerVisible = () => !instantClosed() && (props.visible() || isAnimating());
 
 	effect(() => {
 		if (props.visible() && props.isFully) UiStore.setFullyOpen(true);
@@ -213,8 +192,7 @@ export function Window(props: WindowProps) {
 	cleanup(() => {
 		animationGeneration++;
 		stopTween();
-		driverConnection.Disconnect();
-		driver.Destroy();
+		revealScale.Destroy();
 		setWindowOpen(token, false);
 	});
 
@@ -261,17 +239,13 @@ export function Window(props: WindowProps) {
 	if (content.IsA("GuiObject")) content.ZIndex = 1;
 	windowKids[childIndex++] = content;
 
-	windowKids[childIndex++] = create("UIScale")({
-		Name: "WindowRevealScale",
-		Scale: windowScale,
-	});
+	windowKids[childIndex++] = revealScale;
 
 	const window = create("Frame")({
 		Name: props.name,
 		Size: props.size,
 		Position: UDim2.fromScale(0.5, 0.5),
 		AnchorPoint: new Vector2(0.5, 0.5),
-		Rotation: windowRotation,
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
