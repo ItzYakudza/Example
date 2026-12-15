@@ -14,5 +14,6 @@ Bootstrap.load(servicesFolder);
 
 lifecycle.once(script.Destroying, () => {
 	Bootstrap.stop();
+	Network.shutdown();
 	lifecycle.dispose();
 });
