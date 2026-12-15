@@ -10,7 +10,7 @@ import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
 import {
-	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyLook, createPetModel, fitToSize, preparePet, setPetFacing, variantColor,
+	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyLook, createPetModel, fitToSize, preparePet, setPetFacing,
 } from "./PetVisuals";
 
 export interface RevealOptions {
@@ -197,7 +197,8 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 		badge.Rotation = -6;
 	}
 	const variant = record.Variant ?? "Normal";
-	const name = variant !== "Normal" ? `${variant} ${definition.Name}` : definition.Name;
+	const variantPrefix = variant === "Gold" ? "Golden" : variant;
+	const name = variant !== "Normal" ? `${variantPrefix} ${definition.Name}` : definition.Name;
 	addText(anchor, "PetName", name, WHITE, isNew ? 21 : 0, 34, 27, Theme.fonts.display);
 
 	const tags: string[] = [];
@@ -228,19 +229,13 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	countStroke.Thickness = 2;
 	countStroke.Parent = countBadge;
 	countBadge.Parent = anchor;
-	if (variant !== "Normal" || definition.Rarity === "Legendary") {
+	if (definition.Rarity === "Rare" || definition.Rarity === "Epic" || definition.Rarity === "Legendary") {
 		const gradient = new Instance("UIGradient");
-		gradient.Color = variant === "Gold"
-			? new ColorSequence(Color3.fromRGB(255, 244, 170), Color3.fromRGB(255, 160, 25))
-			: variant === "Rainbow"
-				? new ColorSequence([
-					new ColorSequenceKeypoint(0, Color3.fromRGB(255, 90, 110)),
-					new ColorSequenceKeypoint(0.33, Color3.fromRGB(255, 225, 90)),
-					new ColorSequenceKeypoint(0.66, Color3.fromRGB(100, 235, 180)),
-					new ColorSequenceKeypoint(1, Color3.fromRGB(115, 145, 255)),
-				])
-				: new ColorSequence(Color3.fromRGB(255, 220, 110), Color3.fromRGB(190, 110, 255));
-
+		gradient.Color = definition.Rarity === "Rare"
+			? new ColorSequence(Color3.fromRGB(110, 205, 255), Color3.fromRGB(100, 115, 255))
+			: definition.Rarity === "Epic"
+				? new ColorSequence(Color3.fromRGB(225, 125, 255), Color3.fromRGB(125, 95, 255))
+				: new ColorSequence(Color3.fromRGB(255, 230, 125), Color3.fromRGB(255, 145, 65));
 		gradient.Parent = typeLabel;
 	}
 
