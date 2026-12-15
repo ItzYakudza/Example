@@ -28,6 +28,7 @@ interface RainbowPartState { Phase: number; OriginalColor: Color3; }
 const baseAppearances = new Map<BasePart, PetBaseAppearance>();
 const rainbowParts = new Map<BasePart, RainbowPartState>();
 const rainbowGlowParts = new Map<BasePart, number>();
+const viewportCleanupConnections = new Map<ViewportFrame, RBXScriptConnection>();
 let variantAnimationConnection: RBXScriptConnection | undefined;
 let variantAnimationTime = 0;
 const GOLD = Color3.fromRGB(255, 200, 45);
@@ -445,6 +446,21 @@ export interface PetViewportProps {
 
 /** Shows `petId` in a viewport, replacing whatever was there. Pass undefined to clear it. */
 export function fillViewport(viewport: ViewportFrame, petId: string | undefined, variant: PetVariant = "Normal", shiny = false) {
+	if (!viewportCleanupConnections.has(viewport)) {
+		let connection: RBXScriptConnection;
+		connection = viewport.Destroying.Connect(() => {
+			connection.Disconnect();
+			viewportCleanupConnections.delete(viewport);
+			const existingWorld = viewport.FindFirstChildWhichIsA("WorldModel");
+			if (existingWorld) {
+				for (const child of existingWorld.GetChildren()) {
+					if (child.IsA("Model")) clearLook(child);
+					child.Destroy();
+				}
+			}
+		});
+		viewportCleanupConnections.set(viewport, connection);
+	}
 	let world = viewport.FindFirstChildWhichIsA("WorldModel");
 	if (!world) {
 		world = new Instance("WorldModel");
