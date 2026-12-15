@@ -23,7 +23,11 @@ export interface HatchTiming {
 	Shake: number;
 	/** Pets pop out of the burst. */
 	Pop: number;
-	/** Pets stay on screen (rare pets add HoldBonus). */
+	/** Individual pets remain visible before identical results merge. */
+	IndividualHold: number;
+	/** Duration of the merge into grouped results. */
+	Combine: number;
+	/** Grouped pets stay on screen (rare pets add HoldBonus). */
 	Hold: number;
 	/** Pets fly down to the inventory. */
 	Exit: number;
@@ -31,9 +35,9 @@ export interface HatchTiming {
 	Stagger: number;
 }
 export const HATCH_TIMING: { readonly Normal: HatchTiming; readonly Fast: HatchTiming } = {
-	Normal: { Entrance: 0.4, Shake: 1.8, Pop: 0.5, Hold: 1.8, Exit: 0.45, Stagger: 0.05 },
+	Normal: { Entrance: 0.4, Shake: 1.8, Pop: 0.5, IndividualHold: 0.8, Combine: 0.75, Hold: 1.8, Exit: 0.45, Stagger: 0.05 },
 	/** Used while auto-hatching. */
-	Fast: { Entrance: 0.22, Shake: 0.8, Pop: 0.32, Hold: 0.7, Exit: 0.28, Stagger: 0.03 },
+	Fast: { Entrance: 0.22, Shake: 0.8, Pop: 0.32, IndividualHold: 0.35, Combine: 0.38, Hold: 0.7, Exit: 0.28, Stagger: 0.03 },
 };
 
 // ---------------------------------------------------------------------------
@@ -112,7 +116,6 @@ export const HATCH_VFX = {
 	FlashSeconds: 0.4,
 	FlashOpacity: 0.18,
 	FovRecoverSeconds: 0.55,
-	DimOpacity: 0.5,
 	BurstParticleBudget: 220,
 	BurstParticlesPerEgg: 26,
 	/** Shell fragments flying out of every egg. */
@@ -125,8 +128,6 @@ export const HATCH_VFX = {
 	HoverAmplitude: 0.12,
 	SwayAmplitude: 0.25,
 	ExitDrop: 4,
-	/** Share of the pop animation that passes before the name label appears. */
-	LabelDelay: 0.35,
 } as const;
 
 export interface HatchEmphasis {
