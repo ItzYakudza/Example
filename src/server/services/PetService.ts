@@ -188,9 +188,10 @@ let lifecycle = new Connector();
 function markVisualsDirty(player: Player) {
 	if (dirtyPlayers.has(player)) return;
 	dirtyPlayers.add(player);
-	task.defer(() => {
+	const scope = lifecycle;
+	scope.delay(0, () => {
 		dirtyPlayers.delete(player);
-		if (!player.IsDescendantOf(Players)) return;
+		if (!scope.isConnected() || !player.IsDescendantOf(Players)) return;
 		const snapshot = getVisualSnapshot(player);
 		Network.fireAllClients("PetVisualsUpdate", snapshot.UserId, snapshot.Username, snapshot.Pets);
 	});
