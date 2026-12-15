@@ -404,6 +404,15 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		});
 		if (!ok) return;
 
+		// -- Egg wobble: six increasingly fast side-to-side swings -----------------
+		const wobbleDuration = options.Fast ? 0.72 : 1.2;
+		ok = runPhase(wobbleDuration, frameHook, (t, _elapsed, current) => {
+			const phase = 6 * math.pi * (0.35 * t + 0.65 * t * t);
+			const roll = math.sin(phase) * 0.2 * (1 - 0.12 * t);
+			for (const entry of eggs) placeEgg(entry, current, Vector3.zero, 1, roll, 0);
+		});
+		if (!ok) return;
+
 		// -- Burst: shells fly apart, pets pop out ----------------------------------
 		const burstCamera = Workspace.CurrentCamera;
 		if (!burstCamera) return;
@@ -457,7 +466,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			for (let i = 0; i < pets.size(); i++) {
 				const pet = pets[i];
 				const progress = clamp01((elapsed - i * stagger) / timing.Pop);
-				placePet(pet, current, (1 - easeOutCubic(progress)) * 2 * math.pi, 0, easeOutBack(progress, pet.Effect.PopOvershoot));
+				const eased = easeOutCubic(progress);
+				const rise = -0.8 * (1 - eased);
+				const scale = 0.68 + 0.32 * easeOutBack(progress, pet.Effect.PopOvershoot);
+				placePet(pet, current, (1 - eased) * math.pi * 0.35, rise, scale);
 				placeLabel(pet, current, false);
 			}
 		});
