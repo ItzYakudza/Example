@@ -15,6 +15,8 @@ export interface WindowProps {
 	children?: Instance[];
 	/** Replace the standard window background, or pass false to omit it. */
 	background?: Instance | false;
+	/** Set a solid color on the standard window background. */
+	backgroundColor?: Color3;
 	/** Replace the standard close button, or pass false to omit it. */
 	close?: Instance | false;
 	/** Replace the standard padded content container with a custom body. */
@@ -37,18 +39,18 @@ const WINDOW_GRADIENT = new ColorSequence(
 	Color3.fromRGB(36, 40, 86),
 );
 
-function createDefaultBackground(): Frame {
+function createDefaultBackground(color?: Color3): Frame {
 	return create("Frame")({
 		Name: "Background",
 		Size: UDim2.fromScale(1, 1),
-		BackgroundColor3: Color3.fromRGB(255, 255, 255),
+		BackgroundColor3: color ?? Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency: 0,
 		BorderSizePixel: 0,
 		Active: true,
 		ZIndex: 0,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerWindow) }),
 		[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: Theme.sizes.strokeStrong }),
-		[2]: create("UIGradient")({ Color: WINDOW_GRADIENT, Rotation: 90 }),
+		...(color === undefined ? { [2]: create("UIGradient")({ Color: WINDOW_GRADIENT, Rotation: 90 }) } : {}),
 	});
 }
 
@@ -199,7 +201,7 @@ export function Window(props: WindowProps) {
 	const windowKids: Record<number, Instance> = {};
 	let childIndex = 0;
 
-	const background = props.background === false ? undefined : props.background ?? createDefaultBackground();
+	const background = props.background === false ? undefined : props.background ?? createDefaultBackground(props.backgroundColor);
 	if (background) {
 		if (background.IsA("GuiObject")) background.ZIndex = 0;
 		windowKids[childIndex++] = background;
