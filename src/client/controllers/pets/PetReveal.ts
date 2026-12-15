@@ -40,9 +40,6 @@ interface HatchedPet {
 interface RevealUi {
 	Flash: Frame;
 	Details: Frame;
-	Viewport: ViewportFrame;
-	Camera: Camera;
-	World: WorldModel;
 	Destroy: () => void;
 }
 
@@ -158,24 +155,6 @@ function createRevealUi(options: RevealOptions): RevealUi {
 	const details = fullFrame("Details", WHITE, 5);
 	details.Parent = gui;
 
-	const viewport = new Instance("ViewportFrame");
-	viewport.Name = "PetViewport";
-	viewport.Size = UDim2.fromScale(1, 1);
-	viewport.BackgroundTransparency = 1;
-	viewport.BorderSizePixel = 0;
-	viewport.ZIndex = 5;
-	viewport.Parent = details;
-
-	const renderCamera = new Instance("Camera");
-	renderCamera.Name = "PetViewportCamera";
-	renderCamera.FieldOfView = Workspace.CurrentCamera?.FieldOfView ?? 70;
-	renderCamera.Parent = viewport;
-	viewport.CurrentCamera = renderCamera;
-
-	const world = new Instance("WorldModel");
-	world.Name = "PetWorld";
-	world.Parent = viewport;
-
 	const flash = fullFrame("Flash", WHITE, 20);
 	flash.Parent = gui;
 
@@ -188,9 +167,6 @@ function createRevealUi(options: RevealOptions): RevealUi {
 	return {
 		Flash: flash,
 		Details: details,
-		Viewport: viewport,
-		Camera: renderCamera,
-		World: world,
 		Destroy: () => {
 			if (unmount) unmount();
 			gui.Destroy();
@@ -305,19 +281,22 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const eggStuds = hatchEggStuds(total);
 	const spacing = eggStuds * HATCH_LAYOUT.SpacingFactor;
 	const halfTan = math.tan(math.rad(baseFov) / 2);
-	const depth = math.max(
+	const calculatedDepth = math.max(
 		HATCH_LAYOUT.Depth,
 		(columns * spacing * HATCH_LAYOUT.EdgePadding) / (2 * halfTan * aspect),
 		(rows * spacing * HATCH_LAYOUT.EdgePadding) / (2 * halfTan),
 	);
+	const depth = 1.5;
+	const layoutScale = depth / calculatedDepth;
+	const displaySpacing = spacing * layoutScale;
 	const cellOf = (index: number): Vector3 => {
 		const row = math.floor(index / columns);
 		const inRow = math.min(columns, total - row * columns);
 		const column = index % columns;
-		return new Vector3((column - (inRow - 1) / 2) * spacing, ((rows - 1) / 2 - row) * spacing, -depth);
+		return new Vector3((column - (inRow - 1) / 2) * displaySpacing, ((rows - 1) / 2 - row) * displaySpacing, -depth);
 	};
 	const layoutSize = EGG_WORLD_LAYOUT.Size;
-	const eggScale = eggStuds / math.max(layoutSize.X, layoutSize.Y, layoutSize.Z);
+	const eggScale = (eggStuds / math.max(layoutSize.X, layoutSize.Y, layoutSize.Z)) * layoutScale;
 
 	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 	const hiddenGuis: Array<{ Gui: ScreenGui | BillboardGui; Enabled: boolean }> = [];
@@ -331,19 +310,47 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const eggs: Egg[] = [];
 	const pets: HatchedPet[] = [];
 	const bursts: BasePart[] = [];
+	const hatchModels = new Instance("Folder");
+	hatchModels.Name = "PetHatchModels";
+	hatchModels.Parent = camera;
+	const hiddenParts = new Map<BasePart, number>();
+	const raycastParams = new RaycastParams();
+	raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
+	const excluded: Instance[] = [hatchModels];
+	const character = Players.LocalPlayer.Character;
+	if (character) excluded.push(character);
+	raycastParams.FilterDescendantsInstances = excluded;
 	const frameHook = (current: Camera) => {
-		ui.Camera.CFrame = current.CFrame;
-		ui.Camera.FieldOfView = current.FieldOfView;
+		hatchModels.Parent = current;
+	};
+	const hideOccluders = (target: Vector3) => {
+		const origin = Workspace.CurrentCamera?.CFrame.Position;
+		if (!origin) return;
+		const direction = target.sub(origin);
+		if (direction.Magnitude <= 0.1) return;
+		for (let hitIndex = 0; hitIndex < 8; hitIndex++) {
+			const result = Workspace.Raycast(origin, direction, raycastParams);
+			if (!result) break;
+			const hit = result.Instance;
+			if (hit.IsA("BasePart") && !hiddenParts.has(hit)) {
+				hiddenParts.set(hit, hit.LocalTransparencyModifier);
+				hit.LocalTransparencyModifier = 1;
+			}
+			excluded.push(hit);
+			raycastParams.FilterDescendantsInstances = excluded;
+		}
 	};
 
 	const placeEgg = (entry: Egg, current: Camera, offset: Vector3, scale: number, roll: number, pitch: number) => {
 		const world = current.CFrame.PointToWorldSpace(entry.Cell.add(offset));
+		hideOccluders(world);
 		entry.Model.ScaleTo(math.max(0.02, eggScale * scale));
 		entry.Model.PivotTo(CFrame.lookAt(world, current.CFrame.Position).mul(CFrame.Angles(pitch, 0, roll)));
 	};
 
 	const placePet = (pet: HatchedPet, current: Camera, yaw: number, bob: number, scale: number) => {
 		const world = current.CFrame.PointToWorldSpace(pet.Cell.add(new Vector3(0, bob, 0)));
+		hideOccluders(world);
 		pet.Model.ScaleTo(math.max(0.02, pet.BaseScale * scale));
 		const towardCamera = current.CFrame.Position.sub(world).Unit;
 		const facing = CFrame.fromAxisAngle(current.CFrame.UpVector, yaw).VectorToWorldSpace(towardCamera);
@@ -361,7 +368,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const bottom = bounds.Position.sub(new Vector3(0, size.Y * 0.5, 0));
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
 		const petDepth = math.max(0.1, -pet.Cell.Z);
-		const cellWidth = current.ViewportSize.X * spacing / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
+		const cellWidth = current.ViewportSize.X * displaySpacing / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
 		pet.Anchor.Size = UDim2.fromOffset(math.max(56, math.min(LABEL_SIZE.X, cellWidth * 0.88)), LABEL_SIZE.Y);
 		pet.Anchor.Visible = visible && onScreen && point.Z > 0;
 		pet.Anchor.Position = UDim2.fromOffset(point.X, point.Y + 4);
@@ -373,7 +380,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (let i = 0; i < total; i++) {
 			const model = buildEggModel(egg, detailed);
 			model.ScaleTo(eggScale * 0.05);
-			model.Parent = ui.World;
+			model.Parent = hatchModels
 			eggs.push({ Model: model, Cell: cellOf(i) });
 		}
 
@@ -381,7 +388,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			for (let i = 0; i < eggs.size(); i++) {
 				const progress = clamp01((elapsed - i * stagger) / timing.Entrance);
 				const rise = HATCH_LAYOUT.EggRise * (1 - easeOutCubic(progress));
-				placeEgg(eggs[i], ui.Camera, new Vector3(0, rise, 0), math.max(0.05, easeOutBack(progress, 0.1)), 0, 0);
+				placeEgg(eggs[i], current, new Vector3(0, rise, 0), math.max(0.05, easeOutBack(progress, 0.1)), 0, 0);
 			}
 		});
 		if (!ok) return;
@@ -396,7 +403,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const particlesPerEgg = math.clamp(math.floor(HATCH_VFX.BurstParticleBudget / total), 2, HATCH_VFX.BurstParticlesPerEgg);
 		for (const entry of eggs) {
 			const origin = entry.Model.GetPivot().Position;
-			bursts.push(emitBurst(burstCamera, origin, egg.Color, particlesPerEgg));
+			bursts.push(emitBurst(hatchModels, origin, egg.Color, particlesPerEgg));
 			entry.Model.Destroy();
 		}
 		eggs.clear();
@@ -406,7 +413,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const definition = getPet(record.PetId);
 			const model = createPetModel(record.PetId, record.Variant);
 			preparePet(model);
-			fitToSize(model, eggStuds * HATCH_LAYOUT.PetToEggRatio);
+			fitToSize(model, eggStuds * HATCH_LAYOUT.PetToEggRatio * layoutScale);
 			applyVariantOverlay(model, record.Variant ?? "Normal", false);
 			const effectRarity = definition ? hatchEffectRarity(definition.Rarity, record.Variant, record.Shiny) : "Common";
 			const effect = HATCH_EMPHASIS[effectRarity];
@@ -424,7 +431,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				LabelShown: false,
 			};
 			model.ScaleTo(math.max(0.02, pet.BaseScale * 0.02));
-			model.Parent = ui.World;
+			model.Parent = hatchModels
 			pets.push(pet);
 		}
 
@@ -435,8 +442,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			for (let i = 0; i < pets.size(); i++) {
 				const pet = pets[i];
 				const progress = clamp01((elapsed - i * stagger) / timing.Pop);
-				placePet(pet, ui.Camera, (1 - easeOutCubic(progress)) * 2 * math.pi, 0, easeOutBack(progress, pet.Effect.PopOvershoot));
-				placeLabel(pet, ui.Camera, false);
+				placePet(pet, current, (1 - easeOutCubic(progress)) * 2 * math.pi, 0, easeOutBack(progress, pet.Effect.PopOvershoot));
+				placeLabel(pet, current, false);
 			}
 		});
 		if (!ok) return;
@@ -448,7 +455,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			for (const pet of pets) {
 				const bob = math.sin(elapsed * 2.2 + pet.Phase) * HATCH_VFX.HoverAmplitude;
 				const sway = math.sin(elapsed * 1.3 + pet.Phase) * HATCH_VFX.SwayAmplitude;
-				placePet(pet, ui.Camera, sway, bob, 1);
+				placePet(pet, current, sway, bob, 1);
 			}
 		});
 		if (!ok) return;
@@ -474,16 +481,12 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const groupColumns = math.min(groups.size(), math.max(1, math.ceil(math.sqrt(groups.size()))));
 		const groupRows = math.ceil(groups.size() / groupColumns);
 		const groupPetSize = eggStuds * HATCH_LAYOUT.PetToEggRatio * 1.35;
-		const groupDepth = math.max(
-			HATCH_LAYOUT.Depth,
-			((groupColumns * spacing + groupPetSize) * HATCH_LAYOUT.EdgePadding) / (2 * halfTan * aspect),
-			((groupRows * spacing + groupPetSize) * HATCH_LAYOUT.EdgePadding) / (2 * halfTan),
-		);
+		const groupDepth = depth;
 		const groupCellOf = (index: number): Vector3 => {
 			const row = math.floor(index / groupColumns);
 			const inRow = math.min(groupColumns, groups.size() - row * groupColumns);
 			const column = index % groupColumns;
-			return new Vector3((column - (inRow - 1) / 2) * spacing, ((groupRows - 1) / 2 - row) * spacing, -groupDepth);
+			return new Vector3((column - (inRow - 1) / 2) * displaySpacing, ((groupRows - 1) / 2 - row) * displaySpacing, -groupDepth);
 		};
 
 		const groupStartCells: Vector3[][] = [];
@@ -503,7 +506,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 					const pet = group.Members[j];
 					pet.Cell = groupStartCells[i][j].Lerp(target, eased);
 					const scale = j === 0 ? 1 + 0.35 * easeOutBack(t, 0.12) : 1 - eased;
-					placePet(pet, ui.Camera, 0, 0, scale);
+					placePet(pet, current, 0, 0, scale);
 				}
 			}
 		});
@@ -533,8 +536,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			for (const pet of pets) {
 				const bob = math.sin(elapsed * 2.2 + pet.Phase) * HATCH_VFX.HoverAmplitude;
 				const sway = math.sin(elapsed * 1.3 + pet.Phase) * HATCH_VFX.SwayAmplitude;
-				placePet(pet, ui.Camera, sway, bob, 1);
-				placeLabel(pet, ui.Camera, true);
+				placePet(pet, current, sway, bob, 1);
+				placeLabel(pet, current, true);
 			}
 		});
 		if (!ok) return;
@@ -543,8 +546,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		runPhase(timing.Exit, frameHook, (t, _elapsed, current) => {
 			const eased = easeInCubic(t);
 			for (const pet of pets) {
-				placePet(pet, ui.Camera, 0, -HATCH_VFX.ExitDrop * eased, 1 - eased);
-				placeLabel(pet, ui.Camera, t < HATCH_VFX.LabelDelay);
+				placePet(pet, current, 0, -HATCH_VFX.ExitDrop * eased, 1 - eased);
+				placeLabel(pet, current, t < HATCH_VFX.LabelDelay);
 			}
 		});
 	} finally {
@@ -553,6 +556,10 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (const entry of eggs) entry.Model.Destroy();
 		for (const pet of pets) pet.Model.Destroy();
 		for (const holder of bursts) holder.Destroy();
+		for (const [part, transparency] of hiddenParts) {
+			if (part.Parent) part.LocalTransparencyModifier = transparency;
+		}
+		hatchModels.Destroy();
 		ui.Destroy();
 		for (const entry of hiddenGuis) {
 			if (entry.Gui.Parent) entry.Gui.Enabled = entry.Enabled;
