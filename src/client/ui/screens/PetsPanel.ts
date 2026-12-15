@@ -522,7 +522,7 @@ export function PetsPanel() {
 			scaleTween?.Destroy();
 			scaleTween = TweenService.Create(
 				cardScale,
-				new TweenInfo(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				new TweenInfo(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 				{ Scale: target },
 			);
 			scaleTween.Play();
@@ -530,7 +530,7 @@ export function PetsPanel() {
 		const retarget = () => {
 			if (slot) slot.ZIndex = pressed || hovered ? 3 : isSelected() ? 2 : 1;
 			if (!entered) return;
-			animateCardScale(pressed ? 0.91 : hovered ? 1.075 : isSelected() ? 1.025 : 1, pressed ? 0.09 : hovered ? 0.18 : 0.16);
+			animateCardScale(pressed ? 0.94 : hovered ? 1.065 : isSelected() ? 1.02 : 1, pressed ? 0.075 : hovered ? 0.15 : 0.13);
 		};
 		cleanup(() => {
 			alive = false;
@@ -640,7 +640,8 @@ export function PetsPanel() {
 			Position: () => new UDim2(0.5, 0, 0.5, 8 * (1 - quintOut(math.clamp(revealProgress(), 0, 1)))),
 			Rotation: () => (index() % 2 === 0 ? -4 : 4) * (1 - backOut(revealProgress())),
 			Size: UDim2.fromScale(1, 1),
-			ClipsDescendants: true,
+			// Let the hover/press scale extend beyond the grid cell instead of clipping the enlarged card.
+			ClipsDescendants: false,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			1: create("ImageLabel")({
