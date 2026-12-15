@@ -266,6 +266,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	if (!camera || records.size() === 0) return;
 
 	const total = records.size();
+	const batchPetSizeFactor = math.clamp(1.3 - (total - 1) * 0.035, 0.88, 1.3);
 	const timing = options.Fast ? HATCH_TIMING.Fast : HATCH_TIMING.Normal;
 	const stagger = total > 1 ? math.min(timing.Stagger, HATCH_LAYOUT.MaxStaggerSeconds / (total - 1)) : 0;
 
@@ -444,7 +445,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			const centerOffset = model.GetPivot().PointToObjectSpace(bounds.Position);
 			const pet: HatchedPet = {
 				Model: model,
-				BaseScale: model.GetScale(),
+				BaseScale: model.GetScale() * batchPetSizeFactor,
 				CenterOffset: centerOffset,
 				Effect: effect,
 				Cell: cellOf(i),
