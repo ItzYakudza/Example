@@ -56,7 +56,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
  camera.FieldOfView = 35;
  updateCamera();
 
- lifecycle.connect(UserInputService.InputBegan,((input, processed) => {
+ lifecycle.connect(UserInputService.InputBegan, (input, processed) => {
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
    mouseDown = true;
    panning = false;
@@ -68,7 +68,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   if (input.UserInputType === Enum.UserInputType.Keyboard) keys.add(input.KeyCode);
  });
 
- lifecycle.connect(UserInputService.InputEnded,((input) => {
+ lifecycle.connect(UserInputService.InputEnded, (input) => {
   if (input.UserInputType === Enum.UserInputType.MouseButton1) {
    mouseDown = false;
    panning = false;
@@ -77,13 +77,13 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   }
  }));
 
- lifecycle.connect(UserInputService.WindowFocusReleased,(() => {
+ lifecycle.connect(UserInputService.WindowFocusReleased, () => {
   mouseDown = false;
   panning = false;
   keys.clear();
  }));
 
- lifecycle.connect(UserInputService.InputChanged,((input) => {
+ lifecycle.connect(UserInputService.InputChanged, (input) => {
   if (!camera) return;
   if (input.UserInputType === Enum.UserInputType.MouseWheel) {
    const zoom = input.Position.Z * math.max(100, math.abs(position.Z) * 0.12);
@@ -92,7 +92,7 @@ export function startUpgradeCamera(center: Vector3, distance = 2600) {
   }
  }));
 
- lifecycle.connect(RunService.PreRender,((dt) => {
+ lifecycle.connect(RunService.PreRender, (dt) => {
   if (!camera) return;
 
   if (mouseDown) {
