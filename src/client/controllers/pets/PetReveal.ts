@@ -209,12 +209,15 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 		const gradient = new Instance("UIGradient");
 		gradient.Color = variant === "Gold"
 			? new ColorSequence(Color3.fromRGB(255, 244, 170), Color3.fromRGB(255, 160, 25))
-			: new ColorSequence([
-				new ColorSequenceKeypoint(0, Color3.fromRGB(255, 90, 110)),
-				new ColorSequenceKeypoint(0.33, Color3.fromRGB(255, 225, 90)),
-				new ColorSequenceKeypoint(0.66, Color3.fromRGB(100, 235, 180)),
-				new ColorSequenceKeypoint(1, Color3.fromRGB(115, 145, 255)),
-			]);
+			: variant === "Rainbow"
+				? new ColorSequence([
+					new ColorSequenceKeypoint(0, Color3.fromRGB(255, 90, 110)),
+					new ColorSequenceKeypoint(0.33, Color3.fromRGB(255, 225, 90)),
+					new ColorSequenceKeypoint(0.66, Color3.fromRGB(100, 235, 180)),
+					new ColorSequenceKeypoint(1, Color3.fromRGB(115, 145, 255)),
+				])
+				: new ColorSequence(Color3.fromRGB(255, 220, 110), Color3.fromRGB(190, 110, 255));
+
 		gradient.Parent = typeLabel;
 	}
 
