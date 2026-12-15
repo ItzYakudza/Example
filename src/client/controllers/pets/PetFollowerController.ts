@@ -189,10 +189,6 @@ function updateFollowers(deltaTime: number) {
 		const root = state.Player.Character?.FindFirstChild("HumanoidRootPart");
 		if (!root || !root.IsA("BasePart")) continue;
 
-		if (state.Player === Players.LocalPlayer && state.Player.GetAttribute("PetHatchRevealActive") === true) {
-			for (const follower of state.Followers) setHidden(follower, true);
-			continue;
-		}
 
 		const distance = root.Position.sub(camera.CFrame.Position).Magnitude;
 		const far = distance > PET_FOLLOW.CullDistance;
