@@ -332,7 +332,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		const [bounds, size] = pet.Model.GetBoundingBox();
 		const bottom = bounds.Position.sub(new Vector3(0, size.Y * 0.5, 0));
 		const [point, onScreen] = current.WorldToViewportPoint(bottom);
-		const cellWidth = current.ViewportSize.X * spacing / (2 * depth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
+		const petDepth = math.max(0.1, -pet.Cell.Z);
+		const cellWidth = current.ViewportSize.X * spacing / (2 * petDepth * math.tan(math.rad(current.FieldOfView) / 2) * aspect);
 		pet.Anchor.Size = UDim2.fromOffset(math.max(56, math.min(LABEL_SIZE.X, cellWidth * 0.88)), LABEL_SIZE.Y);
 		pet.Anchor.Visible = visible && onScreen && point.Z > 0;
 		pet.Anchor.Position = UDim2.fromOffset(point.X, point.Y + 4);
@@ -442,12 +443,19 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			}
 			group.Members.push(pets[i]);
 		}
-		const groupRows = math.ceil(groups.size() / columns);
+		const groupColumns = math.min(groups.size(), math.max(1, math.ceil(math.sqrt(groups.size() * aspect))));
+		const groupRows = math.ceil(groups.size() / groupColumns);
+		const groupPetSize = eggStuds * HATCH_LAYOUT.PetToEggRatio * 1.35;
+		const groupDepth = math.max(
+			HATCH_LAYOUT.Depth,
+			((groupColumns * spacing + groupPetSize) * HATCH_LAYOUT.EdgePadding) / (2 * halfTan * aspect),
+			((groupRows * spacing + groupPetSize) * HATCH_LAYOUT.EdgePadding) / (2 * halfTan),
+		);
 		const groupCellOf = (index: number): Vector3 => {
-			const row = math.floor(index / columns);
-			const inRow = math.min(columns, groups.size() - row * columns);
-			const column = index % columns;
-			return new Vector3((column - (inRow - 1) / 2) * spacing, ((groupRows - 1) / 2 - row) * spacing, -depth);
+			const row = math.floor(index / groupColumns);
+			const inRow = math.min(groupColumns, groups.size() - row * groupColumns);
+			const column = index % groupColumns;
+			return new Vector3((column - (inRow - 1) / 2) * spacing, ((groupRows - 1) / 2 - row) * spacing, -groupDepth);
 		};
 
 		const groupStartCells: Vector3[][] = [];
