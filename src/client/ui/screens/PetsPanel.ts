@@ -1,4 +1,4 @@
-import { GuiService, RunService, TweenService } from "@rbxts/services";
+import { RunService, TweenService, UserInputService } from "@rbxts/services";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
@@ -586,7 +586,7 @@ export function PetsPanel() {
 		const faceButton = action.FindFirstChild("FaceButton", true) as TextButton | undefined;
 		if (faceButton) {
 			cleanup(faceButton.MouseButton2Click.Connect(() => {
-				const mousePosition = GuiService.GetMouseLocation();
+				const mousePosition = UserInputService.GetMouseLocation();
 				openContextMenu(id, new Vector3(mousePosition.X, mousePosition.Y, 0));
 			}));
 		}
