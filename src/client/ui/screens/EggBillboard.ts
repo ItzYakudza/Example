@@ -1,4 +1,4 @@
-import { TweenService } from "@rbxts/services";
+import { Connector } from "shared/Connector";
 import { getDevice } from "shared/utils/GetDevice";
 import { cleanup, create, effect, source, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -206,7 +206,7 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 
 	const content = billboard.FindFirstChild("EggBillboardContent") as Frame;
 	const contentScale = content.FindFirstChild("ContentScale") as UIScale;
-	let visibilityTween: Tween | undefined;
+	let visibilityScope = new Connector();
 	let visibilityGeneration = 0;
 	let displayedAdornee: BasePart | undefined;
 	let displayedVisible = false;
@@ -221,27 +221,21 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 		contentScale.Scale = 0.01;
 		billboard.Enabled = true;
 		displayedVisible = true;
-		const tween = TweenService.Create(contentScale, showInfo, { Scale: 1 });
-		visibilityTween = tween;
-		tween.Play();
+		visibilityScope.tween(contentScale, showInfo, { Scale: 1 });
 	};
 
 	effect(() => {
 		const targetAdornee = props.adornee();
 		const shouldShow = props.visible() && !props.panelOpen() && targetAdornee !== undefined;
 		const generation = ++visibilityGeneration;
-		visibilityTween?.Cancel();
-		visibilityTween?.Destroy();
-		visibilityTween = undefined;
+		visibilityScope.dispose();
+		visibilityScope = new Connector();
 
 		const needsHandoff = displayedVisible && (displayedAdornee !== targetAdornee || !shouldShow);
 		if (needsHandoff) {
 			// Keep the old Adornee until its hide animation has fully completed.
-			const tween = TweenService.Create(contentScale, hideInfo, { Scale: 0.01 });
-			visibilityTween = tween;
-			const connection = tween.Completed.Connect(() => {
-				connection.Disconnect();
-				if (generation !== visibilityGeneration) return;
+			visibilityScope.tween(contentScale, hideInfo, { Scale: 0.01 }, true, state => {
+				if (state !== Enum.PlaybackState.Completed || generation !== visibilityGeneration) return;
 				billboard.Enabled = false;
 				contentScale.Scale = 0.01;
 				displayedVisible = false;
@@ -249,7 +243,6 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 				displayedAdornee = targetAdornee;
 				if (shouldShow && targetAdornee) playShow(targetAdornee, generation);
 			});
-			tween.Play();
 			return;
 		}
 
@@ -257,9 +250,7 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 			if (!displayedVisible || displayedAdornee !== targetAdornee) {
 				playShow(targetAdornee, generation);
 			} else {
-				const tween = TweenService.Create(contentScale, showInfo, { Scale: 1 });
-				visibilityTween = tween;
-				tween.Play();
+				visibilityScope.tween(contentScale, showInfo, { Scale: 1 });
 			}
 			return;
 		}
@@ -273,9 +264,7 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 	});
 	cleanup(() => {
 		visibilityGeneration++;
-		visibilityTween?.Cancel();
-		visibilityTween?.Destroy();
-		visibilityTween = undefined;
+		visibilityScope.dispose();
 	});
 	return billboard;
 }
