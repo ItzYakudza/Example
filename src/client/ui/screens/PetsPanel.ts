@@ -345,7 +345,7 @@ export function PetsPanel() {
 		const menuScale = contextMenuScale?.Scale ?? 1;
 		const measuredSize = contentSize.div(parentScale * math.max(menuScale, 0.01));
 		contextMenu.Size = UDim2.fromOffset(math.ceil(measuredSize.X), math.ceil(measuredSize.Y));
-		const pointer = new Vector2(clickPosition.X, clickPosition.Y);
+		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(GuiService.GetGuiInset()[0]);
 		const pointerLocal = pointer.sub(leftPanel.AbsolutePosition).div(parentScale);
 		const panelSize = leftPanel.AbsoluteSize.div(parentScale);
 		const gap = 14;
@@ -649,10 +649,21 @@ export function PetsPanel() {
 			Size: UDim2.fromScale(1, 1),
 			// Let the hover/press scale extend beyond the grid cell instead of clipping the enlarged card.
 			ClipsDescendants: false,
-			BackgroundColor3: () => rarityColor().Lerp(WHITE, 0.68),
-			BackgroundTransparency: 0,
+			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
-			1: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+			1: create("ImageLabel")({
+				Name: "Pattern",
+				Size: UDim2.fromScale(0.9, 0.9),
+				Position: UDim2.fromScale(0.5, 0.48),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				Image: Assets.pattern,
+				ImageColor3: WHITE,
+				ImageTransparency: 0.12,
+				ScaleType: Enum.ScaleType.Fit,
+				ZIndex: 0,
+				0: create("UIGradient")({ Color: () => rarityGradient(rarityColor()), Rotation: 90 }),
+			}),
 			3: viewport,
 			13: petIcon,
 			11: shine,
