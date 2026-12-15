@@ -9,6 +9,7 @@ import { PlayerDataService } from "server/services/PlayerDataService";
 
 /** Выдача приза отложена до конца анимации; если игрок выйдет раньше, приз выдаётся при выходе. */
 const pending = new Map<Player, () => void>();
+const pendingTimers = new Map<Player, thread>();
 
 function fail(message: string): SpinResult {
 	return { Success: false, Message: message, PrizeIndex: 0 };
@@ -30,6 +31,11 @@ export const SpinService: ServiceModule & {
 		const grant = pending.get(player);
 		if (grant) {
 			pending.delete(player);
+			const timer = pendingTimers.get(player);
+			if (timer) {
+				pendingTimers.delete(player);
+				pcall(() => task.cancel(timer));
+			}
 			grant();
 		}
 	},
@@ -69,11 +75,13 @@ export const SpinService: ServiceModule & {
 		};
 
 		pending.set(player, grant);
-		task.delay(SPIN_DURATION + 0.3, () => {
+		const timer = task.delay(SPIN_DURATION + 0.3, () => {
+			pendingTimers.delete(player);
 			if (pending.get(player) !== grant) return; // уже выдан при выходе
 			pending.delete(player);
 			grant();
 		});
+		pendingTimers.set(player, timer);
 
 		return { Success: true, Message: `You won ${prize.Label}!`, PrizeIndex: prizeIndex };
 	},
