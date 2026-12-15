@@ -37,6 +37,7 @@ export interface ServerEvents {
 	BuyGemEgg: [offerId: string];
 	SetPetEquipped: [petInstanceId: string, equipped: boolean];
 	SetPetLocked: [petInstanceId: string, locked: boolean];
+	SetPetStackLocked: [stackId: string, locked: boolean];
 	DeletePets: [petInstanceIds: string[]];
 	DeleteUnequippedPets: [];
 	EquipBestPets: [];
@@ -67,7 +68,7 @@ export interface Functions {
 }
 
 export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, Announce: true };
-export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoRebirth: true, SetAutoRebirthCount: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
+export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoRebirth: true, SetAutoRebirthCount: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
 export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
 
 type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
@@ -85,6 +86,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 	BuyGemEgg: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
 	SetPetEquipped: (a): a is [string, boolean] => a.size() === 2 && typeIs(a[0], "string") && a[0].size() <= 64 && typeIs(a[1], "boolean"),
 	SetPetLocked: (a): a is [string, boolean] => a.size() === 2 && typeIs(a[0], "string") && a[0].size() <= 64 && typeIs(a[1], "boolean"),
+	SetPetStackLocked: (a): a is [string, boolean] => a.size() === 2 && typeIs(a[0], "string") && a[0].size() <= 128 && typeIs(a[1], "boolean"),
 	DeletePets: (a): a is [string[]] => {
 		if (a.size() !== 1 || !typeIs(a[0], "table")) return false;
 		const ids = a[0] as unknown[];
@@ -144,6 +146,7 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	BuyGemEgg: { PerSecond: 1, Burst: 2 },
 	SetPetEquipped: { PerSecond: 5, Burst: 10 },
 	SetPetLocked: { PerSecond: 5, Burst: 10 },
+	SetPetStackLocked: { PerSecond: 5, Burst: 10 },
 	DeletePets: { PerSecond: 2, Burst: 4 },
 	DeleteUnequippedPets: { PerSecond: 1, Burst: 2 },
 	EquipBestPets: { PerSecond: 1, Burst: 2 },
