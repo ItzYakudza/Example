@@ -9,7 +9,7 @@ const STORE = DataStoreService.GetDataStore("GlobalPetExist_v2");
 const STORE_KEY = "AllPets";
 
 type PetExistCategory = "Normal" | "Golden" | "Rainbow" | "Shiny" | "Shiny Rainbow" | "Shiny Golden";
-type PetExistData = Record<string, Partial<Record<PetExistCategory, Record<string, boolean>>>>;
+type PetExistData = Record<string, Partial<Record<PetExistCategory, Record<string, boolean>>> | undefined>;
 
 interface PendingPetUpdate {
 	PetId: string;
