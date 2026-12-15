@@ -46,7 +46,7 @@ interface RevealUi {
 
 const WHITE = Color3.fromRGB(255, 255, 255);
 const COLOR_NEW = Color3.fromRGB(255, 225, 90);
-const LABEL_SIZE = new Vector2(244, 78);
+const LABEL_SIZE = new Vector2(244, 94);
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -181,7 +181,7 @@ function createRevealUi(options: RevealOptions): RevealUi {
 	};
 }
 
-function createLabel(details: Frame, record: PetRecord, definition: PetDefinition, count: number, isNew: boolean, sizeFactor: number): { Anchor: Frame; Scale: UIScale } {
+function createLabel(details: Frame, record: PetRecord, definition: PetDefinition, isNew: boolean, sizeFactor: number): { Anchor: Frame; Scale: UIScale } {
 	const anchor = new Instance("Frame");
 	anchor.Name = "PetLabel";
 	anchor.AnchorPoint = new Vector2(0.5, 0);
@@ -193,18 +193,41 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	scale.Parent = anchor;
 
 	if (isNew) {
-		const badge = addText(anchor, "NewBadge", HATCH_TEXT.New, COLOR_NEW, 0, 22, 18, Theme.fonts.display);
-		badge.Rotation = -8;
+		const badge = addText(anchor, "NewBadge", HATCH_TEXT.New, COLOR_NEW, 0, 21, 17, Theme.fonts.display);
+		badge.Rotation = -6;
 	}
-	addText(anchor, "PetName", `${definition.Name} x${count}`, WHITE, 24, 30, 26, Theme.fonts.display);
-
 	const variant = record.Variant ?? "Normal";
+	const name = variant !== "Normal" ? `${variant} ${definition.Name}` : definition.Name;
+	addText(anchor, "PetName", name, WHITE, isNew ? 21 : 0, 34, 27, Theme.fonts.display);
+
 	const tags: string[] = [];
-	if (variant !== "Normal") tags.push(string.upper(variant));
 	if (record.Shiny) tags.push("SHINY");
 	tags.push(string.upper(definition.Rarity));
-	const accent = variant !== "Normal" ? variantColor(variant) : Theme.rarity[definition.Rarity];
-	const typeLabel = addText(anchor, "PetType", tags.join(" • "), accent, 56, 22, 17, Theme.fonts.bold);
+	const accent = Theme.rarity[definition.Rarity];
+	const typeLabel = addText(anchor, "PetType", tags.join(" • "), accent, isNew ? 56 : 38, 24, 18, Theme.fonts.bold);
+
+	const countBadge = new Instance("TextLabel");
+	countBadge.Name = "CountBadge";
+	countBadge.AnchorPoint = new Vector2(1, 0);
+	countBadge.Position = UDim2.new(1, 3, 0, -5);
+	countBadge.Size = UDim2.fromOffset(58, 28);
+	countBadge.BackgroundColor3 = Theme.rarity[definition.Rarity];
+	countBadge.BackgroundTransparency = 0;
+	countBadge.BorderSizePixel = 0;
+	countBadge.Text = "";
+	countBadge.TextColor3 = WHITE;
+	countBadge.TextSize = 19;
+	countBadge.FontFace = Theme.fonts.display;
+	countBadge.Visible = false;
+	countBadge.ZIndex = 8;
+	const countCorner = new Instance("UICorner");
+	countCorner.CornerRadius = new UDim(0, 7);
+	countCorner.Parent = countBadge;
+	const countStroke = new Instance("UIStroke");
+	countStroke.Color = Theme.colors.textOutline;
+	countStroke.Thickness = 2;
+	countStroke.Parent = countBadge;
+	countBadge.Parent = anchor;
 	if (variant !== "Normal" || definition.Rarity === "Legendary") {
 		const gradient = new Instance("UIGradient");
 		gradient.Color = variant === "Gold"
@@ -533,7 +556,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 			const [bounds] = model.GetBoundingBox();
 			const centerOffset = model.GetPivot().PointToObjectSpace(bounds.Position);
-			const label = definition ? createLabel(ui.Details, record, definition, 1, options.IsNew(record), batchPetSizeFactor) : undefined;
+			const label = definition ? createLabel(ui.Details, record, definition, options.IsNew(record), batchPetSizeFactor) : undefined;
 			const pet: HatchedPet = {
 				Model: model,
 				BaseScale: model.GetScale() * batchPetSizeFactor,
@@ -587,8 +610,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			ui.Flash.BackgroundTransparency = 1;
 			for (const pet of pets) {
 				placePet(pet, current, 0, 0, 1);
-				if (pet.AnchorScale) pet.AnchorScale.Scale = easeOutBack(clamp01(elapsed / 0.2), 0.12);
-				placeLabel(pet, current, true);
+				if (pet.AnchorScale) pet.AnchorScale.Scale = 0;
+				placeLabel(pet, current, false);
 			}
 		});
 		if (!ok) return;
@@ -634,8 +657,8 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 					pet.Cell = groupStartCells[i][j].Lerp(target, eased);
 					const scale = j === 0 ? 1 + (groupScaleFactor - 1) * easeOutBack(t, 0.14) : 1 - eased;
 					placePet(pet, current, (1 - eased) * 0.35, 0, scale);
-					if (pet.AnchorScale) pet.AnchorScale.Scale = j === 0 ? 1 : 1 - eased;
-					placeLabel(pet, current, true);
+					if (pet.AnchorScale) pet.AnchorScale.Scale = j === 0 ? easeOutBack(eased, 0.12) : 0;
+					placeLabel(pet, current, j === 0);
 				}
 			}
 		});
@@ -650,8 +673,11 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 				duplicate.Anchor?.Destroy();
 				duplicate.Model.Destroy();
 			}
-			const nameLabel = representative.Anchor?.FindFirstChild("PetName");
-			if (nameLabel && nameLabel.IsA("TextLabel")) nameLabel.Text = string.format("%s x%d", group.Definition?.Name ?? group.Record.PetId, group.Members.size());
+			const countBadge = representative.Anchor?.FindFirstChild("CountBadge");
+			if (countBadge && countBadge.IsA("TextLabel")) {
+				countBadge.Visible = group.Members.size() > 1;
+				if (group.Members.size() > 1) countBadge.Text = `x${group.Members.size()}`;
+			}
 			representative.Cell = groupCellOf(i);
 			representative.CellSize = groupGrid.cellSize;
 			representative.BaseScale *= groupScaleFactor;
@@ -663,7 +689,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 
 		// -- Final hold: grouped results hover with their names and counts ---------
 		ok = runPhase(timing.Hold + batch.HoldBonus, frameHook, (_t, elapsed, current) => {
-			const settle = 1 + 0.035 * math.sin(math.min(1, elapsed / 0.42) * math.pi);
+						const settle = 1 + 0.035 * math.sin(math.min(1, elapsed / 0.42) * math.pi);
 			for (const pet of pets) {
 				placePet(pet, current, 0, 0, settle);
 				if (pet.AnchorScale) {
