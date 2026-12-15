@@ -18,21 +18,7 @@ export class Connector {
 
 	/** Register any cleanup function. The returned function releases that resource immediately. */
 	add(cleanup: Cleanup): Cleanup {
-		if (!this.active) {
-			this.runCleanup(cleanup);
-			return () => {};
-		}
-
-		const id = ++this.nextId;
-		let registered = true;
-		const release = () => {
-			if (!registered) return;
-			registered = false;
-			this.cleanups.delete(id);
-			this.runCleanup(cleanup);
-		};
-		this.cleanups.set(id, release);
-		return release;
+		return this.register(cleanup).Release;
 	}
 
 	/** Track an existing Roblox connection. */
@@ -51,18 +37,21 @@ export class Connector {
 
 	/** Connect once and release the connection as soon as it fires. */
 	once<T extends Callback>(signal: RBXScriptSignal<T>, callback: T): RBXScriptConnection {
-		let release = () => {};
-		const connection = signal.Connect((...args: Parameters<T>) => {
-			release();
+		let forget = () => {};
+		let connection: RBXScriptConnection;
+		connection = signal.Connect(((...args: Parameters<T>) => {
+			connection.Disconnect();
+			forget();
 			if (this.active) callback(...args);
-		});
-		release = this.add(() => connection.Disconnect());
+		}) as T);
+		const registration = this.register(() => connection.Disconnect());
+		forget = registration.Forget;
 		return connection;
 	}
 
 	/** Track a tween; it is cancelled and destroyed when completed or disposed. */
 	tween<T extends Instance>(instance: T, info: TweenInfo, goals: Record<string, unknown>, play = true): Tween {
-		const tween = TweenService.Create(instance, info, goals);
+		const tween = TweenService.Create(instance, info, goals as never);
 		let release = () => {};
 		const completed = tween.Completed.Connect(() => {
 			release();
@@ -118,20 +107,22 @@ export class Connector {
 	/** Run a callback repeatedly until its returned handle is released or this connector is disposed. */
 	every(interval: number, callback: () => void): Cleanup {
 		let running = true;
-		let release = () => {};
-		const thread = task.defer(() => {
-			while (running && this.active) {
-				const [success, message] = pcall(callback);
-				if (!success) warn(`[Connector] Repeating task failed: ${message}`);
-				if (!running || !this.active) break;
-				task.wait(math.max(interval, 1 / 240));
-			}
-			release();
-		});
-		release = this.add(() => {
+		let cancelNext: Cleanup = () => {};
+		const release = this.add(() => {
 			running = false;
-			task.cancel(thread);
+			cancelNext();
 		});
+		const step = () => {
+			if (!running || !this.active) {
+				release();
+				return;
+			}
+			const [success, message] = pcall(callback);
+			if (!success) warn(`[Connector] Repeating task failed: ${message}`);
+			if (running && this.active) cancelNext = this.delay(math.max(interval, 1 / 240), step);
+			else release();
+		};
+		cancelNext = this.delay(0, step);
 		return release;
 	}
 
