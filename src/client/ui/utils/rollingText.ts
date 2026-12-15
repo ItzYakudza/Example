@@ -1,4 +1,3 @@
-import { TweenService } from "@rbxts/services";
 import { cleanup, effect } from "@rbxts/vide";
 import { Connector } from "shared/Connector";
 
