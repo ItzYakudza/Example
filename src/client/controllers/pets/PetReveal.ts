@@ -566,7 +566,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		for (const [part, transparency] of hiddenParts) {
 			if (part.Parent) part.LocalTransparencyModifier = transparency;
 		}
-		hatchModels.Destroy();
+		for (const child of hatchModels.GetChildren()) child.Destroy();
 		ui.Destroy();
 		for (const entry of hiddenGuis) {
 			if (entry.Gui.Parent) entry.Gui.Enabled = entry.Enabled;
