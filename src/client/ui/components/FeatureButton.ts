@@ -132,8 +132,12 @@ export function FeatureButton(props: FeatureButtonProps) {
 			TweenService.Create(faceButton, info, { Size: new UDim2(1, 0, 1, -(lip - offset)) }),
 		];
 		for (const activeTween of activeTweens) {
-			const connection = activeTween.Completed.Connect(() => {
+			let connection: RBXScriptConnection;
+			connection = activeTween.Completed.Connect(() => {
 				connection.Disconnect();
+				activeTween.Destroy();
+				tweenConnections = tweenConnections.filter(item => item !== connection);
+				activeTweens = activeTweens.filter(item => item !== activeTween);
 			});
 			tweenConnections.push(connection);
 			activeTween.Play();
@@ -219,7 +223,10 @@ export function FeatureButton(props: FeatureButtonProps) {
 			{ Position: UDim2.fromScale(1.3, 0.5) },
 		);
 		sweep.Play();
-		cleanup(() => sweep.Cancel());
+		cleanup(() => {
+			sweep.Cancel();
+			sweep.Destroy();
+		});
 		shine = create("Frame")({
 			Name: "Shine",
 			Size: UDim2.fromScale(1, 1),
