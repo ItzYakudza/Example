@@ -8,7 +8,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import { getAvailablePetRarities } from "shared/config/Pets";
-import type { PetRarity } from "shared/config/PetCatalog";
+import type { PetRarity } from "shared/config/Pets";
 import { DEFAULT_PLAYER_SETTINGS } from "shared/config/Settings";
 import type { GraphicsMode, KeepRarity, PlayerSettings } from "shared/config/Settings";
 import { Network } from "shared/network/Network";
