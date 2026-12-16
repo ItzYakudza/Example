@@ -183,7 +183,7 @@ export class Connector {
 			if (running && this.active) cancelNext = this.delay(math.max(interval, 1 / 240), step);
 			else registration.Forget();
 		};
-		cancelNext = this.delay(0, step);
+		cancelNext = this.delay(math.max(interval, 1 / 240), step);
 		return registration.Release;
 	}
 
