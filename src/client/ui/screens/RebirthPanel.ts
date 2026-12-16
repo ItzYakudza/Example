@@ -1,5 +1,6 @@
 
 import { tween } from "client/ui/utils/tween";
+import { onFrame } from "client/ui/utils/frameLoop";
 import { cleanup, create, source, effect } from "@rbxts/vide";
 import { RebirthController } from "client/controllers/RebirthController";
 import { PurchaseController } from "client/controllers/PurchaseController";
@@ -75,6 +76,8 @@ function RebirthCard(
 	let wasSlotAvailable = false;
 	let previousDescending = descending();
 	let revealGeneration = 0;
+	let stopRevealFrame: (() => void) | undefined;
+	lifecycle.add(() => stopRevealFrame?.());
 
 	cleanup(() => { revealGeneration++; });
 
@@ -92,6 +95,8 @@ function RebirthCard(
 
 		if (!isOpen || !slotAvailable) {
 			revealGeneration++;
+			stopRevealFrame?.();
+			stopRevealFrame = undefined;
 			revealProgress(0);
 			hoverTarget(1);
 			return;
@@ -99,6 +104,8 @@ function RebirthCard(
 
 		if (shouldAnimate) {
 			const generation = ++revealGeneration;
+			stopRevealFrame?.();
+			stopRevealFrame = undefined;
 			// Reset immediately so sorting replays the exact same reveal as opening the panel.
 			revealProgress(0);
 			const visibleSlots = slots();
@@ -107,14 +114,19 @@ function RebirthCard(
 			lifecycle.delay(stagger, () => {
 				if (generation !== revealGeneration || !open() || optionIndex >= slots()) return;
 				const startedAt = os.clock();
-				lifecycle.spawn(() => {
-					while (generation === revealGeneration && open() && optionIndex < slots()) {
-						const alpha = math.clamp((os.clock() - startedAt) / 0.28, 0, 1);
-						revealProgress(1 - math.pow(1 - alpha, 2));
-						if (alpha >= 1) break;
-						task.wait();
+				stopRevealFrame = onFrame(() => {
+					if (generation !== revealGeneration || !open() || optionIndex >= slots()) {
+						stopRevealFrame?.();
+						stopRevealFrame = undefined;
+						return;
 					}
-					if (generation === revealGeneration && open() && optionIndex < slots()) revealProgress(1);
+					const alpha = math.clamp((os.clock() - startedAt) / 0.28, 0, 1);
+					revealProgress(1 - math.pow(1 - alpha, 2));
+					if (alpha >= 1) {
+						revealProgress(1);
+						stopRevealFrame?.();
+						stopRevealFrame = undefined;
+					}
 				});
 			});
 		}
