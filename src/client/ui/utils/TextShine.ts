@@ -10,15 +10,14 @@ interface TextShineEffect {
 
 const effects = new Map<TextLabel, TextShineEffect>();
 const WHITE = Color3.fromRGB(255, 255, 255);
-
-const BAND_TRANSPARENCY = new NumberSequence([
-	new NumberSequenceKeypoint(0, 1),
-	new NumberSequenceKeypoint(0.39, 1),
-	new NumberSequenceKeypoint(0.46, 0.62),
-	new NumberSequenceKeypoint(0.5, 0.12),
-	new NumberSequenceKeypoint(0.54, 0.62),
-	new NumberSequenceKeypoint(0.61, 1),
-	new NumberSequenceKeypoint(1, 1),
+const SHINE_COLORS = new ColorSequence([
+	new ColorSequenceKeypoint(0, Color3.fromRGB(58, 65, 82)),
+	new ColorSequenceKeypoint(0.39, Color3.fromRGB(58, 65, 82)),
+	new ColorSequenceKeypoint(0.465, Color3.fromRGB(170, 185, 210)),
+	new ColorSequenceKeypoint(0.5, WHITE),
+	new ColorSequenceKeypoint(0.535, Color3.fromRGB(170, 185, 210)),
+	new ColorSequenceKeypoint(0.61, Color3.fromRGB(58, 65, 82)),
+	new ColorSequenceKeypoint(1, Color3.fromRGB(58, 65, 82)),
 ]);
 
 /** Sweeps a soft white highlight from left to right across text without changing its base color. */
@@ -28,8 +27,7 @@ export const TextShine = {
 
 		const gradient = new Instance("UIGradient");
 		gradient.Name = "TextShineGradient";
-		gradient.Color = new ColorSequence(WHITE);
-		gradient.Transparency = BAND_TRANSPARENCY;
+		gradient.Color = SHINE_COLORS;
 		gradient.Rotation = 0;
 		gradient.Offset = new Vector2(-1, 0);
 		gradient.Parent = target;
