@@ -1,5 +1,4 @@
 import { Connector } from "shared/Connector";
-import { PetController } from "client/controllers/PetController";
 import { getDevice } from "shared/utils/GetDevice";
 import { cleanup, create, effect, source, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -71,12 +70,6 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 		}),
 	}) as Frame;
 
-	PetController.bindPetOverlay(item, {
-		PetName: pet.Name,
-		Variant: "Normal",
-		Shiny: false,
-		Rarity: pet.Rarity,
-	});
 	return item;
 }
 
