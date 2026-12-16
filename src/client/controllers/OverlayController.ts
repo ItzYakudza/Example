@@ -305,7 +305,7 @@ function buildLabel(entry: BlockEntry, style: OverlayStyle, maxTextWidth: number
 		Text: entry.text,
 		TextSize: size,
 		FontFace: font,
-		TextColor3: textColor,
+		TextColor3: options?.textShine ? WHITE : textColor,
 		TextXAlignment: options?.alignment === "Left" ? Enum.TextXAlignment.Left : options?.alignment === "Right" ? Enum.TextXAlignment.Right : Enum.TextXAlignment.Center,
 		TextYAlignment: Enum.TextYAlignment.Center,
 		ZIndex: 2,
