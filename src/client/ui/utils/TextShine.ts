@@ -1,11 +1,11 @@
-import { RunService } from "@rbxts/services";
+import { onFrame } from "client/ui/utils/frameLoop";
 
 interface TextShineEffect {
 	gradient: UIGradient;
 	baseColor: ColorSequence;
 	baseRotation: number;
 	baseOffset: Vector2;
-	connection: RBXScriptConnection;
+	stopFrame: () => void;
 	phase: number;
 	speed: number;
 }
@@ -60,13 +60,13 @@ export const TextShine = {
 			baseOffset: gradient.Offset,
 			phase: 0,
 			speed: math.max(speed, 0),
-			connection: undefined!,
+			stopFrame: () => {},
 		};
 		gradient.Rotation = 0;
 		gradient.Offset = effect.baseOffset;
 		updateGradient(effect);
 
-		effect.connection = RunService.RenderStepped.Connect(deltaTime => {
+		effect.stopFrame = onFrame(deltaTime => {
 			if (!gradient.Parent || !target.Parent) {
 				this.Stop(target);
 				return;
@@ -82,7 +82,7 @@ export const TextShine = {
 		const effect = effects.get(target);
 		if (!effect) return;
 		effects.delete(target);
-		effect.connection.Disconnect();
+		effect.stopFrame();
 		if (effect.gradient.Parent) {
 			effect.gradient.Color = effect.baseColor;
 			effect.gradient.Rotation = effect.baseRotation;
