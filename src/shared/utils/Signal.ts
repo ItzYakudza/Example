@@ -54,7 +54,7 @@ export class Signal<A extends unknown[] = []> {
 				pcall(() => task.cancel(timeoutThread!));
 				timeoutThread = undefined;
 			}
-			task.spawn(waitingThread, result);
+			task.spawn(waitingThread);
 		};
 
 		disconnect = this.connect((...args: A) => {
@@ -75,8 +75,8 @@ export class Signal<A extends unknown[] = []> {
 		}
 
 		if (!settled) {
-			const resumed = coroutine.yield();
-			return resumed as A | undefined;
+			coroutine.yield();
+			return result;
 		}
 
 		return result;
