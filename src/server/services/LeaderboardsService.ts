@@ -3,7 +3,6 @@ import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { PlayerDataService } from "./PlayerDataService";
 import { PlayerService } from "./PlayerService";
-import { PlayerStateService } from "./PlayerStateService";
 import { BigNum } from "shared/utils/BigNum";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
@@ -72,19 +71,12 @@ function readValues(player: Player, stats: PlayerStats) {
 	stats.Values.Playtime = tostring(data.Playtime);
 }
 
-function syncPlayerState(player: Player, stats: PlayerStats) {
-	PlayerStateService.set(player, ["TotalClicks"], stats.Values.TotalClicks);
-	PlayerStateService.set(player, ["TotalGems"], stats.Values.TotalGems);
-	PlayerStateService.set(player, ["OpenedEggs"], tonumber(stats.Values.OpenedEggs) ?? 0);
-}
-
 function loadPlayer(player: Player) {
 	const stats = playerStats.get(player);
 	if (!stats || !PlayerDataService.getData(player)) return;
 
 	readValues(player, stats);
 	stats.Loaded = true;
-	syncPlayerState(player, stats);
 	stats.Dirty = true;
 }
 
@@ -131,7 +123,7 @@ function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number]) {
 
 export const LeaderboardsService = {
 	Id: "LeaderboardsService",
-	DependsOn: ["PlayerDataService", "PlayerService", "PlayerStateService"],
+	DependsOn: ["PlayerDataService", "PlayerService"],
 
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
@@ -147,7 +139,6 @@ export const LeaderboardsService = {
 			if (key === "Clicks" || key === "Gems" || key === "OpenedEggs" || key === "Rebirths" || key === "Playtime") {
 				readValues(player, stats);
 				stats.Dirty = true;
-				syncPlayerState(player, stats);
 			}
 		}));
 
