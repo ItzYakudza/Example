@@ -15,7 +15,7 @@ import { Assets } from "client/ui/theme/Assets";
 import {
 	bestPetIds, getPet, getPetMultiplier, rarityRank,
 } from "shared/config/Pets";
-import { PetRecord } from "shared/data/PlayerData";
+import type { PetRecord } from "shared/data/PetStacks";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { Connector } from "shared/Connector";
 
