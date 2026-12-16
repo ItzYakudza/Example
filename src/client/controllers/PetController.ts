@@ -52,7 +52,6 @@ function bindPetOverlay(target: GuiObject, source: PetOverlaySource): OverlayObj
 			textSize: 30,
 			strokeThickness: 0,
 			textColor: Color3.fromRGB(40, 40, 40),
-			textShine: true,
 		});
 		tooltip.AddBlock("Rarity", rarity, {
 			textSize: 20,
@@ -73,6 +72,7 @@ function bindPetOverlay(target: GuiObject, source: PetOverlaySource): OverlayObj
 			textSize: 20,
 			textColor: Color3.fromRGB(255, 255, 255),
 			gradient: PET_OVERLAY_SHINY,
+			textShine: shiny,
 			shineAnimation: shiny,
 		});
 
