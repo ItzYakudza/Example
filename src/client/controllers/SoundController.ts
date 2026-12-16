@@ -143,8 +143,8 @@ export const SoundController: ServiceModule & {
 
 		createSoundPool(preloadAssets);
 		inputClickConnection?.Disconnect();
-		inputClickConnection = UserInputService.InputBegan.Connect((input) => {
-			if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
+		inputClickConnection = UserInputService.InputBegan.Connect((input, gameProcessed) => {
+			if (!gameProcessed && (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch)) {
 				this.play("UI_CLICK");
 			}
 		});
