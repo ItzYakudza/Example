@@ -243,3 +243,63 @@ test("Leaderstats are driven by PlayerDataService change signals, not polling", 
  assert.match(leaderstats, /formatCompact\(data\[key\]\)/);
  assert.doesNotMatch(leaderstats, /task\.wait\(0\.25\)/);
 });
+
+
+test("PlayerState contains transient runtime state only", () => {
+ const state = read("src/shared/data/PlayerState.ts");
+ const server = read("src/server/services/PlayerStateService.ts");
+ const client = read("src/client/controllers/PlayerStateController.ts");
+ const hatch = read("src/client/controllers/pets/PetHatchController.ts");
+ const stats = read("src/client/ui/screens/StatsPanel.ts");
+
+ assert.match(state, /AutoOpen: boolean/);
+ assert.doesNotMatch(state, /TotalClicks|TotalGems|OpenedEggs|Clicks|Gems/);
+ assert.match(server, /createDataSet\(\[key\], value, oldValue\)/);
+ assert.match(server, /Network\.onServer\("SetAutoOpen"/);
+ assert.match(client, /applyDataSet\(state, action\)/);
+ assert.match(hatch, /PlayerStateStore\.get<boolean>\("AutoOpen"\)/);
+ assert.match(hatch, /Network\.fireServer\("SetAutoOpen", enabled\)/);
+ assert.match(stats, /\["Totals", "Clicks"\]/);
+ assert.match(stats, /\["Totals", "Gems"\]/);
+ assert.match(stats, /\["OpenedEggs"\]/);
+ assert.doesNotMatch(stats, /PlayerStateStore/);
+});
+
+test("leaderboards write integer rank scores and do not send fractional profile values to OrderedDataStore", () => {
+ const service = read("src/server/services/LeaderboardsService.ts");
+ assert.match(service, /const ORDERED_SCORE_SCALE = 1_000_000_000/);
+ assert.match(service, /math\.floor\(math\.log10\(value\) \* ORDERED_SCORE_SCALE/);
+ assert.match(service, /SetAsync\(keyFor\(player\), score\)/);
+ assert.match(service, /GetOrderedDataStore\("GlobalLeaderboard_TotalClicks_" \+ STORE_SUFFIX \+ "_v3"\)/);
+ assert.match(service, /fromOrderedScore\(score: number\)/);
+ assert.doesNotMatch(service, /SetAsync\(keyFor\(player\), tonumber\(snapshot/);
+ assert.doesNotMatch(service, /MAX_SCORE/);
+});
+
+test("upgrade economy and tree layout share definitions and eligibility rules", () => {
+ const upgrades = read("src/shared/config/Upgrades.ts");
+ const tree = read("src/shared/config/UpgradeTree.ts");
+ const service = read("src/server/services/UpgradeService.ts");
+
+ assert.match(upgrades, /export const UPGRADES:/);
+ assert.match(upgrades, /export type UpgradeId/);
+ assert.match(tree, /upgradeChain\(id: UpgradeId/);
+ assert.match(tree, /isUpgradeTierAvailable/);
+ assert.match(tree, /export function canAccessUpgradeNode/);
+ assert.match(tree, /export function countAffordableUpgradeNodes/);
+ assert.match(tree, /upgradeTierCost\(def, node\.Level/);
+ assert.match(service, /canAccessUpgradeNode/);
+ assert.doesNotMatch(tree, /function canPurchaseNode\(/);
+});
+
+test("network validation is server-owned; remote-name obfuscation is not treated as encryption", () => {
+ const network = read("src/shared/network/Network.ts");
+ const events = read("src/shared/network/Events.ts");
+ assert.match(network, /if \(!player\.IsDescendantOf\(Players\)\) return/);
+ assert.match(network, /const \[ok, err\] = pcall\(\(\) => callback/);
+ assert.match(network, /const \[ok, result\] = pcall\(\(\) => callback/);
+ assert.match(events, /SetAutoOpen: \(a\): a is \[boolean\]/);
+ assert.match(events, /DeletePets:/);
+ assert.match(network, /obfuscates Instance names\. It is not encryption/);
+ assert.doesNotMatch(events, /CreateScript|RunScript|ExecuteScript/);
+});
