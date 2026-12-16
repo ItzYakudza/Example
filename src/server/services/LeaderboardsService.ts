@@ -34,6 +34,8 @@ const REFRESH_INTERVAL = 60;
 const LEADERBOARD_SIZE = 100;
 
 const STORE_SUFFIX = RunService.IsStudio() ? "Studio" : "Production";
+// One-time import of cumulative totals from the previous leaderboard storage.
+const legacyExactStore = DataStoreService.GetDataStore("GlobalLeaderboardValues_" + STORE_SUFFIX + "_v1");
 const orderedStores: Record<BoardKey, OrderedDataStore> = {
 	TotalClicks: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalClicks_" + STORE_SUFFIX + "_v2"),
 	TotalGems: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalGems_" + STORE_SUFFIX + "_v2"),
@@ -84,7 +86,24 @@ function syncPlayerState(player: Player, stats: PlayerStats) {
 
 function loadPlayer(player: Player) {
 	const stats = playerStats.get(player);
-	if (!stats) return;
+	const data = PlayerDataService.getData(player);
+	if (!stats || !data) return;
+
+	if (!PlayerDataService.usingMock) {
+		const [legacyOk, legacy] = pcall(() => legacyExactStore.GetAsync(keyFor(player)));
+		if (legacyOk && typeIs(legacy, "table")) {
+			const oldValues = legacy as { TotalClicks?: string; TotalGems?: string };
+			const totals = { ...data.Totals };
+			const oldClicks = tonumber(oldValues.TotalClicks);
+			const oldGems = tonumber(oldValues.TotalGems);
+			if (oldClicks !== undefined && oldClicks > (totals.Clicks ?? 0)) totals.Clicks = oldClicks;
+			if (oldGems !== undefined && oldGems > (totals.Gems ?? 0)) totals.Gems = oldGems;
+			if (totals.Clicks !== data.Totals.Clicks || totals.Gems !== data.Totals.Gems) {
+				PlayerDataService.set(player, ["Totals"], totals);
+			}
+		}
+	}
+
 	readValues(player, stats);
 	stats.Loaded = true;
 	syncPlayerState(player, stats);
