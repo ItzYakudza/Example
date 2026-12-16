@@ -4,6 +4,7 @@ import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { Theme } from "client/ui/theme/Theme";
 import { Rainbow } from "client/ui/utils/Rainbow";
+import { TextShine } from "client/ui/utils/TextShine";
 import { Effects } from "client/ui/effects/Effects";
 
 export interface OverlayBlockOptions {
@@ -31,6 +32,8 @@ export interface OverlayBlockOptions {
 	strokeThickness?: number;
 	/** Animates the text with the shared rainbow gradient. */
 	rainbow?: boolean;
+	/** Sweeps a soft white highlight across the text from left to right. */
+	textShine?: boolean;
 }
 
 export type OverlayBuilder = (overlay: OverlayObject) => void;
@@ -320,6 +323,7 @@ function buildLabel(entry: BlockEntry, style: OverlayStyle, maxTextWidth: number
 		create("UIGradient")({ Color: gradient, Rotation: 90 }).Parent = label;
 	}
 	if (options?.rainbow) Rainbow.Apply(label, 0.35);
+	if (options?.textShine) TextShine.Apply(label, 0.48);
 	return label;
 }
 
@@ -1138,6 +1142,7 @@ export const OverlayController: ServiceModule & {
 		lifecycle.dispose();
 		lifecycle = new Connector();
 		Rainbow.StopAll();
+		TextShine.StopAll();
 		screenGui?.Destroy();
 		screenGui = undefined;
 	},
