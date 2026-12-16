@@ -9,6 +9,8 @@ import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
 import { SoundController } from "client/controllers/SoundController";
+import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
+import { KeepRarity, PlayerSettings } from "shared/data/PlayerData";
 import {
 	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyLook, clearLook, createPetModel, fitToSize, preparePet, setPetFacing,
 } from "./PetVisuals";
@@ -48,7 +50,7 @@ interface RevealUi {
 
 const WHITE = Color3.fromRGB(255, 255, 255);
 const COLOR_NEW = Color3.fromRGB(255, 225, 90);
-const LABEL_SIZE = new Vector2(244, 94);
+const LABEL_SIZE = new Vector2(244, 112);
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -176,14 +178,21 @@ function createLabel(details: Frame, record: PetRecord, definition: PetDefinitio
 	let namePrefix = "";
 	if (record.Shiny === true) namePrefix = "Shiny";
 	if (variant !== "Normal") namePrefix = namePrefix.size() > 0 ? `${namePrefix} ${variantPrefix}` : variantPrefix;
-	const nameY = isNew ? 19 : 0;
-	const petName = addText(anchor, "PetName", namePrefix.size() > 0 ? `${namePrefix} ${definition.Name}` : definition.Name, WHITE, nameY, 47, 27, Theme.fonts.display);
-	petName.Size = new UDim2(1, 0, 0, 47);
+	const settings = PlayerDataStore.get<PlayerSettings>(["Settings"])();
+	const keepRarity = settings?.KeepRarity ?? "All";
+	const deleted = keepRarity !== "All" && rarityRank(definition.Rarity) < rarityRank(keepRarity as PetRarity);
+	const nameY = isNew ? 18 : 0;
+	const petName = addText(anchor, "PetName", namePrefix.size() > 0 ? `${namePrefix} ${definition.Name}` : definition.Name, WHITE, nameY, 38, 22, Theme.fonts.display);
+	petName.Size = new UDim2(1, 0, 0, 38);
 	petName.TextWrapped = true;
 
-	const detailY = nameY + 47;
+	const detailY = nameY + 38;
 	const rarityText = string.sub(definition.Rarity, 1, 1).upper() + string.sub(definition.Rarity, 2).lower();
-	const typeLabel = addText(anchor, "PetType", rarityText, WHITE, detailY, 18, 15, Theme.fonts.bold);
+	const typeLabel = addText(anchor, "PetType", rarityText, WHITE, detailY, 17, 14, Theme.fonts.bold);
+	if (deleted) {
+		const deletedLabel = addText(anchor, "DeletedLabel", "Deleted", Color3.fromRGB(255, 65, 75), detailY + 17, 18, 15, Theme.fonts.display);
+		deletedLabel.TextStrokeTransparency = 0.1;
+	}
 
 	const countBadge = new Instance("TextLabel");
 	countBadge.Name = "CountBadge";
