@@ -1,4 +1,5 @@
-import { PetRarity, PetVariant, rarityRank } from "shared/config/Pets";
+import { rarityRank } from "shared/config/Pets";
+import type { PetRarity, PetVariant } from "shared/config/Pets";
 
 /**
  * Tuning for the egg hatching animation.
