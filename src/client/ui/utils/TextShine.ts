@@ -3,13 +3,15 @@ import { RunService } from "@rbxts/services";
 interface TextShineEffect {
 	gradient: UIGradient;
 	baseColor: ColorSequence;
+	baseRotation: number;
+	baseOffset: Vector2;
 	connection: RBXScriptConnection;
 	phase: number;
 	speed: number;
 }
 
 const effects = new Map<TextLabel, TextShineEffect>();
-const SAMPLE_COUNT = 32;
+const SAMPLE_COUNT = 18;
 const SHINE_HALF_WIDTH = 0.12;
 const SHINE_STRENGTH = 0.88;
 
@@ -53,10 +55,14 @@ export const TextShine = {
 		const effect: TextShineEffect = {
 			gradient,
 			baseColor: gradient.Color,
+			baseRotation: gradient.Rotation,
+			baseOffset: gradient.Offset,
 			phase: 0,
 			speed: math.max(speed, 0),
 			connection: undefined!,
 		};
+		gradient.Rotation = 0;
+		gradient.Offset = new Vector2(-1, 0);
 		updateGradient(effect);
 
 		effect.connection = RunService.RenderStepped.Connect(deltaTime => {
@@ -65,6 +71,7 @@ export const TextShine = {
 				return;
 			}
 			effect.phase = (effect.phase + deltaTime * effect.speed) % 1;
+			gradient.Offset = new Vector2(-1 + effect.phase * 2, 0);
 			updateGradient(effect);
 		});
 		effects.set(target, effect);
@@ -76,7 +83,11 @@ export const TextShine = {
 		if (!effect) return;
 		effects.delete(target);
 		effect.connection.Disconnect();
-		if (effect.gradient.Parent) effect.gradient.Color = effect.baseColor;
+		if (effect.gradient.Parent) {
+			effect.gradient.Color = effect.baseColor;
+			effect.gradient.Rotation = effect.baseRotation;
+			effect.gradient.Offset = effect.baseOffset;
+		}
 	},
 
 	StopAll(): void {
