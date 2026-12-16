@@ -5,8 +5,9 @@ import { PlayerDataService } from "./PlayerDataService";
 import { PlayerService } from "./PlayerService";
 import { DataSet } from "shared/network/Actions";
 import { formatCompact } from "shared/utils/FormatNumber";
+import { PLAYER_LEADERSTAT_KEYS } from "shared/config/PlayerStats";
 
-const STAT_KEYS = ["Clicks", "Rebirths", "Gems"] as const;
+const STAT_KEYS = PLAYER_LEADERSTAT_KEYS;
 
 type StatKey = (typeof STAT_KEYS)[number];
 type LeaderstatValues = Record<StatKey, StringValue>;
