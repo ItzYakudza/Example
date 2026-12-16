@@ -2,7 +2,6 @@ import { create } from "@rbxts/vide";
 import { Window } from "client/ui/components/Window";
 import { StatRow } from "client/ui/components/StatRow";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
-import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { BigNum } from "shared/utils/BigNum";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
@@ -14,9 +13,9 @@ export function StatsPanel() {
 	const open = UiStore.isOpen("stats");
 	const playtime = PlayerDataStore.getWhen<number>(open, ["Playtime"]);
 	const rebirths = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
-	const totalClicks = PlayerStateStore.get<string>("TotalClicks");
-	const totalGems = PlayerStateStore.get<string>("TotalGems");
-	const openedEggs = PlayerStateStore.get<number>("OpenedEggs");
+	const totalClicks = PlayerDataStore.getWhen<number>(open, ["Totals", "Clicks"]);
+	const totalGems = PlayerDataStore.getWhen<number>(open, ["Totals", "Gems"]);
+	const openedEggs = PlayerDataStore.getWhen<number>(open, ["OpenedEggs"]);
 	const crits = PlayerDataStore.getWhen<number>(open, ["CritCount"]);
 	const spins = PlayerDataStore.getWhen<number>(open, ["SpinCount"]);
 	const firstJoin = PlayerDataStore.getWhen<number>(open, ["FirstJoin"]);
@@ -42,13 +41,13 @@ export function StatsPanel() {
 			label: "Total Clicks",
 			icon: Assets.baseCurrency,
 			layoutOrder: 3,
-			value: () => formatCompact(BigNum.from(totalClicks() ?? "0")),
+			value: () => formatCompact(BigNum.from(totalClicks() ?? 0)),
 		}),
 		[4]: StatRow({
 			label: "Total Gems",
 			icon: Assets.gem,
 			layoutOrder: 4,
-			value: () => formatCompact(BigNum.from(totalGems() ?? "0")),
+			value: () => formatCompact(BigNum.from(totalGems() ?? 0)),
 		}),
 		[5]: StatRow({
 			label: "Opened Eggs",
