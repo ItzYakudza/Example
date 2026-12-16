@@ -1,4 +1,5 @@
-import type { PlayerData, PetRecord } from "shared/data/PlayerData";
+import type { PlayerData } from "shared/data/PlayerData";
+import type { PetRecord } from "shared/data/PetStacks";
 import { isGraphicsMode } from "shared/config/Settings";
 import type { GraphicsMode, KeepRarity } from "shared/config/Settings";
 import type { PetVariant } from "shared/config/Pets";
