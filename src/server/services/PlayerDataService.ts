@@ -443,17 +443,24 @@ export const PlayerDataService: ServiceModule & {
 		const data = this.getData(player);
 		if (!data) return false;
 
-		const actions: DataSet[] = [];
-		const totalActions: DataSet[] = [];
+		// Validate the full batch before mutating anything: a bad later entry must not leave
+		// earlier entries changed without a matching replication packet.
 		for (const [path, amount] of changes) {
 			if (!isFiniteNumber(amount)) return false;
 			const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
-			const key = pathKey(path);
 			if (!parent) return false;
+			const key = pathKey(path);
+			const oldValue = typeOf(parent[key]) === "number" ? parent[key] : 0;
+			if (!isFiniteNumber(oldValue + amount)) return false;
+		}
 
+		const actions: DataSet[] = [];
+		const totalActions: DataSet[] = [];
+		for (const [path, amount] of changes) {
+			const parent = getFromPath<Record<string | number, number>>(data, pathParent(path))!;
+			const key = pathKey(path);
 			const oldValue = typeOf(parent[key]) === "number" ? parent[key] : 0;
 			const nextValue = oldValue + amount;
-			if (!isFiniteNumber(nextValue)) return false;
 			parent[key] = nextValue;
 			const totalAction = updateTotals(data, path, oldValue, nextValue);
 			if (totalAction) totalActions.push(totalAction);
