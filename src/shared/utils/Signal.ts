@@ -28,6 +28,57 @@ export class Signal<A extends unknown[] = []> {
 		};
 	}
 
+	/**
+	 * Wait for the next matching signal.
+	 * Returns undefined when the timeout expires or shouldWait becomes false.
+	 * The condition is checked after subscribing to avoid missing a signal between
+	 * the caller's initial check and this listener being registered.
+	 */
+	Wait(
+		timeout?: number,
+		predicate?: (...args: A) => boolean,
+		shouldWait?: () => boolean,
+	): A | undefined {
+		const waitingThread = coroutine.running();
+		let settled = false;
+		let result: A | undefined;
+		let disconnect: (() => void) | undefined;
+		let timeoutThread: thread | undefined;
+
+		const finish = (args?: A) => {
+			if (settled) return;
+			settled = true;
+			result = args;
+			disconnect?.();
+			if (timeoutThread) {
+				pcall(() => task.cancel(timeoutThread!));
+				timeoutThread = undefined;
+			}
+			task.spawn(waitingThread, result);
+		};
+
+		disconnect = this.connect((...args: A) => {
+			if (predicate && !predicate(...args)) return;
+			finish(args);
+		});
+
+		if (shouldWait && !shouldWait()) {
+			disconnect();
+			return undefined;
+		}
+
+		if (timeout !== undefined) {
+			timeoutThread = task.delay(math.max(timeout, 0), () => finish());
+		}
+
+		if (!settled) {
+			const resumed = coroutine.yield();
+			return resumed as A | undefined;
+		}
+
+		return result;
+	}
+
 	/** Cancel all listeners and any callbacks they have already scheduled. */
 	clear() {
 		for (const [, threads] of this.running) {
