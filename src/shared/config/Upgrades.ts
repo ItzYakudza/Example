@@ -1,7 +1,7 @@
 // shared/config/Upgrades.ts
 // Апгрейды за гемы. Сервер по этим данным проверяет покупку, клиент рисует окно.
 
-import { PlayerData } from "shared/data/PlayerData";
+import type { PlayerData } from "shared/data/PlayerData";
 import {
 	critChance,
 	critMultiplier,
