@@ -1,5 +1,6 @@
 import type { PlayerData } from "shared/data/PlayerData";
-import { PLAYER_TOTAL_SOURCES, PlayerTotalKey } from "shared/config/PlayerTotals";
+import { PLAYER_TOTAL_SOURCES } from "shared/config/PlayerTotals";
+import type { PlayerTotalKey } from "shared/config/PlayerTotals";
 
 export interface LifetimeTotalChange {
 	Key: PlayerTotalKey;
