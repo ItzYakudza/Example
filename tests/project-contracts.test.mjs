@@ -77,7 +77,7 @@ test("PlayerDataService owns ProfileStore sessions and updates settings by indiv
 test("Signal.Wait supports filtered, timeout-aware waits without BindableEvent", () => {
  const signal = read("src/shared/utils/Signal.ts");
  assert.match(signal, /Wait\(/);
- assert.match(signal, /predicate\?\.\(/);
+ assert.match(signal, /predicate && !predicate\(/);
  assert.match(signal, /shouldWait\(\)/);
  assert.match(signal, /task\.delay\(math\.max\(timeout, 0\)/);
  assert.match(signal, /coroutine\.yield\(\)/);
@@ -128,7 +128,7 @@ test("RequestDataSnapshot waits for SessionReady without a polling loop", () => 
  assert.match(playerService, /SessionReady:\s*new Signal/);
  assert.match(playerService, /if \(!this\.isSessionReady\(player\)\)/);
  assert.match(playerService, /PlayerService\.SessionReady\.fire\(player\)/);
- assert.match(playerService, /if \(!this\.isSessionReady\(player\) && player\.IsDescendantOf\(Players\)\)/);
+ assert.match(playerService, /\(\) => !this\.isSessionReady\(player\) && player\.IsDescendantOf\(Players\)/);
  assert.match(playerService, /this\.SessionReady\.Wait\(/);
  assert.match(playerService, /SNAPSHOT_WAIT/);
  assert.doesNotMatch(playerService, /BindableEvent|readyEvent/);
