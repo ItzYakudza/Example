@@ -1,4 +1,4 @@
-import { PlayerData } from "shared/data/PlayerData";
+import type { PlayerData } from "shared/data/PlayerData";
 import { rebirthCost } from "shared/config/Economy";
 
 export interface TutorialContext {
