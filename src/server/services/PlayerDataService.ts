@@ -11,6 +11,19 @@ import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
 import { Signal } from "shared/utils/Signal";
 
+const TOTAL_SOURCES: Record<string, string> = { Clicks: "Clicks", Gems: "Gems" };
+
+function updateTotals(data: PlayerData, path: Path, oldValue: unknown, newValue: unknown): DataSet | undefined {
+	if (path.size() !== 1 || !typeIs(oldValue, "number") || !typeIs(newValue, "number")) return undefined;
+	const totalKey = TOTAL_SOURCES[path[0] as string];
+	if (!totalKey) return undefined;
+	const increase = newValue - oldValue;
+	if (increase <= 0 || increase !== increase || increase >= math.huge) return undefined;
+	const oldTotal = data.Totals[totalKey] ?? 0;
+	data.Totals[totalKey] = oldTotal + increase;
+	return createDataSet(["Totals", totalKey], data.Totals[totalKey], oldTotal, increase);
+}
+
 function hasNumericKeys(value: unknown): boolean {
 	if (!typeIs(value, "table")) return false;
 	for (const [key] of pairs(value as object)) if (typeIs(key, "number")) return true;
@@ -59,6 +72,7 @@ export const PlayerDataService: ServiceModule & {
 	removeProfile(player: Player): void;
 	getProfile(player: Player): ProfileStore.Profile<PlayerData> | undefined;
 	getData(player: Player): PlayerData | undefined;
+	getTotal(player: Player, key: string): number;
 	getPlayerData(targetUserId: number): PlayerData | undefined;
 	getOfflinePlayerData(targetUserId: number): { Data: PlayerData; IsOnline: boolean } | undefined;
 	editOfflineProfile(targetUserId: number, edit: (data: PlayerData) => boolean): "Success" | "NotFound" | "Online" | "Busy" | "Failed";
@@ -235,6 +249,10 @@ export const PlayerDataService: ServiceModule & {
 		return profiles.get(player)?.Data;
 	},
 
+	getTotal(player: Player, key: string): number {
+		return this.getData(player)?.Totals?.[key] ?? 0;
+	},
+
 	getPlayerData(targetUserId: number): PlayerData | undefined {
 		const targetPlayer = Players.GetPlayerByUserId(targetUserId);
 		if (targetPlayer) {
@@ -344,6 +362,7 @@ export const PlayerDataService: ServiceModule & {
 
         const oldValue = getFromPath<unknown>(data, path);
         if (!setFromPath(data, path, value)) return false;
+        const totalAction = updateTotals(data, path, oldValue, value);
         const action = createDataSet(path, value, oldValue);
         const isArrayPath = path[0] === "Pets" || hasNumericKeys(oldValue) || hasNumericKeys(value);
         if (isArrayPath) {
@@ -355,6 +374,10 @@ export const PlayerDataService: ServiceModule & {
         }
         // Server-side listeners still receive the complete before/after values locally.
         this.onChanged.fire(player, action);
+        if (totalAction) {
+            Network.fireClient("DataUpdate", player, totalAction);
+            this.onChanged.fire(player, totalAction);
+        }
         return true;
     },
 
@@ -373,11 +396,16 @@ export const PlayerDataService: ServiceModule & {
 
         const oldValue = parent[key];
         parent[key] += amount;
+        const totalAction = updateTotals(data, path, oldValue, parent[key]);
 
         const action = createDataSet(path, parent[key], oldValue, amount);
 
         Network.fireClient("DataUpdate", player, action);
         this.onChanged.fire(player, action);
+        if (totalAction) {
+            Network.fireClient("DataUpdate", player, totalAction);
+            this.onChanged.fire(player, totalAction);
+        }
         return true;
     },
 
@@ -396,11 +424,16 @@ export const PlayerDataService: ServiceModule & {
 
         const oldValue = parent[key];
         parent[key] -= amount;
+        const totalAction = updateTotals(data, path, oldValue, parent[key]);
 
         const action = createDataSet(path, parent[key], oldValue, -amount);
 
         Network.fireClient("DataUpdate", player, action);
         this.onChanged.fire(player, action);
+        if (totalAction) {
+            Network.fireClient("DataUpdate", player, totalAction);
+            this.onChanged.fire(player, totalAction);
+        }
         return true;
     },
 
@@ -409,6 +442,7 @@ export const PlayerDataService: ServiceModule & {
 		if (!data) return false;
 
 		const actions: DataSet[] = [];
+		const totalActions: DataSet[] = [];
 		for (const [path, amount] of changes) {
 			const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
 			const key = pathKey(path);
@@ -416,12 +450,18 @@ export const PlayerDataService: ServiceModule & {
 
 			const oldValue = typeOf(parent[key]) === "number" ? parent[key] : 0;
 			parent[key] = oldValue + amount;
+			const totalAction = updateTotals(data, path, oldValue, parent[key]);
+			if (totalAction) totalActions.push(totalAction);
 			actions.push(createDataSet(path, parent[key], oldValue, amount));
 		}
 
 		if (actions.size() === 0) return false;
 		Network.fireClient("DataUpdate", player, { Type: "Batch", Actions: actions });
 		for (const action of actions) this.onChanged.fire(player, action);
+		for (const action of totalActions) {
+			Network.fireClient("DataUpdate", player, action);
+			this.onChanged.fire(player, action);
+		}
 		return true;
 	},
 
