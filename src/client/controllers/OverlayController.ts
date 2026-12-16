@@ -4,7 +4,7 @@ import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { Theme } from "client/ui/theme/Theme";
 import { Rainbow } from "client/ui/utils/Rainbow";
-import { ShineEffect } from "client/ui/utils/ShineEffect";
+import { Effects } from "client/ui/effects/Effects";
 
 export interface OverlayBlockOptions {
 	text?: string;
@@ -495,7 +495,8 @@ export class OverlayObject {
 	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
-	private shineClip?: Frame;
+	private shineCleanup?: () => void;
+	private dividerRefreshConnection?: RBXScriptConnection;
 	private openTween?: Tween;
 	private rotationTween?: Tween;
 	private positionTween?: Tween;
@@ -654,6 +655,21 @@ export class OverlayObject {
 		}
 	}
 
+	/** Re-measure divider widths after Roblox has recalculated AutomaticSize from updated text. */
+	private scheduleDividerRefresh(): void {
+		if (!this.Template || this.dividerRefreshConnection) return;
+		let frames = 0;
+		let connection: RBXScriptConnection;
+		connection = RunService.RenderStepped.Connect(() => {
+			frames++;
+			if (frames < 2) return;
+			connection.Disconnect();
+			if (this.dividerRefreshConnection === connection) this.dividerRefreshConnection = undefined;
+			if (!this.destroyed && this.Template) this.refreshDividers();
+		});
+		this.dividerRefreshConnection = connection;
+	}
+
 	public AddBlock(name: string, text = name, options?: OverlayBlockOptions): Frame {
 		let entry = name === "Div" ? undefined : this.findEntry(name);
 		if (entry) {
@@ -665,7 +681,7 @@ export class OverlayObject {
 		this.entries.push(entry);
 		if (!this.Template) return buildBlock(entry, this.style, this.entries.size() - 1);
 		const block = this.instantiate(entry);
-		this.refreshDividers();
+		this.scheduleDividerRefresh();
 		return block;
 	}
 
@@ -696,7 +712,7 @@ export class OverlayObject {
 			entry.text = text;
 			if (entry.label && entry.label.Text !== text) entry.label.Text = text;
 			if (entry.frame && name !== "Div") entry.frame.Visible = this.entryVisible(entry);
-			this.refreshDividers();
+			this.scheduleDividerRefresh();
 			// Late data (for example the Exist counter arriving) makes the card pulse so the change is noticed.
 
 		}
@@ -779,29 +795,8 @@ export class OverlayObject {
 		this.refreshDividers();
 
 		if (this.entries.some(entry => entry.options?.shineAnimation === true)) {
-			const surface = holder.FindFirstChild("Surface");
-			if (surface?.IsA("Frame")) {
-				// Keep the sweep inside the surface so it inherits the overlay's
-				// position, scale, clipping and ScreenGui draw order.
-				const clip = create("Frame")({
-					Name: "ShineClip",
-					Size: UDim2.fromScale(1, 1),
-					BackgroundTransparency: 1,
-					BorderSizePixel: 0,
-					ClipsDescendants: true,
-					Interactable: false,
-					Active: false,
-					ZIndex: 3,
-				});
-				clip.Parent = surface;
-				const shine = ShineEffect({ visible: true, duration: 1.35, delay: 0.1 });
-				shine.Size = new UDim2(0.42, 0, 1, 0);
-				shine.ZIndex = 1;
-				shine.Interactable = false;
-				shine.Active = false;
-				shine.Parent = clip;
-				this.shineClip = clip;
-			}
+			// Render in the shared Effects layer, outside Surface's AutomaticSize layout tree.
+			this.shineCleanup = Effects.shine(surface, { duration: 1.35, delay: 0.1 });
 		}
 
 		// Tooltips are visual-only: they must never steal hover or pointer input from their source control.
@@ -834,8 +829,10 @@ export class OverlayObject {
 		this.positionTween?.Destroy();
 		this.positionTween = undefined;
 		this.positionTweenTarget = undefined;
-		this.shineClip?.Destroy();
-		this.shineClip = undefined;
+		this.dividerRefreshConnection?.Disconnect();
+		this.dividerRefreshConnection = undefined;
+		this.shineCleanup?.();
+		this.shineCleanup = undefined;
 		this.Template?.Destroy();
 
 		this.Template = undefined;
