@@ -1,4 +1,5 @@
 import { Connector } from "shared/Connector";
+import { PetController } from "client/controllers/PetController";
 import { getDevice } from "shared/utils/GetDevice";
 import { cleanup, create, effect, source, values } from "@rbxts/vide";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -10,7 +11,7 @@ import { Theme } from "client/ui/theme/Theme";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { PetViewport } from "client/controllers/pets/PetVisuals";
 import {
-	EggDefinition, PetDefinition, getPetChance,
+	EggDefinition, PetDefinition, getEggPets, getPetChance,
 } from "shared/config/Pets";
 import { HatchOption as HatchOptionData } from "shared/config/EggOpening";
 
@@ -51,11 +52,11 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 			cornerRadius: 8,
 		}, pet.Id);
 
-	return create("Frame")({
+	const item = create("Frame")({
 		Name: pet.Id,
 		Size: UDim2.fromOffset(72, 100),
 		BackgroundTransparency: 1,
-		LayoutOrder: egg.Pets.indexOf(pet),
+		LayoutOrder: egg.Pets.indexOf(pet.Name),
 		[0]: visual,
 		[1]: create("TextLabel")({
 			Name: "Chance",
@@ -67,7 +68,15 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 			TextSize: 15,
 			FontFace: Theme.fonts.bold,
 		}),
+	}) as Frame;
+
+	PetController.bindPetOverlay(item, {
+		PetName: pet.Name,
+		Variant: "Normal",
+		Shiny: false,
+		Rarity: pet.Rarity,
 	});
+	return item;
 }
 
 function HatchOption(
@@ -152,7 +161,10 @@ function EggOpenButton(props: EggBillboardProps) {
 /** One world BillboardGui with a centered, evenly spaced pet grid and a large interaction prompt. */
 export function EggWorldBillboard(props: EggBillboardProps) {
 	const cards = values(
-		() => props.egg()?.Pets ?? [],
+		() => {
+			const egg = props.egg();
+			return egg ? getEggPets(egg) : [];
+		},
 		(pet) => {
 			const egg = props.egg();
 			return egg ? PetChanceItem(egg, pet) : create("Frame")({});
