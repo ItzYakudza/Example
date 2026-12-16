@@ -9,7 +9,7 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { OverlayController, OverlayObject } from "client/controllers/OverlayController";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
-import { PetVariant } from "shared/data/PlayerData";
+import type { PetVariant } from "shared/config/Pets";
 import { PetRarity, getPet, getPetByName, getPetMultiplier } from "shared/config/Pets";
 import { formatCompact } from "shared/utils/FormatNumber";
 
