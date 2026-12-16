@@ -44,6 +44,7 @@ export interface FeatureButtonProps {
 	pressScale?: number;
 	faceTransparency?: number;
 	gradient?: ColorSequence | (() => ColorSequence);
+	textColor?: Color3 | (() => Color3);
 	textSize?: number;
 	textScaled?: boolean;
 	cornerRadius?: number;
@@ -83,6 +84,11 @@ export function FeatureButton(props: FeatureButtonProps) {
 		const top = firstColor(seq).Lerp(lastColor(seq), 0.35);
 		const bottom = lastColor(seq);
 		return new ColorSequence(top, bottom);
+	};
+
+	const textColor = (): Color3 => {
+		const color = props.textColor;
+		return typeIs(color, "function") ? color() : color ?? WHITE;
 	};
 
 	const outlineColor = (): Color3 => {
@@ -197,7 +203,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			TextXAlignment: Enum.TextXAlignment.Center,
 			TextYAlignment: Enum.TextYAlignment.Center,
 			FontFace: Theme.fonts.display,
-			TextColor3: WHITE,
+			TextColor3: textColor,
 			ZIndex: frontZIndex,
 			0: create("UIStroke")({
 				Color: Theme.colors.textOutline,
