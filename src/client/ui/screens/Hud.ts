@@ -32,7 +32,7 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 
 	return create("Frame")({
 		Name: name,
-		Size: horizontal ? UDim2.fromOffset(664, 132) : UDim2.fromOffset(120, 720),
+		Size: horizontal ? UDim2.fromOffset(664, 132) : UDim2.fromOffset(120, 760),
 		Position: position,
 		AnchorPoint: anchor,
 		BackgroundTransparency: 1,
@@ -135,13 +135,20 @@ export function Hud() {
 				badge: dailyReady,
 				onClick: () => UiStore.toggle("daily"),
 			}),
+			IconButton({
+				name: "SettingsButton",
+				image: Assets.settings,
+				label: "Settings",
+				layoutOrder: 4,
+				onClick: () => UiStore.toggle("settings"),
+			}),
 			...(isAdmin
 				? [
 						IconButton({
 							name: "AdminPanelButton",
 							image: Assets.lock,
 							label: "Admin Panel",
-							layoutOrder: 4,
+							layoutOrder: 5,
 							onClick: () => UiStore.toggle("admin"),
 						}),
 					]
