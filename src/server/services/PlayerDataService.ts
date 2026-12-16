@@ -11,6 +11,7 @@ import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
 import { Signal } from "shared/utils/Signal";
 import { PLAYER_TOTAL_SOURCES } from "shared/config/PlayerTotals";
+import type { PlayerTotalKey } from "shared/config/PlayerTotals";
 import { isGraphicsMode } from "shared/config/Settings";
 
 function updateTotals(data: PlayerData, path: Path, oldValue: unknown, newValue: unknown): DataSet | undefined {
@@ -72,7 +73,7 @@ export const PlayerDataService: ServiceModule & {
 	removeProfile(player: Player): void;
 	getProfile(player: Player): ProfileStore.Profile<PlayerData> | undefined;
 	getData(player: Player): PlayerData | undefined;
-	getTotal(player: Player, key: string): number;
+	getTotal(player: Player, key: PlayerTotalKey): number;
 	getPlayerData(targetUserId: number): PlayerData | undefined;
 	getOfflinePlayerData(targetUserId: number): { Data: PlayerData; IsOnline: boolean } | undefined;
 	editOfflineProfile(targetUserId: number, edit: (data: PlayerData) => boolean): "Success" | "NotFound" | "Online" | "Busy" | "Failed";
@@ -249,7 +250,7 @@ export const PlayerDataService: ServiceModule & {
 		return profiles.get(player)?.Data;
 	},
 
-	getTotal(player: Player, key: string): number {
+	getTotal(player: Player, key: PlayerTotalKey): number {
 		return this.getData(player)?.Totals?.[key] ?? 0;
 	},
 
