@@ -6,7 +6,7 @@ import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
-import { PET_RARITY_ORDER } from "shared/config/Pets";
+import { getAvailablePetRarities } from "shared/config/Pets";
 import type { PetRarity } from "shared/config/PetCatalog";
 import { KeepRarity, PlayerSettings } from "shared/data/PlayerData";
 import { Network } from "shared/network/Network";
@@ -130,9 +130,10 @@ function VolumeSlider(name: string, title: string, y: number, value: () => numbe
 }
 
 function nextKeepRarity(current: KeepRarity): KeepRarity {
-	if (current === "All") return PET_RARITY_ORDER[0] ?? "All";
-	const index = PET_RARITY_ORDER.indexOf(current as PetRarity);
-	return PET_RARITY_ORDER[index + 1] ?? "All";
+	const available = getAvailablePetRarities();
+	if (current === "All") return available[0] ?? "All";
+	const index = available.indexOf(current as PetRarity);
+	return available[index + 1] ?? "All";
 }
 
 export function SettingsPanel() {
@@ -212,7 +213,11 @@ export function SettingsPanel() {
 	};
 
 	const rarityText = () => keepRarity() === "All" ? "All" : keepRarity() + "+";
-	const rarityGradient = () => keepRarity() === "All" ? Theme.gradients.solidWhite : Theme.rarity[keepRarity() as PetRarity];
+	const rarityGradient = () => {
+		if (keepRarity() === "All") return Theme.gradients.solidWhite;
+		const gradients = Theme.rarity as unknown as Partial<Record<PetRarity, ColorSequence>>;
+		return gradients[keepRarity() as PetRarity] ?? Theme.gradients.rainbow;
+	};
 
 	return Window({
 		name: "SettingsPanel",
