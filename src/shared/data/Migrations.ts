@@ -10,6 +10,9 @@ function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 
 /** migrations[n] converts schema n to n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+	[18]: (data) => {
+		data.Totals = { Clicks: 0, Gems: 0 };
+	},
 	[17]: (data) => {
 		const record = data as unknown as { Totals?: Record<string, number>; OpenedEggs?: number };
 		const totals = typeIs(record.Totals, "table") ? record.Totals : {};
