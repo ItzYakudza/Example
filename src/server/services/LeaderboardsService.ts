@@ -72,7 +72,7 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 	part.Size = new Vector3(12, 9, 0.6);
 	const column = index % 3;
 	const row = math.floor(index / 3);
-	part.CFrame = CFrame.new(origin.X + (column - 1) * 13, origin.Y + 5, origin.Z + row * 10);
+	part.CFrame = new CFrame(origin.X + (column - 1) * 13, origin.Y + 5, origin.Z + row * 10);
 	part.Parent = boardsFolder;
 
 	const surface = new Instance("SurfaceGui");
@@ -92,7 +92,7 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 
 	const header = new Instance("TextLabel");
 	header.Name = "Title";
-	header.Size = UDim2.new(1, -32, 0, 100);
+	header.Size = new UDim2(1, -32, 0, 100);
 	header.Position = UDim2.fromOffset(16, 10);
 	header.BackgroundTransparency = 1;
 	header.Font = Enum.Font.GothamBlack;
@@ -103,7 +103,7 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 
 	const subtitle = new Instance("TextLabel");
 	subtitle.Name = "Subtitle";
-	subtitle.Size = UDim2.new(1, -32, 0, 36);
+	subtitle.Size = new UDim2(1, -32, 0, 36);
 	subtitle.Position = UDim2.fromOffset(16, 102);
 	subtitle.BackgroundTransparency = 1;
 	subtitle.Font = Enum.Font.GothamMedium;
@@ -114,7 +114,7 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 
 	const rows = new Instance("Frame");
 	rows.Name = "Rows";
-	rows.Size = UDim2.new(1, -36, 1, -160);
+	rows.Size = new UDim2(1, -36, 1, -160);
 	rows.Position = UDim2.fromOffset(18, 145);
 	rows.BackgroundTransparency = 1;
 	rows.Parent = root;
@@ -143,7 +143,7 @@ function renderRows(part: Part, entries: Array<{ Name: string; Value: string }>,
 		const row = new Instance("Frame");
 		row.Name = "Entry" + (i + 1);
 		row.LayoutOrder = i + 1;
-		row.Size = UDim2.new(1, 0, 0, 43);
+		row.Size = new UDim2(1, 0, 0, 43);
 		row.BackgroundColor3 = i < 3 ? Color3.fromRGB(42, 47, 67) : Color3.fromRGB(29, 33, 48);
 		row.BorderSizePixel = 0;
 		row.Parent = rows;
@@ -267,8 +267,11 @@ function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part
 		const online = Players.GetPlayerByUserId(userId);
 		if (online) username = online.Name;
 		else {
-			const [nameOk, name] = pcall(() => Players.GetNameFromUserIdAsync(userId));
-			if (nameOk) username = name;
+			const [userOk, user] = pcall(() => Players.GetUserByUserIdAsync(userId));
+			if (userOk && user) {
+				const [nameOk, name] = pcall(() => Players.GetNameFromUserIdAsync(user));
+				if (nameOk) username = name;
+			}
 		}
 		entries.push({ Name: username, Value: formatBoardValue(definition.Key, exact) });
 	}
@@ -320,8 +323,10 @@ export const LeaderboardsService = {
 		const boardParts = new Map<BoardKey, Part>();
 		for (let i = 0; i < BOARD_DEFINITIONS.size(); i++) {
 			const definition = BOARD_DEFINITIONS[i];
-			const existing = boardsFolder.FindFirstChild(definition.Key);
-			const part = existing?.IsA("Part") ? existing : createBoard(definition, i, origin);
+			const existing: Instance | undefined = boardsFolder.FindFirstChild(definition.Key);
+			let part: Part;
+			if (existing && existing.IsA("Part")) part = existing;
+			else part = createBoard(definition, i, origin);
 			if (part.Parent !== boardsFolder) part.Parent = boardsFolder;
 			boardParts.set(definition.Key, part);
 		}
