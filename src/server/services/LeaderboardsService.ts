@@ -27,10 +27,11 @@ const EMPTY_VALUES = (): LeaderboardValues => ({
 const SAVE_INTERVAL = 60;
 const REFRESH_INTERVAL = 60;
 const LEADERBOARD_SIZE = 100;
+const ORDERED_SCORE_SCALE = 1_000_000;
 
 const STORE_SUFFIX = RunService.IsStudio() ? "Studio" : "Production";
 const orderedStores: Record<BoardKey, OrderedDataStore> = {
-	TotalClicks: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalClicks_" + STORE_SUFFIX + "_v2"),
+	TotalClicks: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalClicks_" + STORE_SUFFIX + "_v3"),
 	TotalGems: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalGems_" + STORE_SUFFIX + "_v2"),
 	Rebirths: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_Rebirths_" + STORE_SUFFIX + "_v2"),
 	OpenedEggs: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_OpenedEggs_" + STORE_SUFFIX + "_v2"),
@@ -80,23 +81,39 @@ function loadPlayer(player: Player) {
 	stats.Dirty = true;
 }
 
+/** OrderedDataStore only accepts integer values. Log encoding preserves order without a fixed score cap. */
+function toOrderedScore(raw: string): number {
+	const value = tonumber(raw) ?? 0;
+	if (!(value > 0) || value !== value || value >= math.huge) return 0;
+	return math.floor(math.log10(value) * ORDERED_SCORE_SCALE + 0.5) + 1;
+}
+
+/** Reconstructs a close display approximation; the profile retains the original full value. */
+function fromOrderedScore(score: number): number {
+	if (score === 0 || score !== score) return 0;
+	return 10 ** ((score - 1) / ORDERED_SCORE_SCALE);
+}
+
 function savePlayer(player: Player) {
 	const stats = playerStats.get(player);
 	if (!stats || !stats.Loaded || !stats.Dirty || PlayerDataService.usingMock) return;
 	readValues(player, stats);
 	const snapshot: LeaderboardValues = { ...stats.Values };
-	const [ok, err] = pcall(() => {
-		for (const definition of BOARD_DEFINITIONS) {
-			const value = tonumber(snapshot[definition.Key]) ?? 0;
-			orderedStores[definition.Key].SetAsync(keyFor(player), value);
+	let allSaved = true;
+	for (const definition of BOARD_DEFINITIONS) {
+		const score = toOrderedScore(snapshot[definition.Key]);
+		const [ok, err] = pcall(() => orderedStores[definition.Key].SetAsync(keyFor(player), score));
+		if (!ok) {
+			allSaved = false;
+			warn("[Leaderboards] Failed to save " + definition.Key + " for " + player.Name + ": " + tostring(err));
 		}
-	});
-	if (ok) stats.Dirty = false;
-	else warn("[Leaderboards] Failed to save " + player.Name + ": " + tostring(err));
+	}
+	if (allSaved) stats.Dirty = false;
 }
 
-function formatBoardValue(key: BoardKey, raw: number): string {
-	if (key === "Playtime") return formatTime(math.max(0, raw), { style: "units", trimLeadingZeros: true });
+function formatBoardValue(key: BoardKey, score: number): string {
+	const raw = fromOrderedScore(score);
+	if (key === "Playtime") return formatTime(math.floor(math.max(0, raw)), { style: "units", trimLeadingZeros: true });
 	return formatCompact(BigNum.from(tostring(raw)));
 }
 
