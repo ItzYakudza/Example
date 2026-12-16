@@ -1,26 +1,18 @@
 // shared/data/PlayerData.ts
-import type { PetRarity } from "shared/config/PetCatalog";
+import type { PetVariant } from "shared/config/PetCatalog";
+import type { PlayerSettings } from "shared/config/Settings";
 
 /** Schema version. Bump and add a migration whenever persisted data changes. */
 export const DATA_VERSION = 18;
+
+export type { PlayerSettings, KeepRarity, GraphicsMode } from "shared/config/Settings";
+export type { PetVariant } from "shared/config/PetCatalog";
 
 export interface PassRecord {
 	Owned: boolean;
 	Awarded?: boolean;
 	GiftedBy: number;
 	AcquiredAt: number;
-}
-
-export type PetVariant = "Normal" | "Gold" | "Rainbow";
-export type KeepRarity = "All" | PetRarity;
-export type GraphicsMode = "Low" | "High";
-
-export interface PlayerSettings {
-	SoundsEnabled: boolean;
-	SfxVolume: number;
-	MusicVolume: number;
-	KeepRarity: KeepRarity;
-	GraphicsMode: GraphicsMode;
 }
 
 /** One unique pet. Instances remain individually addressable for equip order and visuals. */
