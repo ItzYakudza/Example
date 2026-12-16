@@ -1,7 +1,7 @@
 import type { PlayerData, PetRecord } from "shared/data/PlayerData";
 import { isGraphicsMode } from "shared/config/Settings";
 import type { GraphicsMode, KeepRarity } from "shared/config/Settings";
-import type { PetVariant } from "shared/config/PetCatalog";
+import type { PetVariant } from "shared/config/Pets";
 import { isRebirthOption } from "shared/config/Economy";
 import { isUpgradeCategoryId } from "shared/config/UpgradeTree";
 import { getEgg, PET_RARITY_ORDER } from "shared/config/Pets";
