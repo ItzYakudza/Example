@@ -233,6 +233,18 @@ function buildEggModel(egg: EggDefinition, detailed: boolean): Model {
 	addEggDecor(body, egg, model, detailed ? "Full" : "Simple");
 	return model;
 }
+function getHatchFolder(): Folder {
+	let folder = Workspace.FindFirstChild("LocalHatch");
+	if (!folder || !folder.IsA("Folder")) {
+		folder?.Destroy();
+		folder = new Instance("Folder");
+		folder.Name = "LocalHatch";
+		folder.Parent = Workspace;
+	}
+	for (const child of folder.GetChildren()) child.Destroy();
+	return folder;
+}
+
 // ---------------------------------------------------------------------------
 // Reveal
 // ---------------------------------------------------------------------------
@@ -299,9 +311,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 	const ui = createRevealUi(options);
 	const eggs: Egg[] = [];
 	const pets: HatchedPet[] = [];
-	const hatchModels = new Instance("Folder");
-	hatchModels.Name = "LocalHatch";
-	hatchModels.Parent = Workspace;
+	const hatchModels = getHatchFolder();
 	const hiddenParts = new Map<BasePart, number>();
 	let lastOcclusionCheck = 0;
 	const raycastParams = new RaycastParams();
