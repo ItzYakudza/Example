@@ -343,11 +343,6 @@ export function SettingsPanel() {
 					ZIndex: 2,
 					Activated: () => selectGraphicsMode("High"),
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-					[1]: create("UIGradient")({
-						Color: Theme.gradients.gloss,
-						Rotation: 0,
-						Enabled: () => graphicsMode() !== "Low",
-					}),
 					[2]: create("ImageLabel")({
 						Name: "Icon",
 						Size: UDim2.fromOffset(25, 30),
