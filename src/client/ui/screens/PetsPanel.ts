@@ -60,6 +60,7 @@ const EXIST_TTL = 60;
 const EXIST_RETRY = 0.75;
 const EXIST_RETRY_DELAY = 1;
 const EXIST_REQUEST_TIMEOUT = 10;
+const EXIST_CACHE_LIMIT = 512;
 
 function backOut(value: number): number {
 	const c1 = 1.70158;
@@ -87,6 +88,21 @@ const CLICKS_TEXT_GRADIENT = new ColorSequence([
 const existCache = new Map<string, { count: number | undefined; at: number }>();
 const existPending = new Map<string, Set<() => void>>();
 const existLifecycle = new Connector();
+
+function cacheExist(key: string, value: { count: number | undefined; at: number }) {
+	if (!existCache.has(key) && existCache.size() >= EXIST_CACHE_LIMIT) {
+		let oldestKey: string | undefined;
+		let oldestAt = math.huge;
+		for (const [cachedKey, cached] of existCache) {
+			if (cached.at < oldestAt) {
+				oldestAt = cached.at;
+				oldestKey = cachedKey;
+			}
+		}
+		if (oldestKey !== undefined) existCache.delete(oldestKey);
+	}
+	existCache.set(key, value);
+}
 
 function titleCase(text: string): string {
 	return string.upper(string.sub(text, 1, 1)) + string.lower(string.sub(text, 2));
@@ -125,7 +141,7 @@ function requestExist(record: PetRecord, onUpdate: () => void): () => void {
 	const cancelTimeout = existLifecycle.delay(EXIST_REQUEST_TIMEOUT, () => {
 		if (existPending.get(key) !== subscribers) return;
 		existPending.delete(key);
-		existCache.set(key, { count: undefined, at: os.clock() });
+		cacheExist(key, { count: undefined, at: os.clock() });
 		cancelRequest();
 		for (const subscriber of subscribers) subscriber();
 		subscribers.clear();
@@ -139,7 +155,7 @@ function requestExist(record: PetRecord, onUpdate: () => void): () => void {
 		existRequestTasks.delete(key);
 		existPending.delete(key);
 		const resolvedCount = ok && typeIs(count, "number") && count >= 0 ? count as number : undefined;
-		existCache.set(key, { count: resolvedCount, at: os.clock() });
+		cacheExist(key, { count: resolvedCount, at: os.clock() });
 		for (const subscriber of subscribers) subscriber();
 		subscribers.clear();
 	});
