@@ -183,7 +183,7 @@ test("PetController remains a facade over independent hatch and follower modules
  for (const method of ["openEgg", "hatch", "setEquipped", "setPetLocked", "deletePets", "setMessage", "equipBest", "unequipAll", "startAutoHatch", "stopAutoHatch"]) {
   assert.ok(facade.includes(method + "("), `Missing public method ${method}`);
  }
- assert.match(facade, /DependsOn:\s*\[\s*"PlayerDataController"\s*\]/);
+ assert.match(facade, /DependsOn:\s*\[\s*"PlayerDataController",\s*"PlayerStateController"\s*\]/);
  assert.match(reveal, /export function revealPets/);
  assert.match(hatch, /revealPets/);
  assert.match(followers, /followerPool/);
