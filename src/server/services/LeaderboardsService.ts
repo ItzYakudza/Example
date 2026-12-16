@@ -27,7 +27,7 @@ const EMPTY_VALUES = (): LeaderboardValues => ({
 const SAVE_INTERVAL = 60;
 const REFRESH_INTERVAL = 60;
 const LEADERBOARD_SIZE = 100;
-const ORDERED_SCORE_SCALE = 1_000_000;
+const ORDERED_SCORE_SCALE = 1_000_000_000;
 
 const STORE_SUFFIX = RunService.IsStudio() ? "Studio" : "Production";
 const orderedStores: Record<BoardKey, OrderedDataStore> = {
@@ -85,7 +85,7 @@ function loadPlayer(player: Player) {
 function toOrderedScore(raw: string): number {
 	const value = tonumber(raw) ?? 0;
 	if (!(value > 0) || value !== value || value >= math.huge) return 0;
-	return math.floor(math.log10(value) * ORDERED_SCORE_SCALE + 0.5) + 1;
+	return math.max(1, math.floor(math.log10(value) * ORDERED_SCORE_SCALE + 0.5) + 1);
 }
 
 /** Reconstructs a close display approximation; the profile retains the original full value. */
