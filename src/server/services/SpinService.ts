@@ -6,10 +6,11 @@ import { rewardClickAmount } from "shared/config/Economy";
 import { flattenPetStacks } from "shared/data/PetStacks";
 import { SPIN_COST, SPIN_DURATION, SPIN_FREE_COOLDOWN, SPIN_PRIZES, rollPrize } from "shared/config/Spin";
 import { PlayerDataService } from "server/services/PlayerDataService";
+import { Connector } from "shared/Connector";
 
 /** Выдача приза отложена до конца анимации; если игрок выйдет раньше, приз выдаётся при выходе. */
 const pending = new Map<Player, () => void>();
-const pendingTimers = new Map<Player, thread>();
+const pendingScopes = new Map<Player, Connector>();
 
 function fail(message: string): SpinResult {
 	return { Success: false, Message: message, PrizeIndex: 0 };
@@ -31,11 +32,8 @@ export const SpinService: ServiceModule & {
 		const grant = pending.get(player);
 		if (grant) {
 			pending.delete(player);
-			const timer = pendingTimers.get(player);
-			if (timer) {
-				pendingTimers.delete(player);
-				pcall(() => task.cancel(timer));
-			}
+			pendingScopes.get(player)?.dispose();
+			pendingScopes.delete(player);
 			grant();
 		}
 	},
@@ -75,13 +73,15 @@ export const SpinService: ServiceModule & {
 		};
 
 		pending.set(player, grant);
-		const timer = task.delay(SPIN_DURATION + 0.3, () => {
-			pendingTimers.delete(player);
+		const timerScope = new Connector();
+		pendingScopes.set(player, timerScope);
+		timerScope.delay(SPIN_DURATION + 0.3, () => {
+			pendingScopes.delete(player);
 			if (pending.get(player) !== grant) return; // уже выдан при выходе
 			pending.delete(player);
+			timerScope.dispose();
 			grant();
 		});
-		pendingTimers.set(player, timer);
 
 		return { Success: true, Message: `You won ${prize.Label}!`, PrizeIndex: prizeIndex };
 	},
