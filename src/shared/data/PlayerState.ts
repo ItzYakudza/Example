@@ -1,11 +1,8 @@
+/** Per-session state shared by the server and owning client. Never persisted. */
 export interface PlayerState {
-	TotalClicks: string;
-	TotalGems: string;
-	OpenedEggs: number;
+	AutoOpen: boolean;
 }
 
 export const DEFAULT_PLAYER_STATE: PlayerState = {
-	TotalClicks: "0",
-	TotalGems: "0",
-	OpenedEggs: 0,
+	AutoOpen: false,
 };
