@@ -1,5 +1,6 @@
 import { ContentProvider, SoundService, UserInputService } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
+import { Connector } from "shared/Connector";
 import { MUSIC_DEFINITION, SOUND_DEFINITIONS, SoundName } from "shared/config/Sounds";
 
 export interface SoundPlayOptions {
@@ -44,14 +45,14 @@ let masterSfxVolume = 1;
 let masterMusicVolume: number = MUSIC_DEFINITION.volume;
 let assetsReady = false;
 let destroyed = false;
-let inputClickConnection: RBXScriptConnection | undefined;
+let lifecycle = new Connector();
 
 function preload(): void {
 	if (preloadStarted || assetsReady || destroyed) return;
 	preloadStarted = true;
 	const generation = preloadGeneration;
 
-	task.spawn(() => {
+	lifecycle.spawn(() => {
 		try {
 			ContentProvider.PreloadAsync(preloadAssets);
 		} catch (error) {
@@ -116,6 +117,7 @@ export const SoundController: ServiceModule & {
 	Id: "SoundController",
 
 	Init() {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		destroyed = false;
 		assetsReady = false;
 		preloadStarted = false;
@@ -142,8 +144,7 @@ export const SoundController: ServiceModule & {
 		musicGroup = music;
 
 		createSoundPool(preloadAssets);
-		inputClickConnection?.Disconnect();
-		inputClickConnection = UserInputService.InputBegan.Connect((input, gameProcessed) => {
+		lifecycle.connect(UserInputService.InputBegan, (input, gameProcessed) => {
 			if (!gameProcessed && (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch)) {
 				this.play("UI_CLICK");
 			}
@@ -156,8 +157,8 @@ export const SoundController: ServiceModule & {
 
 	Destroy() {
 		destroyed = true;
-		inputClickConnection?.Disconnect();
-		inputClickConnection = undefined;
+		lifecycle.dispose();
+		lifecycle = new Connector();
 		assetsReady = false;
 		preloadStarted = false;
 		preloadGeneration++;
