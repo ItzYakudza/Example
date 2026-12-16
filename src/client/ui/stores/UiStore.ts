@@ -1,7 +1,7 @@
 import { source } from "@rbxts/vide";
 import { WINDOW_MOTION } from "client/ui/components/WindowMotion";
 
-export type PanelId = "rebirth" | "stats" | "upgrades" | "codes" | "spin" | "daily" | "pets" | "shop" | "admin" | "egg";
+export type PanelId = "rebirth" | "stats" | "upgrades" | "codes" | "spin" | "daily" | "pets" | "shop" | "admin" | "egg" | "settings";
 
 const active = source<PanelId | undefined>(undefined);
 const fullyOpen = source(false);
@@ -17,6 +17,7 @@ const instantClosing = {
     shop: source(false),
     admin: source(false),
     egg: source(false),
+    settings: source(false),
 };
 
 const transitioning = source(false);
