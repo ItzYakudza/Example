@@ -152,7 +152,7 @@ function stepGhosts(): void {
 	}
 	if (ghosts.size() === 0) {
 		stopGhostFrame?.();
-	stopGhostFrame = undefined;
+		stopGhostFrame = undefined;
 	}
 }
 
