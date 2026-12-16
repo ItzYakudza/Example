@@ -7,6 +7,7 @@ import { Network } from "shared/network/Network";
 import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { rebirthBatchGems } from "shared/config/Economy";
+import { addLifetimeTotal } from "shared/data/PlayerTotals";
 import { grantPass, GamePassId, isGamePassId } from "shared/config/Monetization";
 import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
 import { deepCopy } from "shared/utils/DeepCopy";
@@ -344,9 +345,12 @@ function performOfflineAdminAction(actorUserId: number, targetUserId: number, me
 				const gems = rebirthBatchGems(data.Rebirths, added, getUpgradeLevel(data, "GemBoost"));
 				data.Rebirths = value;
 				data.Gems += gems;
+				addLifetimeTotal(data, "Gems", gems);
 				rejection = gems > 0 ? `Rebirths updated; ${gems} gems awarded.` : "Rebirths updated.";
 			} else {
+				const oldValue = data[stat];
 				data[stat] = value;
+				addLifetimeTotal(data, stat, value - oldValue);
 				rejection = `${stat} updated.`;
 			}
 			return true;
