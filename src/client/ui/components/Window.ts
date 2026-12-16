@@ -193,7 +193,8 @@ export function Window(props: WindowProps) {
 	const token = {};
 	effect(() => {
 		const isOpen = props.visible();
-		setWindowOpen(token, isOpen);
+		const isInstantlyClosed = props.instantClose?.() ?? false;
+		setWindowOpen(token, isOpen && !isInstantlyClosed);
 	});
 
 	cleanup(() => {
