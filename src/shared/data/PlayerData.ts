@@ -1,7 +1,8 @@
 // shared/data/PlayerData.ts
+import type { PetRarity } from "shared/config/PetCatalog";
 
 /** Schema version. Bump and add a migration whenever persisted data changes. */
-export const DATA_VERSION = 15;
+export const DATA_VERSION = 16;
 
 export interface PassRecord {
 	Owned: boolean;
@@ -11,6 +12,14 @@ export interface PassRecord {
 }
 
 export type PetVariant = "Normal" | "Gold" | "Rainbow";
+export type KeepRarity = "All" | PetRarity;
+
+export interface PlayerSettings {
+	SoundsEnabled: boolean;
+	SfxVolume: number;
+	MusicVolume: number;
+	KeepRarity: KeepRarity;
+}
 
 /** One unique pet. Instances remain individually addressable for equip order and visuals. */
 export interface PetInstance {
@@ -69,6 +78,7 @@ export interface PlayerData {
 	DailyStreak: number;
 	LastDaily: number;
 	Pets: PetStack[];
+	Settings: PlayerSettings;
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
@@ -76,4 +86,5 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	AutoClick: false, AutoRebirth: { Enabled: false, RebirthCount: 0 }, GamePasses: {}, Receipts: {},
 	Upgrades: {}, TutorialCompleted: false, RedeemedCodes: {}, NextFreeSpin: 0, CritCount: 0,
 	SpinCount: 0, DailyStreak: 0, LastDaily: 0, Pets: [],
+	Settings: { SoundsEnabled: true, SfxVolume: 1, MusicVolume: 0.2, KeepRarity: "All" },
 };
