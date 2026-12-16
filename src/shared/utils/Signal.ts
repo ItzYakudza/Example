@@ -49,7 +49,7 @@ export class Signal<A extends unknown[] = []> {
 			if (settled) return;
 			settled = true;
 			result = args;
-			disconnect?.();
+			if (disconnect) task.defer(disconnect);
 			if (timeoutThread) {
 				pcall(() => task.cancel(timeoutThread!));
 				timeoutThread = undefined;
