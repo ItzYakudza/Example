@@ -1,4 +1,4 @@
-import type { PetRarity } from "shared/config/PetCatalog";
+import type { PetRarity } from "shared/config/Pets";
 
 export const GRAPHICS_MODES = ["High", "Low"] as const;
 export type GraphicsMode = (typeof GRAPHICS_MODES)[number];
