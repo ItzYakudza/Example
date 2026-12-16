@@ -1,6 +1,7 @@
 import { DataStoreService, HttpService, MessagingService, Players } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
+import { Signal } from "shared/utils/Signal";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { Network } from "shared/network/Network";
 import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
@@ -42,7 +43,7 @@ interface PendingSearch {
 }
 
 interface PendingAction {
-	Event: BindableEvent;
+	Event: Signal<[]>;
 	Done: boolean;
 	Result?: AdminResult;
 }
@@ -464,7 +465,7 @@ function handleBusMessage(raw: unknown) {
 		if (!pending || pending.Done) return;
 		pending.Result = message.Result;
 		pending.Done = true;
-		pending.Event.Fire();
+		pending.Event.fire();
 	}
 }
 
@@ -587,7 +588,7 @@ export const AdminService: ServiceModule = {
 			}
 
 			const requestId = HttpService.GenerateGUID(false);
-			const event = new Instance("BindableEvent");
+			const event = new Signal<[]>();
 			const pending: PendingAction = { Event: event, Done: false };
 			pendingActions.set(requestId, pending);
 			message.RequestId = requestId;
@@ -596,22 +597,12 @@ export const AdminService: ServiceModule = {
 
 			if (!publishWithRetry(message)) {
 				pendingActions.delete(requestId);
-				event.Destroy();
+				event.clear();
 				return makeResult(false, "Cross-server messaging is unavailable. No changes were made.");
 			}
 
-			let timedOut = false;
-			const timeoutThread = task.delay(ACTION_TIMEOUT, () => {
-				const current = pendingActions.get(requestId);
-				if (!current || current.Done) return;
-				timedOut = true;
-				current.Done = true;
-				current.Event.Fire();
-			});
-			if (!pending.Done) event.Event.Wait();
-			if (!timedOut) pcall(() => task.cancel(timeoutThread));
+			pending.Event.Wait(ACTION_TIMEOUT, undefined, () => !pending.Done);
 			pendingActions.delete(requestId);
-			event.Destroy();
 			return pending.Result ?? makeResult(false, "The owning server did not confirm the action. No offline write was attempted.");
 		};
 
