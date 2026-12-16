@@ -9,7 +9,8 @@ import {
 	equippedPetLimit, petInventoryLimit, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet, rarityRank,
 	rollPet, rollShiny, rollVariant,
 } from "shared/config/Pets";
-import { KeepRarity, PlayerData, PetRecord, PetStack } from "shared/data/PlayerData";
+import type { PlayerData, PetRecord, PetStack } from "shared/data/PlayerData";
+import type { KeepRarity } from "shared/config/Settings";
 import { flattenPetStacks, groupPetRecords, petStackId, petStackCount } from "shared/data/PetStacks";
 import { PetVisualSnapshot } from "shared/network/Events";
 import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
