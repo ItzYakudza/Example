@@ -81,4 +81,9 @@ export const PlayerDataController: ServiceModule & {
 	isReady(): boolean {
 		return data !== undefined;
 	},
+
+	Destroy() {
+		this.onChanged.clear();
+		data = undefined;
+	},
 };
