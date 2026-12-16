@@ -18,38 +18,70 @@ const SOUND_NAMES: SoundName[] = [
 	"RARE_PET_REVEAL",
 	"ERROR",
 ];
-const SFX_VOICES_PER_SOUND = 4;
+
+const SOUND_POOL_SIZES: Record<SoundName, number> = {
+	UI_CLICK: 4,
+	MAIN_CLICK: 5,
+	WINDOW_OPEN: 2,
+	WINDOW_CLOSE: 2,
+	EGG_WOBBLE: 2,
+	EGG_CRACK: 2,
+	PET_REVEAL: 2,
+	RARE_PET_REVEAL: 2,
+	ERROR: 2,
+};
 
 const soundPools = new Map<SoundName, Sound[]>();
-const nextVoiceIndex = new Map<SoundName, number>();
+const nextSoundIndex = new Map<SoundName, number>();
 const lastPlayed = new Map<SoundName, number>();
 
-let sfxFolder: Folder | undefined;
 let sfxGroup: SoundGroup | undefined;
 let musicGroup: SoundGroup | undefined;
 let musicSound: Sound | undefined;
 let enabled = true;
-let masterSfxVolume = 0.9;
+let masterSfxVolume = 1;
 let masterMusicVolume: number = MUSIC_DEFINITION.volume;
-let musicRequested = false;
+let assetsReady = false;
+let destroyed = false;
 
 function startMusic(): void {
-	musicRequested = true;
-	if (!enabled || !musicGroup || !musicSound || !musicSound.IsLoaded) return;
+	if (!enabled || !assetsReady || !musicGroup || !musicSound || MUSIC_DEFINITION.id <= 0) return;
 	if (!musicSound.IsPlaying) musicSound.Play();
 }
 
-function preloadAudio(assets: Instance[]): void {
-	task.spawn(() => {
-		try {
-			ContentProvider.PreloadAsync(assets);
-		} catch {
-			warn("[SoundController] Some audio assets failed to preload.");
+function createSoundPool(preloadAssets: Instance[]): void {
+	for (const name of SOUND_NAMES) {
+		const definition = SOUND_DEFINITIONS[name];
+		const pool: Sound[] = [];
+
+		for (let index = 0; index < SOUND_POOL_SIZES[name]; index++) {
+			const sound = new Instance("Sound");
+			sound.Name = `SFX_${name}_${index + 1}`;
+			sound.SoundId = `rbxassetid://${definition.id}`;
+			sound.Volume = 1;
+			sound.PlaybackSpeed = definition.playbackSpeed;
+			sound.SoundGroup = sfxGroup;
+			sound.Parent = SoundService;
+			pool.push(sound);
+			preloadAssets.push(sound);
 		}
 
-		// Music starts only after its asset has been prepared, avoiding a delayed first play.
-		if (musicRequested) startMusic();
-	});
+		soundPools.set(name, pool);
+		nextSoundIndex.set(name, 0);
+	}
+
+	if (MUSIC_DEFINITION.id > 0 && musicGroup) {
+		const sound = new Instance("Sound");
+		sound.Name = "BackgroundMusic";
+		sound.SoundId = `rbxassetid://${MUSIC_DEFINITION.id}`;
+		sound.Volume = 1;
+		sound.PlaybackSpeed = 1;
+		sound.Looped = true;
+		sound.SoundGroup = musicGroup;
+		sound.Parent = SoundService;
+		musicSound = sound;
+		preloadAssets.push(sound);
+	}
 }
 
 export const SoundController: ServiceModule & {
@@ -63,10 +95,15 @@ export const SoundController: ServiceModule & {
 	Id: "SoundController",
 
 	Init() {
+		destroyed = false;
+		assetsReady = false;
+		soundPools.clear();
+		nextSoundIndex.clear();
+		lastPlayed.clear();
+
 		SoundService.FindFirstChild("GameSFX")?.Destroy();
 		SoundService.FindFirstChild("GameMusicGroup")?.Destroy();
 		SoundService.FindFirstChild("BackgroundMusic")?.Destroy();
-		SoundService.FindFirstChild("GameSFXSounds")?.Destroy();
 
 		const effects = new Instance("SoundGroup");
 		effects.Name = "GameSFX";
@@ -80,126 +117,91 @@ export const SoundController: ServiceModule & {
 		music.Parent = SoundService;
 		musicGroup = music;
 
-		const folder = new Instance("Folder");
-		folder.Name = "GameSFXSounds";
-		folder.Parent = SoundService;
-		sfxFolder = folder;
-
 		const preloadAssets: Instance[] = [];
+		createSoundPool(preloadAssets);
 
-		for (const name of SOUND_NAMES) {
-			const definition = SOUND_DEFINITIONS[name];
-			const voices: Sound[] = [];
-
-			for (let index = 0; index < SFX_VOICES_PER_SOUND; index++) {
-				const sound = new Instance("Sound");
-				sound.Name = `SFX_${name}_${index + 1}`;
-				sound.SoundId = `rbxassetid://${definition.id}`;
-				sound.Volume = definition.volume;
-				sound.PlaybackSpeed = definition.playbackSpeed;
-				sound.SoundGroup = effects;
-				sound.Parent = folder;
-				voices.push(sound);
-				preloadAssets.push(sound);
+		task.spawn(() => {
+			try {
+				ContentProvider.PreloadAsync(preloadAssets);
+			} catch (error) {
+				warn(`[SoundController] Audio preload failed: ${error}`);
 			}
 
-			soundPools.set(name, voices);
-			nextVoiceIndex.set(name, 0);
-		}
-
-		const musicTrack = new Instance("Sound");
-		musicTrack.Name = "BackgroundMusic";
-		musicTrack.SoundId = `rbxassetid://${MUSIC_DEFINITION.id}`;
-		musicTrack.Volume = 1;
-		musicTrack.PlaybackSpeed = 1;
-		musicTrack.Looped = true;
-		musicTrack.SoundGroup = music;
-		musicTrack.Parent = SoundService;
-		musicSound = musicTrack;
-		preloadAssets.push(musicTrack);
-
-		preloadAudio(preloadAssets);
+			if (destroyed) return;
+			assetsReady = true;
+			startMusic();
+		});
 	},
 
 	Start() {
-		this.startMusic();
+		startMusic();
 	},
 
 	Destroy() {
-		for (const voices of soundPools.values()) {
-			for (const sound of voices) {
+		destroyed = true;
+		assetsReady = false;
+
+		for (const [, pool] of soundPools) {
+			for (const sound of pool) {
 				sound.Stop();
 				sound.Destroy();
 			}
 		}
 		soundPools.clear();
-		nextVoiceIndex.clear();
-		lastPlayed.clear();
+		nextSoundIndex.clear();
 
 		musicSound?.Stop();
 		musicSound?.Destroy();
 		musicSound = undefined;
 
-		sfxFolder?.Destroy();
-		sfxFolder = undefined;
 		sfxGroup?.Destroy();
 		sfxGroup = undefined;
 		musicGroup?.Destroy();
 		musicGroup = undefined;
-		musicRequested = false;
+		lastPlayed.clear();
 	},
 
 	play(name, options = {}) {
+		if (!enabled || !assetsReady || !sfxGroup) return;
+
 		const definition = SOUND_DEFINITIONS[name];
-		if (!enabled || !sfxGroup) return;
+		if (definition.id <= 0) return;
 
 		const now = os.clock();
 		const previousPlay = lastPlayed.get(name) ?? -math.huge;
 		if (now - previousPlay < definition.cooldown) return;
+		lastPlayed.set(name, now);
 
-		const voices = soundPools.get(name);
-		if (!voices || voices.length === 0) return;
+		const pool = soundPools.get(name);
+		if (!pool || pool.size() === 0) return;
 
-		const startIndex = nextVoiceIndex.get(name) ?? 0;
-		let selected: Sound | undefined;
-		let selectedIndex = startIndex;
+		const startIndex = nextSoundIndex.get(name) ?? 0;
+		let selectedSound: Sound | undefined;
 
-		// Prefer a loaded idle voice so rapid clicks never wait for an earlier sound.
-		for (let offset = 0; offset < voices.length; offset++) {
-			const index = (startIndex + offset) % voices.length;
-			const candidate = voices[index];
-			if (candidate.IsLoaded && !candidate.IsPlaying) {
-				selected = candidate;
-				selectedIndex = index;
+		for (let offset = 0; offset < pool.size(); offset++) {
+			const index = (startIndex + offset) % pool.size();
+			const candidate = pool[index];
+			if (!candidate.IsPlaying) {
+				selectedSound = candidate;
+				nextSoundIndex.set(name, (index + 1) % pool.size());
 				break;
 			}
 		}
 
-		// If all voices are busy, reuse the next loaded one rather than allocating a new Sound.
-		if (!selected) {
-			for (let offset = 0; offset < voices.length; offset++) {
-				const index = (startIndex + offset) % voices.length;
-				const candidate = voices[index];
-				if (candidate.IsLoaded) {
-					selected = candidate;
-					selectedIndex = index;
-					break;
-				}
-			}
+		if (!selectedSound) {
+			selectedSound = pool[startIndex];
+			selectedSound.Stop();
+			nextSoundIndex.set(name, (startIndex + 1) % pool.size());
 		}
 
-		// Never queue an unloaded sound; that would play noticeably late.
-		if (!selected) return;
-
-		lastPlayed.set(name, now);
-		nextVoiceIndex.set(name, (selectedIndex + 1) % voices.length);
-
-		if (selected.IsPlaying) selected.Stop();
-		selected.TimePosition = 0;
 		const pitchOffset = (math.random() * 2 - 1) * definition.pitchVariance;
-		selected.Volume = math.clamp(definition.volume * (options.volume ?? 1), 0, 1);
-		selected.PlaybackSpeed = math.max(0.1, options.playbackSpeed ?? definition.playbackSpeed + pitchOffset);
-		selected.Play();
+		selectedSound.Volume = math.clamp(definition.volume * (options.volume ?? 1), 0, 1);
+		selectedSound.PlaybackSpeed = math.max(
+			0.1,
+			options.playbackSpeed ?? definition.playbackSpeed + pitchOffset,
+		);
+		selectedSound.TimePosition = 0;
+		selectedSound.Play();
 	},
 
 	startMusic() {
@@ -207,7 +209,6 @@ export const SoundController: ServiceModule & {
 	},
 
 	stopMusic() {
-		musicRequested = false;
 		musicSound?.Stop();
 	},
 
@@ -215,7 +216,7 @@ export const SoundController: ServiceModule & {
 		enabled = value;
 		if (sfxGroup) sfxGroup.Volume = enabled ? masterSfxVolume : 0;
 		if (musicGroup) musicGroup.Volume = enabled ? masterMusicVolume : 0;
-		if (enabled && musicRequested) startMusic();
+		if (enabled) startMusic();
 	},
 
 	setVolume(value) {
