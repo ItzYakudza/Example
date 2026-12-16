@@ -1,24 +1,17 @@
 import { PetVariant } from "shared/data/PlayerData";
+import { PETS as CENTRAL_PETS, getCatalogPet, getCatalogPetByName } from "shared/config/PetCatalog";
 
-export type { PetVariant };
-export type PetRarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
-export type PetMovementType = "Walk" | "Flying";
-
-export interface PetDefinition {
-	Id: string;
-	Name: string;
-	Rarity: PetRarity;
-	Multiplier: number;
-	Icon?: string;
-	Weight: number;
-	Movement: PetMovementType;
-}
+export type { PetVariant, PetRarity, PetMovementType, PetDefinition } from "shared/config/PetCatalog";
+import type { PetDefinition, PetRarity } from "shared/config/PetCatalog";
+export const PETS = CENTRAL_PETS;
 export interface EggDefinition {
 	Id: string;
 	Name: string;
 	Price: number;
 	Color: Color3;
-	Pets: PetDefinition[];
+	/** Pet names in hatch order. Definitions are resolved from the shared catalog. */
+	Pets: string[];
+	Weights: Record<string, number>;
 	GuaranteedVariants?: PetVariant[];
 	GuaranteedShiny?: boolean;
 }
@@ -111,52 +104,49 @@ export const EGGS: EggDefinition[] = [
 	{
 		Id: "Mystic", Name: "Mystic Egg", Price: 0, Color: Color3.fromRGB(105, 75, 190),
 		GuaranteedVariants: ["Gold", "Rainbow"], GuaranteedShiny: true,
-		Pets: [
-			{ Id: "MysticLuckyDragon", Name: "Mystic Lucky Dragon", Rarity: "Legendary", Multiplier: 512.99e9, Weight: 1, Movement: "Flying" },
-		],
+		Pets: ["Mystic Lucky Dragon"], Weights: { "Mystic Lucky Dragon": 1 },
 	},
 	{
-		Id: "Forest", Name: "Forest Egg", Price: 250, Color: Color3.fromRGB(90, 190, 110), Pets: [
-			{ Id: "Bunny", Name: "Bunny", Rarity: "Common", Multiplier: 1.10, Weight: 45, Movement: "Walk", },
-			{ Id: "Fox", Name: "Fox", Rarity: "Common", Multiplier: 1.15, Weight: 30, Movement: "Walk", },
-			{ Id: "Deer", Name: "Deer", Rarity: "Uncommon", Multiplier: 1.25, Weight: 17, Movement: "Walk", },
-			{ Id: "Owl", Name: "Owl", Rarity: "Rare", Multiplier: 1.5, Weight: 7, Movement: "Flying", },
-			{ Id: "Treant", Name: "Treant", Rarity: "Legendary", Multiplier: 2.5, Weight: 1, Movement: "Walk", },
-		],
+		Id: "Forest", Name: "Forest Egg", Price: 250, Color: Color3.fromRGB(90, 190, 110),
+		Pets: ["Bunny", "Fox", "Deer", "Owl", "Treant"],
+		Weights: { Bunny: 45, Fox: 30, Deer: 17, Owl: 7, Treant: 1 },
 	},
 	{
-		Id: "Ocean", Name: "Ocean Egg", Price: 2500, Color: Color3.fromRGB(70, 165, 235), Pets: [
-			{ Id: "Crab", Name: "Crab", Rarity: "Common", Multiplier: 1.2, Weight: 45, Movement: "Walk", },
-			{ Id: "Seal", Name: "Seal", Rarity: "Common", Multiplier: 1.3, Weight: 30, Movement: "Walk", },
-			{ Id: "Shark", Name: "Shark", Rarity: "Uncommon", Multiplier: 1.5, Weight: 17, Movement: "Walk", },
-			{ Id: "Dolphin", Name: "Dolphin", Rarity: "Epic", Multiplier: 2, Weight: 7, Movement: "Walk", },
-			{ Id: "Kraken", Name: "Kraken", Rarity: "Legendary", Multiplier: 3.5, Weight: 1, Movement: "Walk", },
-		],
+		Id: "Ocean", Name: "Ocean Egg", Price: 2500, Color: Color3.fromRGB(70, 165, 235),
+		Pets: ["Crab", "Seal", "Shark", "Dolphin", "Kraken"],
+		Weights: { Crab: 45, Seal: 30, Shark: 17, Dolphin: 7, Kraken: 1 },
 	},
 	{
-		Id: "Cosmic", Name: "Cosmic Egg", Price: 25000, Color: Color3.fromRGB(155, 95, 225), Pets: [
-			{ Id: "Alien", Name: "Alien", Rarity: "Common", Multiplier: 1.5, Weight: 45, Movement: "Flying", },
-			{ Id: "MoonCat", Name: "Moon Cat", Rarity: "Uncommon", Multiplier: 1.8, Weight: 30, Movement: "Walk", },
-			{ Id: "Comet", Name: "Comet", Rarity: "Rare", Multiplier: 2.2, Weight: 17, Movement: "Flying", },
-			{ Id: "UFO", Name: "UFO", Rarity: "Epic", Multiplier: 3, Weight: 7, Movement: "Flying", },
-			{ Id: "GalaxyDragon", Name: "Galaxy Dragon", Rarity: "Legendary", Multiplier: 5, Weight: 1, Movement: "Flying", },
-		],
+		Id: "Cosmic", Name: "Cosmic Egg", Price: 25000, Color: Color3.fromRGB(155, 95, 225),
+		Pets: ["Alien", "Moon Cat", "Comet", "UFO", "Galaxy Dragon"],
+		Weights: { Alien: 45, "Moon Cat": 30, Comet: 17, UFO: 7, "Galaxy Dragon": 1 },
 	},
 ];
 
 const EGGS_BY_ID = new Map<string, EggDefinition>();
-const PETS_BY_ID = new Map<string, PetDefinition>();
-for (const egg of EGGS) {
-	EGGS_BY_ID.set(egg.Id, egg);
-	for (const pet of egg.Pets) PETS_BY_ID.set(pet.Id, pet);
-}
+for (const egg of EGGS) EGGS_BY_ID.set(egg.Id, egg);
 
 export function getEgg(id: string): EggDefinition | undefined {
 	return EGGS_BY_ID.get(id);
 }
 
 export function getPet(id: string): PetDefinition | undefined {
-	return PETS_BY_ID.get(id);
+	return getCatalogPet(id);
+}
+
+export function getPetByName(name: string): PetDefinition | undefined {
+	return getCatalogPetByName(name);
+}
+
+/** Resolve an egg's ordered name list into centralized pet definitions. */
+export function getEggPets(egg: EggDefinition): PetDefinition[] {
+	const result: PetDefinition[] = [];
+	for (const name of egg.Pets) {
+		const pet = getPetByName(name);
+		if (pet) result.push(pet);
+		else warn(`[Pets] Egg "${egg.Id}" references unknown pet "${name}"`);
+	}
+	return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -164,15 +154,19 @@ export function getPet(id: string): PetDefinition | undefined {
 // ---------------------------------------------------------------------------
 export function rollPet(egg: EggDefinition): PetDefinition {
 	let total = 0;
-	for (const pet of egg.Pets) total += pet.Weight;
+	for (const name of egg.Pets) total += egg.Weights[name] ?? 0;
 	let roll = math.random() * total;
-	for (const pet of egg.Pets) {
-		roll -= pet.Weight;
-		if (roll <= 0) return pet;
+	for (const name of egg.Pets) {
+		roll -= egg.Weights[name] ?? 0;
+		if (roll <= 0) {
+			const pet = getPetByName(name);
+			if (pet) return pet;
+		}
 	}
-	return egg.Pets[egg.Pets.size() - 1];
+	const fallback = getPetByName(egg.Pets[egg.Pets.size() - 1] ?? "");
+	assert(fallback, `[Pets] Egg "${egg.Id}" has no valid pets`);
+	return fallback;
 }
-
 export function rollVariant(): PetVariant {
 	const roll = math.random() * 100;
 	if (roll < VARIANT_CHANCES.Rainbow) return "Rainbow";
@@ -185,15 +179,12 @@ export function rollShiny(): boolean {
 }
 
 export function getPetChance(egg: EggDefinition, petId: string): number {
+	const petName = getPet(petId)?.Name ?? petId;
 	let total = 0;
-	let weight = 0;
-	for (const pet of egg.Pets) {
-		total += pet.Weight;
-		if (pet.Id === petId) weight = pet.Weight;
-	}
+	for (const name of egg.Pets) total += egg.Weights[name] ?? 0;
+	const weight = egg.Pets.includes(petName) ? egg.Weights[petName] ?? 0 : 0;
 	return total > 0 ? (weight / total) * 100 : 0;
 }
-
 // ---------------------------------------------------------------------------
 // Power
 // ---------------------------------------------------------------------------
