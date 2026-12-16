@@ -46,6 +46,7 @@ export interface FeatureButtonProps {
 	gradient?: ColorSequence | (() => ColorSequence);
 	textColor?: Color3 | (() => Color3);
 	textSize?: number;
+	textStrokeThickness?: number;
 	textScaled?: boolean;
 	cornerRadius?: number;
 	layoutOrder?: number;
@@ -207,7 +208,7 @@ export function FeatureButton(props: FeatureButtonProps) {
 			ZIndex: frontZIndex,
 			0: create("UIStroke")({
 				Color: Theme.colors.textOutline,
-				Thickness: Theme.sizes.textStrokeStrong,
+				Thickness: props.textStrokeThickness ?? Theme.sizes.textStrokeStrong,
 				LineJoinMode: Enum.LineJoinMode.Round,
 			}),
 		}),
