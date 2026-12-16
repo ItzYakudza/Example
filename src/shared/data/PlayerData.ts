@@ -13,7 +13,7 @@ export interface PassRecord {
 
 export type PetVariant = "Normal" | "Gold" | "Rainbow";
 export type KeepRarity = "All" | PetRarity;
-export type GraphicsMode = "Low" | "Balanced" | "High";
+export type GraphicsMode = "Low" | "High";
 
 export interface PlayerSettings {
 	SoundsEnabled: boolean;
