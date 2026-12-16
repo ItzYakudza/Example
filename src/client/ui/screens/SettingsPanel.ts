@@ -345,7 +345,7 @@ export function SettingsPanel() {
 				}) as Frame),
 				[3]: create("TextButton")({
 					Name: "GraphicsHigh",
-					Size: UDim2.fromOffset(105, 53),
+					Size: UDim2.fromOffset(142, 66),
 					Position: UDim2.fromOffset(4, 6),
 					BackgroundTransparency: 1,
 					BorderSizePixel: 0,
@@ -378,7 +378,7 @@ export function SettingsPanel() {
 				}),
 				[4]: create("TextButton")({
 					Name: "GraphicsLow",
-					Size: UDim2.fromOffset(105, 53),
+					Size: UDim2.fromOffset(142, 66),
 					Position: UDim2.fromOffset(154, 6),
 					BackgroundTransparency: 1,
 					BorderSizePixel: 0,
@@ -389,8 +389,8 @@ export function SettingsPanel() {
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
 					[2]: create("ImageLabel")({
 						Name: "Icon",
-						Size: UDim2.fromOffset(25, 30),
-						Position: UDim2.fromOffset(12, 8),
+						Size: UDim2.fromOffset(34, 36),
+						Position: UDim2.fromOffset(24, 15),
 						BackgroundTransparency: 1,
 						Image: "rbxassetid://98406248182349",
 						ScaleType: Enum.ScaleType.Fit,
@@ -399,11 +399,11 @@ export function SettingsPanel() {
 					}),
 					[3]: create("TextLabel")({
 						Name: "Label",
-						Size: UDim2.fromOffset(58, 30),
-						Position: UDim2.fromOffset(39, 8),
+						Size: UDim2.fromOffset(66, 36),
+						Position: UDim2.fromOffset(66, 15),
 						BackgroundTransparency: 1,
 						Text: "LOW",
-						TextSize: 15,
+						TextSize: 19,
 						FontFace: Theme.fonts.bold,
 						TextColor3: () => graphicsMode() === "Low" ? Color3.fromRGB(35, 38, 48) : Color3.fromRGB(155, 155, 155),
 						ZIndex: 3,
