@@ -39,7 +39,7 @@ export interface ServerEvents {
 	SetAutoRebirthCount: [count: number];
 	SetSoundSettings: [enabled: boolean, sfxVolume: number, musicVolume: number];
 	SetKeepRarity: [rarity: KeepRarity];
-	SetGraphicsMode: [mode: "Low" | "Balanced" | "High"];
+	SetGraphicsMode: [mode: "Low" | "High"];
 	HatchPets: [eggId: string, choice: number, requestToken: number];
 	BuyGemEgg: [offerId: string];
 	SetPetEquipped: [petInstanceId: string, equipped: boolean];
@@ -96,7 +96,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 	SetKeepRarity: (a): a is [KeepRarity] =>
 		a.size() === 1 && typeIs(a[0], "string") &&
 		(a[0] === "All" || PET_RARITY_ORDER.includes(a[0] as (typeof PET_RARITY_ORDER)[number])),
-	SetGraphicsMode: (a): a is ["Low" | "Balanced" | "High"] => a.size() === 1 && (a[0] === "Low" || a[0] === "Balanced" || a[0] === "High"),
+	SetGraphicsMode: (a): a is ["Low" | "High"] => a.size() === 1 && (a[0] === "Low" || a[0] === "High"),
 	Rebirth: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && isRebirthOption(a[0]),
 	HatchPets: (a): a is [string, number, number] => a.size() === 3 && typeIs(a[0], "string") && getEgg(a[0]) !== undefined && typeIs(a[1], "number") && isHatchChoice(a[1]) && typeIs(a[2], "number") && a[2] > 0 && math.floor(a[2]) === a[2],
 	BuyGemEgg: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
