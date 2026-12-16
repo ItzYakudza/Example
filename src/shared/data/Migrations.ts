@@ -1,7 +1,7 @@
 import { RunService } from "@rbxts/services";
 import { DATA_VERSION, PetRecord, PetStack, PlayerData } from "./PlayerData";
 import { bestPetIds, PET_RARITY_ORDER } from "shared/config/Pets";
-import type { PetRarity } from "shared/config/PetCatalog";
+import type { PetRarity } from "shared/config/Pets";
 import { DEFAULT_PLAYER_SETTINGS, isGraphicsMode } from "shared/config/Settings";
 
 function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
