@@ -252,13 +252,11 @@ export const LeaderboardsService = {
 		});
 		lifecycle.every(REFRESH_INTERVAL, () => {
 			for (const definition of BOARD_DEFINITIONS) {
-				const part = boardParts.get(definition.Key);
 				lifecycle.spawn(() => refreshBoard(definition));
 			}
 		});
 		for (const definition of BOARD_DEFINITIONS) {
-			const part = boardParts.get(definition.Key);
-			if (part) lifecycle.spawn(() => refreshBoard(definition, part));
+			lifecycle.spawn(() => refreshBoard(definition));
 		}
 	},
 
