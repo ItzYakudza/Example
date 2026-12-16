@@ -247,7 +247,7 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 		const stat = message.Stat;
 		const value = message.Value;
 		if ((stat !== "Clicks" && stat !== "Rebirths" && stat !== "Gems") ||
-			value === undefined || value !== value || value < 0 || math.floor(value) !== value) {
+			value === undefined || value !== value || value < 0 || value >= math.huge || math.floor(value) !== value) {
 			return makeResult(false, "Invalid statistic value.");
 		}
 
@@ -612,7 +612,7 @@ export const AdminService: ServiceModule = {
 
 		Network.onServerInvoke("AdminSetStat", (actor, targetUserId, stat, value) => {
 			if (getRole(actor.UserId) === "Player" || !canManage(actor.UserId, targetUserId)) return makeResult(false, "Access denied.");
-			if (value !== value || value < 0 || math.floor(value) !== value) return makeResult(false, "Enter a valid non-negative whole number.");
+			if (value !== value || value < 0 || value >= math.huge || math.floor(value) !== value) return makeResult(false, "Enter a valid non-negative whole number.");
 			return executeAction(actor, { Type: "SetStat", TargetUserId: targetUserId, Stat: stat, Value: value, RequestId: "" });
 		});
 
