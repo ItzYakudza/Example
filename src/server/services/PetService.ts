@@ -9,7 +9,7 @@ import {
 	equippedPetLimit, petInventoryLimit, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet,
 	rollPet, rollShiny, rollVariant,
 } from "shared/config/Pets";
-import { PlayerData, PetRecord, PetStack } from "shared/data/PlayerData";
+import { KeepRarity, PlayerData, PetRecord, PetStack } from "shared/data/PlayerData";
 import { flattenPetStacks, groupPetRecords, petStackId, petStackCount } from "shared/data/PetStacks";
 import { PetVisualSnapshot } from "shared/network/Events";
 import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
@@ -123,11 +123,13 @@ function notice(player: Player, message: string) {
  * Rolls `count` pets from `egg` and stores them. The inventory write happens before the caller charges anything,
  * so a missing profile can never cost the player currency without a pet.
  */
-function addRolledPets(player: Player, data: PlayerData, egg: EggDefinition, count: number): PetRecord[] | undefined {
+function addRolledPets(player: Player, data: PlayerData, egg: EggDefinition, count: number, keepRarity: KeepRarity = "All"): PetRecord[] | undefined {
 	const inventory = copyInventory(data.Pets);
 	const added: PetRecord[] = [];
 	for (let i = 0; i < count; i++) {
 		const record = rollRecord(egg);
+		const rarity = getPet(record.PetId)?.Rarity;
+		if (keepRarity !== "All" && (!rarity || rarityRank(rarity) < rarityRank(keepRarity))) continue;
 		inventory.push(record);
 		added.push(record);
 	}
@@ -286,13 +288,19 @@ export const PetService: ServiceModule & {
 			return;
 		}
 
-		const added = addRolledPets(player, data, egg, count);
+		const keepRarity = data.Settings?.KeepRarity ?? "All";
+		const added = addRolledPets(player, data, egg, count, keepRarity);
 		if (!added) {
 			sendHatchResult(player, false, "Purchase failed. Try again.", eggId, requestToken);
 			return;
 		}
 		PlayerDataService.decrement(player, ["Clicks"], cost);
-		sendHatchResult(player, true, count === 1 ? "You got " + describe(added[0]) + "!" : "Hatched " + count + " pets!", eggId, requestToken, added);
+		const resultMessage = added.size() === 0
+			? "No pets matched Keep Rarity. Lower the filter or select All."
+			: count === 1 && added.size() === 1
+				? "You got " + describe(added[0]) + "!"
+				: "Kept " + added.size() + " of " + count + " pets.";
+		sendHatchResult(player, true, resultMessage, eggId, requestToken, added);
 	},
 
 	buyGemEgg(player, offerId) {
