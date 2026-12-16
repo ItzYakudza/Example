@@ -2,6 +2,7 @@ import { RunService } from "@rbxts/services";
 import { DATA_VERSION, PetRecord, PetStack, PlayerData } from "./PlayerData";
 import { bestPetIds, PET_RARITY_ORDER } from "shared/config/Pets";
 import type { PetRarity } from "shared/config/PetCatalog";
+import { DEFAULT_PLAYER_SETTINGS, isGraphicsMode } from "shared/config/Settings";
 
 function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 	return pet.PetId + ":" + (pet.Variant ?? "Normal") + ":" + (pet.Shiny === true ? "S" : "N");
@@ -19,8 +20,8 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 	},
 	[16]: (data) => {
 		const settings = data.Settings as PlayerData["Settings"] & { GraphicsMode?: string };
-		settings.SfxVolume = typeIs(settings.SfxVolume, "number") ? math.clamp(settings.SfxVolume, 0, 1) : 0.8;
-		settings.GraphicsMode = settings.GraphicsMode === "Low" || settings.GraphicsMode === "High" ? settings.GraphicsMode : "High";
+		settings.SfxVolume = typeIs(settings.SfxVolume, "number") ? math.clamp(settings.SfxVolume, 0, 1) : DEFAULT_PLAYER_SETTINGS.SfxVolume;
+		settings.GraphicsMode = isGraphicsMode(settings.GraphicsMode) ? settings.GraphicsMode : DEFAULT_PLAYER_SETTINGS.GraphicsMode;
 	},
 	[15]: (data) => {
 		const raw = (data as unknown as { Settings?: Partial<PlayerData["Settings"]> }).Settings;
@@ -29,12 +30,12 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 		const keepRarity = raw?.KeepRarity;
 		data.Settings = {
 			SoundsEnabled: raw?.SoundsEnabled !== false,
-			SfxVolume: validVolume(raw?.SfxVolume, 0.8),
-			MusicVolume: validVolume(raw?.MusicVolume, 0.2),
+			SfxVolume: validVolume(raw?.SfxVolume, DEFAULT_PLAYER_SETTINGS.SfxVolume),
+			MusicVolume: validVolume(raw?.MusicVolume, DEFAULT_PLAYER_SETTINGS.MusicVolume),
 			KeepRarity: keepRarity === "All" || (keepRarity !== undefined && PET_RARITY_ORDER.includes(keepRarity as PetRarity))
 				? keepRarity as PlayerData["Settings"]["KeepRarity"]
-				: "All",
-			GraphicsMode: "High",
+				: DEFAULT_PLAYER_SETTINGS.KeepRarity,
+			GraphicsMode: DEFAULT_PLAYER_SETTINGS.GraphicsMode,
 		};
 	},
 	[14]: (data) => {
