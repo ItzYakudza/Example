@@ -2,7 +2,7 @@ import { Players, RunService, Workspace } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { Connector } from "shared/Connector";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { PetRecord } from "shared/data/PlayerData";
+import type { PetRecord } from "shared/data/PetStacks";
 import { flattenPetStacks } from "shared/data/PetStacks";
 import { MAX_EQUIPPED_PETS, PET_FOLLOW, PetMovementType, getPet } from "shared/config/Pets";
 import {
