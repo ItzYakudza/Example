@@ -19,7 +19,7 @@ function keysFromInterface(source, name, endMarker) {
 
 function assertKeysRegistered(names, source, label) {
  for (const name of names) {
-  assert.match(source, new RegExp(`\\b${name}\s*:`), `${label} is missing ${name}`);
+  assert.match(source, new RegExp(`\\b${name}\\s*:`), `${label} is missing ${name}`);
  }
 }
 
@@ -27,7 +27,7 @@ test("network contracts keep event interfaces, remote maps and validators aligne
  const events = read("src/shared/network/Events.ts");
  const serverNames = keysFromInterface(events, "ServerEvents", "\n}\n\nexport interface RedeemResult");
  const functionNames = keysFromInterface(events, "Functions", "\n}\n\nexport const CLIENT_EVENTS");
- const remoteMap = section(events, "export const SERVER_EVENTS:", ";\ntype Validator");
+ const remoteMap = section(events, "export const SERVER_EVENTS:", ";\nexport const FUNCTIONS:");
  const functionMap = section(events, "export const FUNCTIONS:", ";\ntype Validator");
  const serverValidators = section(events, "export const SERVER_EVENT_VALIDATORS:", "export const FUNCTION_VALIDATORS:");
  const functionValidators = section(events, "export const FUNCTION_VALIDATORS:", "export const DEFAULT_RATE_LIMIT:");
