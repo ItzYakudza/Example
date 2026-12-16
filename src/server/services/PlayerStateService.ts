@@ -2,7 +2,7 @@
 import { DEFAULT_PLAYER_STATE, PlayerState } from "shared/data/PlayerState";
 import { Network } from "shared/network/Network";
 import { StateAction } from "shared/network/Actions";
-import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
+import { createDataSet } from "shared/data/DataReplication";
 import { deepCopy } from "shared/utils/DeepCopy";
 import { ServiceModule } from "shared/Bootstrap";
 
@@ -14,16 +14,15 @@ export const PlayerStateService: ServiceModule & {
 	remove(player: Player): void;
 	getState(player: Player): PlayerState | undefined;
 	send(player: Player): boolean;
-	set(player: Player, path: Path, value: unknown): boolean;
-	increment(player: Player, path: Path, amount: number): boolean;
+	set(player: Player, key: keyof PlayerState, value: PlayerState[keyof PlayerState]): boolean;
 } = {
 	Id: "PlayerStateService",
 	DEFAULT_STATE: deepCopy(DEFAULT_PLAYER_STATE),
 
 	Init() {
-		// RequestDataSnapshot обрабатывается в PlayerDataService;
-		// state шлём из того же места через sendSnapshot ниже, либо отдельным invoke.
-		// Для простоты: PlayerDataService.RequestDataSnapshot вызывает и state.send.
+		Network.onServer("SetAutoOpen", (player, enabled) => {
+			this.set(player, "AutoOpen", enabled);
+		});
 	},
 
 	PlayerAdded(player: Player) {
@@ -40,7 +39,6 @@ export const PlayerStateService: ServiceModule & {
 
 		const state = deepCopy(DEFAULT_PLAYER_STATE);
 		states.set(player, state);
-		// НЕ шлём Init — клиент запросит снимок
 		return state;
 	},
 
@@ -65,40 +63,20 @@ export const PlayerStateService: ServiceModule & {
 		return true;
 	},
 
-	set(player: Player, path: Path, value: unknown): boolean {
+	set(player: Player, key: keyof PlayerState, value: PlayerState[keyof PlayerState]): boolean {
 		const state = this.getState(player);
-		if (!state) return false;
-		if (!setFromPath(state, path, value)) return false;
+		if (!state || key !== "AutoOpen" || !typeIs(value, "boolean")) return false;
 
-		const action: StateAction = {
-			Type: "Set",
-			Path: path,
-			Value: value,
-		};
+		const oldValue = state[key];
+		if (oldValue === value) return true;
+		state[key] = value;
 
+		const action: StateAction = createDataSet([key], value, oldValue);
 		Network.fireClient("StateUpdate", player, action);
 		return true;
 	},
 
-	increment(player: Player, path: Path, amount: number): boolean {
-		const state = this.getState(player);
-		if (!state) return false;
-
-		const parent = getFromPath<Record<string | number, number>>(state, pathParent(path));
-		const key = pathKey(path);
-
-		if (!parent || typeOf(parent[key]) !== "number") return false;
-
-		parent[key] += amount;
-
-		const action: StateAction = {
-			Type: "Set",
-			Path: path,
-			Value: parent[key],
-		};
-
-		Network.fireClient("StateUpdate", player, action);
-		return true;
+	Destroy() {
+		states.clear();
 	},
 };
-
