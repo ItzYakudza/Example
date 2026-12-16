@@ -5,24 +5,28 @@ import { PlayerDataService } from "./PlayerDataService";
 import { PlayerStateService } from "./PlayerStateService";
 import { ServiceModule } from "shared/Bootstrap";
 import { Signal } from "shared/utils/Signal";
+import { Connector } from "shared/Connector";
 
 /** Сколько секунд сервер ждёт загрузки профиля, пока клиент ждёт снимок. */
 const SNAPSHOT_WAIT = 30;
 
 const sessionReady = new Set<Player>();
-const playtimeThreads = new Map<Player, thread>();
+let lifecycle = new Connector();
+const playtimeScopes = new Map<Player, Connector>();
 
 function startPlaytimeCycle(player: Player) {
-	if (playtimeThreads.has(player)) return;
+	if (playtimeScopes.has(player)) return;
 
-	const thread = task.spawn(() => {
-		while (player.IsDescendantOf(Players)) {
-			task.wait(1);
-			PlayerDataService.increment(player, ["Playtime"], 1);
+	const scope = lifecycle.child();
+	playtimeScopes.set(player, scope);
+	scope.every(1, () => {
+		if (!player.IsDescendantOf(Players)) {
+			scope.dispose();
+			if (playtimeScopes.get(player) === scope) playtimeScopes.delete(player);
+			return;
 		}
+		PlayerDataService.increment(player, ["Playtime"], 1);
 	});
-
-	playtimeThreads.set(player, thread);
 }
 
 /**
@@ -43,6 +47,7 @@ export const PlayerService: ServiceModule & {
 	SessionReady: new Signal<[player: Player]>(),
 
 	Init() {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		// Клиент подключил обработчики и просит снимок data + state.
 		// Профиль грузится в PlayerAdded, поэтому ждём его здесь, а не опрашиваем с клиента.
 		Network.onServerInvoke("RequestDataSnapshot", (player: Player) => {
@@ -80,16 +85,14 @@ export const PlayerService: ServiceModule & {
 	PlayerRemoving(player: Player) {
 		sessionReady.delete(player);
 
-		const existingThread = playtimeThreads.get(player);
-		if (existingThread) {
-			task.cancel(existingThread);
-			playtimeThreads.delete(player);
-		}
+		playtimeScopes.get(player)?.dispose();
+		playtimeScopes.delete(player);
 	},
 
 	Destroy() {
-		for (const [, thread] of playtimeThreads) pcall(() => task.cancel(thread));
-		playtimeThreads.clear();
+		lifecycle.dispose();
+		lifecycle = new Connector();
+		playtimeScopes.clear();
 		sessionReady.clear();
 		this.SessionReady.clear();
 	},
