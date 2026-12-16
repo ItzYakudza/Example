@@ -6,7 +6,7 @@ import { PlayerDataService } from "./PlayerDataService";
 import { PetExistService } from "./PetExistService";
 import {
 	EGGS, EggDefinition, EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, EGG_WORLD_LAYOUT,
-	equippedPetLimit, petInventoryLimit, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet,
+	equippedPetLimit, petInventoryLimit, PET_EGGS_FOLDER, bestPetIds, eggPartName, getEgg, getPet, rarityRank,
 	rollPet, rollShiny, rollVariant,
 } from "shared/config/Pets";
 import { KeepRarity, PlayerData, PetRecord, PetStack } from "shared/data/PlayerData";
