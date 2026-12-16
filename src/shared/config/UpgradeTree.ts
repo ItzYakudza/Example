@@ -1,5 +1,6 @@
-import { PlayerData } from "shared/data/PlayerData";
-import { UPGRADES, getUpgrade, getUpgradeLevel, upgradeCost, UpgradeId } from "shared/config/Upgrades";
+import type { PlayerData } from "shared/data/PlayerData";
+import { UPGRADES, getUpgrade, getUpgradeLevel, upgradeCost } from "shared/config/Upgrades";
+import type { UpgradeId } from "shared/config/Upgrades";
 
 export type UpgradeCategoryId = "Precision" | "Fortune" | "Pets";
 
