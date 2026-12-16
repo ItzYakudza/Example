@@ -1,6 +1,7 @@
 import { tween } from "client/ui/utils/tween";
+import { onFrame } from "client/ui/utils/frameLoop";
 import { cleanup, create, effect, root, source } from "@rbxts/vide";
-import { Players, RunService, UserInputService } from "@rbxts/services";
+import { Players, UserInputService } from "@rbxts/services";
 import { getDevice } from "shared/utils/GetDevice";
 import { UpgradeController } from "client/controllers/UpgradeController";
 import { OverlayController } from "client/controllers/OverlayController";
@@ -1273,11 +1274,11 @@ export function UpgradesPanel() {
 	let disposeMap: (() => void) | undefined;
 	let viewportSizeConnection: RBXScriptConnection | undefined;
 	let mapGeneration = 0;
-	let focusConnection: RBXScriptConnection | undefined;
+	let stopFocusFrame: (() => void) | undefined;
 
 	const cancelFocus = () => {
-		focusConnection?.Disconnect();
-		focusConnection = undefined;
+		stopFocusFrame?.();
+		stopFocusFrame = undefined;
 	};
 
 	const focusNode = (position: Vector2) => {
@@ -1304,7 +1305,7 @@ export function UpgradesPanel() {
 		let elapsed = 0;
 		const duration = 0.38;
 
-		focusConnection = RunService.RenderStepped.Connect((deltaTime) => {
+		stopFocusFrame = onFrame((deltaTime) => {
 			elapsed += deltaTime;
 			const alpha = quintOut(math.clamp(elapsed / duration, 0, 1));
 			panX(startX + (targetX - startX) * alpha);
