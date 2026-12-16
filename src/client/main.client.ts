@@ -20,9 +20,6 @@ for (const child of playerScripts.GetChildren()) removeDefaultCharacterSounds(ch
 // Bootstrap controllers and mount the UI once their listeners are registered.
 const controllersFolder = script.Parent!.WaitForChild("controllers") as Folder;
 const loadTime = Bootstrap.load(controllersFolder);
-const destroyUi = mountApp();
-lifecycle.add(destroyUi);
-print("[Client] UI layer mounted (Vide)");
 
 // Load the authoritative snapshot independently from UI startup.
 const SNAPSHOT_ATTEMPTS = 3;
@@ -39,6 +36,11 @@ lifecycle.spawn(() => {
 	}
 	warn("[Client] RequestDataSnapshot failed — server session not ready in time");
 });
+
+const destroyUi = mountApp();
+lifecycle.add(destroyUi);
+
+print("[Client] UI layer mounted (Vide)");
 
 lifecycle.once(script.Destroying, () => {
 	lifecycle.dispose();
