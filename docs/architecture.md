@@ -59,9 +59,13 @@ Existing Vide UI should continue using Vide `cleanup` for resources created insi
 
 ## Data flow
 
-Server services mutate persisted data through `PlayerDataService.set/increment/decrement/incrementMany`. The service emits `onChanged` after successful mutations. Derived systems such as leaderstats subscribe and filter the paths they need. The client receives typed actions, applies them through the shared path helper and notifies reactive stores.
+Server services mutate persisted data through `PlayerDataService.set/increment/decrement/incrementMany`. The service emits `onChanged` after successful mutations. Derived systems such as leaderstats and leaderboards subscribe and filter the paths they need. Related base-stat and lifetime-total changes are sent in one `DataUpdate` batch. The client applies scalar and array actions through `shared/data/DataReplication` and notifies reactive stores.
 
-`PlayerState` is transient runtime state and remains separate from persisted `PlayerData`. Their controllers and stores share low-level helpers, but keep distinct public APIs and update contracts.
+`PlayerData` is the sole source of truth for saved values, including `Totals`, `OpenedEggs`, currencies, upgrades, settings and pet inventory. Do not copy persisted values into `PlayerState`.
+
+`PlayerState` is a small per-session state shared between the server and owning client, never saved to ProfileStore. It currently stores `AutoOpen`, which is needed by both the hatch controller and server. `PlayerStateService` creates/removes it with the player session; updates use `createDataSet` and the client applies them with `applyDataSet`. `PlayerStateStore` is the reactive UI-facing reader.
+
+`Upgrades.ts` owns each upgrade's ID, economic definition, maximum level and effect formula. `UpgradeTree.ts` owns graph topology, visible tier layout, category parents and hex coordinates. It derives tier targets/costs from `UPGRADES`; eligibility checks are shared helpers, not separate reimplementations in the server and UI.
 
 ## Pet system
 
