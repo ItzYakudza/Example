@@ -1,7 +1,7 @@
 // shared/network/Actions.ts
-import { PlayerData } from "shared/data/PlayerData";
-import { PlayerState } from "shared/data/PlayerState";
-import { Path } from "shared/utils/Path";
+import type { PlayerData } from "shared/data/PlayerData";
+import type { PlayerState } from "shared/data/PlayerState";
+import type { Path } from "shared/utils/Path";
 
 /** Full initial snapshot, sent once when the client joins. */
 export interface DataInit {
