@@ -79,23 +79,20 @@ export const PlayerDataService: ServiceModule & {
 		Network.onServer("SetSoundSettings", (player, soundsEnabled, sfxVolume, musicVolume) => {
 			const data = this.getData(player);
 			if (!data) return;
-			this.set(player, ["Settings"], {
-				...data.Settings,
-				SoundsEnabled: soundsEnabled,
-				SfxVolume: math.clamp(sfxVolume, 0, 1),
-				MusicVolume: math.clamp(musicVolume, 0, 1),
-			});
+			this.set(player, ["Settings", "SoundsEnabled"], soundsEnabled);
+			this.set(player, ["Settings", "SfxVolume"], math.clamp(sfxVolume, 0, 1));
+			this.set(player, ["Settings", "MusicVolume"], math.clamp(musicVolume, 0, 1));
 		});
 		Network.onServer("SetGraphicsMode", (player, graphicsMode) => {
 			if (graphicsMode !== "Low" && graphicsMode !== "Balanced" && graphicsMode !== "High") return;
 			const data = this.getData(player);
 			if (!data) return;
-			this.set(player, ["Settings"], { ...data.Settings, GraphicsMode: graphicsMode });
+			this.set(player, ["Settings", "GraphicsMode"], graphicsMode);
 		});
 		Network.onServer("SetKeepRarity", (player, keepRarity) => {
 			const data = this.getData(player);
 			if (!data) return;
-			this.set(player, ["Settings"], { ...data.Settings, KeepRarity: keepRarity });
+			this.set(player, ["Settings", "KeepRarity"], keepRarity);
 		});
 		Network.onServerInvoke("GetPlayerData", (player, userId) => {
 			// Clients may only request their own profile; never expose another player's full PlayerData.
