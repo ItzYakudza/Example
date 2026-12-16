@@ -6,6 +6,7 @@ import { PlayerService } from "./PlayerService";
 import { PlayerStateService } from "./PlayerStateService";
 import { BigNum } from "shared/utils/BigNum";
 import { formatCompact } from "shared/utils/FormatNumber";
+import { formatTime } from "shared/utils/FormatTime";
 import { DataSet } from "shared/network/Actions";
 
 type BoardKey = "TotalClicks" | "TotalGems" | "Rebirths" | "OpenedEggs" | "Playtime";
@@ -196,10 +197,7 @@ function renderRows(part: Part, entries: Array<{ Name: string; Value: string }>,
 
 function formatBoardValue(key: BoardKey, raw: string): string {
 	if (key === "Playtime") {
-		const seconds = math.max(0, tonumber(raw) ?? 0);
-		const hours = math.floor(seconds / 3600);
-		const minutes = math.floor((seconds % 3600) / 60);
-		return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+		return formatTime(math.max(0, tonumber(raw) ?? 0), { style: "units", trimLeadingZeros: true });
 	}
 	return formatCompact(BigNum.from(raw));
 }
@@ -330,6 +328,11 @@ export const LeaderboardsService = {
 				} else stats.PendingGems = addValue(stats.PendingGems, action.Delta);
 				stats.Dirty = true;
 			} else if (key === "Rebirths" || key === "Playtime") {
+				const data = PlayerDataService.getData(player);
+				if (data) {
+					if (key === "Rebirths") stats.Values.Rebirths = tostring(data.Rebirths);
+					else stats.Values.Playtime = tostring(data.Playtime);
+				}
 				stats.Dirty = true;
 			}
 		}));
