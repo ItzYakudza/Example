@@ -9,6 +9,11 @@ function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 
 /** migrations[n] converts schema n to n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+	[16]: (data) => {
+		const settings = data.Settings as PlayerData["Settings"] & { GraphicsMode?: string };
+		settings.SfxVolume = typeIs(settings.SfxVolume, "number") ? math.clamp(settings.SfxVolume, 0, 1) : 0.8;
+		settings.GraphicsMode = settings.GraphicsMode === "Low" || settings.GraphicsMode === "High" ? settings.GraphicsMode : "Balanced";
+	},
 	[15]: (data) => {
 		const raw = (data as unknown as { Settings?: Partial<PlayerData["Settings"]> }).Settings;
 		const validVolume = (value: unknown, fallback: number) =>
@@ -16,11 +21,12 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 		const keepRarity = raw?.KeepRarity;
 		data.Settings = {
 			SoundsEnabled: raw?.SoundsEnabled !== false,
-			SfxVolume: validVolume(raw?.SfxVolume, 1),
+			SfxVolume: validVolume(raw?.SfxVolume, 0.8),
 			MusicVolume: validVolume(raw?.MusicVolume, 0.2),
 			KeepRarity: keepRarity === "All" || (keepRarity !== undefined && PET_RARITY_ORDER.includes(keepRarity as PetRarity))
 				? keepRarity as PlayerData["Settings"]["KeepRarity"]
 				: "All",
+			GraphicsMode: "Balanced",
 		};
 	},
 	[14]: (data) => {
