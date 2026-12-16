@@ -1,4 +1,4 @@
-import { UserInputService } from "@rbxts/services";
+import { Lighting, Terrain, UserInputService } from "@rbxts/services";
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { SoundController } from "client/controllers/SoundController";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -8,7 +8,7 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import { getAvailablePetRarities } from "shared/config/Pets";
 import type { PetRarity } from "shared/config/PetCatalog";
-import { KeepRarity, PlayerSettings } from "shared/data/PlayerData";
+import { GraphicsMode, KeepRarity, PlayerSettings } from "shared/data/PlayerData";
 import { Network } from "shared/network/Network";
 
 const WHITE = Color3.fromRGB(255, 255, 255);
@@ -143,9 +143,11 @@ export function SettingsPanel() {
 	const sfxVolume = source(1);
 	const musicVolume = source(0.2);
 	const keepRarity = source<KeepRarity>("All");
+	const graphicsMode = source<GraphicsMode>("Balanced");
 
 	let soundSaveGeneration = 0;
 	let raritySaveGeneration = 0;
+	let graphicsSaveGeneration = 0;
 
 	const queueSoundSettingsSave = () => {
 		const generation = ++soundSaveGeneration;
@@ -158,6 +160,27 @@ export function SettingsPanel() {
 			Network.fireServer("SetSoundSettings", soundsEnabled(), sfxVolume(), musicVolume());
 		};
 		task.delay(0.25, send);
+	};
+
+	const queueGraphicsModeSave = (value: GraphicsMode) => {
+		const generation = ++graphicsSaveGeneration;
+		const send = () => {
+			if (generation !== graphicsSaveGeneration) return;
+			if (!PlayerDataStore.isReady()) { task.delay(0.2, send); return; }
+			Network.fireServer("SetGraphicsMode", value);
+		};
+		task.delay(0.1, send);
+	};
+	const applyGraphicsMode = (mode: GraphicsMode) => {
+		Lighting.GlobalShadows = mode !== "Low";
+		Lighting.EnvironmentDiffuseScale = mode === "Low" ? 0.25 : mode === "Balanced" ? 0.65 : 1;
+		Lighting.EnvironmentSpecularScale = mode === "Low" ? 0.2 : mode === "Balanced" ? 0.65 : 1;
+		Terrain.Decoration = mode !== "Low";
+	};
+	const selectGraphicsMode = (mode: GraphicsMode) => {
+		graphicsMode(mode);
+		applyGraphicsMode(mode);
+		queueGraphicsModeSave(mode);
 	};
 
 	const queueKeepRaritySave = (value: KeepRarity) => {
@@ -180,6 +203,8 @@ export function SettingsPanel() {
 		sfxVolume(settings.SfxVolume);
 		musicVolume(settings.MusicVolume);
 		keepRarity(settings.KeepRarity);
+		graphicsMode(settings.GraphicsMode ?? "Balanced");
+		applyGraphicsMode(settings.GraphicsMode ?? "Balanced");
 		SoundController.setEnabled(settings.SoundsEnabled);
 		SoundController.setVolume(settings.SfxVolume);
 		SoundController.setMusicVolume(settings.MusicVolume);
@@ -188,6 +213,7 @@ export function SettingsPanel() {
 	cleanup(() => {
 		soundSaveGeneration++;
 		raritySaveGeneration++;
+		graphicsSaveGeneration++;
 	});
 
 	const changeSfxVolume = (value: number) => {
@@ -222,7 +248,7 @@ export function SettingsPanel() {
 	return Window({
 		name: "SettingsPanel",
 		title: "SETTINGS",
-		size: UDim2.fromOffset(820, 650),
+		size: UDim2.fromOffset(820, 760),
 		visible: open,
 		onClose: () => UiStore.close("settings"),
 		instantClose: UiStore.isInstantClosing("settings"),
@@ -257,8 +283,9 @@ export function SettingsPanel() {
 				position: UDim2.fromOffset(206, 382),
 				anchorPoint: new Vector2(0, 0),
 				gradient: rarityGradient,
-				textColor: () => keepRarity() === "All" ? DARK : WHITE,
+				textColor: () => keepRarity() === "All" ? Color3.fromRGB(40, 40, 40) : WHITE,
 				textSize: 34,
+				textStrokeThickness: 0,
 				onClick: cycleRarity,
 			}),
 			create("TextLabel")({
@@ -271,6 +298,20 @@ export function SettingsPanel() {
 				TextWrapped: true,
 				FontFace: Theme.fonts.bold,
 				TextColor3: MUTED,
+			}),
+ 			settingLabel("GraphicsHeading", "GRAPHICS MODE", UDim2.fromOffset(0, 530), new UDim2(1, 0, 0, 34), 28),
+			create("Frame")({
+				Name: "GraphicsModeSelector",
+				Size: UDim2.fromOffset(660, 76),
+				Position: UDim2.fromOffset(80, 578),
+				BackgroundColor3: DARK,
+				BorderSizePixel: 0,
+				[0]: create("UICorner")({ CornerRadius: new UDim(0, 14) }),
+				[1]: FeatureButton({ name: "GraphicsLow", text: "Low", size: UDim2.fromOffset(216, 70), position: UDim2.fromOffset(2, 3), anchorPoint: new Vector2(0, 0), lipHeight: 0, gradient: () => graphicsMode() === "Low" ? Theme.gradients.green : Theme.gradients.solidWhite, textColor: () => graphicsMode() === "Low" ? WHITE : Color3.fromRGB(40, 40, 40), textSize: 25, textStrokeThickness: 0, onClick: () => selectGraphicsMode("Low") }),
+				[2]: create("Frame")({ Size: UDim2.fromOffset(2, 48), Position: UDim2.fromOffset(219, 14), BackgroundColor3: Color3.fromRGB(115, 125, 155), BorderSizePixel: 0 }),
+				[3]: FeatureButton({ name: "GraphicsBalanced", text: "Balanced", size: UDim2.fromOffset(216, 70), position: UDim2.fromOffset(222, 3), anchorPoint: new Vector2(0, 0), lipHeight: 0, gradient: () => graphicsMode() === "Balanced" ? Theme.gradients.blue : Theme.gradients.solidWhite, textColor: () => graphicsMode() === "Balanced" ? WHITE : Color3.fromRGB(40, 40, 40), textSize: 25, textStrokeThickness: 0, onClick: () => selectGraphicsMode("Balanced") }),
+				[4]: create("Frame")({ Size: UDim2.fromOffset(2, 48), Position: UDim2.fromOffset(439, 14), BackgroundColor3: Color3.fromRGB(115, 125, 155), BorderSizePixel: 0 }),
+				[5]: FeatureButton({ name: "GraphicsHigh", text: "High", size: UDim2.fromOffset(216, 70), position: UDim2.fromOffset(442, 3), anchorPoint: new Vector2(0, 0), lipHeight: 0, gradient: () => graphicsMode() === "High" ? Theme.gradients.red : Theme.gradients.solidWhite, textColor: () => graphicsMode() === "High" ? WHITE : Color3.fromRGB(40, 40, 40), textSize: 25, textStrokeThickness: 0, onClick: () => selectGraphicsMode("High") }),
 			}),
 		],
 	});
