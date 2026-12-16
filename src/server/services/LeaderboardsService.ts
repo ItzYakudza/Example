@@ -36,7 +36,6 @@ const EMPTY_VALUES = (): LeaderboardValues => ({
 const SAVE_INTERVAL = 60;
 const REFRESH_INTERVAL = 60;
 const LEADERBOARD_SIZE = 100;
-const MAX_SCORE = 9_000_000_000_000_000;
 
 const STORE_SUFFIX = RunService.IsStudio() ? "Studio" : "Production";
 const exactStore = DataStoreService.GetDataStore("GlobalLeaderboardValues_" + STORE_SUFFIX + "_v1");
@@ -50,6 +49,7 @@ const orderedStores: Record<BoardKey, OrderedDataStore> = {
 const playerStats = new Map<Player, PlayerStats>();
 let lifecycle = new Connector();
 let boardsFolder: Folder | undefined;
+let closeHandlerBound = false;
 const cachedBoards: LeaderboardSnapshot = { TotalClicks: [], TotalGems: [], Rebirths: [], OpenedEggs: [], Playtime: [] };
 
 function keyFor(player: Player): string {
@@ -60,7 +60,7 @@ function logScore(value: string): number {
 	const number = BigNum.from(value);
 	if (!number.isFinite() || number.isNegative() || number.isZero()) return 0;
 	const logarithm = number.exponent + math.log10(number.mantissa);
-	return math.clamp(math.floor(logarithm * 1_000_000 + 0.5), 1, MAX_SCORE);
+	return math.floor(logarithm * 1_000_000 + 0.5);
 }
 
 function addValue(current: string, amount: number): string {
@@ -255,6 +255,28 @@ export const LeaderboardsService = {
 		});
 		for (const definition of BOARD_DEFINITIONS) {
 			lifecycle.spawn(() => refreshBoard(definition));
+		}
+
+		if (!closeHandlerBound) {
+			game.BindToClose(() => {
+				const playersToSave: Player[] = [];
+				for (const [player, stats] of playerStats) {
+					if (stats.Loaded && stats.Dirty) playersToSave.push(player);
+				}
+
+				let remaining = playersToSave.size();
+				for (const player of playersToSave) {
+					task.spawn(() => {
+						savePlayer(player);
+						remaining--;
+					});
+				}
+
+				const deadline = os.clock() + 25;
+				while (remaining > 0 && os.clock() < deadline) task.wait(0.1);
+				if (remaining > 0) warn(`[Leaderboards] Shutdown save timed out with ${remaining} player(s) remaining.`);
+			});
+			closeHandlerBound = true;
 		}
 	},
 
