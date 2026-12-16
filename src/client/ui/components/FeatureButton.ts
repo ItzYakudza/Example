@@ -46,7 +46,7 @@ export interface FeatureButtonProps {
 	gradient?: ColorSequence | (() => ColorSequence);
 	textColor?: Color3 | (() => Color3);
 	textSize?: number;
-	textStrokeThickness?: number;
+	textStrokeThickness?: number | (() => number);
 	textScaled?: boolean;
 	cornerRadius?: number;
 	layoutOrder?: number;
