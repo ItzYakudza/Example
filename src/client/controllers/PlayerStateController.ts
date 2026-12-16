@@ -57,4 +57,9 @@ export const PlayerStateController: ServiceModule & {
 	isReady(): boolean {
 		return state !== undefined;
 	},
+
+	Destroy() {
+		this.onChanged.clear();
+		state = undefined;
+	},
 };
