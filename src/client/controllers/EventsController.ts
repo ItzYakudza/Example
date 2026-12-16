@@ -19,4 +19,9 @@ export const EventsController: ServiceModule & {
 		Network.onClient("ClickPopup", (amount, auto, crit) => this.onClickPopup.fire(amount, auto, crit));
 	},
 
+	Destroy() {
+		this.onCrit.clear();
+		this.onClickPopup.clear();
+	},
+
 };
