@@ -2,7 +2,8 @@
 import { Network } from "shared/network/Network";
 import { PlayerState } from "shared/data/PlayerState";
 import { StateAction } from "shared/network/Actions";
-import { applyPathUpdate, getFromPath, Path } from "shared/utils/Path";
+import { getFromPath, Path } from "shared/utils/Path";
+import { applyDataSet } from "shared/data/DataReplication";
 import { Signal } from "shared/utils/Signal";
 import { ServiceModule } from "shared/Bootstrap";
 
@@ -35,7 +36,7 @@ export const PlayerStateController: ServiceModule & {
 		// Set до первого Init игнорируем: актуальное состояние придёт в Init
 		if (state === undefined) return;
 
-		const update = applyPathUpdate(state, action.Path, action.Value, action.OldValue);
+		const update = applyDataSet(state, action);
 		if (!update.Applied) return;
 
 		this.onChanged.fire(state, {
