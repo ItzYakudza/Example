@@ -10,6 +10,7 @@ import {
 import { HATCH_BUTTON_COUNT, HatchOption, eggOpenAmount, hatchOptions, isHatchChoice } from "shared/config/EggOpening";
 import { HATCH_PANEL_KEY } from "shared/config/Hatching";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
+import { PlayerStateController } from "client/controllers/PlayerStateController";
 import { PetInventory } from "./PetInventory";
 import { revealPets } from "./PetReveal";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -80,9 +81,17 @@ function hasPetAccess(): boolean {
 	return PlayerDataController.getData() !== undefined;
 }
 
+function setAutoOpen(enabled: boolean) {
+	const serverEnabled = PlayerStateController.getState()?.AutoOpen === true;
+	if (autoHatch() === enabled && serverEnabled === enabled) return;
+	autoHatch(enabled);
+	Network.fireServer("SetAutoOpen", enabled);
+}
+
 function stopAutoHatch() {
 	autoGeneration++;
-	autoHatch(false);
+	if (autoHatch() || PlayerStateController.getState()?.AutoOpen === true) setAutoOpen(false);
+	else autoHatch(false);
 	autoStepTimer?.();
 	autoStepTimer = undefined;
 }
@@ -147,7 +156,7 @@ function startAutoHatch() {
 	}
 	// Start the first hatch immediately; subsequent hatches continue after each reveal.
 	autoGeneration++;
-	autoHatch(true);
+	setAutoOpen(true);
 	autoStep(autoGeneration);
 }
 
@@ -331,6 +340,11 @@ function init() {
 	if (initialized) return;
 	initialized = true;
 	PetInventory.init();
+	lifecycle.own(PlayerStateController.onChanged.connect((_state, action) => {
+		if (action.Type === "Init" || action.Path[0] === "AutoOpen") {
+			autoHatch(PlayerStateController.getState()?.AutoOpen === true);
+		}
+	}));
 	lifecycle.own(Network.onClient("PetHatchResult", onHatchResult));
 
 	lifecycle.connect(UserInputService.InputBegan, (input, processed) => {
