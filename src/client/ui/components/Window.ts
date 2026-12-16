@@ -5,6 +5,7 @@ import { FeatureButton } from "client/ui/components/FeatureButton";
 import { WINDOW_MOTION } from "client/ui/components/WindowMotion";
 import { Theme } from "client/ui/theme/Theme";
 import { UiStore } from "client/ui/stores/UiStore";
+import { SoundController } from "client/controllers/SoundController";
 
 export interface WindowProps {
 	name: string;
@@ -191,10 +192,16 @@ export function Window(props: WindowProps) {
 	});
 
 	const token = {};
+	let soundWasOpen = false;
 	effect(() => {
 		const isOpen = props.visible();
 		const isInstantlyClosed = props.instantClose?.() ?? false;
-		setWindowOpen(token, isOpen && !isInstantlyClosed);
+		const shouldBeOpen = isOpen && !isInstantlyClosed;
+		if (shouldBeOpen !== soundWasOpen && !isInstantlyClosed) {
+			SoundController.play(shouldBeOpen ? "WINDOW_OPEN" : "WINDOW_CLOSE");
+		}
+		soundWasOpen = shouldBeOpen;
+		setWindowOpen(token, shouldBeOpen);
 	});
 
 	cleanup(() => {
