@@ -319,11 +319,13 @@ function buildLabel(entry: BlockEntry, style: OverlayStyle, maxTextWidth: number
 			ApplyStrokeMode: Enum.ApplyStrokeMode.Contextual,
 		}).Parent = label;
 	}
+	let textGradient: UIGradient | undefined;
 	if (gradient !== undefined) {
-		create("UIGradient")({ Color: gradient, Rotation: 90 }).Parent = label;
+		textGradient = create("UIGradient")({ Color: gradient, Rotation: 90 }) as UIGradient;
+		textGradient.Parent = label;
 	}
 	if (options?.rainbow) Rainbow.Apply(label, 0.35);
-	if (options?.textShine) TextShine.Apply(label, 0.48);
+	if (options?.textShine && textGradient) TextShine.Apply(label, textGradient, 0.42);
 	return label;
 }
 
