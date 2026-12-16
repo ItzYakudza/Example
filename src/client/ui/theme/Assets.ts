@@ -28,6 +28,7 @@ export const Assets = {
 	hearth: "rbxassetid://79681314662118",
 	lock: "rbxassetid://118192053021137",
 	calendar: "rbxassetid://106434982638899",
+	settings: "rbxassetid://111137733994379",
 	crit: "rbxassetid://78921645438905",
 	autoRebirth: "rbxassetid://87705587912441",
 	autoClick: "rbxassetid://93927682673344",
