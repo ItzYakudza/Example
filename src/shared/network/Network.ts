@@ -1,5 +1,5 @@
 // shared/network/Network.ts
-import { RunService, ReplicatedStorage } from "@rbxts/services";
+import { Players, RunService, ReplicatedStorage } from "@rbxts/services";
 import { Connector } from "shared/Connector";
 import { allowCall } from "shared/utils/RateLimiter";
 import {
@@ -131,6 +131,7 @@ export const Network = {
 		const limit = RATE_LIMITS[name] ?? DEFAULT_RATE_LIMIT;
 
 		return lifecycle.own(event.OnServerEvent.Connect((player: Player, ...args: unknown[]) => {
+			if (!player.IsDescendantOf(Players)) return;
 			if (!allowCall(player, name, limit)) {
 				if (DEBUG_NETWORK && name !== "Click") warn(`[Network] Rate limit: dropped "${name}" from ${player.Name}`);
 				return;
@@ -139,7 +140,8 @@ export const Network = {
 				warn(`[Network] Dropped invalid "${name}" from ${player.Name}`);
 				return;
 			}
-			callback(player, ...(args as unknown as ServerEvents[K]));
+			const [ok, err] = pcall(() => callback(player, ...(args as unknown as ServerEvents[K])));
+			if (!ok) warn(`[Network] Handler "${name}" failed for ${player.Name}: ${tostring(err)}`);
 		}));
 	},
 
@@ -161,12 +163,18 @@ export const Network = {
 
 		invokeNames.add(name as string);
 		fn.OnServerInvoke = (player: Player, ...args: unknown[]) => {
+			if (!player.IsDescendantOf(Players)) return undefined;
 			if (!allowCall(player, name, limit)) return undefined;
 			if (!validate(args)) {
 				warn(`[Network] Dropped invalid invoke "${name}" from ${player.Name}`);
 				return undefined;
 			}
-			return callback(player, ...(args as unknown as Functions[K]["Args"]));
+			const [ok, result] = pcall(() => callback(player, ...(args as unknown as Functions[K]["Args"])));
+			if (!ok) {
+				warn(`[Network] Invoke "${name}" failed for ${player.Name}: ${tostring(result)}`);
+				return undefined;
+			}
+			return result;
 		};
 	},
 
