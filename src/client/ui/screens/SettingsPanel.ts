@@ -1,0 +1,272 @@
+import { UserInputService } from "@rbxts/services";
+import { cleanup, create, effect, source } from "@rbxts/vide";
+import { SoundController } from "client/controllers/SoundController";
+import { FeatureButton } from "client/ui/components/FeatureButton";
+import { Window } from "client/ui/components/Window";
+import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
+import { UiStore } from "client/ui/stores/UiStore";
+import { Theme } from "client/ui/theme/Theme";
+import { PET_RARITY_ORDER } from "shared/config/Pets";
+import type { PetRarity } from "shared/config/PetCatalog";
+import { KeepRarity, PlayerSettings } from "shared/data/PlayerData";
+import { Network } from "shared/network/Network";
+
+const WHITE = Color3.fromRGB(255, 255, 255);
+const DARK = Color3.fromRGB(28, 31, 57);
+const MUTED = Color3.fromRGB(190, 198, 225);
+
+function settingLabel(name: string, text: string, position: UDim2, size: UDim2, textSize = 26) {
+	return create("TextLabel")({
+		Name: name,
+		Size: size,
+		Position: position,
+		BackgroundTransparency: 1,
+		Text: text,
+		TextSize: textSize,
+		FontFace: Theme.fonts.display,
+		TextColor3: WHITE,
+		TextXAlignment: Enum.TextXAlignment.Left,
+		TextYAlignment: Enum.TextYAlignment.Center,
+		[0]: create("UIStroke")({
+			Color: Theme.colors.textOutline,
+			Thickness: Theme.sizes.textStroke,
+			LineJoinMode: Enum.LineJoinMode.Bevel,
+		}),
+	});
+}
+
+function VolumeSlider(name: string, title: string, y: number, value: () => number, onChanged: (value: number) => void) {
+	let dragging = false;
+	let track!: Frame;
+
+	const updateFromX = (screenX: number) => {
+		if (track.AbsoluteSize.X <= 0) return;
+		const ratio = math.clamp((screenX - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1);
+		onChanged(math.floor(ratio * 100 + 0.5) / 100);
+	};
+
+	const trackInput = create("TextButton")({
+		Name: "Input",
+		Size: UDim2.fromScale(1, 1),
+		BackgroundTransparency: 1,
+		Text: "",
+		AutoButtonColor: false,
+		ZIndex: 5,
+		InputBegan: (input: InputObject) => {
+			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
+			dragging = true;
+			updateFromX(input.Position.X);
+		},
+	});
+
+	track = create("Frame")({
+		Name: name + "Track",
+		Size: new UDim2(1, 0, 0, 24),
+		Position: UDim2.fromOffset(0, 42),
+		BackgroundColor3: DARK,
+		BorderSizePixel: 0,
+		ZIndex: 2,
+		[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+		[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 3 }),
+		[2]: create("Frame")({
+			Name: "Fill",
+			Size: () => UDim2.fromScale(value(), 1),
+			BackgroundColor3: WHITE,
+			BorderSizePixel: 0,
+			ZIndex: 3,
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
+			[1]: create("UIGradient")({ Color: Theme.gradients.blue, Rotation: 0 }),
+		}),
+		[3]: create("Frame")({
+			Name: "Knob",
+			Size: UDim2.fromOffset(30, 30),
+			Position: () => new UDim2(value(), 0, 0.5, 0),
+			AnchorPoint: new Vector2(0.5, 0.5),
+			BackgroundColor3: WHITE,
+			BorderSizePixel: 0,
+			ZIndex: 4,
+			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+			[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 3 }),
+		}),
+		[4]: trackInput,
+	});
+
+	const moveConnection = UserInputService.InputChanged.Connect((input) => {
+		if (!dragging) return;
+		if (input.UserInputType === Enum.UserInputType.MouseMovement || input.UserInputType === Enum.UserInputType.Touch) {
+			updateFromX(input.Position.X);
+		}
+	});
+	const endConnection = UserInputService.InputEnded.Connect((input) => {
+		if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
+			dragging = false;
+		}
+	});
+	cleanup(() => {
+		dragging = false;
+		moveConnection.Disconnect();
+		endConnection.Disconnect();
+	});
+
+	return create("Frame")({
+		Name: name,
+		Size: new UDim2(1, 0, 0, 76),
+		Position: UDim2.fromOffset(0, y),
+		BackgroundTransparency: 1,
+		[0]: settingLabel(name + "Label", title, UDim2.fromOffset(0, 0), new UDim2(0.75, 0, 0, 34), 25),
+		[1]: create("TextLabel")({
+			Name: "Value",
+			Size: new UDim2(0.25, 0, 0, 34),
+			Position: new UDim2(0.75, 0, 0, 0),
+			BackgroundTransparency: 1,
+			Text: () => `${math.floor(value() * 100 + 0.5)}%`,
+			TextSize: 23,
+			FontFace: Theme.fonts.bold,
+			TextColor3: MUTED,
+			TextXAlignment: Enum.TextXAlignment.Right,
+		}),
+		[2]: track,
+	});
+}
+
+function nextKeepRarity(current: KeepRarity): KeepRarity {
+	if (current === "All") return PET_RARITY_ORDER[0] ?? "All";
+	const index = PET_RARITY_ORDER.indexOf(current as PetRarity);
+	return PET_RARITY_ORDER[index + 1] ?? "All";
+}
+
+export function SettingsPanel() {
+	const open = UiStore.isOpen("settings");
+	const savedSettings = PlayerDataStore.get<PlayerSettings>(["Settings"]);
+	const soundsEnabled = source(true);
+	const sfxVolume = source(1);
+	const musicVolume = source(0.2);
+	const keepRarity = source<KeepRarity>("All");
+
+	let soundSaveGeneration = 0;
+	let raritySaveGeneration = 0;
+
+	const queueSoundSettingsSave = () => {
+		const generation = ++soundSaveGeneration;
+		const send = () => {
+			if (generation !== soundSaveGeneration) return;
+			if (!PlayerDataStore.isReady()) {
+				task.delay(0.2, send);
+				return;
+			}
+			Network.fireServer("SetSoundSettings", soundsEnabled(), sfxVolume(), musicVolume());
+		};
+		task.delay(0.25, send);
+	};
+
+	const queueKeepRaritySave = (value: KeepRarity) => {
+		const generation = ++raritySaveGeneration;
+		const send = () => {
+			if (generation !== raritySaveGeneration) return;
+			if (!PlayerDataStore.isReady()) {
+				task.delay(0.2, send);
+				return;
+			}
+			Network.fireServer("SetKeepRarity", value);
+		};
+		task.delay(0.1, send);
+	};
+
+	effect(() => {
+		const settings = savedSettings();
+		if (!settings) return;
+		soundsEnabled(settings.SoundsEnabled);
+		sfxVolume(settings.SfxVolume);
+		musicVolume(settings.MusicVolume);
+		keepRarity(settings.KeepRarity);
+		SoundController.setEnabled(settings.SoundsEnabled);
+		SoundController.setVolume(settings.SfxVolume);
+		SoundController.setMusicVolume(settings.MusicVolume);
+	});
+
+	cleanup(() => {
+		soundSaveGeneration++;
+		raritySaveGeneration++;
+	});
+
+	const changeSfxVolume = (value: number) => {
+		sfxVolume(value);
+		SoundController.setVolume(value);
+		queueSoundSettingsSave();
+	};
+	const changeMusicVolume = (value: number) => {
+		musicVolume(value);
+		SoundController.setMusicVolume(value);
+		queueSoundSettingsSave();
+	};
+	const toggleSounds = () => {
+		const enabled = !soundsEnabled();
+		soundsEnabled(enabled);
+		SoundController.setEnabled(enabled);
+		queueSoundSettingsSave();
+	};
+	const cycleRarity = () => {
+		const next = nextKeepRarity(keepRarity());
+		keepRarity(next);
+		queueKeepRaritySave(next);
+	};
+
+	const rarityText = () => keepRarity() === "All" ? "All" : keepRarity() + "+";
+	const rarityGradient = () => keepRarity() === "All" ? Theme.gradients.solidWhite : Theme.rarity[keepRarity() as PetRarity];
+
+	return Window({
+		name: "SettingsPanel",
+		title: "SETTINGS",
+		size: UDim2.fromOffset(820, 650),
+		visible: open,
+		onClose: () => UiStore.close("settings"),
+		instantClose: UiStore.isInstantClosing("settings"),
+		children: [
+			settingLabel("AudioHeading", "AUDIO", UDim2.fromOffset(0, 0), new UDim2(1, 0, 0, 34), 28),
+			settingLabel("SoundEnabledLabel", "Sound Effects", UDim2.fromOffset(0, 43), new UDim2(0.6, 0, 0, 56), 26),
+			FeatureButton({
+				name: "SoundEnabledToggle",
+				text: () => soundsEnabled() ? "ON" : "OFF",
+				size: UDim2.fromOffset(150, 58),
+				position: UDim2.fromOffset(600, 42),
+				anchorPoint: new Vector2(0, 0),
+				gradient: () => soundsEnabled() ? Theme.gradients.green : Theme.gradients.red,
+				textSize: 30,
+				onClick: toggleSounds,
+			}),
+			VolumeSlider("SfxVolume", "SFX Volume", 116, sfxVolume, changeSfxVolume),
+			VolumeSlider("MusicVolume", "Music Volume", 214, musicVolume, changeMusicVolume),
+			create("Frame")({
+				Name: "SettingsDivider",
+				Size: new UDim2(1, 0, 0, 3),
+				Position: UDim2.fromOffset(0, 316),
+				BackgroundColor3: Color3.fromRGB(120, 130, 170),
+				BackgroundTransparency: 0.35,
+				BorderSizePixel: 0,
+			}),
+			settingLabel("KeepRarityHeading", "KEEP RARITY", UDim2.fromOffset(0, 338), new UDim2(1, 0, 0, 34), 28),
+			FeatureButton({
+				name: "KeepRarityButton",
+				text: rarityText,
+				size: UDim2.fromOffset(360, 72),
+				position: UDim2.fromOffset(206, 382),
+				anchorPoint: new Vector2(0, 0),
+				gradient: rarityGradient,
+				textColor: () => keepRarity() === "All" ? DARK : WHITE,
+				textSize: 34,
+				onClick: cycleRarity,
+			}),
+			create("TextLabel")({
+				Name: "KeepRarityDescription",
+				Size: new UDim2(1, 0, 0, 52),
+				Position: UDim2.fromOffset(0, 468),
+				BackgroundTransparency: 1,
+				Text: "Pets below this rarity are discarded when hatching eggs.",
+				TextSize: 20,
+				TextWrapped: true,
+				FontFace: Theme.fonts.bold,
+				TextColor3: MUTED,
+			}),
+		],
+	});
+}
