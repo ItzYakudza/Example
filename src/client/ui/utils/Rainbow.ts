@@ -1,10 +1,10 @@
-import { RunService } from "@rbxts/services";
+import { onFrame } from "client/ui/utils/frameLoop";
 import { Theme } from "client/ui/theme/Theme";
 
 interface RainbowEffect {
 	gradient: UIGradient;
 	connection: RBXScriptConnection;
-	animationConnection: RBXScriptConnection;
+	stopFrame: () => void;
 	phase: number;
 	speed: number;
 }
@@ -68,11 +68,11 @@ export const Rainbow = {
 			phase: 0,
 			speed: math.max(speed, 0),
 			connection: target.Destroying.Connect(() => this.Stop(target)),
-			animationConnection: undefined!,
+			stopFrame: () => {},
 		};
 
 		updateGradient(effect);
-		effect.animationConnection = RunService.RenderStepped.Connect((deltaTime) => {
+		effect.stopFrame = onFrame((deltaTime) => {
 			effect.phase = (effect.phase + deltaTime * effect.speed) % 1;
 			updateGradient(effect);
 		});
@@ -88,7 +88,7 @@ export const Rainbow = {
 
 		effects.delete(target);
 		effect.connection.Disconnect();
-		effect.animationConnection.Disconnect();
+		effect.stopFrame();
 		effect.gradient.Destroy();
 	},
 
