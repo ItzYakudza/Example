@@ -3,15 +3,11 @@ import { create, mount } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
-import { LeaderboardEntry, LeaderboardKey, LeaderboardSnapshot } from "shared/network/Events";
+import { LEADERBOARDS, LEADERBOARD_KEYS } from "shared/config/Leaderboards";
+import type { LeaderboardKey } from "shared/config/Leaderboards";
+import type { LeaderboardEntry, LeaderboardSnapshot } from "shared/network/Events";
 
-const DEFINITIONS: Record<LeaderboardKey, { Title: string; Color: Color3 }> = {
-	TotalClicks: { Title: "TOTAL CLICKS", Color: Color3.fromRGB(90, 190, 255) },
-	TotalGems: { Title: "TOTAL GEMS", Color: Color3.fromRGB(75, 220, 235) },
-	Rebirths: { Title: "REBIRTHS", Color: Color3.fromRGB(255, 190, 75) },
-	OpenedEggs: { Title: "OPENED EGGS", Color: Color3.fromRGB(190, 125, 255) },
-	Playtime: { Title: "PLAYTIME", Color: Color3.fromRGB(100, 225, 145) },
-};
+const DEFINITIONS = LEADERBOARDS;
 
 const entriesByBoard = new Map<LeaderboardKey, LeaderboardEntry[]>();
 const mountedBoards = new Map<LeaderboardKey, () => void>();
@@ -126,7 +122,7 @@ function renderBoard(key: LeaderboardKey, entries: LeaderboardEntry[]) {
 }
 
 function renderSnapshot(snapshot: LeaderboardSnapshot) {
-	for (const key of ["TotalClicks", "TotalGems", "Rebirths", "OpenedEggs", "Playtime"] as const) {
+	for (const key of LEADERBOARD_KEYS) {
 		renderBoard(key, snapshot[key] ?? []);
 	}
 }
