@@ -1,7 +1,8 @@
 import { ReplicatedStorage, RunService } from "@rbxts/services";
 import { create } from "@rbxts/vide";
 import { PET_MODELS_FOLDER, getPet } from "shared/config/Pets";
-import { PetRecord, PetVariant } from "shared/data/PlayerData";
+import type { PetRecord } from "shared/data/PetStacks";
+import type { PetVariant } from "shared/config/Pets";
 import { Theme } from "client/ui/theme/Theme";
 import { weldModelToPrimaryPart } from "shared/utils/ModelUtils";
 import { registerBillboardStrokeScaling } from "client/ui/utils/BillboardStrokeScale";
