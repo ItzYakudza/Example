@@ -57,10 +57,22 @@ export const Theme = {
 			new ColorSequenceKeypoint(0.5, Color3.fromRGB(125, 235, 255)),
 			new ColorSequenceKeypoint(1, Color3.fromRGB(35, 155, 225)),
 		]),
-		red: new ColorSequence(Color3.fromRGB(255, 125, 125), Color3.fromRGB(205, 35, 45)),
+		red: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(255, 170, 170)),
+			new ColorSequenceKeypoint(0.5, Color3.fromRGB(245, 90, 105)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(195, 35, 55)),
+		]),
 		windowClose: new ColorSequence(Color3.fromRGB(255, 155, 205), Color3.fromRGB(218, 35, 105)),
-		green: new ColorSequence(Color3.fromRGB(155, 255, 105), Color3.fromRGB(35, 175, 45)),
-		blue: new ColorSequence(Color3.fromRGB(74, 214, 255), Color3.fromRGB(20, 153, 204)),
+		green: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(190, 255, 150)),
+			new ColorSequenceKeypoint(0.5, Color3.fromRGB(105, 225, 85)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(35, 155, 55)),
+		]),
+		blue: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(160, 235, 255)),
+			new ColorSequenceKeypoint(0.5, Color3.fromRGB(65, 185, 245)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(25, 105, 205)),
+		]),
 		solidWhite: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
 	},
 	symbols: {
