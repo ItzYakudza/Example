@@ -1,4 +1,4 @@
-import { DataStoreService, Players, Workspace } from "@rbxts/services";
+import { DataStoreService, Players, RunService, Workspace } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { PlayerDataService } from "./PlayerDataService";
@@ -33,13 +33,14 @@ const SAVE_INTERVAL = 60;
 const REFRESH_INTERVAL = 60;
 const MAX_SCORE = 9_000_000_000_000_000;
 
-const exactStore = DataStoreService.GetDataStore("GlobalLeaderboardValues_v1");
+const STORE_SUFFIX = RunService.IsStudio() ? "Studio" : "Production";
+const exactStore = DataStoreService.GetDataStore("GlobalLeaderboardValues_" + STORE_SUFFIX + "_v1");
 const orderedStores: Record<BoardKey, OrderedDataStore> = {
-	TotalClicks: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalClicks_v1"),
-	TotalGems: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalGems_v1"),
-	Rebirths: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_Rebirths_v1"),
-	OpenedEggs: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_OpenedEggs_v1"),
-	Playtime: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_Playtime_v1"),
+	TotalClicks: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalClicks_" + STORE_SUFFIX + "_v1"),
+	TotalGems: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalGems_" + STORE_SUFFIX + "_v1"),
+	Rebirths: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_Rebirths_" + STORE_SUFFIX + "_v1"),
+	OpenedEggs: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_OpenedEggs_" + STORE_SUFFIX + "_v1"),
+	Playtime: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_Playtime_" + STORE_SUFFIX + "_v1"),
 };
 const playerStats = new Map<Player, PlayerStats>();
 let lifecycle = new Connector();
@@ -194,6 +195,10 @@ function formatBoardValue(key: BoardKey, raw: string): string {
 function loadPlayer(player: Player) {
 	const stats = playerStats.get(player);
 	if (!stats) return;
+	if (PlayerDataService.usingMock) {
+		stats.Loaded = true;
+		return;
+	}
 	const [ok, value] = pcall(() => exactStore.GetAsync(keyFor(player)));
 	if (ok && typeIs(value, "table")) {
 		const saved = value as LeaderboardValues;
@@ -219,7 +224,7 @@ function loadPlayer(player: Player) {
 
 function savePlayer(player: Player) {
 	const stats = playerStats.get(player);
-	if (!stats || !stats.Loaded || !stats.Dirty) return;
+	if (!stats || !stats.Loaded || !stats.Dirty || PlayerDataService.usingMock) return;
 	const data = PlayerDataService.getData(player);
 	if (data) {
 		stats.Values.Rebirths = tostring(data.Rebirths);
@@ -243,6 +248,7 @@ function savePlayer(player: Player) {
 }
 
 function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part) {
+	if (PlayerDataService.usingMock) return;
 	const [ok, pages] = pcall(() => orderedStores[definition.Key].GetSortedAsync(false, 10));
 	if (!ok || !pages) return;
 	const entries: Array<{ Name: string; Value: string }> = [];
