@@ -1,4 +1,4 @@
-import { DataStoreService, Players, RunService, Workspace } from "@rbxts/services";
+import { DataStoreService, Players, RunService, UserService, Workspace } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { PlayerDataService } from "./PlayerDataService";
@@ -267,11 +267,8 @@ function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part
 		const online = Players.GetPlayerByUserId(userId);
 		if (online) username = online.Name;
 		else {
-			const [userOk, user] = pcall(() => Players.GetUserByUserIdAsync(userId));
-			if (userOk && user) {
-				const [nameOk, name] = pcall(() => Players.GetNameFromUserIdAsync(user));
-				if (nameOk) username = name;
-			}
+			const [userOk, users] = pcall(() => UserService.GetUserInfosByUserIdsAsync([userId]));
+			if (userOk && users[0]) username = users[0].Username;
 		}
 		entries.push({ Name: username, Value: formatBoardValue(definition.Key, exact) });
 	}
