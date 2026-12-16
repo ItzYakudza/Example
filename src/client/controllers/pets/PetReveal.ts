@@ -1,7 +1,7 @@
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { mount } from "@rbxts/vide";
 import { EGG_WORLD_LAYOUT, EggDefinition, PetDefinition, PetRarity, getPet, rarityRank } from "shared/config/Pets";
-import { PetRecord } from "shared/data/PlayerData";
+import type { PetRecord } from "shared/data/PetStacks";
 import {
 	HATCH_EMPHASIS, HATCH_LAYOUT, HATCH_TEXT, HATCH_TIMING, HATCH_VFX, hatchEffectRarity,
 } from "shared/config/Hatching";
@@ -10,7 +10,7 @@ import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
 import { SoundController } from "client/controllers/SoundController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
-import { KeepRarity, PlayerSettings } from "shared/data/PlayerData";
+import type { KeepRarity, PlayerSettings } from "shared/config/Settings";
 import {
 	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyLook, clearLook, createPetModel, fitToSize, preparePet, setPetFacing,
 } from "./PetVisuals";
