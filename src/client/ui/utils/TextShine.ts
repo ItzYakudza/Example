@@ -2,7 +2,9 @@ import { RunService } from "@rbxts/services";
 
 interface TextShineEffect {
 	gradient: UIGradient;
+	highlight: TextLabel;
 	destroyingConnection: RBXScriptConnection;
+	textConnection: RBXScriptConnection;
 	animationConnection: RBXScriptConnection;
 	phase: number;
 	speed: number;
@@ -10,33 +12,60 @@ interface TextShineEffect {
 
 const effects = new Map<TextLabel, TextShineEffect>();
 const WHITE = Color3.fromRGB(255, 255, 255);
-const SHINE_COLORS = new ColorSequence([
-	new ColorSequenceKeypoint(0, Color3.fromRGB(58, 65, 82)),
-	new ColorSequenceKeypoint(0.39, Color3.fromRGB(58, 65, 82)),
-	new ColorSequenceKeypoint(0.465, Color3.fromRGB(170, 185, 210)),
-	new ColorSequenceKeypoint(0.5, WHITE),
-	new ColorSequenceKeypoint(0.535, Color3.fromRGB(170, 185, 210)),
-	new ColorSequenceKeypoint(0.61, Color3.fromRGB(58, 65, 82)),
-	new ColorSequenceKeypoint(1, Color3.fromRGB(58, 65, 82)),
+
+const BAND_TRANSPARENCY = new NumberSequence([
+	new NumberSequenceKeypoint(0, 1),
+	new NumberSequenceKeypoint(0.39, 1),
+	new NumberSequenceKeypoint(0.46, 0.9),
+	new NumberSequenceKeypoint(0.5, 0.16),
+	new NumberSequenceKeypoint(0.54, 0.9),
+	new NumberSequenceKeypoint(0.61, 1),
+	new NumberSequenceKeypoint(1, 1),
 ]);
 
-/** Sweeps a soft white highlight from left to right across text without changing its base color. */
+/** Sweeps a soft white text layer from left to right, preserving the original text color underneath. */
 export const TextShine = {
 	Apply(target: TextLabel, speed = 0.48): () => void {
 		this.Stop(target);
 
+		const highlight = target.Clone();
+		highlight.Name = "TextShineHighlight";
+		highlight.AutomaticSize = Enum.AutomaticSize.None;
+		highlight.Size = UDim2.fromScale(1, 1);
+		highlight.Position = UDim2.fromScale(0, 0);
+		highlight.AnchorPoint = Vector2.zero;
+		highlight.BackgroundTransparency = 1;
+		highlight.BorderSizePixel = 0;
+		highlight.TextColor3 = WHITE;
+		highlight.TextTransparency = 0.04;
+		highlight.TextStrokeTransparency = 1;
+		highlight.ZIndex = target.ZIndex + 1;
+		highlight.Active = false;
+		highlight.Selectable = false;
+		highlight.Interactable = false;
+
+		for (const child of highlight.GetChildren()) {
+			if (child.IsA("UIGradient") || child.IsA("UIStroke")) child.Destroy();
+		}
+		highlight.Parent = target;
+
 		const gradient = new Instance("UIGradient");
-		gradient.Name = "TextShineGradient";
-		gradient.Color = SHINE_COLORS;
+		gradient.Name = "TextShineMask";
+		gradient.Color = new ColorSequence(WHITE);
+		gradient.Transparency = BAND_TRANSPARENCY;
 		gradient.Rotation = 0;
 		gradient.Offset = new Vector2(-1, 0);
-		gradient.Parent = target;
+		gradient.Parent = highlight;
 
 		const effect: TextShineEffect = {
 			gradient,
+			highlight,
 			phase: 0,
 			speed: math.max(speed, 0),
 			destroyingConnection: target.Destroying.Connect(() => this.Stop(target)),
+			textConnection: target.GetPropertyChangedSignal("Text").Connect(() => {
+				if (highlight.Parent) highlight.Text = target.Text;
+			}),
 			animationConnection: undefined!,
 		};
 		effect.animationConnection = RunService.RenderStepped.Connect(deltaTime => {
@@ -52,8 +81,9 @@ export const TextShine = {
 		if (!effect) return;
 		effects.delete(target);
 		effect.destroyingConnection.Disconnect();
+		effect.textConnection.Disconnect();
 		effect.animationConnection.Disconnect();
-		effect.gradient.Destroy();
+		effect.highlight.Destroy();
 	},
 
 	StopAll(): void {
