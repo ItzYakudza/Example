@@ -97,7 +97,7 @@ export const PlayerDataService: ServiceModule & {
 			this.set(player, ["Settings", "MusicVolume"], math.clamp(musicVolume, 0, 1));
 		});
 		Network.onServer("SetGraphicsMode", (player, graphicsMode) => {
-			if (graphicsMode !== "Low" && graphicsMode !== "Balanced" && graphicsMode !== "High") return;
+			if (graphicsMode !== "Low" && graphicsMode !== "High") return;
 			const data = this.getData(player);
 			if (!data) return;
 			this.set(player, ["Settings", "GraphicsMode"], graphicsMode);
