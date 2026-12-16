@@ -1,4 +1,5 @@
 export type PetRarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
+export type PetVariant = "Normal" | "Gold" | "Rainbow";
 export type PetMovementType = "Walk" | "Flying";
 
 export interface PetDefinition {
