@@ -48,25 +48,12 @@ export const PlayerService: ServiceModule & {
 		Network.onServerInvoke("RequestDataSnapshot", (player: Player) => {
 			// Fast path: the profile and state are already ready, so do not yield.
 			if (!this.isSessionReady(player)) {
-				const readyEvent = new Instance("BindableEvent");
-				const disconnectReady = this.SessionReady.connect((readyPlayer) => {
-					if (readyPlayer === player) readyEvent.Fire();
-				});
-				const removingConnection = Players.PlayerRemoving.Connect((leavingPlayer) => {
-					if (leavingPlayer === player) readyEvent.Fire();
-				});
-
-				// Recheck after subscribing so SessionReady cannot be missed between check and connect.
-				let timeoutThread: thread | undefined;
-				if (!this.isSessionReady(player) && player.IsDescendantOf(Players)) {
-					timeoutThread = task.delay(SNAPSHOT_WAIT, () => readyEvent.Fire());
-					readyEvent.Event.Wait();
-				}
-
-				disconnectReady();
-				removingConnection.Disconnect();
-				if (timeoutThread) task.cancel(timeoutThread);
-				readyEvent.Destroy();
+				// Wait subscribes first, then checks the condition to avoid missing SessionReady.
+				this.SessionReady.Wait(
+					SNAPSHOT_WAIT,
+					(readyPlayer) => readyPlayer === player,
+					() => !this.isSessionReady(player) && player.IsDescendantOf(Players),
+				);
 			}
 
 			if (!player.IsDescendantOf(Players) || !this.isSessionReady(player)) return false;
