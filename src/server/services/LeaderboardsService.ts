@@ -8,9 +8,11 @@ import { BigNum } from "shared/utils/BigNum";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
 import { Network } from "shared/network/Network";
-import { LeaderboardEntry, LeaderboardSnapshot } from "shared/network/Events";
+import { LEADERBOARD_DEFINITIONS } from "shared/config/Leaderboards";
+import type { LeaderboardKey } from "shared/config/Leaderboards";
+import type { LeaderboardEntry, LeaderboardSnapshot } from "shared/network/Events";
 
-type BoardKey = "TotalClicks" | "TotalGems" | "Rebirths" | "OpenedEggs" | "Playtime";
+type BoardKey = LeaderboardKey;
 type LeaderboardValues = Record<BoardKey, string>;
 
 interface PlayerStats {
@@ -19,13 +21,7 @@ interface PlayerStats {
 	Loaded: boolean;
 }
 
-const BOARD_DEFINITIONS: Array<{ Key: BoardKey; Title: string; Color: Color3 }> = [
-	{ Key: "TotalClicks", Title: "TOTAL CLICKS", Color: Color3.fromRGB(90, 190, 255) },
-	{ Key: "TotalGems", Title: "TOTAL GEMS", Color: Color3.fromRGB(75, 220, 235) },
-	{ Key: "Rebirths", Title: "REBIRTHS", Color: Color3.fromRGB(255, 190, 75) },
-	{ Key: "OpenedEggs", Title: "OPENED EGGS", Color: Color3.fromRGB(190, 125, 255) },
-	{ Key: "Playtime", Title: "PLAYTIME", Color: Color3.fromRGB(100, 225, 145) },
-];
+const BOARD_DEFINITIONS = LEADERBOARD_DEFINITIONS;
 const EMPTY_VALUES = (): LeaderboardValues => ({
 	TotalClicks: "0", TotalGems: "0", Rebirths: "0", OpenedEggs: "0", Playtime: "0",
 });
