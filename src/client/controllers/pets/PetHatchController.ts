@@ -11,6 +11,7 @@ import { HATCH_BUTTON_COUNT, HatchOption, eggOpenAmount, hatchOptions, isHatchCh
 import { HATCH_PANEL_KEY } from "shared/config/Hatching";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PlayerStateController } from "client/controllers/PlayerStateController";
+import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
 import { PetInventory } from "./PetInventory";
 import { revealPets } from "./PetReveal";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -29,6 +30,8 @@ const resultPets = source<PetRecord[]>([]);
 const resultMessage = source("");
 const resultVersion = source(0);
 const autoHatch = source(false);
+const autoOpenState = PlayerStateStore.get<boolean>("AutoOpen");
+const isAutoOpen = () => autoOpenState() ?? autoHatch();
 const panelErrorMessage = source("");
 let lifecycle = new Connector();
 let initialized = false;
@@ -215,7 +218,7 @@ function revealHatchedPets(pets: PetRecord[], eggId: string) {
 	for (const id of ownedPetIds) seen.add(id);
 	const [ok, err] = pcall(() =>
 		revealPets(egg, pets, {
-			Fast: autoHatch(), AutoOpen: autoHatch, ToggleAuto: toggleAutoHatch,
+			Fast: isAutoOpen(), AutoOpen: isAutoOpen, ToggleAuto: toggleAutoHatch,
 			IsCancelled: () => generation !== revealGeneration || !lifecycle.isConnected(),
 			IsNew: (record) => {
 				if (seen.has(record.PetId)) return false;
@@ -397,7 +400,7 @@ function createUiProps(): EggBillboardProps {
 		panelOpen,
 		options: () => currentOptions(activeEggId()),
 		errorMessage: panelErrorMessage,
-		autoHatch,
+		autoHatch: isAutoOpen,
 		onHatch: hatch,
 		onToggleAuto: toggleAutoHatch,
 		onOpenPanel: openPanel,
