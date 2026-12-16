@@ -67,7 +67,7 @@ export function Clicks() {
 			outlineThickness: 5,
 			hoverScale: 1.08,
 			pressScale: 0.9,
-			sound: "MAIN_CLICK",
+			sound: "UI_CLICK",
 			content: create("ImageLabel")({
 				Name: "ClickIcon",
 				Size: UDim2.fromOffset(142, 142),
