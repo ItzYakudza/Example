@@ -149,7 +149,7 @@ export function SettingsPanel() {
 	const sfxVolume = source(1);
 	const musicVolume = source(0.2);
 	const keepRarity = source<KeepRarity>("All");
-	const graphicsMode = source<GraphicsMode>("Balanced");
+	const graphicsMode = source<GraphicsMode>("High");
 
 	let soundSaveGeneration = 0;
 	let raritySaveGeneration = 0;
@@ -179,8 +179,8 @@ export function SettingsPanel() {
 	};
 	const applyGraphicsMode = (mode: GraphicsMode) => {
 		Lighting.GlobalShadows = mode !== "Low";
-		Lighting.EnvironmentDiffuseScale = mode === "Low" ? 0.25 : mode === "Balanced" ? 0.65 : 1;
-		Lighting.EnvironmentSpecularScale = mode === "Low" ? 0.2 : mode === "Balanced" ? 0.65 : 1;
+		Lighting.EnvironmentDiffuseScale = mode === "Low" ? 0.25 : 1;
+		Lighting.EnvironmentSpecularScale = mode === "Low" ? 0.2 : 1;
 	};
 	let graphicsIndicator: Frame | undefined;
 	const selectGraphicsMode = (mode: GraphicsMode) => {
@@ -216,7 +216,7 @@ export function SettingsPanel() {
 		sfxVolume(settings.SfxVolume);
 		musicVolume(settings.MusicVolume);
 		keepRarity(settings.KeepRarity);
-		graphicsMode(settings.GraphicsMode ?? "Balanced");
+		graphicsMode(settings.GraphicsMode ?? "High");
 		applyGraphicsMode(settings.GraphicsMode ?? "Balanced");
 		SoundController.setEnabled(settings.SoundsEnabled);
 		SoundController.setVolume(settings.SfxVolume);
