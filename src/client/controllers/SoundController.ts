@@ -1,4 +1,4 @@
-import { ContentProvider, SoundService } from "@rbxts/services";
+import { ContentProvider, SoundService, UserInputService } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { MUSIC_DEFINITION, SOUND_DEFINITIONS, SoundName } from "shared/config/Sounds";
 
@@ -44,6 +44,7 @@ let masterSfxVolume = 1;
 let masterMusicVolume: number = MUSIC_DEFINITION.volume;
 let assetsReady = false;
 let destroyed = false;
+let inputClickConnection: RBXScriptConnection | undefined;
 
 function preload(): void {
 	if (preloadStarted || assetsReady || destroyed) return;
@@ -141,6 +142,12 @@ export const SoundController: ServiceModule & {
 		musicGroup = music;
 
 		createSoundPool(preloadAssets);
+		inputClickConnection?.Disconnect();
+		inputClickConnection = UserInputService.InputBegan.Connect((input) => {
+			if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
+				this.play("UI_CLICK");
+			}
+		});
 	},
 
 	Start() {
@@ -149,6 +156,8 @@ export const SoundController: ServiceModule & {
 
 	Destroy() {
 		destroyed = true;
+		inputClickConnection?.Disconnect();
+		inputClickConnection = undefined;
 		assetsReady = false;
 		preloadStarted = false;
 		preloadGeneration++;
