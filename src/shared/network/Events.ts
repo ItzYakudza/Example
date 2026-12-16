@@ -3,6 +3,8 @@ import { isGraphicsMode } from "shared/config/Settings";
 import type { GraphicsMode, KeepRarity } from "shared/config/Settings";
 import type { PetVariant } from "shared/config/Pets";
 import type { LeaderboardKey } from "shared/config/Leaderboards";
+import type { GamePassId } from "shared/config/Monetization";
+import type { AdminStat } from "shared/config/PlayerStats";
 import { isRebirthOption } from "shared/config/Economy";
 import { isUpgradeCategoryId } from "shared/config/UpgradeTree";
 import { getEgg, PET_RARITY_ORDER } from "shared/config/Pets";
@@ -14,8 +16,8 @@ export interface PetVisualSnapshot { UserId: number; Username: string; Pets: Pet
 export type { LeaderboardKey } from "shared/config/Leaderboards";
 export interface LeaderboardEntry { Name: string; Value: string; }
 export type LeaderboardSnapshot = Record<LeaderboardKey, LeaderboardEntry[]>;
-export type AdminStat = "Clicks" | "Rebirths" | "Gems";
-export type AdminGamePass = "AutoRebirth";
+export type { AdminStat } from "shared/config/PlayerStats";
+export type AdminGamePass = GamePassId;
 export interface AdminResult { Success: boolean; Message: string; }
 export interface AdminPlayerInfo { UserId: number; Name: string; DisplayName: string; IsOnline: boolean; Role: "Owner" | "Admin" | "Player"; Clicks: number; Rebirths: number; Gems: number; MatchRank?: number; }
 
