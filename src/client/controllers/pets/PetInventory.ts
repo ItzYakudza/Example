@@ -1,6 +1,7 @@
 import { source } from "@rbxts/vide";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { PetRecord, PlayerData } from "shared/data/PlayerData";
+import type { PlayerData } from "shared/data/PlayerData";
+import type { PetRecord } from "shared/data/PetStacks";
 import { flattenPetStacks } from "shared/data/PetStacks";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { BASE_EQUIPPED_PETS, BASE_PET_INVENTORY, equippedPetLimit, petInventoryLimit } from "shared/config/Pets";
