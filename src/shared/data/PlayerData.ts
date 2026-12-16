@@ -86,9 +86,10 @@ export interface PlayerData {
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
-<<<<<<< HEAD
 	Version: DATA_VERSION,
 	Playtime: 0,
+	OpenedEggs: 0,
+	Totals: { Clicks: 0, Gems: 0 },
 	Clicks: 0,
 	Gems: 0,
 	Rebirths: 0,
@@ -107,12 +108,11 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	DailyStreak: 0,
 	LastDaily: 0,
 	Pets: [],
-	Settings: { SoundsEnabled: true, SfxVolume: 0.8, MusicVolume: 0.2, KeepRarity: "All", GraphicsMode: "High" },
-=======
-	Version: DATA_VERSION, Playtime: 0, OpenedEggs: 0, Totals: { Clicks: 0, Gems: 0 }, Clicks: 0, Gems: 0, Rebirths: 0, FirstJoin: 0, ClickCount: 0,
-	AutoClick: false, AutoRebirth: { Enabled: false, RebirthCount: 0 }, GamePasses: {}, Receipts: {},
-	Upgrades: {}, TutorialCompleted: false, RedeemedCodes: {}, NextFreeSpin: 0, CritCount: 0,
-	SpinCount: 0, DailyStreak: 0, LastDaily: 0, Pets: [],
-	Settings: { SoundsEnabled: true, SfxVolume: 0.8, MusicVolume: 0.2, KeepRarity: "All", GraphicsMode: "Balanced" },
->>>>>>> 6f8297f2b52adfdb142813d71654acc792ab0d93
+	Settings: {
+		SoundsEnabled: true,
+		SfxVolume: 0.8,
+		MusicVolume: 0.2,
+		KeepRarity: "All",
+		GraphicsMode: "High",
+	},
 };
