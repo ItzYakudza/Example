@@ -1,6 +1,7 @@
 import { RunService } from "@rbxts/services";
 import { DATA_VERSION, PetRecord, PetStack, PlayerData } from "./PlayerData";
-import { bestPetIds } from "shared/config/Pets";
+import { bestPetIds, PET_RARITY_ORDER } from "shared/config/Pets";
+import type { PetRarity } from "shared/config/PetCatalog";
 
 function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 	return pet.PetId + ":" + (pet.Variant ?? "Normal") + ":" + (pet.Shiny === true ? "S" : "N");
@@ -8,6 +9,20 @@ function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 
 /** migrations[n] converts schema n to n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+	[15]: (data) => {
+		const raw = (data as unknown as { Settings?: Partial<PlayerData["Settings"] }).Settings;
+		const validVolume = (value: unknown, fallback: number) =>
+			typeIs(value, "number") && value >= 0 && value <= 1 ? value : fallback;
+		const keepRarity = raw?.KeepRarity;
+		data.Settings = {
+			SoundsEnabled: raw?.SoundsEnabled !== false,
+			SfxVolume: validVolume(raw?.SfxVolume, 1),
+			MusicVolume: validVolume(raw?.MusicVolume, 0.2),
+			KeepRarity: keepRarity === "All" || PET_RARITY_ORDER.includes(keepRarity as PetRarity)
+				? keepRarity
+				: "All",
+		};
+	},
 	[14]: (data) => {
 		const legacy = (data as unknown as { Pets?: PetRecord[] }).Pets ?? [];
 		const stacks = new Map<string, PetStack>();
