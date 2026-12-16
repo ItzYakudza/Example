@@ -68,7 +68,10 @@ export class Signal<A extends unknown[] = []> {
 		}
 
 		if (timeout !== undefined) {
-			timeoutThread = task.delay(math.max(timeout, 0), () => finish());
+			timeoutThread = task.delay(math.max(timeout, 0), () => {
+				timeoutThread = undefined;
+				finish();
+			});
 		}
 
 		if (!settled) {
