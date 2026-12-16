@@ -10,6 +10,20 @@
 - `src/client/ui/components`: reusable UI primitives; `theme/Theme.ts` owns shared tokens and `ui/utils` owns shared interaction helpers.
 - `src/client/ui/stores`: reactive views over controller state. Stores should not mutate controller-owned data.
 
+## Configuration ownership
+
+Keep each feature's shared definitions in one config instead of duplicating literals across data schemas, services, network contracts and UI:
+
+- `config/Pets.ts` owns the pet catalog, pet and egg definitions, rarity, variants, chances, multipliers, limits and pet-related formulas. `data/PlayerData.ts` imports pet types but owns only the persisted inventory shape (`PetStack` / `PetInstance`). Flattened, non-persisted pet views belong in `data/PetStacks.ts`.
+- `config/Settings.ts` owns setting types, allowed options, validation and defaults. `PlayerData.Settings` only references that type; screens and services must use the shared defaults and validators.
+- `config/Upgrades.ts` and `config/UpgradeTree.ts` own upgrade IDs and category IDs. The persisted `UpgradeProgress` type derives its keys from those definitions rather than maintaining a second literal union.
+- `config/PlayerTotals.ts` owns the source-to-lifetime-total mapping and initial total values. `PlayerData.Totals` stores the values; `PlayerDataService` applies positive deltas.
+- `config/PlayerStats.ts` owns the shared leaderstat keys used by the server and admin network contract.
+- `config/Leaderboards.ts` owns leaderboard keys, titles and colors used by both the server publisher and client renderer.
+- Persisted field names and migration history remain in `data/PlayerData.ts` and `data/Migrations.ts`. Do not move persisted defaults or migrations into services.
+
+Import types with `import type` when a module only needs them for typing. This keeps config/data boundaries from creating unnecessary runtime dependency cycles.
+
 ## Bootstrap and dependencies
 
 `Bootstrap` discovers service modules, binds their singleton objects into `DI`, validates the dependency graph and runs lifecycle hooks in topological order. `DependsOn` expresses lifecycle ordering; it is not constructor injection. Prefer direct imports for statically known, typed dependencies. Use `DI.get` only when a dependency genuinely needs to be resolved dynamically by token.
