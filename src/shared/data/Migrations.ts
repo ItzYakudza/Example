@@ -20,7 +20,7 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 	[16]: (data) => {
 		const settings = data.Settings as PlayerData["Settings"] & { GraphicsMode?: string };
 		settings.SfxVolume = typeIs(settings.SfxVolume, "number") ? math.clamp(settings.SfxVolume, 0, 1) : 0.8;
-		settings.GraphicsMode = settings.GraphicsMode === "Low" || settings.GraphicsMode === "High" ? settings.GraphicsMode : "Balanced";
+		settings.GraphicsMode = settings.GraphicsMode === "Low" || settings.GraphicsMode === "High" ? settings.GraphicsMode : "High";
 	},
 	[15]: (data) => {
 		const raw = (data as unknown as { Settings?: Partial<PlayerData["Settings"]> }).Settings;
@@ -34,7 +34,7 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 			KeepRarity: keepRarity === "All" || (keepRarity !== undefined && PET_RARITY_ORDER.includes(keepRarity as PetRarity))
 				? keepRarity as PlayerData["Settings"]["KeepRarity"]
 				: "All",
-			GraphicsMode: "Balanced",
+			GraphicsMode: "High",
 		};
 	},
 	[14]: (data) => {
