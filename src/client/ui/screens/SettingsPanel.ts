@@ -1,4 +1,4 @@
-import { Lighting, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { Lighting, TweenService, UserInputService } from "@rbxts/services";
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { SoundController } from "client/controllers/SoundController";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -179,7 +179,6 @@ export function SettingsPanel() {
 		Lighting.GlobalShadows = mode !== "Low";
 		Lighting.EnvironmentDiffuseScale = mode === "Low" ? 0.25 : mode === "Balanced" ? 0.65 : 1;
 		Lighting.EnvironmentSpecularScale = mode === "Low" ? 0.2 : mode === "Balanced" ? 0.65 : 1;
-		Workspace.Terrain.Decoration = mode !== "Low";
 	};
 	const selectGraphicsMode = (mode: GraphicsMode) => {
 		graphicsMode(mode);
