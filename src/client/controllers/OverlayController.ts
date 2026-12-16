@@ -1,4 +1,5 @@
-import { GuiService, Players, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { GuiService, Players, TweenService, UserInputService, Workspace } from "@rbxts/services";
+import { onFrame } from "client/ui/utils/frameLoop";
 import { create } from "@rbxts/vide";
 import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
@@ -122,7 +123,7 @@ interface Ghost {
 	startedAt: number;
 }
 const ghosts: Ghost[] = [];
-let ghostConnection: RBXScriptConnection | undefined;
+let stopGhostFrame: (() => void) | undefined;
 
 function destroyGhost(ghost: Ghost): void {
 	ghost.holder.Destroy();
@@ -131,8 +132,8 @@ function destroyGhost(ghost: Ghost): void {
 function clearGhosts(): void {
 	for (const ghost of ghosts) destroyGhost(ghost);
 	while (ghosts.size() > 0) ghosts.pop();
-	ghostConnection?.Disconnect();
-	ghostConnection = undefined;
+	stopGhostFrame?.();
+	stopGhostFrame = undefined;
 }
 
 function stepGhosts(): void {
@@ -150,15 +151,15 @@ function stepGhosts(): void {
 		ghost.holder.Rotation = ghost.startTilt + ghost.tiltDirection * CONFIG.ExitTilt * eased;
 	}
 	if (ghosts.size() === 0) {
-		ghostConnection?.Disconnect();
-		ghostConnection = undefined;
+		stopGhostFrame?.();
+	stopGhostFrame = undefined;
 	}
 }
 
 function spawnGhost(holder: Frame, scale: UIScale, tilt: number, tiltDirection: number): void {
 	holder.Interactable = false;
 	ghosts.push({ holder, scale, startScale: scale.Scale, startTilt: tilt, tiltDirection, startedAt: os.clock() });
-	if (!ghostConnection) ghostConnection = RunService.RenderStepped.Connect(stepGhosts);
+	if (!stopGhostFrame) stopGhostFrame = onFrame(stepGhosts);
 }
 
 // ---------------------------------------------------------------------------
@@ -492,7 +493,7 @@ export class OverlayObject {
 	private entries: BlockEntry[] = [];
 	private dynamicText = new Map<string, DynamicTextUpdater>();
 	private readonly bindingConnections: RBXScriptConnection[] = [];
-	private readonly visibleConnections: RBXScriptConnection[] = [];
+	private readonly visibleConnections: Array<() => void> = [];
 	private builder?: OverlayBuilder;
 	private backgroundColor = WHITE;
 	private outlineColor = BLACK;
@@ -502,7 +503,7 @@ export class OverlayObject {
 	private container?: Frame;
 	private uiScale?: UIScale;
 	private shineCleanup?: () => void;
-	private dividerRefreshConnection?: RBXScriptConnection;
+	private stopDividerRefreshFrame?: () => void;
 	private openTween?: Tween;
 	private rotationTween?: Tween;
 	private positionTween?: Tween;
@@ -663,17 +664,17 @@ export class OverlayObject {
 
 	/** Re-measure divider widths after Roblox has recalculated AutomaticSize from updated text. */
 	private scheduleDividerRefresh(): void {
-		if (!this.Template || this.dividerRefreshConnection) return;
+		if (!this.Template || this.stopDividerRefreshFrame) return;
 		let frames = 0;
-		let connection: RBXScriptConnection;
-		connection = RunService.RenderStepped.Connect(() => {
+		let stopFrame: (() => void) | undefined;
+		stopFrame = onFrame(() => {
 			frames++;
 			if (frames < 2) return;
-			connection.Disconnect();
-			if (this.dividerRefreshConnection === connection) this.dividerRefreshConnection = undefined;
+			stopFrame?.();
+			if (this.stopDividerRefreshFrame === stopFrame) this.stopDividerRefreshFrame = undefined;
 			if (!this.destroyed && this.Template) this.refreshDividers();
 		});
-		this.dividerRefreshConnection = connection;
+		this.stopDividerRefreshFrame = stopFrame;
 	}
 
 	public AddBlock(name: string, text = name, options?: OverlayBlockOptions): Frame {
@@ -811,14 +812,14 @@ export class OverlayObject {
 		}
 
 		this.debugState("SHOW_BUILT_HIDDEN");
-		this.visibleConnections.push(RunService.RenderStepped.Connect((deltaTime) => this.step(deltaTime)));
+		this.visibleConnections.push(onFrame((deltaTime) => this.step(deltaTime)));
 		return this;
 	}
 
 	/** `instant` skips the exit animation (used when another tooltip takes over or the source is gone). */
 	public Hide(instant = false): this {
 		this.debugState("HIDE", `instant=${instant}`);
-		for (const connection of this.visibleConnections) connection.Disconnect();
+		for (const stopFrame of this.visibleConnections) stopFrame();
 		while (this.visibleConnections.size() > 0) this.visibleConnections.pop();
 		this.openTween?.Cancel();
 		this.openTween?.Destroy();
@@ -835,8 +836,8 @@ export class OverlayObject {
 		this.positionTween?.Destroy();
 		this.positionTween = undefined;
 		this.positionTweenTarget = undefined;
-		this.dividerRefreshConnection?.Disconnect();
-		this.dividerRefreshConnection = undefined;
+		this.stopDividerRefreshFrame?.();
+		this.stopDividerRefreshFrame = undefined;
 		this.shineCleanup?.();
 		this.shineCleanup = undefined;
 		this.Template?.Destroy();
