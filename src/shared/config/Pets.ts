@@ -38,11 +38,11 @@ for (const pet of PETS) {
 	PETS_BY_NAME.set(string.lower(pet.Name), pet);
 }
 
-export function getCatalogPet(id: string): PetDefinition | undefined {
+export function getPet(id: string): PetDefinition | undefined {
 	return PETS_BY_ID.get(id);
 }
 
-export function getCatalogPetByName(name: string): PetDefinition | undefined {
+export function getPetByName(name: string): PetDefinition | undefined {
 	return PETS_BY_NAME.get(string.lower(name));
 }
 
@@ -177,14 +177,6 @@ for (const egg of EGGS) EGGS_BY_ID.set(egg.Id, egg);
 
 export function getEgg(id: string): EggDefinition | undefined {
 	return EGGS_BY_ID.get(id);
-}
-
-export function getPet(id: string): PetDefinition | undefined {
-	return getCatalogPet(id);
-}
-
-export function getPetByName(name: string): PetDefinition | undefined {
-	return getCatalogPetByName(name);
 }
 
 /** Resolve an egg's ordered name list into centralized pet definitions. */
