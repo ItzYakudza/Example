@@ -343,7 +343,7 @@ function init() {
 	if (initialized) return;
 	initialized = true;
 	PetInventory.init();
-	lifecycle.own(PlayerStateController.onChanged.connect((_state, action) => {
+	lifecycle.add(PlayerStateController.onChanged.connect((_state, action) => {
 		if (action.Type === "Init" || action.Path[0] === "AutoOpen") {
 			autoHatch(PlayerStateController.getState()?.AutoOpen === true);
 		}
