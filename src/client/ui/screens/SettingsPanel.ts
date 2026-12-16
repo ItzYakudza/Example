@@ -289,7 +289,7 @@ export function SettingsPanel() {
 				gradient: rarityGradient,
 				textColor: () => keepRarity() === "All" ? Color3.fromRGB(40, 40, 40) : WHITE,
 				textSize: 34,
-				textStrokeThickness: 0,
+				textStrokeThickness: () => keepRarity() === "All" ? 0 : Theme.sizes.textStrokeStrong,
 				onClick: cycleRarity,
 			}),
 			create("TextLabel")({
