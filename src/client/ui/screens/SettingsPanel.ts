@@ -1,4 +1,4 @@
-import { Lighting, Terrain, UserInputService } from "@rbxts/services";
+import { Lighting, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { SoundController } from "client/controllers/SoundController";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -38,6 +38,7 @@ function settingLabel(name: string, text: string, position: UDim2, size: UDim2, 
 function VolumeSlider(name: string, title: string, y: number, value: () => number, onChanged: (value: number) => void) {
 	let dragging = false;
 	let track!: Frame;
+	let knobScale!: UIScale;
 
 	const updateFromX = (screenX: number) => {
 		if (track.AbsoluteSize.X <= 0) return;
@@ -55,6 +56,7 @@ function VolumeSlider(name: string, title: string, y: number, value: () => numbe
 		InputBegan: (input: InputObject) => {
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			dragging = true;
+			TweenService.Create(knobScale, new TweenInfo(0.1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1.18 }).Play();
 			updateFromX(input.Position.X);
 		},
 	});
@@ -87,6 +89,7 @@ function VolumeSlider(name: string, title: string, y: number, value: () => numbe
 			ZIndex: 4,
 			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 3 }),
+			[2]: (knobScale = create("UIScale")({ Scale: 1 }) as UIScale),
 		}),
 		[4]: trackInput,
 	});
@@ -100,6 +103,7 @@ function VolumeSlider(name: string, title: string, y: number, value: () => numbe
 	const endConnection = UserInputService.InputEnded.Connect((input) => {
 		if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
 			dragging = false;
+			TweenService.Create(knobScale, new TweenInfo(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 }).Play();
 		}
 	});
 	cleanup(() => {
@@ -175,7 +179,7 @@ export function SettingsPanel() {
 		Lighting.GlobalShadows = mode !== "Low";
 		Lighting.EnvironmentDiffuseScale = mode === "Low" ? 0.25 : mode === "Balanced" ? 0.65 : 1;
 		Lighting.EnvironmentSpecularScale = mode === "Low" ? 0.2 : mode === "Balanced" ? 0.65 : 1;
-		Terrain.Decoration = mode !== "Low";
+		Workspace.Terrain.Decoration = mode !== "Low";
 	};
 	const selectGraphicsMode = (mode: GraphicsMode) => {
 		graphicsMode(mode);
