@@ -1,4 +1,5 @@
-import { Lighting, TweenService, UserInputService } from "@rbxts/services";
+import { Lighting, UserInputService } from "@rbxts/services";
+import { Connector } from "shared/Connector";
 import { cleanup, create, effect, source } from "@rbxts/vide";
 import { SoundController } from "client/controllers/SoundController";
 import { FeatureButton } from "client/ui/components/FeatureButton";
@@ -36,6 +37,7 @@ function settingLabel(name: string, text: string, position: UDim2, size: UDim2, 
 }
 
 function VolumeSlider(name: string, title: string, y: number, value: () => number, onChanged: (value: number) => void) {
+	const lifecycle = new Connector();
 	let dragging = false;
 	let track!: Frame;
 	let knobScale!: UIScale;
@@ -56,7 +58,7 @@ function VolumeSlider(name: string, title: string, y: number, value: () => numbe
 		InputBegan: (input: InputObject) => {
 			if (input.UserInputType !== Enum.UserInputType.MouseButton1 && input.UserInputType !== Enum.UserInputType.Touch) return;
 			dragging = true;
-			TweenService.Create(knobScale, new TweenInfo(0.1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1.18 }).Play();
+			lifecycle.tween(knobScale, new TweenInfo(0.1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1.18 });
 			updateFromX(input.Position.X);
 		},
 	});
@@ -94,22 +96,21 @@ function VolumeSlider(name: string, title: string, y: number, value: () => numbe
 		[4]: trackInput,
 	});
 
-	const moveConnection = UserInputService.InputChanged.Connect((input) => {
+	lifecycle.connect(UserInputService.InputChanged, (input) => {
 		if (!dragging) return;
 		if (input.UserInputType === Enum.UserInputType.MouseMovement || input.UserInputType === Enum.UserInputType.Touch) {
 			updateFromX(input.Position.X);
 		}
 	});
-	const endConnection = UserInputService.InputEnded.Connect((input) => {
+	lifecycle.connect(UserInputService.InputEnded, (input) => {
 		if (input.UserInputType === Enum.UserInputType.MouseButton1 || input.UserInputType === Enum.UserInputType.Touch) {
 			dragging = false;
-			TweenService.Create(knobScale, new TweenInfo(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 }).Play();
+			lifecycle.tween(knobScale, new TweenInfo(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale: 1 });
 		}
 	});
 	cleanup(() => {
 		dragging = false;
-		moveConnection.Disconnect();
-		endConnection.Disconnect();
+		lifecycle.dispose();
 	});
 
 	return create("Frame")({
@@ -141,6 +142,7 @@ function nextKeepRarity(current: KeepRarity): KeepRarity {
 }
 
 export function SettingsPanel() {
+	const lifecycle = new Connector();
 	const open = UiStore.isOpen("settings");
 	const savedSettings = PlayerDataStore.get<PlayerSettings>(["Settings"]);
 	const soundsEnabled = source(true);
@@ -158,22 +160,22 @@ export function SettingsPanel() {
 		const send = () => {
 			if (generation !== soundSaveGeneration) return;
 			if (!PlayerDataStore.isReady()) {
-				task.delay(0.2, send);
+				lifecycle.delay(0.2, send);
 				return;
 			}
 			Network.fireServer("SetSoundSettings", soundsEnabled(), sfxVolume(), musicVolume());
 		};
-		task.delay(0.25, send);
+		lifecycle.delay(0.25, send);
 	};
 
 	const queueGraphicsModeSave = (value: GraphicsMode) => {
 		const generation = ++graphicsSaveGeneration;
 		const send = () => {
 			if (generation !== graphicsSaveGeneration) return;
-			if (!PlayerDataStore.isReady()) { task.delay(0.2, send); return; }
+			if (!PlayerDataStore.isReady()) { lifecycle.delay(0.2, send); return; }
 			Network.fireServer("SetGraphicsMode", value);
 		};
-		task.delay(0.1, send);
+		lifecycle.delay(0.1, send);
 	};
 	const applyGraphicsMode = (mode: GraphicsMode) => {
 		Lighting.GlobalShadows = mode !== "Low";
@@ -191,12 +193,12 @@ export function SettingsPanel() {
 		const send = () => {
 			if (generation !== raritySaveGeneration) return;
 			if (!PlayerDataStore.isReady()) {
-				task.delay(0.2, send);
+				lifecycle.delay(0.2, send);
 				return;
 			}
 			Network.fireServer("SetKeepRarity", value);
 		};
-		task.delay(0.1, send);
+		lifecycle.delay(0.1, send);
 	};
 
 	effect(() => {
@@ -214,6 +216,7 @@ export function SettingsPanel() {
 	});
 
 	cleanup(() => {
+		lifecycle.dispose();
 		soundSaveGeneration++;
 		raritySaveGeneration++;
 		graphicsSaveGeneration++;
