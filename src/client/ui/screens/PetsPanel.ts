@@ -332,6 +332,7 @@ export function PetsPanel() {
 
 	effect(() => {
 		if (!open()) {
+			closeContextMenu();
 			contextPetId(undefined);
 			confirmKey("");
 			actionMode("Equip");
