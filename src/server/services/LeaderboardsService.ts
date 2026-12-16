@@ -138,7 +138,7 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 function renderRows(part: Part, entries: Array<{ Name: string; Value: string }>, color: Color3) {
 	const surface = part.FindFirstChild("LeaderboardSurface") as SurfaceGui | undefined;
 	const root = surface?.FindFirstChild("Root") as Frame | undefined;
-	const rows = root?.FindFirstChild("Rows") as Frame | undefined;
+	const rows = root?.FindFirstChild("Rows") as ScrollingFrame | undefined;
 	if (!rows) return;
 	for (const child of rows.GetChildren()) {
 		if (!child.IsA("UIListLayout")) child.Destroy();
@@ -209,6 +209,7 @@ function loadPlayer(player: Player) {
 	if (!stats) return;
 	if (PlayerDataService.usingMock) {
 		stats.Loaded = true;
+		syncPlayerState(player, stats);
 		return;
 	}
 	const [ok, value] = pcall(() => exactStore.GetAsync(keyFor(player)));
