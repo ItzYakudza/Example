@@ -316,8 +316,8 @@ export function SettingsPanel() {
 				[1]: create("UIStroke")({ Color: Color3.fromRGB(85, 85, 85), Thickness: 2 }),
 				[2]: create("TextButton")({
 					Name: "GraphicsHigh",
-					Size: UDim2.fromOffset(103, 47),
-					Position: UDim2.fromOffset(4, 6),
+					Size: UDim2.fromOffset(105, 53),
+					Position: UDim2.fromOffset(4, 5),
 					BackgroundColor3: WHITE,
 					BackgroundTransparency: () => graphicsMode() === "Low" ? 1 : 0,
 					BorderSizePixel: 0,
@@ -328,7 +328,7 @@ export function SettingsPanel() {
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
 					[1]: create("UIGradient")({
 						Color: Theme.gradients.gloss,
-						Rotation: 90,
+						Rotation: 0,
 						Enabled: () => graphicsMode() !== "Low",
 					}),
 					[2]: create("TextLabel")({
@@ -356,8 +356,8 @@ export function SettingsPanel() {
 				}),
 				[3]: create("TextButton")({
 					Name: "GraphicsLow",
-					Size: UDim2.fromOffset(103, 47),
-					Position: UDim2.fromOffset(118, 6),
+					Size: UDim2.fromOffset(105, 53),
+					Position: UDim2.fromOffset(116, 5),
 					BackgroundColor3: WHITE,
 					BackgroundTransparency: () => graphicsMode() === "Low" ? 0 : 1,
 					BorderSizePixel: 0,
@@ -368,7 +368,7 @@ export function SettingsPanel() {
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
 					[1]: create("UIGradient")({
 						Color: Theme.gradients.gloss,
-						Rotation: 90,
+						Rotation: 0,
 						Enabled: () => graphicsMode() === "Low",
 					}),
 					[2]: create("TextLabel")({
