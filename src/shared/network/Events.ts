@@ -1,4 +1,4 @@
-import { KeepRarity, PlayerData, PetRecord, PetVariant } from "shared/data/PlayerData";
+import type { KeepRarity, PlayerData, PetRecord, PetVariant } from "shared/data/PlayerData";
 import { isRebirthOption } from "shared/config/Economy";
 import { isUpgradeCategoryId } from "shared/config/UpgradeTree";
 import { getEgg, PET_RARITY_ORDER } from "shared/config/Pets";
