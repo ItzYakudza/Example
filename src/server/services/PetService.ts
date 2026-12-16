@@ -123,21 +123,29 @@ function notice(player: Player, message: string) {
  * Rolls `count` pets from `egg` and stores them. The inventory write happens before the caller charges anything,
  * so a missing profile can never cost the player currency without a pet.
  */
-function addRolledPets(player: Player, data: PlayerData, egg: EggDefinition, count: number, keepRarity: KeepRarity = "All"): PetRecord[] | undefined {
+function addRolledPets(
+	player: Player,
+	data: PlayerData,
+	egg: EggDefinition,
+	count: number,
+	keepRarity: KeepRarity = "All",
+): { Rolled: PetRecord[]; Kept: PetRecord[] } | undefined {
 	const inventory = copyInventory(data.Pets);
-	const added: PetRecord[] = [];
+	const rolled: PetRecord[] = [];
+	const kept: PetRecord[] = [];
 	for (let i = 0; i < count; i++) {
 		const record = rollRecord(egg);
+		rolled.push(record);
 		const rarity = getPet(record.PetId)?.Rarity;
 		if (keepRarity !== "All" && (!rarity || rarityRank(rarity) < rarityRank(keepRarity))) continue;
 		inventory.push(record);
-		added.push(record);
+		kept.push(record);
 	}
 	if (!saveInventory(player, inventory)) return undefined;
-	for (const pet of added) {
+	for (const pet of kept) {
 		if (!PetExistService.register(pet)) warn("[PetService] Pet Exist registration pending for " + pet.Id);
 	}
-	return added;
+	return { Rolled: rolled, Kept: kept };
 }
 
 // ---------------------------------------------------------------------------
@@ -295,12 +303,13 @@ export const PetService: ServiceModule & {
 			return;
 		}
 		PlayerDataService.decrement(player, ["Clicks"], cost);
-		const resultMessage = added.size() === 0
+		const resultMessage = added.Kept.size() === 0
 			? "No pets matched Keep Rarity. Lower the filter or select All."
-			: count === 1 && added.size() === 1
-				? "You got " + describe(added[0]) + "!"
-				: "Kept " + added.size() + " of " + count + " pets.";
-		sendHatchResult(player, true, resultMessage, eggId, requestToken, added);
+			: count === 1 && added.Kept.size() === 1
+				? "You got " + describe(added.Kept[0]) + "!"
+				: "Kept " + added.Kept.size() + " of " + count + " pets.";
+		// Send every rolled pet for the reveal; only Kept pets were written to inventory.
+		sendHatchResult(player, true, resultMessage, eggId, requestToken, added.Rolled);
 	},
 
 	buyGemEgg(player, offerId) {
@@ -331,7 +340,7 @@ export const PetService: ServiceModule & {
 			"ShopPurchaseResult",
 			player,
 			true,
-			added.size() === 0 ? "Pet discarded by Keep Rarity filter." : "You received " + describe(added[0]) + "!",
+			added.Kept.size() === 0 ? "Pet discarded by Keep Rarity filter." : "You received " + describe(added.Kept[0]) + "!",
 		);
 	},
 
