@@ -8,29 +8,6 @@ import { UserInputService } from "@rbxts/services";
 import { UiStore } from "client/ui/stores/UiStore";
 
 let lifecycle = new Connector();
-let pendingInventoryToggles = 0;
-let processingInventoryToggles = false;
-
-function requestInventoryToggle(toggle: () => void) {
-	if (!UiStore.isTransitioning()) {
-		toggle();
-		return;
-	}
-
-	pendingInventoryToggles++;
-	if (processingInventoryToggles) return;
-	processingInventoryToggles = true;
-
-	lifecycle.spawn(() => {
-		while (pendingInventoryToggles > 0 && lifecycle.isConnected()) {
-			while (UiStore.isTransitioning() && lifecycle.isConnected()) task.wait();
-			if (!lifecycle.isConnected()) break;
-			pendingInventoryToggles--;
-			toggle();
-		}
-		processingInventoryToggles = false;
-	});
-}
 
 export const PetController: ServiceModule & {
 	pets: typeof PetInventory.pets;
@@ -90,7 +67,12 @@ export const PetController: ServiceModule & {
 		lifecycle.connect(UserInputService.InputBegan, (input) => {
 			if (input.KeyCode !== Enum.KeyCode.F) return;
 			if (UserInputService.GetFocusedTextBox()) return;
-			requestInventoryToggle(() => this.toggleInventory());
+
+			// Ignore the key while another modal is active or transitioning; never queue it.
+			if (UiStore.isTransitioning()) return;
+			if (PetHatchController.panelOpen() || PetHatchController.busy() || PetHatchController.revealing()) return;
+
+			this.toggleInventory();
 		});
 		PetHatchController.init();
 		PetFollowerController.init();
@@ -103,8 +85,6 @@ export const PetController: ServiceModule & {
 	Destroy() {
 		lifecycle.dispose();
 		lifecycle = new Connector();
-		pendingInventoryToggles = 0;
-		processingInventoryToggles = false;
 		PetHatchController.destroy();
 		PetFollowerController.destroy();
 		PetInventory.destroy();
