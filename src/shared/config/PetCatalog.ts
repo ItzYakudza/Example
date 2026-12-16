@@ -1,5 +1,3 @@
-import { PetVariant } from "shared/data/PlayerData";
-
 export type PetRarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
 export type PetMovementType = "Walk" | "Flying";
 
@@ -10,7 +8,6 @@ export interface PetDefinition {
 	Multiplier: number;
 	Icon?: string;
 	Movement: PetMovementType;
-	DefaultVariant?: PetVariant;
 }
 
 /** The single source of truth for every pet available in the game. Eggs reference these names. */
