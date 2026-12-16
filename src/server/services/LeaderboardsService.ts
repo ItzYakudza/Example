@@ -200,7 +200,11 @@ function loadPlayer(player: Player) {
 		return;
 	}
 	const [ok, value] = pcall(() => exactStore.GetAsync(keyFor(player)));
-	if (ok && typeIs(value, "table")) {
+	if (!ok) {
+		warn("[Leaderboards] Failed to load " + player.Name + ": " + tostring(value));
+		return;
+	}
+	if (typeIs(value, "table")) {
 		const saved = value as LeaderboardValues;
 		for (const definition of BOARD_DEFINITIONS) {
 			const raw = saved[definition.Key];
@@ -322,7 +326,10 @@ export const LeaderboardsService = {
 			boardParts.set(definition.Key, part);
 		}
 		lifecycle.every(SAVE_INTERVAL, () => {
-			for (const [player] of playerStats) lifecycle.spawn(() => savePlayer(player));
+			for (const [player, stats] of playerStats) {
+			if (stats.Loaded) lifecycle.spawn(() => savePlayer(player));
+			else lifecycle.spawn(() => loadPlayer(player));
+		}
 		});
 		lifecycle.every(REFRESH_INTERVAL, () => {
 			for (const definition of BOARD_DEFINITIONS) {
