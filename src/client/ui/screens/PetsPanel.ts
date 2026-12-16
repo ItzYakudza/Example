@@ -878,7 +878,7 @@ export function PetsPanel() {
 	});
 	// A hidden pet window must not leave its search box focused and swallow global hotkeys.
 	effect(() => {
-		if (!open() && searchBox.IsFocused) searchBox.ReleaseFocus();
+		if (!open() && searchBox.IsFocused()) searchBox.ReleaseFocus();
 	});
 
 	function bindToolbarHint(target: GuiObject, title: string) {
