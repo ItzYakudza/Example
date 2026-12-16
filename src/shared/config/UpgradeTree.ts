@@ -1,5 +1,5 @@
 import type { PlayerData } from "shared/data/PlayerData";
-import { UPGRADES, getUpgrade, getUpgradeLevel, upgradeCost } from "shared/config/Upgrades";
+import { UPGRADES, getUpgrade, upgradeCost } from "shared/config/Upgrades";
 import type { UpgradeId } from "shared/config/Upgrades";
 
 export type UpgradeCategoryId = "Precision" | "Fortune" | "Pets";
@@ -262,16 +262,43 @@ export function getUpgradeNodeLocation(id: string): UpgradeNodeLocation | undefi
 	return undefined;
 }
 
+function progressLevel(upgrades: PlayerData["Upgrades"], id: UpgradeId): number {
+	return (upgrades as Record<string, number | undefined>)[id] ?? 0;
+}
+
+/** One source of truth for whether a node's required upgrade tier has been reached. */
+function isNodePurchasedFromProgress(node: UpgradeTreeNode, upgrades: PlayerData["Upgrades"]): boolean {
+	if (node.Type === "Category") {
+		const parent = node.Parent ? getUpgradeNode(node.Parent) : undefined;
+		return parent !== undefined && isNodePurchasedFromProgress(parent, upgrades);
+	}
+	if (!node.UpgradeId || node.TargetLevel === undefined) return false;
+	return progressLevel(upgrades, node.UpgradeId) >= node.TargetLevel;
+}
+
+/** True when this node is the next available tier for its upgrade. */
+function isUpgradeTierAvailable(node: UpgradeTreeNode, upgrades: PlayerData["Upgrades"]): boolean {
+	if (node.Type !== "Upgrade" || !node.UpgradeId || !node.Level || !node.TargetLevel) return false;
+	const def = getUpgrade(node.UpgradeId);
+	if (!def) return false;
+	const targets = upgradeTierTargets(def.MaxLevel, def.TierCount);
+	const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
+	return (
+		previousTarget !== undefined &&
+		node.TargetLevel === targets[node.Level - 1] &&
+		progressLevel(upgrades, node.UpgradeId) >= previousTarget &&
+		progressLevel(upgrades, node.UpgradeId) < node.TargetLevel
+	);
+}
+
 export function isCategoryPurchased(data: PlayerData, id: UpgradeCategoryId): boolean {
 	const category = getUpgradeCategory(id);
 	const parent = category ? getUpgradeNode(category.Parent) : undefined;
-	return parent !== undefined && isUpgradeNodePurchased(data, parent);
+	return parent !== undefined && isNodePurchasedFromProgress(parent, data.Upgrades);
 }
 
 export function isUpgradeNodePurchased(data: PlayerData, node: UpgradeTreeNode): boolean {
-	if (node.Type === "Category") return isCategoryPurchased(data, node.Id as UpgradeCategoryId);
-	if (!node.UpgradeId || !node.Level || !node.TargetLevel) return false;
-	return getUpgradeLevel(data, node.UpgradeId) >= node.TargetLevel;
+	return isNodePurchasedFromProgress(node, data.Upgrades);
 }
 
 export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
@@ -280,24 +307,14 @@ export function canAccessUpgradeNode(data: PlayerData, id: string): boolean {
 	const node = location.Node;
 	if (location.Category && !isCategoryPurchased(data, location.Category)) return false;
 	if (node.Type === "Category") {
-		const parent = getUpgradeNode(node.Parent!);
-		return parent !== undefined && isUpgradeNodePurchased(data, parent);
+		const parent = node.Parent ? getUpgradeNode(node.Parent) : undefined;
+		return parent !== undefined && isNodePurchasedFromProgress(parent, data.Upgrades);
 	}
-	if (!node.UpgradeId || !node.Level || !node.TargetLevel) return false;
 	if (node.Parent) {
 		const parent = getUpgradeNode(node.Parent);
-		if (!parent || !isUpgradeNodePurchased(data, parent)) return false;
+		if (!parent || !isNodePurchasedFromProgress(parent, data.Upgrades)) return false;
 	}
-	const targets = upgradeTierTargets(getUpgrade(node.UpgradeId)!.MaxLevel, getUpgrade(node.UpgradeId)!.TierCount);
-	const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
-	const currentLevel = getUpgradeLevel(data, node.UpgradeId);
-	const targetLevel = node.TargetLevel ?? targets[node.Level - 1];
-	return (
-		previousTarget !== undefined &&
-		targetLevel !== undefined &&
-		currentLevel >= previousTarget &&
-		currentLevel < targetLevel
-	);
+	return isUpgradeTierAvailable(node, data.Upgrades);
 }
 
 /** Counts immediately purchasable nodes in the main map and unlocked category maps. */
@@ -306,58 +323,39 @@ export function countAffordableUpgradeNodes(
 	gems: number,
 	categoryFilter?: UpgradeCategoryId,
 ): number {
-	const isPurchased = (node: UpgradeTreeNode): boolean => {
-		if (node.Type === "Category") {
-			const parent = node.Parent ? getUpgradeNode(node.Parent) : undefined;
-			return parent !== undefined && isPurchased(parent);
+	const canPurchase = (node: UpgradeTreeNode): boolean => {
+		if (!isUpgradeTierAvailable(node, upgrades)) return false;
+		const def = node.UpgradeId ? getUpgrade(node.UpgradeId) : undefined;
+		if (!def || gems < upgradeTierCost(def, node.Level!, progressLevel(upgrades, def.Id))) return false;
+		if (node.Parent) {
+			const parent = getUpgradeNode(node.Parent);
+			if (!parent || !isNodePurchasedFromProgress(parent, upgrades)) return false;
 		}
-		if (!node.UpgradeId || !node.Level) return false;
-		return (
-			((upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0) >=
-(node.TargetLevel ?? node.Level)
-);
-};
-const canPurchase = (node: UpgradeTreeNode): boolean => {
-if (node.Type === "Category") return false;
-if (!node.UpgradeId || !node.Level) return false;
-const def = getUpgrade(node.UpgradeId);
-if (!def) return false;
-const targets = upgradeTierTargets(def.MaxLevel, def.TierCount);
-const previousTarget = node.Level === 1 ? 0 : targets[node.Level - 2];
-const currentLevel = (upgrades as Record<string, number | undefined>)[node.UpgradeId] ?? 0;
-const targetLevel = node.TargetLevel;
-if (
-previousTarget === undefined ||
-targetLevel === undefined ||
-targetLevel !== targets[node.Level - 1] ||
-currentLevel < previousTarget ||
-currentLevel >= targetLevel
-) {
-return false;
-}
-if (gems < upgradeTierCost(def, node.Level, currentLevel)) return false;
-if (node.Parent) {
-const parent = getUpgradeNode(node.Parent);
-if (!parent || !isPurchased(parent)) return false;
-}
-return true;
-};
-let count = 0;
-if (categoryFilter === undefined) {
-for (const node of MAIN_UPGRADE_TREE) if (canPurchase(node)) count++;
-} else {
-const categoryDef = getUpgradeCategory(categoryFilter);
-const categoryParent = categoryDef ? getUpgradeNode(categoryDef.Parent) : undefined;
-if (!categoryParent || !isPurchased(categoryParent)) return 0;
-for (const node of CATEGORY_UPGRADE_TREES[categoryFilter]) if (canPurchase(node)) count++;
-return count;
-}
-for (const category of UPGRADE_CATEGORIES) {
-const categoryParent = getUpgradeNode(category.Parent);
-if (!categoryParent || !isPurchased(categoryParent)) continue;
-for (const node of CATEGORY_UPGRADE_TREES[category.Id]) if (canPurchase(node)) count++;
-}
-return count;
+		return true;
+	};
+
+	const countIn = (nodes: readonly UpgradeTreeNode[]): number => {
+		let count = 0;
+		for (const node of nodes) if (canPurchase(node)) count++;
+		return count;
+	};
+
+	if (categoryFilter !== undefined) {
+		const category = getUpgradeCategory(categoryFilter);
+		const parent = category ? getUpgradeNode(category.Parent) : undefined;
+		return parent && isNodePurchasedFromProgress(parent, upgrades)
+			? countIn(CATEGORY_UPGRADE_TREES[categoryFilter])
+			: 0;
+	}
+
+	let count = countIn(MAIN_UPGRADE_TREE);
+	for (const category of UPGRADE_CATEGORIES) {
+		const parent = getUpgradeNode(category.Parent);
+		if (parent && isNodePurchasedFromProgress(parent, upgrades)) {
+			count += countIn(CATEGORY_UPGRADE_TREES[category.Id]);
+		}
+	}
+	return count;
 }
 /** Compatibility helper for callers that only need a yes/no HUD indicator. */
 export function hasAffordableUpgrade(
