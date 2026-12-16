@@ -2,7 +2,8 @@
 // Shared economy formulas used by both server validation and client previews.
 
 import { clickPowerMultiplier, gemMultiplier } from "shared/config/Upgrades";
-import { equippedPetMultiplier, PetLike } from "shared/config/Pets";
+import { equippedPetMultiplier } from "shared/config/Pets";
+import type { PetLike } from "shared/config/Pets";
 
 export const REBIRTH_BASE_CLICKS = 250;
 export const REBIRTH_LINEAR_COST = 100;
