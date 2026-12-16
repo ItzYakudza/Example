@@ -1,6 +1,6 @@
 // shared/data/PlayerData.ts
 import type { PetVariant } from "shared/config/PetCatalog";
-import type { PlayerSettings } from "shared/config/Settings";
+import { DEFAULT_PLAYER_SETTINGS, PlayerSettings } from "shared/config/Settings";
 
 /** Schema version. Bump and add a migration whenever persisted data changes. */
 export const DATA_VERSION = 18;
@@ -100,11 +100,5 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	DailyStreak: 0,
 	LastDaily: 0,
 	Pets: [],
-	Settings: {
-		SoundsEnabled: true,
-		SfxVolume: 0.8,
-		MusicVolume: 0.2,
-		KeepRarity: "All",
-		GraphicsMode: "High",
-	},
+	Settings: { ...DEFAULT_PLAYER_SETTINGS },
 };
