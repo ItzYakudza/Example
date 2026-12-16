@@ -6,6 +6,99 @@ import { PetFollowerController } from "client/controllers/pets/PetFollowerContro
 import { PetInventory } from "client/controllers/pets/PetInventory";
 import { UserInputService } from "@rbxts/services";
 import { UiStore } from "client/ui/stores/UiStore";
+import { OverlayController, OverlayObject } from "client/controllers/OverlayController";
+import { Assets } from "client/ui/theme/Assets";
+import { Theme } from "client/ui/theme/Theme";
+import { PetVariant } from "shared/data/PlayerData";
+import { PetRarity, getPet, getPetByName, getPetMultiplier } from "shared/config/Pets";
+import { formatCompact } from "shared/utils/FormatNumber";
+
+export interface PetOverlayPreview {
+	PetName: string;
+	Variant: PetVariant;
+	Shiny: boolean;
+	Rarity: PetRarity;
+}
+
+export type PetOverlaySource = string | PetOverlayPreview;
+
+const PET_OVERLAY_GOLD = new ColorSequence([
+	new ColorSequenceKeypoint(0, Color3.fromRGB(255, 244, 165)),
+	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 205, 75)),
+	new ColorSequenceKeypoint(1, Color3.fromRGB(235, 155, 35)),
+]);
+const PET_OVERLAY_SHINY = new ColorSequence([
+	new ColorSequenceKeypoint(0, Color3.fromRGB(255, 255, 255)),
+	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 225, 125)),
+	new ColorSequenceKeypoint(1, Color3.fromRGB(255, 255, 255)),
+]);
+
+/** Binds the shared pet tooltip to any GuiObject. A string is an inventory UUID; otherwise pass preview data. */
+function bindPetOverlay(target: GuiObject, source: PetOverlaySource): OverlayObject {
+	const overlay = OverlayController.Bind(target, tooltip => {
+		const record = typeIs(source, "string") ? PetInventory.getPet(source) : undefined;
+		const preview = typeIs(source, "string") ? undefined : source;
+		const definition = record
+			? getPet(record.PetId)
+			: preview
+				? getPetByName(preview.PetName)
+				: undefined;
+		const petName = record ? definition?.Name ?? record.PetId : preview?.PetName ?? "Unknown";
+		const rarity = definition?.Rarity ?? preview?.Rarity ?? "Common";
+		const variant = record?.Variant ?? preview?.Variant ?? "Normal";
+		const shiny = record?.Shiny ?? preview?.Shiny ?? false;
+
+		tooltip.AddBlock("Title", petName, {
+			textSize: 30,
+			strokeThickness: 0,
+			textColor: Color3.fromRGB(40, 40, 40),
+			textShine: true,
+		});
+		tooltip.AddBlock("Rarity", rarity, {
+			textSize: 20,
+			strokeThickness: 3,
+			strokeColor: Color3.fromRGB(0, 0, 0),
+			textColor: Color3.fromRGB(255, 255, 255),
+			gradient: Theme.rarity[rarity],
+		});
+		tooltip.AddBlock("Variant", variant === "Gold" ? "Golden" : variant === "Rainbow" ? "Rainbow" : "", {
+			textSize: 20,
+			textColor: Color3.fromRGB(255, 255, 255),
+			strokeThickness: 3,
+			strokeColor: Color3.fromRGB(0, 0, 0),
+			rainbow: variant === "Rainbow",
+			gradient: variant === "Gold" ? PET_OVERLAY_GOLD : undefined,
+		});
+		tooltip.AddBlock("Shiny", shiny ? "Shiny" : "", {
+			textSize: 20,
+			textColor: Color3.fromRGB(255, 255, 255),
+			gradient: PET_OVERLAY_SHINY,
+			shineAnimation: shiny,
+		});
+
+		if (definition) {
+			tooltip.AddBlock("Div");
+			tooltip.AddIconTextBlock(
+				"Power",
+				"x" + formatCompact(getPetMultiplier({
+					PetId: definition.Id,
+					Equipped: record?.Equipped ?? false,
+					Variant: variant,
+					Shiny: shiny,
+				})),
+				Assets.baseCurrency,
+				{ textSize: 21, textColor: Color3.fromRGB(255, 255, 255), font: Enum.Font.FredokaOne, iconSize: 25, iconSide: "Left" },
+			);
+		}
+		if (record?.Locked) tooltip.AddBlock("Lock", "Locked", { textSize: 20, textColor: Color3.fromRGB(255, 200, 66), strokeThickness: 2.5 });
+	});
+
+	overlay.SetBackgroundColor(Color3.fromRGB(255, 255, 255));
+	overlay.SetBackgroundGradient(Color3.fromRGB(222, 228, 244));
+	overlay.SetTextOutlineColor(Color3.fromRGB(0, 0, 0));
+	overlay.SetRarityColor(Theme.rarity[(typeIs(source, "string") ? getPet(PetInventory.getPet(source)?.PetId ?? "")?.Rarity : source.Rarity) ?? "Common"].Keypoints[1].Value);
+	return overlay;
+}
 
 let lifecycle = new Connector();
 
@@ -42,6 +135,7 @@ export const PetController: ServiceModule & {
 	unequipAll(): void;
 	startAutoHatch(): void;
 	stopAutoHatch(): void;
+	bindPetOverlay(target: GuiObject, source: PetOverlaySource): OverlayObject;
 } = {
 	Id: "PetController",
 	DependsOn: ["PlayerDataController"],
@@ -101,6 +195,7 @@ export const PetController: ServiceModule & {
 	startAutoHatch() { PetHatchController.startAutoHatch(); },
 	stopAutoHatch() { PetHatchController.stopAutoHatch(); },
 	setMessage(message: string) { PetHatchController.setMessage(message); },
+	bindPetOverlay(target: GuiObject, source: PetOverlaySource) { return bindPetOverlay(target, source); },
 	clearNewPetCount() { PetInventory.clearNewPetCount(); },
 	toggleInventory() {
 		const wasOpen = UiStore.isOpen("pets")();
