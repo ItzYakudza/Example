@@ -1,5 +1,6 @@
 import type { PlayerData, PetRecord } from "shared/data/PlayerData";
-import type { KeepRarity } from "shared/config/Settings";
+import { isGraphicsMode } from "shared/config/Settings";
+import type { GraphicsMode, KeepRarity } from "shared/config/Settings";
 import type { PetVariant } from "shared/config/PetCatalog";
 import { isRebirthOption } from "shared/config/Economy";
 import { isUpgradeCategoryId } from "shared/config/UpgradeTree";
@@ -41,7 +42,7 @@ export interface ServerEvents {
 	SetAutoRebirthCount: [count: number];
 	SetSoundSettings: [enabled: boolean, sfxVolume: number, musicVolume: number];
 	SetKeepRarity: [rarity: KeepRarity];
-	SetGraphicsMode: [mode: "Low" | "High"];
+	SetGraphicsMode: [mode: GraphicsMode];
 	HatchPets: [eggId: string, choice: number, requestToken: number];
 	BuyGemEgg: [offerId: string];
 	SetPetEquipped: [petInstanceId: string, equipped: boolean];
@@ -98,7 +99,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 	SetKeepRarity: (a): a is [KeepRarity] =>
 		a.size() === 1 && typeIs(a[0], "string") &&
 		(a[0] === "All" || PET_RARITY_ORDER.includes(a[0] as (typeof PET_RARITY_ORDER)[number])),
-	SetGraphicsMode: (a): a is ["Low" | "High"] => a.size() === 1 && (a[0] === "Low" || a[0] === "High"),
+	SetGraphicsMode: (a): a is [GraphicsMode] => a.size() === 1 && isGraphicsMode(a[0]),
 	Rebirth: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && isRebirthOption(a[0]),
 	HatchPets: (a): a is [string, number, number] => a.size() === 3 && typeIs(a[0], "string") && getEgg(a[0]) !== undefined && typeIs(a[1], "number") && isHatchChoice(a[1]) && typeIs(a[2], "number") && a[2] > 0 && math.floor(a[2]) === a[2],
 	BuyGemEgg: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
