@@ -86,6 +86,12 @@ export const PlayerDataService: ServiceModule & {
 				MusicVolume: math.clamp(musicVolume, 0, 1),
 			});
 		});
+		Network.onServer("SetGraphicsMode", (player, graphicsMode) => {
+			if (graphicsMode !== "Low" && graphicsMode !== "Balanced" && graphicsMode !== "High") return;
+			const data = this.getData(player);
+			if (!data) return;
+			this.set(player, ["Settings"], { ...data.Settings, GraphicsMode: graphicsMode });
+		});
 		Network.onServer("SetKeepRarity", (player, keepRarity) => {
 			const data = this.getData(player);
 			if (!data) return;
