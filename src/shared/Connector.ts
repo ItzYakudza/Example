@@ -3,6 +3,12 @@ import { RunService, TweenService } from "@rbxts/services";
 type Cleanup = () => void;
 type Callback = (...args: never[]) => void;
 
+/** Cancels queued or yielded tasks, but never a callback currently executing. */
+function cancelThread(thread: thread): void {
+	if (coroutine.status(thread) !== "suspended") return;
+	pcall(() => task.cancel(thread));
+}
+
 /**
  * Owns connections, tweens, tasks and other disposable resources.
  * Create one connector per lifetime: controller, UI, player, character or temporary action.
@@ -137,7 +143,7 @@ export class Connector {
 			}
 			forget();
 		});
-		const registration = this.register(() => task.cancel(thread));
+		const registration = this.register(() => cancelThread(thread));
 		forget = registration.Forget;
 		return registration.Release;
 	}
@@ -154,7 +160,7 @@ export class Connector {
 			forget();
 			if (!success) warn(`[Connector] Task failed: ${message}`);
 		});
-		const registration = this.register(() => task.cancel(thread));
+		const registration = this.register(() => cancelThread(thread));
 		forget = registration.Forget;
 		return registration.Release;
 	}
