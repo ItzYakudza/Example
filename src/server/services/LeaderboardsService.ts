@@ -239,6 +239,9 @@ export const LeaderboardsService = {
 			if (existing && existing.IsA("Part")) part = existing;
 			else part = createBoard(definition, i, origin);
 			if (part.Parent !== boardsFolder) part.Parent = boardsFolder;
+			for (const child of part.GetChildren()) {
+				if (child.IsA("SurfaceGui") && child.Name === "LeaderboardSurface") child.Destroy();
+			}
 			boardParts.set(definition.Key, part);
 		}
 		lifecycle.every(SAVE_INTERVAL, () => {
