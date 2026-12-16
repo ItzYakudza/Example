@@ -42,6 +42,7 @@ export interface ServerEvents {
 	BuyUpgrade: [id: string];
 	UnlockUpgradeCategory: [id: string];
 	SetAuto: [enabled: boolean];
+	SetAutoOpen: [enabled: boolean];
 	SetAutoRebirth: [enabled: boolean];
 	SetAutoRebirthCount: [count: number];
 	SetSoundSettings: [enabled: boolean, sfxVolume: number, musicVolume: number];
@@ -83,7 +84,7 @@ export interface Functions {
 }
 
 export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, Announce: true, LeaderboardsUpdate: true };
-export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, SetGraphicsMode: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
+export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoOpen: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, SetGraphicsMode: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
 export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetLeaderboards: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
 
 type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
@@ -94,6 +95,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 	BuyUpgrade: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() > 0 && (a[0] as string).size() <= 100,
 	UnlockUpgradeCategory: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && isUpgradeCategoryId(a[0] as string),
 	SetAuto: (a): a is [boolean] => a.size() === 1 && typeIs(a[0], "boolean"),
+	SetAutoOpen: (a): a is [boolean] => a.size() === 1 && typeIs(a[0], "boolean"),
 	SetAutoRebirth: (a): a is [boolean] => a.size() === 1 && typeIs(a[0], "boolean"),
 	SetAutoRebirthCount: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && (a[0] === 0 || isRebirthOption(a[0])),
 	SetSoundSettings: (a): a is [boolean, number, number] =>
@@ -149,6 +151,7 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	BuyUpgrade: { PerSecond: 8, Burst: 20 },
 	UnlockUpgradeCategory: { PerSecond: 4, Burst: 8 },
 	SetAuto: { PerSecond: 4, Burst: 10 },
+	SetAutoOpen: { PerSecond: 4, Burst: 10 },
 	SetAutoRebirth: { PerSecond: 4, Burst: 10 },
 	SetAutoRebirthCount: { PerSecond: 4, Burst: 10 },
 	SetSoundSettings: { PerSecond: 5, Burst: 10 },
