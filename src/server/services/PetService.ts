@@ -320,13 +320,19 @@ export const PetService: ServiceModule & {
 			return;
 		}
 
-		const added = addRolledPets(player, data, egg, 1);
+		const keepRarity = data.Settings?.KeepRarity ?? "All";
+		const added = addRolledPets(player, data, egg, 1, keepRarity);
 		if (!added) {
 			Network.fireClient("ShopPurchaseResult", player, false, "Purchase failed. Try again.");
 			return;
 		}
 		PlayerDataService.decrement(player, ["Gems"], offer.Price);
-		Network.fireClient("ShopPurchaseResult", player, true, "You received " + describe(added[0]) + "!");
+		Network.fireClient(
+			"ShopPurchaseResult",
+			player,
+			true,
+			added.size() === 0 ? "Pet discarded by Keep Rarity filter." : "You received " + describe(added[0]) + "!",
+		);
 	},
 
 	setEquipped(player, instanceId, equipped) {
