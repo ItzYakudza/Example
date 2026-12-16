@@ -3,6 +3,7 @@ import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
 import { PetRecord, PetVariant } from "shared/data/PlayerData";
 import { Connector } from "shared/Connector";
+import { Signal } from "shared/utils/Signal";
 
 const CACHE_SECONDS = 60;
 const FLUSH_INTERVAL_SECONDS = 60;
@@ -21,6 +22,7 @@ interface PendingPetUpdate {
 const cache = new Map<string, { Count: number; ExpiresAt: number }>();
 const pendingUpdates = new Map<string, PendingPetUpdate>();
 let flushRunning = false;
+const flushFinished = new Signal<[]>();
 let snapshot: PetExistData | undefined;
 let lifecycle = new Connector();
 let closeHandlerBound = false;
@@ -122,6 +124,7 @@ function flushPendingUpdates(): boolean {
 		cache.clear();
 	}
 	flushRunning = false;
+	flushFinished.fire();
 	return succeeded;
 }
 
@@ -139,7 +142,7 @@ export const PetExistService: ServiceModule & {
 		lifecycle.every(FLUSH_INTERVAL_SECONDS, () => flushPendingUpdates());
 
 		if (!closeHandlerBound) game.BindToClose(() => {
-			while (flushRunning) task.wait();
+			while (flushRunning) flushFinished.Wait(undefined, undefined, () => flushRunning);
 			flushPendingUpdates();
 		});
 		closeHandlerBound = true;
