@@ -231,7 +231,6 @@ export const LeaderboardsService = {
 			boardsFolder.Name = "GlobalLeaderboards";
 			boardsFolder.Parent = Workspace;
 		}
-		const boardParts = new Map<BoardKey, Part>();
 		for (let i = 0; i < BOARD_DEFINITIONS.size(); i++) {
 			const definition = BOARD_DEFINITIONS[i];
 			const existing: Instance | undefined = boardsFolder.FindFirstChild(definition.Key);
@@ -242,7 +241,6 @@ export const LeaderboardsService = {
 			for (const child of part.GetChildren()) {
 				if (child.IsA("SurfaceGui") && child.Name === "LeaderboardSurface") child.Destroy();
 			}
-			boardParts.set(definition.Key, part);
 		}
 		lifecycle.every(SAVE_INTERVAL, () => {
 			for (const [player, stats] of playerStats) {
