@@ -10,12 +10,11 @@ import { deepCopy } from "shared/utils/DeepCopy";
 import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
 import { Signal } from "shared/utils/Signal";
-
-const TOTAL_SOURCES: Record<string, string> = { Clicks: "Clicks", Gems: "Gems" };
+import { PLAYER_TOTAL_SOURCES } from "shared/config/PlayerTotals";
 
 function updateTotals(data: PlayerData, path: Path, oldValue: unknown, newValue: unknown): DataSet | undefined {
 	if (path.size() !== 1 || !typeIs(oldValue, "number") || !typeIs(newValue, "number")) return undefined;
-	const totalKey = TOTAL_SOURCES[path[0] as string];
+	const totalKey = PLAYER_TOTAL_SOURCES[path[0] as keyof typeof PLAYER_TOTAL_SOURCES];
 	if (!totalKey) return undefined;
 	const increase = newValue - oldValue;
 	if (increase <= 0 || increase !== increase || increase >= math.huge) return undefined;
