@@ -1,6 +1,10 @@
 // shared/data/PlayerData.ts
 import type { PetVariant } from "shared/config/PetCatalog";
-import { DEFAULT_PLAYER_SETTINGS, PlayerSettings } from "shared/config/Settings";
+import { DEFAULT_PLAYER_SETTINGS } from "shared/config/Settings";
+import type { PlayerSettings } from "shared/config/Settings";
+import { DEFAULT_PLAYER_TOTALS } from "shared/config/PlayerTotals";
+import type { UpgradeId } from "shared/config/Upgrades";
+import type { UpgradeCategoryId } from "shared/config/UpgradeTree";
 
 /** Schema version. Bump and add a migration whenever persisted data changes. */
 export const DATA_VERSION = 18;
