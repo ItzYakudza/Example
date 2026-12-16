@@ -15,7 +15,7 @@ let musicGroup: SoundGroup | undefined;
 let musicSound: Sound | undefined;
 let enabled = true;
 let masterSfxVolume = 0.8;
-let masterMusicVolume = MUSIC_DEFINITION.volume;
+let masterMusicVolume: number = MUSIC_DEFINITION.volume;
 
 function removeSound(sound: Sound): void {
 	activeSounds.delete(sound);
