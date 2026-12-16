@@ -10,7 +10,7 @@ import type { UpgradeCategoryId } from "shared/config/UpgradeTree";
 export const DATA_VERSION = 19;
 
 export type { PlayerSettings, KeepRarity, GraphicsMode } from "shared/config/Settings";
-export type { PetVariant } from "shared/config/PetCatalog";
+export type { PetVariant } from "shared/config/Pets";
 
 export interface PassRecord {
 	Owned: boolean;
@@ -35,18 +35,6 @@ export interface PetStack {
 	Shiny: boolean;
 	Locked: boolean;
 	Instances: PetInstance[];
-}
-
-/** Flattened client/visual representation; never persisted in PlayerData.Pets. */
-export interface PetRecord {
-	Id: string;
-	PetId: string;
-	AcquiredAt: number;
-	Equipped: boolean;
-	EquippedAt?: number;
-	Variant: PetVariant;
-	Shiny: boolean;
-	Locked: boolean;
 }
 
 export type UpgradeStorageKey = UpgradeId | `Category_${UpgradeCategoryId}`;
