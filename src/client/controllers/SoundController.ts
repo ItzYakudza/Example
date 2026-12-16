@@ -9,7 +9,6 @@ export interface SoundPlayOptions {
 
 const SOUND_NAMES: SoundName[] = [
 	"UI_CLICK",
-	"MAIN_CLICK",
 	"WINDOW_OPEN",
 	"WINDOW_CLOSE",
 	"EGG_WOBBLE",
@@ -20,8 +19,7 @@ const SOUND_NAMES: SoundName[] = [
 ];
 
 const SOUND_POOL_SIZES: Record<SoundName, number> = {
-	UI_CLICK: 4,
-	MAIN_CLICK: 5,
+	UI_CLICK: 8,
 	WINDOW_OPEN: 2,
 	WINDOW_CLOSE: 2,
 	EGG_WOBBLE: 2,
