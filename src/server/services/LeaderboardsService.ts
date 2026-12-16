@@ -127,7 +127,7 @@ function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number]) {
 			const [userOk, users] = pcall(() => UserService.GetUserInfosByUserIdsAsync([userId]));
 			if (userOk && users[0]) username = users[0].Username;
 		}
-		entries.push({ Name: username, Value: formatBoardValue(definition.Key, item.value) });
+		entries.push({ Name: username, Value: formatBoardValue(definition.Key, tonumber(item.value) ?? 0) });
 	}
 	cachedBoards[definition.Key] = entries;
 	Network.fireAllClients("LeaderboardsUpdate", definition.Key, entries);
