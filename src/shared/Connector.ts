@@ -131,8 +131,11 @@ export class Connector {
 	delay(seconds: number, callback: () => void): Cleanup {
 		let forget = () => {};
 		const thread = task.delay(math.max(0, seconds), () => {
+			if (this.active) {
+				const [success, message] = pcall(callback);
+				if (!success) warn(`[Connector] Delayed task failed: ${message}`);
+			}
 			forget();
-			if (this.active) callback();
 		});
 		const registration = this.register(() => task.cancel(thread));
 		forget = registration.Forget;
