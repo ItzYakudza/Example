@@ -14,6 +14,7 @@ const effects = new Map<TextLabel, TextShineEffect>();
 const SAMPLE_COUNT = 18;
 const SHINE_HALF_WIDTH = 0.12;
 const SHINE_STRENGTH = 0.88;
+const WHITE = Color3.fromRGB(255, 255, 255);
 
 function sampleColor(sequence: ColorSequence, time: number): Color3 {
 	const position = math.clamp(time, 0, 1);
@@ -41,7 +42,7 @@ function updateGradient(effect: TextShineEffect): void {
 		const falloff = math.clamp(1 - distance / SHINE_HALF_WIDTH, 0, 1);
 		const eased = falloff * falloff * (3 - 2 * falloff);
 		const base = sampleColor(effect.baseColor, position);
-		keypoints.push(new ColorSequenceKeypoint(position, base.Lerp(Color3.fromRGB(255, 255, 255), eased * SHINE_STRENGTH)));
+		keypoints.push(new ColorSequenceKeypoint(position, base.Lerp(WHITE, eased * SHINE_STRENGTH)));
 	}
 
 	effect.gradient.Color = new ColorSequence(keypoints);
@@ -62,7 +63,7 @@ export const TextShine = {
 			connection: undefined!,
 		};
 		gradient.Rotation = 0;
-		gradient.Offset = new Vector2(-1, 0);
+		gradient.Offset = effect.baseOffset;
 		updateGradient(effect);
 
 		effect.connection = RunService.RenderStepped.Connect(deltaTime => {
@@ -71,7 +72,6 @@ export const TextShine = {
 				return;
 			}
 			effect.phase = (effect.phase + deltaTime * effect.speed) % 1;
-			gradient.Offset = new Vector2(-1 + effect.phase * 2, 0);
 			updateGradient(effect);
 		});
 		effects.set(target, effect);
