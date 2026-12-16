@@ -2,6 +2,8 @@ import { create } from "@rbxts/vide";
 import { Window } from "client/ui/components/Window";
 import { StatRow } from "client/ui/components/StatRow";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
+import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
+import { BigNum } from "shared/utils/BigNum";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
@@ -12,8 +14,9 @@ export function StatsPanel() {
 	const open = UiStore.isOpen("stats");
 	const playtime = PlayerDataStore.getWhen<number>(open, ["Playtime"]);
 	const rebirths = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
-	const clicks = PlayerDataStore.getWhen<number>(open, ["Clicks"]);
-	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
+	const totalClicks = PlayerStateStore.get<string>("TotalClicks");
+	const totalGems = PlayerStateStore.get<string>("TotalGems");
+	const openedEggs = PlayerStateStore.get<number>("OpenedEggs");
 	const crits = PlayerDataStore.getWhen<number>(open, ["CritCount"]);
 	const spins = PlayerDataStore.getWhen<number>(open, ["SpinCount"]);
 	const firstJoin = PlayerDataStore.getWhen<number>(open, ["FirstJoin"]);
@@ -36,24 +39,30 @@ export function StatsPanel() {
 			value: () => formatGrouped(rebirths() ?? 0),
 		}),
 		[3]: StatRow({
-			label: "Clicks",
+			label: "Total Clicks",
 			icon: Assets.baseCurrency,
 			layoutOrder: 3,
-			value: () => formatCompact(clicks() ?? 0),
+			value: () => formatCompact(BigNum.from(totalClicks() ?? "0")),
 		}),
 		[4]: StatRow({
-			label: "Gems",
+			label: "Total Gems",
 			icon: Assets.gem,
 			layoutOrder: 4,
-			value: () => formatCompact(gems() ?? 0),
+			value: () => formatCompact(BigNum.from(totalGems() ?? "0")),
 		}),
 		[5]: StatRow({
+			label: "Opened Eggs",
+			icon: Assets.eggOpener,
+			layoutOrder: 5,
+			value: () => formatGrouped(openedEggs() ?? 0),
+		}),
+		[6]: StatRow({
 			label: "Crits",
 			icon: Assets.crit,
-			layoutOrder: 5,
+			layoutOrder: 6,
 			value: () => formatGrouped(crits() ?? 0),
 		}),
-		[10]: StatRow({
+		[11]: StatRow({
 			label: "First join",
 			icon: Assets.hearth,
 			layoutOrder: 10,

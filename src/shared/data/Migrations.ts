@@ -9,6 +9,14 @@ function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 
 /** migrations[n] converts schema n to n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+	[17]: (data) => {
+		const record = data as unknown as { Totals?: Record<string, number>; OpenedEggs?: number };
+		const totals = typeIs(record.Totals, "table") ? record.Totals : {};
+		if (!typeIs(totals.Clicks, "number")) totals.Clicks = math.max(0, data.Clicks);
+		if (!typeIs(totals.Gems, "number")) totals.Gems = math.max(0, data.Gems);
+		record.Totals = totals;
+		if (!typeIs(record.OpenedEggs, "number")) record.OpenedEggs = 0;
+	},
 	[16]: (data) => {
 		const settings = data.Settings as PlayerData["Settings"] & { GraphicsMode?: string };
 		settings.SfxVolume = typeIs(settings.SfxVolume, "number") ? math.clamp(settings.SfxVolume, 0, 1) : 0.8;

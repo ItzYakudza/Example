@@ -2,7 +2,7 @@
 import type { PetRarity } from "shared/config/PetCatalog";
 
 /** Schema version. Bump and add a migration whenever persisted data changes. */
-export const DATA_VERSION = 17;
+export const DATA_VERSION = 18;
 
 export interface PassRecord {
 	Owned: boolean;
@@ -62,6 +62,8 @@ export type UpgradeProgress = Partial<Record<UpgradeStorageKey, number>>;
 export interface PlayerData {
 	Version: number;
 	Playtime: number;
+	OpenedEggs: number;
+	Totals: Record<string, number>;
 	Clicks: number;
 	Gems: number;
 	Rebirths: number;
@@ -84,6 +86,7 @@ export interface PlayerData {
 }
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
+<<<<<<< HEAD
 	Version: DATA_VERSION,
 	Playtime: 0,
 	Clicks: 0,
@@ -105,4 +108,11 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	LastDaily: 0,
 	Pets: [],
 	Settings: { SoundsEnabled: true, SfxVolume: 0.8, MusicVolume: 0.2, KeepRarity: "All", GraphicsMode: "High" },
+=======
+	Version: DATA_VERSION, Playtime: 0, OpenedEggs: 0, Totals: { Clicks: 0, Gems: 0 }, Clicks: 0, Gems: 0, Rebirths: 0, FirstJoin: 0, ClickCount: 0,
+	AutoClick: false, AutoRebirth: { Enabled: false, RebirthCount: 0 }, GamePasses: {}, Receipts: {},
+	Upgrades: {}, TutorialCompleted: false, RedeemedCodes: {}, NextFreeSpin: 0, CritCount: 0,
+	SpinCount: 0, DailyStreak: 0, LastDaily: 0, Pets: [],
+	Settings: { SoundsEnabled: true, SfxVolume: 0.8, MusicVolume: 0.2, KeepRarity: "All", GraphicsMode: "Balanced" },
+>>>>>>> 6f8297f2b52adfdb142813d71654acc792ab0d93
 };
