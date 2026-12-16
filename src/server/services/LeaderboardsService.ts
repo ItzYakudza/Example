@@ -14,7 +14,9 @@ interface PlayerStats {
 	Values: LeaderboardValues;
 	Dirty: boolean;
 	Loaded: boolean;
-	SessionStarted: number;
+	PendingClicks: string;
+	PendingGems: string;
+	PendingEggs: number;
 }
 
 const BOARD_DEFINITIONS: Array<{ Key: BoardKey; Title: string; Color: Color3 }> = [
@@ -55,7 +57,7 @@ function logScore(value: string): number {
 }
 
 function addValue(current: string, amount: number): string {
-	if (amount <= 0 || !math.isfinite(amount)) return current;
+	if (amount <= 0 || amount !== amount || amount === math.huge) return current;
 	return BigNum.from(current).add(amount).toString();
 }
 
@@ -189,7 +191,7 @@ function formatBoardValue(key: BoardKey, raw: string): string {
 	return formatCompact(BigNum.from(raw));
 }
 
-async function loadPlayer(player: Player) {
+function loadPlayer(player: Player) {
 	const stats = playerStats.get(player);
 	if (!stats) return;
 	const [ok, value] = pcall(() => exactStore.GetAsync(keyFor(player)));
@@ -205,11 +207,17 @@ async function loadPlayer(player: Player) {
 		stats.Values.Rebirths = tostring(data.Rebirths);
 		stats.Values.Playtime = tostring(data.Playtime);
 	}
+	stats.Values.TotalClicks = addValue(stats.Values.TotalClicks, tonumber(stats.PendingClicks) ?? 0);
+	stats.Values.TotalGems = addValue(stats.Values.TotalGems, tonumber(stats.PendingGems) ?? 0);
+	stats.Values.OpenedEggs = tostring((tonumber(stats.Values.OpenedEggs) ?? 0) + stats.PendingEggs);
+	stats.PendingClicks = "0";
+	stats.PendingGems = "0";
+	stats.PendingEggs = 0;
 	stats.Loaded = true;
 	stats.Dirty = true;
 }
 
-async function savePlayer(player: Player) {
+function savePlayer(player: Player) {
 	const stats = playerStats.get(player);
 	if (!stats || !stats.Loaded || !stats.Dirty) return;
 	const data = PlayerDataService.getData(player);
@@ -228,7 +236,7 @@ async function savePlayer(player: Player) {
 	else warn("[Leaderboards] Failed to save " + player.Name + ": " + tostring(err));
 }
 
-async function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part) {
+function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part) {
 	const [ok, pages] = pcall(() => orderedStores[definition.Key].GetSortedAsync(false, 10));
 	if (!ok || !pages) return;
 	const entries: Array<{ Name: string; Value: string }> = [];
@@ -262,19 +270,23 @@ export const LeaderboardsService: ServiceModule = {
 				Values: EMPTY_VALUES(),
 				Dirty: false,
 				Loaded: false,
-				SessionStarted: os.clock(),
+				PendingClicks: "0",
+				PendingGems: "0",
+				PendingEggs: 0,
 			});
 			lifecycle.spawn(() => loadPlayer(player));
 		}));
 		lifecycle.add(PlayerDataService.onChanged.connect((player, action: DataSet) => {
 			const stats = playerStats.get(player);
-			if (!stats?.Loaded || action.Path.size() !== 1) return;
+			if (!stats || action.Path.size() !== 1) return;
 			const key = action.Path[0];
 			if (key === "Clicks" && action.Delta !== undefined && action.Delta > 0) {
-				stats.Values.TotalClicks = addValue(stats.Values.TotalClicks, action.Delta);
+				if (stats.Loaded) stats.Values.TotalClicks = addValue(stats.Values.TotalClicks, action.Delta);
+				else stats.PendingClicks = addValue(stats.PendingClicks, action.Delta);
 				stats.Dirty = true;
 			} else if (key === "Gems" && action.Delta !== undefined && action.Delta > 0) {
-				stats.Values.TotalGems = addValue(stats.Values.TotalGems, action.Delta);
+				if (stats.Loaded) stats.Values.TotalGems = addValue(stats.Values.TotalGems, action.Delta);
+				else stats.PendingGems = addValue(stats.PendingGems, action.Delta);
 				stats.Dirty = true;
 			} else if (key === "Rebirths" || key === "Playtime") {
 				stats.Dirty = true;
@@ -314,8 +326,9 @@ export const LeaderboardsService: ServiceModule = {
 
 	recordEggs(player: Player, count: number) {
 		const stats = playerStats.get(player);
-		if (!stats?.Loaded || count <= 0) return;
-		stats.Values.OpenedEggs = tostring((tonumber(stats.Values.OpenedEggs) ?? 0) + count);
+		if (!stats || count <= 0) return;
+		if (stats.Loaded) stats.Values.OpenedEggs = tostring((tonumber(stats.Values.OpenedEggs) ?? 0) + count);
+		else stats.PendingEggs += count;
 		stats.Dirty = true;
 	},
 
