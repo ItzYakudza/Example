@@ -2,7 +2,7 @@ import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { derive, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { Connector } from "shared/Connector";
-import { PetRecord } from "shared/data/PlayerData";
+import type { PetRecord } from "shared/data/PetStacks";
 import type { EggBillboardProps } from "client/ui/screens/EggBillboard";
 import {
 	EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, PET_EGGS_FOLDER, getEgg,
