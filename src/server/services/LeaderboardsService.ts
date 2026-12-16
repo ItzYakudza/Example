@@ -71,7 +71,7 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 	part.Size = new Vector3(12, 9, 0.6);
 	const column = index % 3;
 	const row = math.floor(index / 3);
-	part.CFrame = CFrame.new(origin.X + (column - 1) * 13, origin.Y + 5, origin.Z + row * 10) * CFrame.Angles(0, math.rad(180), 0);
+	part.CFrame = CFrame.new(origin.X + (column - 1) * 13, origin.Y + 5, origin.Z + row * 10);
 	part.Parent = boardsFolder;
 
 	const surface = new Instance("SurfaceGui");
