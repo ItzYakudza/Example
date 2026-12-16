@@ -1,7 +1,7 @@
 // shared/config/Monetization.ts
 // Единый реестр Game Pass / Developer Product.
 
-import { PlayerData } from "shared/data/PlayerData";
+import type { PlayerData } from "shared/data/PlayerData";
 
 export type GamePassId = "AutoRebirth";
 export type ProductId = "Gems100" | "Gems500";
