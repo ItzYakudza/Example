@@ -56,6 +56,7 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 		Name: pet.Id,
 		Size: UDim2.fromOffset(72, 100),
 		BackgroundTransparency: 1,
+		Active: true,
 		LayoutOrder: egg.Pets.indexOf(pet.Name),
 		[0]: visual,
 		[1]: create("TextLabel")({
