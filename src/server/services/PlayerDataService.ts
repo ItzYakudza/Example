@@ -3,7 +3,7 @@ import ProfileStore from "@rbxts/profile-store";
 import { Players, RunService, DataStoreService } from "@rbxts/services";
 import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
 import { Network } from "shared/network/Network";
-import { DataAction, DataSet } from "shared/network/Actions";
+import type { DataAction, DataMutation, DataSet } from "shared/network/Actions";
 import { getFromPath, setFromPath, pathParent, pathKey, Path } from "shared/utils/Path";
 import { createDataArrayPatch, createDataSet } from "shared/data/DataReplication";
 import { deepCopy } from "shared/utils/DeepCopy";
@@ -19,6 +19,15 @@ function updateTotals(data: PlayerData, path: Path, oldValue: unknown, newValue:
 	const change = addLifetimeTotal(data, path[0] as string, newValue - oldValue);
 	if (!change) return undefined;
 	return createDataSet(["Totals", change.Key], change.Value, change.OldValue, change.Delta);
+}
+
+function sendMutations(player: Player, actions: DataMutation[]) {
+	if (actions.size() === 0) return;
+	if (actions.size() === 1) {
+		Network.fireClient("DataUpdate", player, actions[0]);
+		return;
+	}
+	Network.fireClient("DataUpdate", player, { Type: "Batch", Actions: actions });
 }
 
 function hasNumericKeys(value: unknown): boolean {
@@ -354,29 +363,29 @@ export const PlayerDataService: ServiceModule & {
 	},
 
 	set(player: Player, path: Path, value: unknown): boolean {
-        const data = this.getData(player);
-        if (!data) return false;
+		const data = this.getData(player);
+		if (!data) return false;
 
-        const oldValue = getFromPath<unknown>(data, path);
-        if (!setFromPath(data, path, value)) return false;
-        const totalAction = updateTotals(data, path, oldValue, value);
-        const action = createDataSet(path, value, oldValue);
-        const isArrayPath = path[0] === "Pets" || hasNumericKeys(oldValue) || hasNumericKeys(value);
-        if (isArrayPath) {
-            const patch = createDataArrayPatch(path, oldValue as defined[], value as defined[]);
-            // Never send the full array in an incremental DataUpdate.
-            if (patch.Changes.size() > 0) Network.fireClient("DataUpdate", player, patch);
-        } else {
-            Network.fireClient("DataUpdate", player, action);
-        }
-        // Server-side listeners still receive the complete before/after values locally.
-        this.onChanged.fire(player, action);
-        if (totalAction) {
-            Network.fireClient("DataUpdate", player, totalAction);
-            this.onChanged.fire(player, totalAction);
-        }
-        return true;
-    },
+		const oldValue = getFromPath<unknown>(data, path);
+		if (!setFromPath(data, path, value)) return false;
+		const totalAction = updateTotals(data, path, oldValue, value);
+		const action = createDataSet(path, value, oldValue);
+		const isArrayPath = path[0] === "Pets" || hasNumericKeys(oldValue) || hasNumericKeys(value);
+		const mutations: DataMutation[] = [];
+
+		if (isArrayPath) {
+			const patch = createDataArrayPatch(path, oldValue as defined[], value as defined[]);
+			if (patch.Changes.size() > 0) mutations.push(patch);
+		} else {
+			mutations.push(action);
+		}
+		if (totalAction) mutations.push(totalAction);
+
+		sendMutations(player, mutations);
+		this.onChanged.fire(player, action);
+		if (totalAction) this.onChanged.fire(player, totalAction);
+		return true;
+	},
 
     increment(player: Player, path: Path, amount: number): boolean {
         const data = this.getData(player);
@@ -384,25 +393,19 @@ export const PlayerDataService: ServiceModule & {
 
         const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
         const key = pathKey(path);
-
         if (!parent) return false;
-
-        if (typeOf(parent[key]) !== "number") {
-            return this.set(player, path, amount);
-        }
+        if (typeOf(parent[key]) !== "number") return this.set(player, path, amount);
 
         const oldValue = parent[key];
         parent[key] += amount;
         const totalAction = updateTotals(data, path, oldValue, parent[key]);
-
         const action = createDataSet(path, parent[key], oldValue, amount);
+        const mutations: DataMutation[] = [action];
+        if (totalAction) mutations.push(totalAction);
 
-        Network.fireClient("DataUpdate", player, action);
+        sendMutations(player, mutations);
         this.onChanged.fire(player, action);
-        if (totalAction) {
-            Network.fireClient("DataUpdate", player, totalAction);
-            this.onChanged.fire(player, totalAction);
-        }
+        if (totalAction) this.onChanged.fire(player, totalAction);
         return true;
     },
 
@@ -412,25 +415,19 @@ export const PlayerDataService: ServiceModule & {
 
         const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
         const key = pathKey(path);
-
         if (!parent) return false;
-
-        if (typeOf(parent[key]) !== "number") {
-            return this.set(player, path, amount);
-        }
+        if (typeOf(parent[key]) !== "number") return this.set(player, path, amount);
 
         const oldValue = parent[key];
         parent[key] -= amount;
         const totalAction = updateTotals(data, path, oldValue, parent[key]);
-
         const action = createDataSet(path, parent[key], oldValue, -amount);
+        const mutations: DataMutation[] = [action];
+        if (totalAction) mutations.push(totalAction);
 
-        Network.fireClient("DataUpdate", player, action);
+        sendMutations(player, mutations);
         this.onChanged.fire(player, action);
-        if (totalAction) {
-            Network.fireClient("DataUpdate", player, totalAction);
-            this.onChanged.fire(player, totalAction);
-        }
+        if (totalAction) this.onChanged.fire(player, totalAction);
         return true;
     },
 
@@ -453,12 +450,12 @@ export const PlayerDataService: ServiceModule & {
 		}
 
 		if (actions.size() === 0) return false;
-		Network.fireClient("DataUpdate", player, { Type: "Batch", Actions: actions });
+		const mutations: DataMutation[] = [];
+		for (const action of actions) mutations.push(action);
+		for (const action of totalActions) mutations.push(action);
+		sendMutations(player, mutations);
 		for (const action of actions) this.onChanged.fire(player, action);
-		for (const action of totalActions) {
-			Network.fireClient("DataUpdate", player, action);
-			this.onChanged.fire(player, action);
-		}
+		for (const action of totalActions) this.onChanged.fire(player, action);
 		return true;
 	},
 
