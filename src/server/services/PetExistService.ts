@@ -1,7 +1,7 @@
 import { DataStoreService } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
-import type { PetRecord } from "shared/data/PlayerData";
+import type { PetRecord } from "shared/data/PetStacks";
 import type { PetVariant } from "shared/config/Pets";
 import { Connector } from "shared/Connector";
 import { Signal } from "shared/utils/Signal";
