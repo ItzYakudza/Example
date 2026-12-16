@@ -11,6 +11,7 @@ import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
 import { Signal } from "shared/utils/Signal";
 import { PLAYER_TOTAL_SOURCES } from "shared/config/PlayerTotals";
+import { isGraphicsMode } from "shared/config/Settings";
 
 function updateTotals(data: PlayerData, path: Path, oldValue: unknown, newValue: unknown): DataSet | undefined {
 	if (path.size() !== 1 || !typeIs(oldValue, "number") || !typeIs(newValue, "number")) return undefined;
@@ -96,7 +97,7 @@ export const PlayerDataService: ServiceModule & {
 			this.set(player, ["Settings", "MusicVolume"], math.clamp(musicVolume, 0, 1));
 		});
 		Network.onServer("SetGraphicsMode", (player, graphicsMode) => {
-			if (graphicsMode !== "Low" && graphicsMode !== "High") return;
+			if (!isGraphicsMode(graphicsMode)) return;
 			const data = this.getData(player);
 			if (!data) return;
 			this.set(player, ["Settings", "GraphicsMode"], graphicsMode);
