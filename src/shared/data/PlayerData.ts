@@ -45,10 +45,7 @@ export interface PetRecord {
 	Locked: boolean;
 }
 
-export type UpgradeStorageKey =
-	| "ClickPower" | "AutoClicker" | "GemBoost" | "RebirthSlots" | "CritChance" | "CritPower"
-	| "GemFinder" | "EggOpenAmount" | "EquipPets" | "PetStorage"
-	| "Category_Precision" | "Category_Fortune" | "Category_Pets";
+export type UpgradeStorageKey = UpgradeId | `Category_${UpgradeCategoryId}`;
 export type UpgradeProgress = Partial<Record<UpgradeStorageKey, number>>;
 
 export interface PlayerData {
@@ -81,7 +78,7 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	Version: DATA_VERSION,
 	Playtime: 0,
 	OpenedEggs: 0,
-	Totals: { Clicks: 0, Gems: 0 },
+	Totals: { ...DEFAULT_PLAYER_TOTALS },
 	Clicks: 0,
 	Gems: 0,
 	Rebirths: 0,
