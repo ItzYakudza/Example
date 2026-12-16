@@ -1,5 +1,7 @@
 import { RunService } from "@rbxts/services";
-import { DATA_VERSION, PetRecord, PetStack, PlayerData } from "./PlayerData";
+import { DATA_VERSION } from "./PlayerData";
+import type { PetStack, PlayerData } from "./PlayerData";
+import type { PetRecord } from "./PetStacks";
 import { bestPetIds, PET_RARITY_ORDER } from "shared/config/Pets";
 import type { PetRarity } from "shared/config/Pets";
 import { DEFAULT_PLAYER_SETTINGS, isGraphicsMode } from "shared/config/Settings";
