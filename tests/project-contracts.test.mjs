@@ -222,14 +222,15 @@ test("Settings UI uses supported client graphics properties and persists each se
  const panel = read("src/client/ui/screens/SettingsPanel.ts");
  const service = read("src/server/services/PlayerDataService.ts");
  const data = read("src/shared/data/PlayerData.ts");
+ const settings = read("src/shared/config/Settings.ts");
  assert.match(panel, /GraphicsModeSelector/);
  assert.match(panel, /SetGraphicsMode/);
  assert.match(panel, /SetKeepRarity/);
  assert.match(panel, /SetSoundSettings/);
  assert.match(panel, /Lighting\.GlobalShadows/);
  assert.doesNotMatch(panel, /Terrain\.Decoration/);
- assert.match(data, /SfxVolume: 0\.8/);
- assert.match(data, /MusicVolume: 0\.2/);
+ assert.match(settings, /SfxVolume: 0\.8/);
+ assert.match(settings, /MusicVolume: 0\.2/);
  assert.match(service, /"Settings", "SfxVolume"/);
  assert.match(service, /"Settings", "GraphicsMode"/);
 });
