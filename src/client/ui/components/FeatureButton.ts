@@ -262,7 +262,9 @@ export function FeatureButton(props: FeatureButtonProps) {
 			props.onPressStart?.(input);
 		},
 		Activated: () => {
-			if (!isDisabled()) props.onClick();
+			if (isDisabled()) return;
+			if (props.sound !== false) SoundController.play(props.sound ?? "UI_CLICK");
+			props.onClick();
 		},
 		0: create("UICorner")({ CornerRadius: innerRadius }),
 		1: create("UIGradient")({
