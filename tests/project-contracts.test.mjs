@@ -28,7 +28,7 @@ test("network contracts keep event interfaces, remote maps and validators aligne
  const serverNames = keysFromInterface(events, "ServerEvents", "\n}\n\nexport interface RedeemResult");
  const functionNames = keysFromInterface(events, "Functions", "\n}\n\nexport const CLIENT_EVENTS");
  const remoteMap = section(events, "export const SERVER_EVENTS:", ";\nexport const FUNCTIONS:");
- const functionMap = section(events, "export const FUNCTIONS:", ";\n\ntype Validator");
+ const functionMap = section(events, "export const FUNCTIONS:", "type Validator");
  const serverValidators = section(events, "export const SERVER_EVENT_VALIDATORS:", "export const FUNCTION_VALIDATORS:");
  const functionValidators = section(events, "export const FUNCTION_VALIDATORS:", "export const DEFAULT_RATE_LIMIT:");
 
@@ -95,7 +95,7 @@ test("RequestDataSnapshot waits for SessionReady without a polling loop", () => 
 
 test("client snapshot retries use progressive backoff only after failed requests", () => {
  const client = read("src/client/main.client.ts");
- const retryBlock = section(client, "for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS; attempt++) {", "\n\twarn(`[Client] RequestDataSnapshot failed");
+ const retryBlock = section(client, "for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS; attempt++) {", "\n\twarn(\"[Client] RequestDataSnapshot failed");
  assert.match(retryBlock, /if \(ok && received === true\)[\s\S]*?return;/);
  assert.match(retryBlock, /if \(attempt < SNAPSHOT_ATTEMPTS\) task\.wait\(0\.25 \* attempt\)/);
  assert.doesNotMatch(retryBlock, /task\.wait\(1\)/);
@@ -133,7 +133,7 @@ test("PetController remains a facade over independent hatch and follower modules
  const reveal = read("src/client/controllers/pets/PetReveal.ts");
  const followers = read("src/client/controllers/pets/PetFollowerController.ts");
  for (const method of ["openEgg", "hatch", "setEquipped", "setPetLocked", "deletePets", "setMessage", "equipBest", "unequipAll", "startAutoHatch", "stopAutoHatch"]) {
-  assert.match(facade, new RegExp(`\\b${method}\\s*\\(`), `Missing public method ${method}`);
+  assert.ok(facade.includes(method + "("), `Missing public method ${method}`);
  }
  assert.match(facade, /DependsOn:\s*\[\s*"PlayerDataController"\s*\]/);
  assert.match(reveal, /export function revealPets/);
