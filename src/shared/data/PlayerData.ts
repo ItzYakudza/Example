@@ -1,5 +1,5 @@
 // shared/data/PlayerData.ts
-import type { PetVariant } from "shared/config/PetCatalog";
+import type { PetVariant } from "shared/config/Pets";
 import { DEFAULT_PLAYER_SETTINGS } from "shared/config/Settings";
 import type { PlayerSettings } from "shared/config/Settings";
 import { DEFAULT_PLAYER_TOTALS } from "shared/config/PlayerTotals";
