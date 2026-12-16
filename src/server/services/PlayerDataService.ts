@@ -14,6 +14,10 @@ import { addLifetimeTotal } from "shared/data/PlayerTotals";
 import type { PlayerTotalKey } from "shared/config/PlayerTotals";
 import { isGraphicsMode } from "shared/config/Settings";
 
+function isFiniteNumber(value: number): boolean {
+	return value === value && value < math.huge && value > -math.huge;
+}
+
 function updateTotals(data: PlayerData, path: Path, oldValue: unknown, newValue: unknown): DataSet | undefined {
 	if (path.size() !== 1 || !typeIs(oldValue, "number") || !typeIs(newValue, "number")) return undefined;
 	const change = addLifetimeTotal(data, path[0] as string, newValue - oldValue);
@@ -389,17 +393,19 @@ export const PlayerDataService: ServiceModule & {
 
     increment(player: Player, path: Path, amount: number): boolean {
         const data = this.getData(player);
-        if (!data) return false;
+        if (!data || !isFiniteNumber(amount)) return false;
 
         const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
         const key = pathKey(path);
-        if (!parent) return false;
-        if (typeOf(parent[key]) !== "number") return this.set(player, path, amount);
+        if (!parent || typeOf(parent[key]) !== "number") return false;
 
         const oldValue = parent[key];
-        parent[key] += amount;
-        const totalAction = updateTotals(data, path, oldValue, parent[key]);
-        const action = createDataSet(path, parent[key], oldValue, amount);
+        const nextValue = oldValue + amount;
+        if (!isFiniteNumber(nextValue)) return false;
+        parent[key] = nextValue;
+
+        const totalAction = updateTotals(data, path, oldValue, nextValue);
+        const action = createDataSet(path, nextValue, oldValue, amount);
         const mutations: DataMutation[] = [action];
         if (totalAction) mutations.push(totalAction);
 
@@ -411,17 +417,19 @@ export const PlayerDataService: ServiceModule & {
 
     decrement(player: Player, path: Path, amount: number): boolean {
         const data = this.getData(player);
-        if (!data) return false;
+        if (!data || !isFiniteNumber(amount) || amount < 0) return false;
 
         const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
         const key = pathKey(path);
-        if (!parent) return false;
-        if (typeOf(parent[key]) !== "number") return this.set(player, path, amount);
+        if (!parent || typeOf(parent[key]) !== "number") return false;
 
         const oldValue = parent[key];
-        parent[key] -= amount;
-        const totalAction = updateTotals(data, path, oldValue, parent[key]);
-        const action = createDataSet(path, parent[key], oldValue, -amount);
+        if (oldValue < amount) return false;
+        const nextValue = oldValue - amount;
+        parent[key] = nextValue;
+
+        const totalAction = updateTotals(data, path, oldValue, nextValue);
+        const action = createDataSet(path, nextValue, oldValue, -amount);
         const mutations: DataMutation[] = [action];
         if (totalAction) mutations.push(totalAction);
 
@@ -438,15 +446,18 @@ export const PlayerDataService: ServiceModule & {
 		const actions: DataSet[] = [];
 		const totalActions: DataSet[] = [];
 		for (const [path, amount] of changes) {
+			if (!isFiniteNumber(amount)) return false;
 			const parent = getFromPath<Record<string | number, number>>(data, pathParent(path));
 			const key = pathKey(path);
-			if (!parent) continue;
+			if (!parent) return false;
 
 			const oldValue = typeOf(parent[key]) === "number" ? parent[key] : 0;
-			parent[key] = oldValue + amount;
-			const totalAction = updateTotals(data, path, oldValue, parent[key]);
+			const nextValue = oldValue + amount;
+			if (!isFiniteNumber(nextValue)) return false;
+			parent[key] = nextValue;
+			const totalAction = updateTotals(data, path, oldValue, nextValue);
 			if (totalAction) totalActions.push(totalAction);
-			actions.push(createDataSet(path, parent[key], oldValue, amount));
+			actions.push(createDataSet(path, nextValue, oldValue, amount));
 		}
 
 		if (actions.size() === 0) return false;
