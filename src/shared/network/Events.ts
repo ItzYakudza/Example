@@ -7,6 +7,9 @@ import { RateLimit } from "shared/utils/RateLimiter";
 import { DataAction, StateAction } from "./Actions";
 
 export interface PetVisualSnapshot { UserId: number; Username: string; Pets: PetRecord[]; }
+export type LeaderboardKey = "TotalClicks" | "TotalGems" | "Rebirths" | "OpenedEggs" | "Playtime";
+export interface LeaderboardEntry { Name: string; Value: string; }
+export type LeaderboardSnapshot = Record<LeaderboardKey, LeaderboardEntry[]>;
 export type AdminStat = "Clicks" | "Rebirths" | "Gems";
 export type AdminGamePass = "AutoRebirth";
 export interface AdminResult { Success: boolean; Message: string; }
@@ -22,6 +25,7 @@ export interface ClientEvents {
 	PetNotice: [message: string];
 	ShopPurchaseResult: [success: boolean, message: string];
 	Announce: [adminName: string, message: string];
+	LeaderboardsUpdate: [key: LeaderboardKey, entries: LeaderboardEntry[]];
 }
 
 export interface ServerEvents {
@@ -54,6 +58,7 @@ export interface FunctionDef<A extends unknown[], R> { Args: A; Return: R; }
 
 export interface Functions {
 	RequestDataSnapshot: FunctionDef<[], boolean>;
+	GetLeaderboards: FunctionDef<[], LeaderboardSnapshot>;
 	GetPlayerData: FunctionDef<[userId: number], PlayerData | undefined>;
 	RequestPetVisuals: FunctionDef<[], PetVisualSnapshot[]>;
 	GetPetExist: FunctionDef<[petId: string, variant: PetVariant, shiny: boolean], number | undefined>;
@@ -70,9 +75,9 @@ export interface Functions {
 	AdminAnnounce: FunctionDef<[message: string], AdminResult | undefined>;
 }
 
-export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, Announce: true };
+export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, Announce: true, LeaderboardsUpdate: true };
 export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, SetGraphicsMode: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
-export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
+export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetLeaderboards: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
 
 type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
 
@@ -112,6 +117,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 
 export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<Functions[K]["Args"]> } = {
 	RequestDataSnapshot: (a): a is [] => a.size() === 0,
+	GetLeaderboards: (a): a is [] => a.size() === 0,
 	RequestPetVisuals: (a): a is [] => a.size() === 0,
 	GetPetExist: (a): a is [string, PetVariant, boolean] => a.size() === 3 && typeIs(a[0], "string") && (a[0] as string).size() <= 64 && (a[1] === "Normal" || a[1] === "Gold" || a[1] === "Rainbow") && typeIs(a[2], "boolean"),
 	Spin: (a): a is [] => a.size() === 0,
