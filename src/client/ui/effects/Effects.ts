@@ -1,6 +1,7 @@
 import { Connector } from "shared/Connector";
 import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
+import { ShineEffect } from "client/ui/utils/ShineEffect";
 
 const rng = new Random();
 let layer: Frame | undefined;
@@ -31,6 +32,60 @@ function track(instance: Instance, lifetime: number, scope = createEffectScope()
 	return scope;
 }
 
+interface GuiEffectLayer {
+	root: Frame;
+	scope: Connector;
+}
+
+const guiEffectLayers = new Map<ScreenGui, GuiEffectLayer>();
+
+function getAncestorScreenGui(target: Instance): ScreenGui | undefined {
+	let current: Instance | undefined = target;
+	while (current !== undefined) {
+		if (current.IsA("ScreenGui")) return current;
+		current = current.Parent ?? undefined;
+	}
+	return undefined;
+}
+
+function getGuiEffectLayer(gui: ScreenGui): GuiEffectLayer {
+	const existing = guiEffectLayers.get(gui);
+	if (existing && existing.root.Parent === gui) return existing;
+	existing?.scope.dispose();
+
+	const root = new Instance("Frame");
+	root.Name = "UiEffects";
+	root.Size = UDim2.fromScale(1, 1);
+	root.BackgroundTransparency = 1;
+	root.BorderSizePixel = 0;
+	root.Active = false;
+	root.Interactable = false;
+	root.Selectable = false;
+	root.ZIndex = 10;
+
+	const scope = new Connector();
+	scope.instance(root);
+	const entry = { root, scope };
+	guiEffectLayers.set(gui, entry);
+	root.Parent = gui;
+	scope.once(gui.Destroying, () => {
+		guiEffectLayers.delete(gui);
+		scope.dispose();
+	});
+	return entry;
+}
+
+function isTargetVisible(target: GuiObject, gui: ScreenGui): boolean {
+	let current: Instance | undefined = target;
+	while (current !== undefined) {
+		if (current.IsA("GuiObject") && !current.Visible) return false;
+		if (current.IsA("ScreenGui") && !current.Enabled) return false;
+		if (current === gui) return true;
+		current = current.Parent ?? undefined;
+	}
+	return false;
+}
+
 /** Слой поверх интерфейса, куда эффекты кладут временные элементы. */
 export function EffectsLayer() {
 	const frame = create("Frame")({
@@ -54,6 +109,74 @@ export function EffectsLayer() {
 }
 
 export const Effects = {
+	/**
+	 * Plays a clipped shine over a GuiObject without parenting anything into its layout.
+	 * The effect follows the target's absolute bounds and is cleaned up with the target.
+	 */
+	shine(target: GuiObject, options: { duration?: number; delay?: number } = {}): () => void {
+		const gui = getAncestorScreenGui(target);
+		if (!gui) return () => {};
+
+		const guiLayer = getGuiEffectLayer(gui);
+		const scope = guiLayer.scope.child();
+		const clip = new Instance("Frame");
+		clip.Name = "ShineClip";
+		clip.AnchorPoint = Vector2.zero;
+		clip.BackgroundTransparency = 1;
+		clip.BorderSizePixel = 0;
+		clip.ClipsDescendants = true;
+		clip.Active = false;
+		clip.Interactable = false;
+		clip.Selectable = false;
+		clip.ZIndex = 10;
+		scope.instance(clip);
+		clip.Parent = guiLayer.root;
+
+		const shine = ShineEffect({
+			visible: true,
+			duration: options.duration ?? 1.35,
+			delay: options.delay ?? 0.1,
+		});
+		shine.Size = new UDim2(0.42, 0, 1, 0);
+		shine.ZIndex = 10;
+		shine.Active = false;
+		shine.Interactable = false;
+		shine.Selectable = false;
+		shine.Parent = clip;
+
+		const sync = () => {
+			if (!target.Parent || !target.IsDescendantOf(gui)) {
+				clip.Visible = false;
+				return;
+			}
+			const scale = getResponsiveScale(guiLayer.root);
+			const origin = guiLayer.root.AbsolutePosition;
+			const position = target.AbsolutePosition.sub(origin).div(scale);
+			const size = target.AbsoluteSize.div(scale);
+			clip.Position = UDim2.fromOffset(position.X, position.Y);
+			clip.Size = UDim2.fromOffset(size.X, size.Y);
+			clip.Rotation = target.AbsoluteRotation;
+			clip.Visible = size.X > 0 && size.Y > 0 && isTargetVisible(target, gui);
+		};
+
+		scope.connect(target.GetPropertyChangedSignal("AbsolutePosition"), sync);
+		scope.connect(target.GetPropertyChangedSignal("AbsoluteSize"), sync);
+		scope.connect(target.GetPropertyChangedSignal("AbsoluteRotation"), sync);
+		scope.connect(target.GetPropertyChangedSignal("Visible"), sync);
+		scope.connect(target.AncestryChanged, sync);
+		scope.connect(gui.GetPropertyChangedSignal("Enabled"), sync);
+
+		let ancestor: Instance | undefined = target.Parent ?? undefined;
+		while (ancestor !== undefined && ancestor !== gui) {
+			if (ancestor.IsA("GuiObject")) {
+				scope.connect(ancestor.GetPropertyChangedSignal("Visible"), sync);
+			}
+			ancestor = ancestor.Parent ?? undefined;
+		}
+		scope.once(target.Destroying, () => scope.dispose());
+		sync();
+		return () => scope.dispose();
+	},
 	/**
 	 * Число, которое всплывает вверх и растворяется («+120»).
 	 * priority: важная надпись (крит) — проходит даже когда слоты заняты
