@@ -544,3 +544,32 @@ test("pet Exists requests share pending callbacks and reuse parallel shard snaps
  assert.match(service, /shardRevision\+\+/);
  assert.match(events, /GetPetExist: \{ PerSecond: 8, Burst: 16 \}/);
 });
+
+test("data snapshot waits on PlayerService.SessionReady without polling", () => {
+ const playerService = read("src/server/services/PlayerService.ts");
+ const bootstrap = read("src/shared/Bootstrap.ts");
+ const playerData = read("src/server/services/PlayerDataService.ts");
+ const playerState = read("src/server/services/PlayerStateService.ts");
+
+ assert.match(playerService, /DependsOn:\s*\[\s*"PlayerDataService",\s*"PlayerStateService"\s*\]/);
+ assert.match(playerService, /SessionReady:\s*new Signal/);
+ assert.match(playerService, /if \(!this\.isSessionReady\(player\)\)/);
+ assert.match(playerService, /this\.SessionReady\.connect\(/);
+ assert.match(playerService, /if \(!this\.isSessionReady\(player\) && player\.IsDescendantOf\(Players\)\)/);
+ assert.match(playerService, /readyEvent\.Event\.Wait\(\)/);
+ assert.match(playerService, /task\.delay\(SNAPSHOT_WAIT/);
+ assert.match(playerService, /PlayerDataService\.send\(player\)/);
+ assert.match(playerService, /PlayerStateService\.send\(player\)/);
+ assert.doesNotMatch(playerService, /waitUntil|task\.wait\(0\.03\)/);
+ assert.match(bootstrap, /for \(const entry of this\._modules\)/);
+ assert.match(playerData, /createProfile\(player\)/);
+ assert.match(playerState, /create\(player\)/);
+});
+
+test("snapshot retry backoff is progressive and only runs after a failed attempt", () => {
+ const client = read("src/client/main.client.ts");
+ const retryBlock = section(client, "for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS; attempt++) {", "\n\twarn(`[Client] RequestDataSnapshot failed");
+ assert.match(retryBlock, /if \(ok && received === true\)[\s\S]*?return;/);
+ assert.match(retryBlock, /if \(attempt < SNAPSHOT_ATTEMPTS\) task\.wait\(0\.25 \* attempt\)/);
+ assert.doesNotMatch(retryBlock, /task\.wait\(1\)/);
+});
