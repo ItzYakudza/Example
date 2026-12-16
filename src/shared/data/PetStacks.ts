@@ -1,4 +1,17 @@
-import { PetInstance, PetRecord, PetStack, PetVariant } from "./PlayerData";
+import type { PetInstance, PetStack } from "./PlayerData";
+import type { PetVariant } from "shared/config/Pets";
+
+/** Flattened client/visual representation; never persisted in PlayerData.Pets. */
+export interface PetRecord {
+	Id: string;
+	PetId: string;
+	AcquiredAt: number;
+	Equipped: boolean;
+	EquippedAt?: number;
+	Variant: PetVariant;
+	Shiny: boolean;
+	Locked: boolean;
+}
 
 /** Stable identity shared by every copy of the same pet type and variant. */
 export function petStackId(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
