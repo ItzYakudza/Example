@@ -127,7 +127,7 @@ test("RequestDataSnapshot waits for SessionReady without a polling loop", () => 
  assert.match(playerService, /DependsOn:\s*\[\s*"PlayerDataService",\s*"PlayerStateService"\s*\]/);
  assert.match(playerService, /SessionReady:\s*new Signal/);
  assert.match(playerService, /if \(!this\.isSessionReady\(player\)\)/);
- assert.match(playerService, /this\.SessionReady\.connect\(/);
+ assert.match(playerService, /PlayerService\.SessionReady\.fire\(player\)/);
  assert.match(playerService, /if \(!this\.isSessionReady\(player\) && player\.IsDescendantOf\(Players\)\)/);
  assert.match(playerService, /this\.SessionReady\.Wait\(/);
  assert.match(playerService, /SNAPSHOT_WAIT/);
