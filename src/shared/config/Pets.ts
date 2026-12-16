@@ -1,9 +1,8 @@
-import type { PetVariant } from "shared/data/PlayerData";
+import type { PetVariant } from "shared/config/PetCatalog";
 import { PETS as CENTRAL_PETS, getCatalogPet, getCatalogPetByName } from "shared/config/PetCatalog";
 import type { PetDefinition, PetRarity } from "shared/config/PetCatalog";
 
-export type { PetVariant } from "shared/data/PlayerData";
-export type { PetRarity, PetMovementType, PetDefinition } from "shared/config/PetCatalog";
+export type { PetVariant, PetRarity, PetMovementType, PetDefinition } from "shared/config/PetCatalog";
 export const PETS = CENTRAL_PETS;
 export interface EggDefinition {
 	Id: string;
