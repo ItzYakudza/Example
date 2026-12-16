@@ -78,6 +78,13 @@ export function rarityRank(rarity: PetRarity): number {
 	return PET_RARITY_ORDER.indexOf(rarity);
 }
 
+/** Returns only rarity tiers currently represented by pets in the central catalog. */
+export function getAvailablePetRarities(): PetRarity[] {
+	const available = new Set<PetRarity>();
+	for (const pet of PETS) available.add(pet.Rarity);
+	return PET_RARITY_ORDER.filter(rarity => available.has(rarity));
+}
+
 export const VARIANT_MULTIPLIERS: Record<PetVariant, number> = {
 	Normal: 1,
 	Gold: 2,
