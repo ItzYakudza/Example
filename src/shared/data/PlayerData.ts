@@ -7,7 +7,7 @@ import type { UpgradeId } from "shared/config/Upgrades";
 import type { UpgradeCategoryId } from "shared/config/UpgradeTree";
 
 /** Schema version. Bump and add a migration whenever persisted data changes. */
-export const DATA_VERSION = 18;
+export const DATA_VERSION = 19;
 
 export type { PlayerSettings, KeepRarity, GraphicsMode } from "shared/config/Settings";
 export type { PetVariant } from "shared/config/PetCatalog";
