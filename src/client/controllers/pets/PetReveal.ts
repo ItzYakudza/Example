@@ -234,9 +234,12 @@ function buildEggModel(egg: EggDefinition, detailed: boolean): Model {
 	return model;
 }
 function getHatchFolder(): Folder {
-	let folder = Workspace.FindFirstChild("LocalHatch");
-	if (!folder || !folder.IsA("Folder")) {
-		folder?.Destroy();
+	const existing = Workspace.FindFirstChild("LocalHatch");
+	let folder: Folder;
+	if (existing?.IsA("Folder")) {
+		folder = existing;
+	} else {
+		existing?.Destroy();
 		folder = new Instance("Folder");
 		folder.Name = "LocalHatch";
 		folder.Parent = Workspace;
