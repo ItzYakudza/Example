@@ -35,7 +35,7 @@ lifecycle.spawn(() => {
 			return;
 		}
 		warn(`[Client] RequestDataSnapshot attempt ${attempt}/${SNAPSHOT_ATTEMPTS} failed`);
-		if (attempt < SNAPSHOT_ATTEMPTS) task.wait(1);
+		if (attempt < SNAPSHOT_ATTEMPTS) task.wait(0.25 * attempt);
 	}
 	warn("[Client] RequestDataSnapshot failed — server session not ready in time");
 });
