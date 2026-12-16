@@ -35,6 +35,7 @@ export interface ServerEvents {
 	SetAutoRebirthCount: [count: number];
 	SetSoundSettings: [enabled: boolean, sfxVolume: number, musicVolume: number];
 	SetKeepRarity: [rarity: KeepRarity];
+	SetGraphicsMode: [mode: "Low" | "Balanced" | "High"];
 	HatchPets: [eggId: string, choice: number, requestToken: number];
 	BuyGemEgg: [offerId: string];
 	SetPetEquipped: [petInstanceId: string, equipped: boolean];
@@ -70,7 +71,7 @@ export interface Functions {
 }
 
 export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, Announce: true };
-export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
+export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, SetGraphicsMode: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
 export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
 
 type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
@@ -90,6 +91,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 	SetKeepRarity: (a): a is [KeepRarity] =>
 		a.size() === 1 && typeIs(a[0], "string") &&
 		(a[0] === "All" || PET_RARITY_ORDER.includes(a[0] as (typeof PET_RARITY_ORDER)[number])),
+	SetGraphicsMode: (a): a is ["Low" | "Balanced" | "High"] => a.size() === 1 && (a[0] === "Low" || a[0] === "Balanced" || a[0] === "High"),
 	Rebirth: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && isRebirthOption(a[0]),
 	HatchPets: (a): a is [string, number, number] => a.size() === 3 && typeIs(a[0], "string") && getEgg(a[0]) !== undefined && typeIs(a[1], "number") && isHatchChoice(a[1]) && typeIs(a[2], "number") && a[2] > 0 && math.floor(a[2]) === a[2],
 	BuyGemEgg: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
@@ -138,6 +140,7 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	SetAutoRebirthCount: { PerSecond: 4, Burst: 10 },
 	SetSoundSettings: { PerSecond: 5, Burst: 10 },
 	SetKeepRarity: { PerSecond: 4, Burst: 8 },
+	SetGraphicsMode: { PerSecond: 4, Burst: 8 },
 	RedeemCode: { PerSecond: 1, Burst: 3 },
 	Spin: { PerSecond: 1, Burst: 2 },
 	ClaimDaily: { PerSecond: 1, Burst: 2 },
