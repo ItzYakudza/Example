@@ -16,7 +16,6 @@ import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
 import { canHatch, eggOpenAmount, hatchCount, isHatchChoice } from "shared/config/EggOpening";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { addEggDecor } from "shared/utils/EggBuilder";
-import { LeaderboardsService } from "./LeaderboardsService";
 
 // ---------------------------------------------------------------------------
 // World eggs
@@ -228,7 +227,7 @@ export const PetService: ServiceModule & {
 	unequipAll(player: Player): void;
 } = {
 	Id: "PetService",
-	DependsOn: ["PlayerDataService", "PetExistService", "LeaderboardsService"],
+	DependsOn: ["PlayerDataService", "PetExistService"],
 
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
@@ -304,7 +303,7 @@ export const PetService: ServiceModule & {
 			return;
 		}
 		PlayerDataService.decrement(player, ["Clicks"], cost);
-		LeaderboardsService.recordEggs(player, count);
+		PlayerDataService.increment(player, ["OpenedEggs"], count);
 		const resultMessage = added.Kept.size() === 0
 			? "No pets matched Keep Rarity. Lower the filter or select All."
 			: count === 1 && added.Kept.size() === 1
@@ -338,7 +337,7 @@ export const PetService: ServiceModule & {
 			return;
 		}
 		PlayerDataService.decrement(player, ["Gems"], offer.Price);
-		LeaderboardsService.recordEggs(player, 1);
+		PlayerDataService.increment(player, ["OpenedEggs"], 1);
 		Network.fireClient(
 			"ShopPurchaseResult",
 			player,
