@@ -40,8 +40,7 @@ if (useMock) {
 type PlayerProfile = ProfileStore.Profile<PlayerData>;
 
 interface ProfileLoadState {
-	Event: BindableEvent;
-	Waiters: number;
+	Ready: Signal<[]>;
 	Done: boolean;
 	Cancelled: boolean;
 	Profile?: PlayerProfile;
@@ -50,7 +49,7 @@ interface ProfileLoadState {
 const profiles = new Map<Player, PlayerProfile>();
 const sessionEndConnections = new Map<Player, { Disconnect(): void }>();
 
-const offlineEditLocks = new Map<number, BindableEvent>();
+const offlineEditLocks = new Map<number, Signal<[]>>();
 const profileLoads = new Map<Player, ProfileLoadState>();
 
 export const PlayerDataService: ServiceModule & {
@@ -126,23 +125,19 @@ export const PlayerDataService: ServiceModule & {
 		// An offline admin edit owns a short-lived ProfileStore session.
 		// Let it finish before the joining player attempts to load the same key.
 		while (offlineEditLocks.has(player.UserId)) {
-			offlineEditLocks.get(player.UserId)!.Event.Wait();
+			offlineEditLocks.get(player.UserId)!.Wait();
 			if (!player.IsDescendantOf(Players)) return undefined;
 		}
 
 		// Параллельный вызов во время загрузки: ждём тот же результат, вторую сессию не открываем
 		const pending = profileLoads.get(player);
 		if (pending) {
-			pending.Waiters++;
-			if (!pending.Done) pending.Event.Event.Wait();
-			pending.Waiters--;
-			if (pending.Done && pending.Waiters === 0) pending.Event.Destroy();
+			if (!pending.Done) pending.Ready.Wait();
 			return pending.Profile;
 		}
 
 		const loadState: ProfileLoadState = {
-			Event: new Instance("BindableEvent"),
-			Waiters: 0,
+			Ready: new Signal<[]>(),
 			Done: false,
 			Cancelled: false,
 		};
@@ -214,8 +209,7 @@ export const PlayerDataService: ServiceModule & {
 			loadState.Profile = loadedProfile;
 			loadState.Done = true;
 			profileLoads.delete(player);
-			loadState.Event.Fire();
-			if (loadState.Waiters === 0) loadState.Event.Destroy();
+			loadState.Ready.fire();
 		}
 	},
 
@@ -278,10 +272,10 @@ export const PlayerDataService: ServiceModule & {
 
 		// Serialize local edits and make PlayerAdded wait for this short transaction.
 		while (offlineEditLocks.has(targetUserId)) {
-			offlineEditLocks.get(targetUserId)!.Event.Wait();
+			offlineEditLocks.get(targetUserId)!.Wait();
 			if (Players.GetPlayerByUserId(targetUserId)) return "Online";
 		}
-		const lock = new Instance("BindableEvent");
+		const lock = new Signal<[]>();
 		offlineEditLocks.set(targetUserId, lock);
 
 		let result: "Success" | "NotFound" | "Online" | "Busy" | "Failed" = "Failed";
@@ -327,8 +321,7 @@ export const PlayerDataService: ServiceModule & {
 		} finally {
 			if (profile) profile.EndSession();
 			offlineEditLocks.delete(targetUserId);
-			lock.Fire();
-			task.defer(() => lock.Destroy());
+			lock.fire();
 		}
 	},
 
