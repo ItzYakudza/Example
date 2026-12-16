@@ -278,9 +278,16 @@ export function SettingsPanel() {
 			AutomaticCanvasSize: Enum.AutomaticSize.Y,
 			CanvasSize: UDim2.fromOffset(0, 0),
 			ClipsDescendants: true,
-			[0]: settingLabel("AudioHeading", "AUDIO", UDim2.fromOffset(0, 0), new UDim2(1, 0, 0, 34), 28),
-			[1]: settingLabel("SoundEnabledLabel", "Sounds", UDim2.fromOffset(0, 43), new UDim2(0.6, 0, 0, 56), 26),
-			[2]: FeatureButton({
+			[0]: create("UIListLayout")({
+				Name: "SettingsList",
+				FillDirection: Enum.FillDirection.Vertical,
+				HorizontalAlignment: Enum.HorizontalAlignment.Center,
+				SortOrder: Enum.SortOrder.LayoutOrder,
+				Padding: new UDim(0, 12),
+			}),
+			[1]: settingLabel("AudioHeading", "AUDIO", UDim2.fromOffset(0, 0), new UDim2(1, 0, 0, 34), 28),
+			[2]: settingLabel("SoundEnabledLabel", "Sounds", UDim2.fromOffset(0, 43), new UDim2(0.6, 0, 0, 56), 26),
+			[3]: FeatureButton({
 				name: "SoundEnabledToggle",
 				text: () => soundsEnabled() ? "ON" : "OFF",
 				size: UDim2.fromOffset(150, 58),
@@ -290,9 +297,9 @@ export function SettingsPanel() {
 				textSize: 30,
 				onClick: toggleSounds,
 			}),
-			[3]: VolumeSlider("SfxVolume", "SFX Volume", 116, sfxVolume, changeSfxVolume),
-			[4]: VolumeSlider("MusicVolume", "Music Volume", 214, musicVolume, changeMusicVolume),
-			[5]: create("Frame")({
+			[4]: VolumeSlider("SfxVolume", "SFX Volume", 116, sfxVolume, changeSfxVolume),
+			[5]: VolumeSlider("MusicVolume", "Music Volume", 214, musicVolume, changeMusicVolume),
+			[6]: create("Frame")({
 				Name: "SettingsDivider",
 				Size: new UDim2(1, 0, 0, 3),
 				Position: UDim2.fromOffset(0, 316),
@@ -300,8 +307,8 @@ export function SettingsPanel() {
 				BackgroundTransparency: 0.35,
 				BorderSizePixel: 0,
 			}),
-			[6]: settingLabel("KeepRarityHeading", "KEEP RARITY", UDim2.fromOffset(0, 338), new UDim2(1, 0, 0, 34), 28),
-			[7]: FeatureButton({
+			[7]: settingLabel("KeepRarityHeading", "KEEP RARITY", UDim2.fromOffset(0, 338), new UDim2(1, 0, 0, 34), 28),
+			[8]: FeatureButton({
 				name: "KeepRarityButton",
 				text: rarityText,
 				size: UDim2.fromOffset(360, 72),
@@ -313,7 +320,7 @@ export function SettingsPanel() {
 				textStrokeThickness: () => keepRarity() === "All" ? 0 : Theme.sizes.textStrokeStrong,
 				onClick: cycleRarity,
 			}),
-			[8]: create("TextLabel")({
+			[9]: create("TextLabel")({
 				Name: "KeepRarityDescription",
 				Size: new UDim2(1, 0, 0, 52),
 				Position: UDim2.fromOffset(0, 468),
@@ -324,8 +331,8 @@ export function SettingsPanel() {
 				FontFace: Theme.fonts.bold,
 				TextColor3: MUTED,
 			}),
-			[9]: settingLabel("GraphicsHeading", "GRAPHICS MODE", UDim2.fromOffset(0, 530), new UDim2(1, 0, 0, 34), 28),
-			[10]: create("Frame")({
+			[10]: settingLabel("GraphicsHeading", "GRAPHICS MODE", UDim2.fromOffset(0, 530), new UDim2(1, 0, 0, 34), 28),
+			[11]: create("Frame")({
 				Name: "GraphicsModeSelector",
 				Size: UDim2.fromOffset(300, 78),
 				Position: UDim2.fromOffset(276, 584),
@@ -356,8 +363,8 @@ export function SettingsPanel() {
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
 					[2]: create("ImageLabel")({
 						Name: "Icon",
-						Size: UDim2.fromOffset(34, 36),
-						Position: UDim2.fromOffset(24, 15),
+						Size: UDim2.fromOffset(42, 42),
+						Position: UDim2.fromOffset(10, 12),
 						BackgroundTransparency: 1,
 						Image: "rbxassetid://114839053080424",
 						ScaleType: Enum.ScaleType.Fit,
@@ -366,11 +373,11 @@ export function SettingsPanel() {
 					}),
 					[3]: create("TextLabel")({
 						Name: "Label",
-						Size: UDim2.fromOffset(66, 36),
-						Position: UDim2.fromOffset(66, 15),
+						Size: UDim2.fromOffset(82, 42),
+						Position: UDim2.fromOffset(57, 12),
 						BackgroundTransparency: 1,
 						Text: "HIGH",
-						TextSize: 19,
+						TextSize: 26,
 						FontFace: Theme.fonts.bold,
 						TextColor3: () => graphicsMode() === "Low" ? Color3.fromRGB(155, 155, 155) : Color3.fromRGB(35, 38, 48),
 						ZIndex: 3,
@@ -389,8 +396,8 @@ export function SettingsPanel() {
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
 					[2]: create("ImageLabel")({
 						Name: "Icon",
-						Size: UDim2.fromOffset(34, 36),
-						Position: UDim2.fromOffset(24, 15),
+						Size: UDim2.fromOffset(42, 42),
+						Position: UDim2.fromOffset(10, 12),
 						BackgroundTransparency: 1,
 						Image: "rbxassetid://98406248182349",
 						ScaleType: Enum.ScaleType.Fit,
