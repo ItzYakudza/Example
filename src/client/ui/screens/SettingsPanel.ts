@@ -206,9 +206,9 @@ export function SettingsPanel() {
 		queueSoundSettingsSave();
 	};
 	const cycleRarity = () => {
-		const next = nextKeepRarity(keepRarity());
-		keepRarity(next);
-		queueKeepRaritySave(next);
+		const nextValue = nextKeepRarity(keepRarity());
+		keepRarity(nextValue);
+		queueKeepRaritySave(nextValue);
 	};
 
 	const rarityText = () => keepRarity() === "All" ? "All" : keepRarity() + "+";
@@ -223,7 +223,7 @@ export function SettingsPanel() {
 		instantClose: UiStore.isInstantClosing("settings"),
 		children: [
 			settingLabel("AudioHeading", "AUDIO", UDim2.fromOffset(0, 0), new UDim2(1, 0, 0, 34), 28),
-			settingLabel("SoundEnabledLabel", "Sound Effects", UDim2.fromOffset(0, 43), new UDim2(0.6, 0, 0, 56), 26),
+			settingLabel("SoundEnabledLabel", "Sounds", UDim2.fromOffset(0, 43), new UDim2(0.6, 0, 0, 56), 26),
 			FeatureButton({
 				name: "SoundEnabledToggle",
 				text: () => soundsEnabled() ? "ON" : "OFF",
