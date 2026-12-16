@@ -254,7 +254,7 @@ export function AdminPanel() {
 			return;
 		}
 		resettingUserId = undefined;
-		task.spawn(() => {
+		requests.spawn(() => {
 			const [requestOk, response] = pcall(() => Network.invokeServer("AdminResetData", targetUserId));
 			if (!open()) return;
 			if (!requestOk || !response) {
@@ -308,7 +308,7 @@ export function AdminPanel() {
 			confirmingBanUserId = undefined;
 		}
 		const reason = string.sub(reasonBox.Text, 1, 160);
-		task.spawn(() => {
+		requests.spawn(() => {
 			const [ok, response] = pcall(() => {
 				if (operation === "AdminKick") return Network.invokeServer("AdminKick", targetId, reason);
 				if (operation === "AdminBan") return Network.invokeServer("AdminBan", targetId, reason);
@@ -322,7 +322,7 @@ export function AdminPanel() {
 	const grantGamePass = (passId: AdminGamePass) => {
 		const targetUserId = selectedTarget();
 		if (targetUserId === undefined) return;
-		task.spawn(() => {
+		requests.spawn(() => {
 			const [ok, response] = pcall(() => Network.invokeServer("AdminGrantGamePass", targetUserId, passId));
 			if (!open()) return;
 			if (!ok || !response) { setStatus("No response from the owning server.", false); return; }
@@ -332,7 +332,7 @@ export function AdminPanel() {
 	const sendAnnouncement = () => {
 		const message = string.sub(announcementBox.Text, 1, 180);
 		if (message.size() === 0) { setStatus("Write an announcement first.", false); return; }
-		task.spawn(() => {
+		requests.spawn(() => {
 			const [ok, response] = pcall(() => Network.invokeServer("AdminAnnounce", message));
 			if (!open()) return;
 			if (!ok || !response) { setStatus("Announcement service did not respond.", false); return; }
@@ -384,8 +384,8 @@ export function AdminPanel() {
 
 
 
-	let statsRefreshThread: thread | undefined;
-	const searchConnection = searchBox.GetPropertyChangedSignal("Text").Connect(() => {
+	let stopStatsRefresh: (() => void) | undefined;
+	requests.connect(searchBox.GetPropertyChangedSignal("Text"), () => {
 		if (!open()) return;
 		const [currentQuery] = string.gsub(searchBox.Text.lower(), "^%s*(.-)%s*$", "%1");
 		playerEntries.clear();
@@ -398,18 +398,15 @@ export function AdminPanel() {
 	});
 	cleanup(() => {
 		requests.dispose();
-		searchConnection.Disconnect();
-		if (statsRefreshThread) task.cancel(statsRefreshThread);
+
 	});
 	effect(() => {
 		if (!open()) {
 			refreshGeneration++;
 			loading = false;
 			dropdownVisible(false);
-			if (statsRefreshThread) {
-				task.cancel(statsRefreshThread);
-				statsRefreshThread = undefined;
-			}
+			stopStatsRefresh?.();
+			stopStatsRefresh = undefined;
 			return;
 		}
 		dropdownVisible(true);
@@ -417,23 +414,19 @@ export function AdminPanel() {
 
 		// Cross-server selected-player stats have no push stream yet, so keep the
 		// intentional refresh interval, but only while this panel is actually open.
-		if (!statsRefreshThread) {
-			statsRefreshThread = task.spawn(() => {
-				while (open()) {
-					task.wait(2.5);
-					if (!open() || loading) continue;
-					const targetUserId = selectedUserId;
-					const username = selectedUsername;
-					if (targetUserId === undefined || username === undefined || !selectedIsOnline) continue;
-					const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", username));
-					if (!open() || !requestOk || !result) continue;
-					const current = result.find((entry) => entry.UserId === targetUserId);
-					if (!current || selectedUserId !== targetUserId) continue;
-					selectedIsOnline = current.IsOnline;
-					selectedLabel(getPlayerLabel(current, 52));
-					updateStatDisplay(current);
-				}
-				statsRefreshThread = undefined;
+		if (!stopStatsRefresh) {
+			stopStatsRefresh = requests.every(2.5, () => {
+				if (!open() || loading) return;
+				const targetUserId = selectedUserId;
+				const username = selectedUsername;
+				if (targetUserId === undefined || username === undefined || !selectedIsOnline) return;
+				const [requestOk, result] = pcall(() => Network.invokeServer("SearchAdminPlayers", username));
+				if (!open() || !requestOk || !result) return;
+				const current = result.find((entry) => entry.UserId === targetUserId);
+				if (!current || selectedUserId !== targetUserId) return;
+				selectedIsOnline = current.IsOnline;
+				selectedLabel(getPlayerLabel(current, 52));
+				updateStatDisplay(current);
 			});
 		}
 	});
