@@ -136,7 +136,7 @@ export const LeaderboardsController: ServiceModule = {
 
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
-		lifecycle.add(Network.onClient("LeaderboardsUpdate", (key, entries) => renderBoard(key, entries)));
+		lifecycle.own(Network.onClient("LeaderboardsUpdate", (key, entries) => renderBoard(key, entries)));
 	},
 
 	Start() {
