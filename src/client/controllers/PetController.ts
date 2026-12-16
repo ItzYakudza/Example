@@ -138,7 +138,7 @@ export const PetController: ServiceModule & {
 	bindPetOverlay(target: GuiObject, source: PetOverlaySource): OverlayObject;
 } = {
 	Id: "PetController",
-	DependsOn: ["PlayerDataController", "OverlayController"],
+	DependsOn: ["PlayerDataController"],
 	pets: PetInventory.pets,
 	petIds: PetInventory.petIds,
 	equippedPetIds: PetInventory.equippedPetIds,
