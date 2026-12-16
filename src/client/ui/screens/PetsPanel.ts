@@ -255,6 +255,7 @@ export function PetsPanel() {
 	let contextMenu: Frame | undefined;
 	let contextMenuScale: UIScale | undefined;
 	let contextMenuContent: Frame | undefined;
+	let contextAnchorScope = lifecycle.child();
 	let contextMenuTweenScope = lifecycle.child();
 	let contextMenuTransition = 0;
 	/** First inventory row that is on screen; cards outside it keep their 3D model unloaded. */
@@ -358,27 +359,28 @@ export function PetsPanel() {
 		return leftPanel.AbsoluteSize.X / math.max(leftPanel.Size.X.Offset, 1);
 	}
 
-	function positionContextMenu(clickPosition: Vector3, id: string, transition: number) {
-		if (!contextMenu || !leftPanel || !contextMenuContent) return false;
+	function positionContextMenu(anchor: GuiObject, id: string, transition: number) {
+		if (!contextMenu || !leftPanel || !contextMenuContent || !anchor.Parent) return false;
 		const parentScale = getContextMenuScale();
 		if (parentScale <= 0) return false;
 		let contentSize = contextMenuContent.AbsoluteSize;
-		// AutomaticSize can report zero while the hidden menu is waiting for its first layout pass.
-		// The three fixed-height actions have a known fallback size, so right-click never silently fails.
 		if (contentSize.X <= 1 || contentSize.Y <= 1) {
-			contentSize = new Vector2(184, 132);
+			contentSize = new Vector2(184, 120);
 			contextMenuContent.Size = UDim2.fromOffset(contentSize.X, contentSize.Y);
 		}
 		const menuScale = contextMenuScale?.Scale ?? 1;
 		const measuredSize = contentSize.div(parentScale * math.max(menuScale, 0.01));
 		contextMenu.Size = UDim2.fromOffset(math.ceil(measuredSize.X), math.ceil(measuredSize.Y));
-		const pointer = new Vector2(clickPosition.X, clickPosition.Y).sub(game.GetService("GuiService").GetGuiInset()[0]);
-		const pointerLocal = pointer.sub(leftPanel.AbsolutePosition).div(parentScale);
+
+		const anchorPosition = anchor.AbsolutePosition.sub(leftPanel.AbsolutePosition).div(parentScale);
+		const anchorSize = anchor.AbsoluteSize.div(parentScale);
 		const panelSize = leftPanel.AbsoluteSize.div(parentScale);
-		const gap = 14;
-		let x = pointerLocal.X + gap;
-		let y = pointerLocal.Y;
-		if (x + measuredSize.X > panelSize.X - 10) x = pointerLocal.X - measuredSize.X - gap;
+		const gap = 12;
+		let x = anchorPosition.X + anchorSize.X + gap;
+		let y = anchorPosition.Y + anchorSize.Y * 0.5 - measuredSize.Y * 0.5;
+		if (x + measuredSize.X > panelSize.X - 10 && anchorPosition.X - measuredSize.X - gap >= 10) {
+			x = anchorPosition.X - measuredSize.X - gap;
+		}
 		x = math.clamp(x, 10, math.max(10, panelSize.X - measuredSize.X - 10));
 		y = math.clamp(y, 10, math.max(10, panelSize.Y - measuredSize.Y - 10));
 		contextMenu.Position = UDim2.fromOffset(x, y);
@@ -397,12 +399,14 @@ export function PetsPanel() {
 		contextPetId(undefined);
 		confirmKey("");
 		contextMenuTransition++;
+		contextAnchorScope.dispose();
+		contextAnchorScope = lifecycle.child();
 		contextMenuTweenScope.dispose();
 		contextMenuTweenScope = lifecycle.child();
 		if (contextMenu) contextMenu.Visible = false;
 	}
 
-	function openContextMenu(id: string, clickPosition: Vector3) {
+	function openContextMenu(id: string, anchor: GuiObject) {
 		if (!contextMenu || !leftPanel || !contextMenuContent) return;
 		if (contextPetId() === id && contextMenu.Visible) {
 			closeContextMenu();
@@ -411,6 +415,21 @@ export function PetsPanel() {
 		contextPetId(id);
 		confirmKey("");
 		const transition = ++contextMenuTransition;
+		contextAnchorScope.dispose();
+		contextAnchorScope = lifecycle.child();
+		contextAnchorScope.connect(anchor.GetPropertyChangedSignal("AbsolutePosition"), () => {
+			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
+		});
+		contextAnchorScope.connect(anchor.GetPropertyChangedSignal("AbsoluteSize"), () => {
+			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
+		});
+		contextAnchorScope.connect(leftPanel.GetPropertyChangedSignal("AbsolutePosition"), () => {
+			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
+		});
+		contextAnchorScope.connect(leftPanel.GetPropertyChangedSignal("AbsoluteSize"), () => {
+			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
+		});
+		contextAnchorScope.once(anchor.Destroying, closeContextMenu);
 		contextMenuTweenScope.dispose();
 		contextMenuTweenScope = lifecycle.child();
 		contextMenu.Visible = false;
@@ -419,9 +438,9 @@ export function PetsPanel() {
 			for (let frame = 0; frame < 4; frame++) {
 				RunService.RenderStepped.Wait();
 				if (transition !== contextMenuTransition || contextPetId() !== id || !contextMenu) return;
-				if (positionContextMenu(clickPosition, id, transition)) return;
+				if (positionContextMenu(anchor, id, transition)) return;
 			}
-			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(clickPosition, id, transition);
+			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
 		});
 	}
 
@@ -587,8 +606,7 @@ export function PetsPanel() {
 		const faceButton = action.FindFirstChild("FaceButton", true) as TextButton | undefined;
 		if (faceButton) {
 			cleanup(faceButton.MouseButton2Click.Connect(() => {
-				const mousePosition = UserInputService.GetMouseLocation();
-				openContextMenu(id, new Vector3(mousePosition.X, mousePosition.Y, 0));
+				if (card) openContextMenu(id, card);
 			}));
 		}
 
@@ -1189,7 +1207,6 @@ export function PetsPanel() {
 		const face = create("TextButton")({
 			Name: "Button",
 			Size: UDim2.fromScale(1, 1),
-			2: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
 			BackgroundColor3: Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency: 0.35,
 			BorderSizePixel: 0,
@@ -1202,31 +1219,49 @@ export function PetsPanel() {
 			Activated: () => {
 				if (!disabled()) onClick();
 			},
-			0: create("TextLabel")({
+			0: create("UICorner")({ CornerRadius: new UDim(0, 7) }),
+			1: create("UIPadding")({
+				PaddingLeft: new UDim(0, 15),
+				PaddingRight: new UDim(0, 10),
+			}),
+			2: create("UIListLayout")({
+				FillDirection: Enum.FillDirection.Horizontal,
+				HorizontalAlignment: Enum.HorizontalAlignment.Left,
+				VerticalAlignment: Enum.VerticalAlignment.Center,
+				Padding: new UDim(0, 0),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+			}),
+			3: create("ImageLabel")({
+				Name: "Arrow",
+				Size: UDim2.fromOffset(17, 17),
+				Position: new UDim2(0, 15, 0.5, 0),
+				AnchorPoint: new Vector2(0, 0.5),
+				BackgroundTransparency: 1,
+				Image: Assets.rightArrow,
+				ImageColor3: WHITE,
+				ScaleType: Enum.ScaleType.Fit,
+				LayoutOrder: 0,
+				ZIndex: 104,
+			}),
+			4: create("TextLabel")({
 				Name: "Label",
-				Size: new UDim2(1, -30, 1, 0),
+				Size: UDim2.fromOffset(0, 0),
+				AutomaticSize: Enum.AutomaticSize.XY,
 				Position: UDim2.fromOffset(0, 0),
+				AnchorPoint: new Vector2(0, 0.5),
 				BackgroundTransparency: 1,
 				Text: text,
 				TextSize: 18,
 				FontFace: Theme.fonts.bold,
 				TextColor3: WHITE,
 				TextXAlignment: Enum.TextXAlignment.Left,
-				ZIndex: 104,
-			}),
-			1: create("ImageLabel")({
-				Name: "RightArrow",
-				Size: UDim2.fromOffset(17, 17),
-				Position: new UDim2(1, -13, 0.5, 0),
-				AnchorPoint: new Vector2(1, 0.5),
-				BackgroundTransparency: 1,
-				Image: Assets.rightArrow,
-				ImageColor3: WHITE,
-				ScaleType: Enum.ScaleType.Fit,
+				TextYAlignment: Enum.TextYAlignment.Center,
+				TextWrapped: false,
+				LayoutOrder: 1,
 				ZIndex: 104,
 			}),
 		});
-		face.Parent = scale;
+		face.Parent = button;
 		cleanup(() => animation.idle());
 		return button;
 	};
@@ -1250,7 +1285,7 @@ export function PetsPanel() {
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			ZIndex: 101,
-			0: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 6), SortOrder: Enum.SortOrder.LayoutOrder }),
+			0: create("UIListLayout")({ FillDirection: Enum.FillDirection.Vertical, HorizontalAlignment: Enum.HorizontalAlignment.Left, VerticalAlignment: Enum.VerticalAlignment.Center, Padding: new UDim(0, 0), SortOrder: Enum.SortOrder.LayoutOrder }),
 			1: contextMenuScale,
 			2: contextMenuHoverScale,
 			3: makeContextMenuButton("Lock", () => {
