@@ -182,8 +182,16 @@ export function SettingsPanel() {
 		Lighting.EnvironmentDiffuseScale = mode === "Low" ? 0.25 : mode === "Balanced" ? 0.65 : 1;
 		Lighting.EnvironmentSpecularScale = mode === "Low" ? 0.2 : mode === "Balanced" ? 0.65 : 1;
 	};
+	let graphicsIndicator: Frame | undefined;
 	const selectGraphicsMode = (mode: GraphicsMode) => {
 		graphicsMode(mode);
+		if (graphicsIndicator) {
+			lifecycle.tween(
+				graphicsIndicator,
+				new TweenInfo(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+				{ Position: UDim2.fromOffset(mode === "Low" ? 116 : 4, 5) },
+			);
+		}
 		applyGraphicsMode(mode);
 		queueGraphicsModeSave(mode);
 	};
@@ -314,12 +322,21 @@ export function SettingsPanel() {
 				BorderSizePixel: 0,
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
 				[1]: create("UIStroke")({ Color: Color3.fromRGB(85, 85, 85), Thickness: 2 }),
-				[2]: create("TextButton")({
+				[2]: (graphicsIndicator = create("Frame")({
+					Name: "ActiveIndicator",
+					Size: UDim2.fromOffset(105, 53),
+					Position: () => UDim2.fromOffset(graphicsMode() === "Low" ? 116 : 4, 5),
+					BackgroundColor3: WHITE,
+					BorderSizePixel: 0,
+					ZIndex: 2,
+					[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
+					[1]: create("UIGradient")({ Color: Theme.gradients.gloss, Rotation: 0 }),
+				}) as Frame),
+				[3]: create("TextButton")({
 					Name: "GraphicsHigh",
 					Size: UDim2.fromOffset(105, 53),
 					Position: UDim2.fromOffset(4, 5),
-					BackgroundColor3: WHITE,
-					BackgroundTransparency: () => graphicsMode() === "Low" ? 1 : 0,
+					BackgroundTransparency: 1,
 					BorderSizePixel: 0,
 					Text: "",
 					AutoButtonColor: false,
@@ -336,10 +353,9 @@ export function SettingsPanel() {
 						Size: UDim2.fromOffset(25, 30),
 						Position: UDim2.fromOffset(12, 8),
 						BackgroundTransparency: 1,
-						Text: "✦",
-						TextSize: 22,
-						FontFace: Theme.fonts.bold,
-						TextColor3: () => graphicsMode() === "Low" ? Color3.fromRGB(155, 155, 155) : Color3.fromRGB(35, 38, 48),
+						Image: "rbxassetid://114839053080424",
+						ScaleType: Enum.ScaleType.Fit,
+						ImageColor3: () => graphicsMode() === "Low" ? Color3.fromRGB(155, 155, 155) : Color3.fromRGB(35, 38, 48),
 						ZIndex: 3,
 					}),
 					[3]: create("TextLabel")({
@@ -354,32 +370,25 @@ export function SettingsPanel() {
 						ZIndex: 3,
 					}),
 				}),
-				[3]: create("TextButton")({
+				[4]: create("TextButton")({
 					Name: "GraphicsLow",
 					Size: UDim2.fromOffset(105, 53),
 					Position: UDim2.fromOffset(116, 5),
-					BackgroundColor3: WHITE,
-					BackgroundTransparency: () => graphicsMode() === "Low" ? 0 : 1,
+					BackgroundTransparency: 1,
 					BorderSizePixel: 0,
 					Text: "",
 					AutoButtonColor: false,
 					ZIndex: 2,
 					Activated: () => selectGraphicsMode("Low"),
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-					[1]: create("UIGradient")({
-						Color: Theme.gradients.gloss,
-						Rotation: 0,
-						Enabled: () => graphicsMode() === "Low",
-					}),
 					[2]: create("TextLabel")({
 						Name: "Icon",
 						Size: UDim2.fromOffset(25, 30),
 						Position: UDim2.fromOffset(12, 8),
 						BackgroundTransparency: 1,
-						Text: "ϟ",
-						TextSize: 24,
-						FontFace: Theme.fonts.bold,
-						TextColor3: () => graphicsMode() === "Low" ? Color3.fromRGB(35, 38, 48) : Color3.fromRGB(155, 155, 155),
+						Image: "rbxassetid://98406248182349",
+						ScaleType: Enum.ScaleType.Fit,
+						ImageColor3: () => graphicsMode() === "Low" ? Color3.fromRGB(35, 38, 48) : Color3.fromRGB(155, 155, 155),
 						ZIndex: 3,
 					}),
 					[3]: create("TextLabel")({
