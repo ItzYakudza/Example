@@ -1,7 +1,6 @@
 import { Connector } from "shared/Connector";
 import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
-import { ShineEffect } from "client/ui/utils/ShineEffect";
 
 const rng = new Random();
 let layer: Frame | undefined;
@@ -128,22 +127,34 @@ export const Effects = {
 		clip.Active = false;
 		clip.Interactable = false;
 		clip.Selectable = false;
+		clip.Visible = false;
 		clip.ZIndex = 10;
 		scope.instance(clip);
-		clip.Parent = guiLayer.root;
 
-		const shine = ShineEffect({
-			visible: true,
-			duration: options.duration ?? 1.35,
-			delay: options.delay ?? 0.1,
-		});
+		const shine = new Instance("Frame");
+		shine.Name = "Shine";
 		shine.Size = new UDim2(0.42, 0, 1, 0);
-		shine.ZIndex = 10;
+		shine.Position = UDim2.fromScale(-0.5, 0.5);
+		shine.AnchorPoint = new Vector2(0.5, 0.5);
+		shine.Rotation = 0;
+		shine.BackgroundColor3 = Color3.fromRGB(255, 255, 255);
+		shine.BackgroundTransparency = 0.72;
+		shine.BorderSizePixel = 0;
 		shine.Active = false;
 		shine.Interactable = false;
 		shine.Selectable = false;
+		shine.ZIndex = 10;
+		const gradient = new Instance("UIGradient");
+		gradient.Rotation = 18;
+		gradient.Transparency = new NumberSequence([
+			new NumberSequenceKeypoint(0, 1),
+			new NumberSequenceKeypoint(0.5, 0.18),
+			new NumberSequenceKeypoint(1, 1),
+		]);
+		gradient.Parent = shine;
 		shine.Parent = clip;
 
+		let started = false;
 		const sync = () => {
 			if (!target.Parent || !target.IsDescendantOf(gui)) {
 				clip.Visible = false;
@@ -156,7 +167,33 @@ export const Effects = {
 			clip.Position = UDim2.fromOffset(position.X, position.Y);
 			clip.Size = UDim2.fromOffset(size.X, size.Y);
 			clip.Rotation = target.AbsoluteRotation;
-			clip.Visible = size.X > 0 && size.Y > 0 && isTargetVisible(target, gui);
+
+			const visible = size.X > 0 && size.Y > 0 && isTargetVisible(target, gui);
+			if (!visible) {
+				clip.Visible = false;
+				return;
+			}
+
+			// Align while hidden; begin the sweep only after the overlay has reached its visible position.
+			if (!started) {
+				clip.Visible = false;
+				started = true;
+				clip.Visible = true;
+				scope.tween(
+					shine,
+					new TweenInfo(
+						options.duration ?? 1.35,
+						Enum.EasingStyle.Sine,
+						Enum.EasingDirection.InOut,
+						-1,
+						false,
+						options.delay ?? 0.1,
+					),
+				{ Position: UDim2.fromScale(1.5, 0.5) },
+				);
+				return;
+			}
+			clip.Visible = true;
 		};
 
 		scope.connect(target.GetPropertyChangedSignal("AbsolutePosition"), sync);
@@ -174,7 +211,10 @@ export const Effects = {
 			ancestor = ancestor.Parent ?? undefined;
 		}
 		scope.once(target.Destroying, () => scope.dispose());
+
+		// Measure and position before attaching the effect to the visible layer.
 		sync();
+		clip.Parent = guiLayer.root;
 		return () => scope.dispose();
 	},
 	/**
