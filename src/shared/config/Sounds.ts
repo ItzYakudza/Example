@@ -1,7 +1,6 @@
 /** Audio assets use separate SoundGroups for independent SFX and music volume. */
 export const SOUND_DEFINITIONS = {
-	UI_CLICK: { id: 125174636511576, volume: 0.55, playbackSpeed: 1.04, pitchVariance: 0.025, cooldown: 0.015 },
-	MAIN_CLICK: { id: 112838273029936, volume: 0.72, playbackSpeed: 1, pitchVariance: 0.035, cooldown: 0.015 },
+	UI_CLICK: { id: 125174636511576, volume: 0.55, playbackSpeed: 1.04, pitchVariance: 0.025, cooldown: 0.08 },
 	WINDOW_OPEN: { id: 75594522122990, volume: 0.68, playbackSpeed: 1, pitchVariance: 0, cooldown: 0.04 },
 	WINDOW_CLOSE: { id: 119749910577397, volume: 0.60, playbackSpeed: 1, pitchVariance: 0, cooldown: 0.04 },
 	EGG_WOBBLE: { id: 105905924925172, volume: 0.68, playbackSpeed: 1, pitchVariance: 0, cooldown: 0.04 },
