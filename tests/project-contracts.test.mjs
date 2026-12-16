@@ -83,6 +83,42 @@ test("Signal.Wait supports filtered, timeout-aware waits without BindableEvent",
  assert.match(signal, /coroutine\.yield\(\)/);
 });
 
+test("internal synchronization uses Signal instead of BindableEvent", () => {
+ const dataService = read("src/server/services/PlayerDataService.ts");
+ const adminService = read("src/server/services/AdminService.ts");
+ const petExistService = read("src/server/services/PetExistService.ts");
+
+ for (const source of [dataService, adminService, petExistService]) {
+  assert.doesNotMatch(source, /BindableEvent/);
+ }
+ assert.match(dataService, /Ready: new Signal/);
+ assert.match(dataService, /offlineEditLocks = new Map<number, Signal/);
+ assert.match(adminService, /Event: Signal<\[\]>/);
+ assert.match(adminService, /pending\.Event\.Wait\(ACTION_TIMEOUT/);
+ assert.match(petExistService, /flushFinished\.Wait\(/);
+});
+
+test("shared UI frame animations use the frameLoop registry", () => {
+ const files = [
+  "src/client/ui/utils/Rainbow.ts",
+  "src/client/ui/utils/TextShine.ts",
+  "src/client/ui/screens/Currencies.ts",
+  "src/client/ui/screens/UpgradesPanel.ts",
+  "src/client/controllers/OverlayController.ts",
+  "src/client/ui/screens/RebirthPanel.ts",
+ ];
+ for (const file of files) {
+  const source = read(file);
+  assert.match(source, /onFrame\(/, `${file} should use the shared frame loop`);
+  assert.doesNotMatch(source, /RunService\.RenderStepped\.Connect/);
+ }
+});
+
+test("Connector.every waits one interval before its first callback", () => {
+ const connector = read("src/shared/Connector.ts");
+ assert.match(connector, /cancelNext = this\.delay\(math\.max\(interval, 1 \/ 240\), step\)/);
+});
+
 test("RequestDataSnapshot waits for SessionReady without a polling loop", () => {
  const playerService = read("src/server/services/PlayerService.ts");
  const dataService = read("src/server/services/PlayerDataService.ts");
