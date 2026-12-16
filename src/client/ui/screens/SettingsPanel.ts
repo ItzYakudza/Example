@@ -348,7 +348,7 @@ export function SettingsPanel() {
 						Rotation: 0,
 						Enabled: () => graphicsMode() !== "Low",
 					}),
-					[2]: create("TextLabel")({
+					[2]: create("ImageLabel")({
 						Name: "Icon",
 						Size: UDim2.fromOffset(25, 30),
 						Position: UDim2.fromOffset(12, 8),
@@ -381,7 +381,7 @@ export function SettingsPanel() {
 					ZIndex: 2,
 					Activated: () => selectGraphicsMode("Low"),
 					[0]: create("UICorner")({ CornerRadius: new UDim(0, 8) }),
-					[2]: create("TextLabel")({
+					[2]: create("ImageLabel")({
 						Name: "Icon",
 						Size: UDim2.fromOffset(25, 30),
 						Position: UDim2.fromOffset(12, 8),
