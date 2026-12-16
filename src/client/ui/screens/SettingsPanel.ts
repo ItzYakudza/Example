@@ -9,7 +9,8 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import { getAvailablePetRarities } from "shared/config/Pets";
 import type { PetRarity } from "shared/config/PetCatalog";
-import { GraphicsMode, KeepRarity, PlayerSettings } from "shared/data/PlayerData";
+import { DEFAULT_PLAYER_SETTINGS } from "shared/config/Settings";
+import type { GraphicsMode, KeepRarity, PlayerSettings } from "shared/config/Settings";
 import { Network } from "shared/network/Network";
 
 const WHITE = Color3.fromRGB(255, 255, 255);
@@ -145,11 +146,11 @@ export function SettingsPanel() {
 	const lifecycle = new Connector();
 	const open = UiStore.isOpen("settings");
 	const savedSettings = PlayerDataStore.get<PlayerSettings>(["Settings"]);
-	const soundsEnabled = source(true);
-	const sfxVolume = source(1);
-	const musicVolume = source(0.2);
-	const keepRarity = source<KeepRarity>("All");
-	const graphicsMode = source<GraphicsMode>("High");
+	const soundsEnabled = source(DEFAULT_PLAYER_SETTINGS.SoundsEnabled);
+	const sfxVolume = source(DEFAULT_PLAYER_SETTINGS.SfxVolume);
+	const musicVolume = source(DEFAULT_PLAYER_SETTINGS.MusicVolume);
+	const keepRarity = source<KeepRarity>(DEFAULT_PLAYER_SETTINGS.KeepRarity);
+	const graphicsMode = source<GraphicsMode>(DEFAULT_PLAYER_SETTINGS.GraphicsMode);
 
 	let soundSaveGeneration = 0;
 	let raritySaveGeneration = 0;
@@ -217,7 +218,7 @@ export function SettingsPanel() {
 		musicVolume(settings.MusicVolume);
 		keepRarity(settings.KeepRarity);
 		graphicsMode(settings.GraphicsMode ?? "High");
-		applyGraphicsMode(settings.GraphicsMode ?? "Balanced");
+		applyGraphicsMode(settings.GraphicsMode ?? DEFAULT_PLAYER_SETTINGS.GraphicsMode);
 		SoundController.setEnabled(settings.SoundsEnabled);
 		SoundController.setVolume(settings.SfxVolume);
 		SoundController.setMusicVolume(settings.MusicVolume);
