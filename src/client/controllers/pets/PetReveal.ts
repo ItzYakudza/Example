@@ -8,6 +8,7 @@ import {
 import { addEggDecor } from "shared/utils/EggBuilder";
 import { AutoOpenSwitch } from "client/ui/components/AutoOpenSwitch";
 import { Theme } from "client/ui/theme/Theme";
+import { SoundController } from "client/controllers/SoundController";
 import {
 	REVEAL_HIGHLIGHT_LIMIT, addHighlight, applyLook, clearLook, createPetModel, fitToSize, preparePet, setPetFacing,
 } from "./PetVisuals";
@@ -401,6 +402,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		}
 
 		// -- Egg wobble: six increasingly fast side-to-side swings -----------------
+		SoundController.play("EGG_WOBBLE", { volume: options.Fast ? 0.82 : 1, playbackSpeed: options.Fast ? 1.12 : 1 });
 		const wobbleDuration = options.Fast ? 0.72 : 1.2;
 		let ok = runPhase(wobbleDuration, frameHook, (t, elapsed, current) => {
 			const frequency = 12 + 23 * t;
@@ -410,6 +412,7 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 		}, options.IsCancelled);
 		if (!ok) return;
 
+		SoundController.play("EGG_CRACK");
 		for (const entry of eggs) entry.Model.Destroy();
 		eggs.clear();
 
@@ -443,6 +446,11 @@ export function revealPets(egg: EggDefinition, records: PetRecord[], options: Re
 			placePet(pet, camera, 0, 0, 1);
 			placeLabel(pet, camera, false);
 		}
+
+		SoundController.play(
+			rarityRank(batchRarity) >= rarityRank("Epic") ? "RARE_PET_REVEAL" : "PET_REVEAL",
+			{ volume: options.Fast ? 0.82 : 1 },
+		);
 
 		// Only show the individual-results stage when at least one result repeats.
 		const seenKeys: string[] = [];
