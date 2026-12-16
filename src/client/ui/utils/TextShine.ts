@@ -1,98 +1,82 @@
 import { RunService } from "@rbxts/services";
 
 interface TextShineEffect {
-	overlay: TextLabel;
 	gradient: UIGradient;
-	destroyingConnection: RBXScriptConnection;
-	textChangedConnection: RBXScriptConnection;
-	animationConnection: RBXScriptConnection;
+	baseColor: ColorSequence;
+	connection: RBXScriptConnection;
 	phase: number;
 	speed: number;
 }
 
 const effects = new Map<TextLabel, TextShineEffect>();
-const WHITE = Color3.fromRGB(255, 255, 255);
+const SAMPLE_COUNT = 32;
+const SHINE_HALF_WIDTH = 0.12;
+const SHINE_STRENGTH = 0.88;
 
-const BAND_TRANSPARENCY = new NumberSequence([
-	new NumberSequenceKeypoint(0, 1),
-	new NumberSequenceKeypoint(0.39, 1),
-	new NumberSequenceKeypoint(0.46, 0.62),
-	new NumberSequenceKeypoint(0.5, 0.12),
-	new NumberSequenceKeypoint(0.54, 0.62),
-	new NumberSequenceKeypoint(0.61, 1),
-	new NumberSequenceKeypoint(1, 1),
-]);
+function sampleColor(sequence: ColorSequence, time: number): Color3 {
+	const position = math.clamp(time, 0, 1);
+	const keypoints = sequence.Keypoints;
+	let previous = keypoints[0];
 
-function stopEffect(target: TextLabel, effect: TextShineEffect) {
-	if (effects.get(target) !== effect) return;
-	effects.delete(target);
-	effect.destroyingConnection.Disconnect();
-	effect.textChangedConnection.Disconnect();
-	effect.animationConnection.Disconnect();
-	effect.overlay.Destroy();
+	for (let index = 1; index < keypoints.size(); index++) {
+		const nextPoint = keypoints[index];
+		if (position <= nextPoint.Time) {
+			const alpha = (position - previous.Time) / math.max(nextPoint.Time - previous.Time, 0.0001);
+			return previous.Value.Lerp(nextPoint.Value, alpha);
+		}
+		previous = nextPoint;
+	}
+	return previous.Value;
 }
 
-/** Sweeps a soft white text highlight over the original label without changing its color or opacity. */
+function updateGradient(effect: TextShineEffect): void {
+	const keypoints = new Array<ColorSequenceKeypoint>();
+	const center = -0.16 + effect.phase * 1.32;
+
+	for (let index = 0; index <= SAMPLE_COUNT; index++) {
+		const position = index / SAMPLE_COUNT;
+		const distance = math.abs(position - center);
+		const falloff = math.clamp(1 - distance / SHINE_HALF_WIDTH, 0, 1);
+		const eased = falloff * falloff * (3 - 2 * falloff);
+		const base = sampleColor(effect.baseColor, position);
+		keypoints.push(new ColorSequenceKeypoint(position, base.Lerp(Color3.fromRGB(255, 255, 255), eased * SHINE_STRENGTH)));
+	}
+
+	effect.gradient.Color = new ColorSequence(keypoints);
+}
+
+/** Animates a white highlight inside the existing text gradient, preserving its original colors. */
 export const TextShine = {
-	Apply(target: TextLabel, speed = 0.48): () => void {
+	Apply(target: TextLabel, gradient: UIGradient, speed = 0.42): () => void {
 		this.Stop(target);
 
-		const overlay = new Instance("TextLabel");
-		overlay.Name = "TextShineHighlight";
-		overlay.Size = UDim2.fromScale(1, 1);
-		overlay.Position = UDim2.fromScale(0, 0);
-		overlay.BackgroundTransparency = 1;
-		overlay.BorderSizePixel = 0;
-		overlay.RichText = target.RichText;
-		overlay.Text = target.Text;
-		overlay.TextSize = target.TextSize;
-		overlay.TextScaled = target.TextScaled;
-		overlay.TextWrapped = target.TextWrapped;
-		overlay.TextTruncate = target.TextTruncate;
-		overlay.Font = target.Font;
-		overlay.FontFace = target.FontFace;
-		overlay.TextXAlignment = target.TextXAlignment;
-		overlay.TextYAlignment = target.TextYAlignment;
-		overlay.TextTransparency = target.TextTransparency;
-		overlay.TextColor3 = WHITE;
-		overlay.TextStrokeTransparency = 1;
-		overlay.ClipsDescendants = true;
-		overlay.Active = false;
-		overlay.Interactable = false;
-		overlay.Selectable = false;
-		overlay.ZIndex = target.ZIndex + 1;
-		overlay.Parent = target;
-
-		const gradient = new Instance("UIGradient");
-		gradient.Name = "TextShineGradient";
-		gradient.Color = new ColorSequence(WHITE);
-		gradient.Transparency = BAND_TRANSPARENCY;
-		gradient.Rotation = 0;
-		gradient.Offset = new Vector2(-1, 0);
-		gradient.Parent = overlay;
-
 		const effect: TextShineEffect = {
-			overlay,
 			gradient,
+			baseColor: gradient.Color,
 			phase: 0,
 			speed: math.max(speed, 0),
-			destroyingConnection: target.Destroying.Connect(() => stopEffect(target, effect)),
-			textChangedConnection: target.GetPropertyChangedSignal("Text").Connect(() => {
-				if (overlay.Parent) overlay.Text = target.Text;
-			}),
-			animationConnection: undefined!,
+			connection: undefined!,
 		};
-		effect.animationConnection = RunService.RenderStepped.Connect(deltaTime => {
+		updateGradient(effect);
+
+		effect.connection = RunService.RenderStepped.Connect(deltaTime => {
+			if (!gradient.Parent || !target.Parent) {
+				this.Stop(target);
+				return;
+			}
 			effect.phase = (effect.phase + deltaTime * effect.speed) % 1;
-			gradient.Offset = new Vector2(-1 + effect.phase * 2, 0);
+			updateGradient(effect);
 		});
 		effects.set(target, effect);
-		return () => stopEffect(target, effect);
+		return () => this.Stop(target);
 	},
 
 	Stop(target: TextLabel): void {
 		const effect = effects.get(target);
-		if (effect) stopEffect(target, effect);
+		if (!effect) return;
+		effects.delete(target);
+		effect.connection.Disconnect();
+		if (effect.gradient.Parent) effect.gradient.Color = effect.baseColor;
 	},
 
 	StopAll(): void {
