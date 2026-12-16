@@ -8,6 +8,8 @@ import { BigNum } from "shared/utils/BigNum";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
 import { DataSet } from "shared/network/Actions";
+import { Network } from "shared/network/Network";
+import { LeaderboardEntry, LeaderboardSnapshot } from "shared/network/Events";
 
 type BoardKey = "TotalClicks" | "TotalGems" | "Rebirths" | "OpenedEggs" | "Playtime";
 type LeaderboardValues = Record<BoardKey, string>;
@@ -48,6 +50,7 @@ const orderedStores: Record<BoardKey, OrderedDataStore> = {
 const playerStats = new Map<Player, PlayerStats>();
 let lifecycle = new Connector();
 let boardsFolder: Folder | undefined;
+const cachedBoards: LeaderboardSnapshot = { TotalClicks: [], TotalGems: [], Rebirths: [], OpenedEggs: [], Playtime: [] };
 
 function keyFor(player: Player): string {
 	return tostring(player.UserId);
@@ -77,131 +80,13 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 	const row = math.floor(index / 3);
 	part.CFrame = new CFrame(origin.X + (column - 1) * 13, origin.Y + 5, origin.Z + row * 10);
 	part.Parent = boardsFolder;
-
-	const surface = new Instance("SurfaceGui");
-	surface.Name = "LeaderboardSurface";
-	surface.Face = Enum.NormalId.Front;
-	surface.CanvasSize = new Vector2(900, 675);
-	surface.LightInfluence = 0;
-	surface.AlwaysOnTop = false;
-	surface.Parent = part;
-
-	const root = new Instance("Frame");
-	root.Name = "Root";
-	root.Size = UDim2.fromScale(1, 1);
-	root.BackgroundColor3 = Color3.fromRGB(19, 22, 34);
-	root.BorderSizePixel = 0;
-	root.Parent = surface;
-
-	const header = new Instance("TextLabel");
-	header.Name = "Title";
-	header.Size = new UDim2(1, -32, 0, 100);
-	header.Position = UDim2.fromOffset(16, 10);
-	header.BackgroundTransparency = 1;
-	header.Font = Enum.Font.GothamBlack;
-	header.Text = definition.Title;
-	header.TextColor3 = definition.Color;
-	header.TextScaled = true;
-	header.Parent = root;
-
-	const subtitle = new Instance("TextLabel");
-	subtitle.Name = "Subtitle";
-	subtitle.Size = new UDim2(1, -32, 0, 36);
-	subtitle.Position = UDim2.fromOffset(16, 102);
-	subtitle.BackgroundTransparency = 1;
-	subtitle.Font = Enum.Font.GothamMedium;
-	subtitle.Text = "GLOBAL TOP 100";
-	subtitle.TextColor3 = Color3.fromRGB(170, 180, 200);
-	subtitle.TextScaled = true;
-	subtitle.Parent = root;
-
-	const rows = new Instance("ScrollingFrame");
-	rows.Name = "Rows";
-	rows.Size = new UDim2(1, -36, 1, -160);
-	rows.Position = UDim2.fromOffset(18, 145);
-	rows.BackgroundTransparency = 1;
-	rows.BorderSizePixel = 0;
-	rows.ScrollBarThickness = 8;
-	rows.ScrollBarImageColor3 = Color3.fromRGB(120, 130, 180);
-	rows.CanvasSize = UDim2.fromScale(0, 0);
-	rows.AutomaticCanvasSize = Enum.AutomaticSize.Y;
-	rows.ScrollingDirection = Enum.ScrollingDirection.Y;
-	rows.Parent = root;
-
-	const layout = new Instance("UIListLayout");
-	layout.Padding = new UDim(0, 5);
-	layout.SortOrder = Enum.SortOrder.LayoutOrder;
-	layout.Parent = rows;
-
 	return part;
 }
 
-function renderRows(part: Part, entries: Array<{ Name: string; Value: string }>, color: Color3) {
-	const surface = part.FindFirstChild("LeaderboardSurface") as SurfaceGui | undefined;
-	const root = surface?.FindFirstChild("Root") as Frame | undefined;
-	const rows = root?.FindFirstChild("Rows") as ScrollingFrame | undefined;
-	if (!rows) return;
-	for (const child of rows.GetChildren()) {
-		if (!child.IsA("UIListLayout")) child.Destroy();
-	}
-	if (!rows.FindFirstChildWhichIsA("UIListLayout")) {
-		const layout = new Instance("UIListLayout");
-		layout.Padding = new UDim(0, 5);
-		layout.SortOrder = Enum.SortOrder.LayoutOrder;
-		layout.Parent = rows;
-	}
-
-	for (let i = 0; i < entries.size(); i++) {
-		const entry = entries[i];
-		const row = new Instance("Frame");
-		row.Name = "Entry" + (i + 1);
-		row.LayoutOrder = i + 1;
-		row.Size = new UDim2(1, 0, 0, 43);
-		row.BackgroundColor3 = i < 3 ? Color3.fromRGB(42, 47, 67) : Color3.fromRGB(29, 33, 48);
-		row.BorderSizePixel = 0;
-		row.Parent = rows;
-
-		const rank = new Instance("TextLabel");
-		rank.Size = UDim2.fromScale(0.13, 1);
-		rank.BackgroundTransparency = 1;
-		rank.Font = Enum.Font.GothamBold;
-		rank.Text = tostring(i + 1);
-		rank.TextColor3 = i === 0 ? Color3.fromRGB(255, 215, 90) : Color3.fromRGB(220, 225, 240);
-		rank.TextScaled = true;
-		rank.Parent = row;
-
-		const name = new Instance("TextLabel");
-		name.Position = UDim2.fromScale(0.14, 0);
-		name.Size = UDim2.fromScale(0.53, 1);
-		name.BackgroundTransparency = 1;
-		name.Font = Enum.Font.GothamBold;
-		name.Text = entry?.Name ?? "—";
-		name.TextColor3 = Color3.fromRGB(245, 247, 255);
-		name.TextXAlignment = Enum.TextXAlignment.Left;
-		name.TextTruncate = Enum.TextTruncate.AtEnd;
-		name.TextScaled = true;
-		name.Parent = row;
-
-		const value = new Instance("TextLabel");
-		value.Position = UDim2.fromScale(0.68, 0);
-		value.Size = UDim2.fromScale(0.31, 1);
-		value.BackgroundTransparency = 1;
-		value.Font = Enum.Font.GothamBold;
-		value.Text = entry ? entry.Value : "—";
-		value.TextColor3 = color;
-		value.TextXAlignment = Enum.TextXAlignment.Right;
-		value.TextScaled = true;
-		value.Parent = row;
-	}
-}
-
 function formatBoardValue(key: BoardKey, raw: string): string {
-	if (key === "Playtime") {
-		return formatTime(math.max(0, tonumber(raw) ?? 0), { style: "units", trimLeadingZeros: true });
-	}
+	if (key === "Playtime") return formatTime(math.max(0, tonumber(raw) ?? 0), { style: "units", trimLeadingZeros: true });
 	return formatCompact(BigNum.from(raw));
 }
-
 function loadPlayer(player: Player) {
 	const stats = playerStats.get(player);
 	if (!stats) return;
@@ -270,11 +155,11 @@ function savePlayer(player: Player) {
 	else warn("[Leaderboards] Failed to save " + player.Name + ": " + tostring(err));
 }
 
-function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part) {
+function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number]) {
 	if (PlayerDataService.usingMock) return;
 	const [ok, pages] = pcall(() => orderedStores[definition.Key].GetSortedAsync(false, LEADERBOARD_SIZE));
 	if (!ok || !pages) return;
-	const entries: Array<{ Name: string; Value: string }> = [];
+	const entries: LeaderboardEntry[] = [];
 	for (const item of pages.GetCurrentPage()) {
 		const userId = tonumber(item.key);
 		if (!userId) continue;
@@ -291,15 +176,16 @@ function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part
 		}
 		entries.push({ Name: username, Value: formatBoardValue(definition.Key, exact) });
 	}
-	renderRows(part, entries, definition.Color);
+	cachedBoards[definition.Key] = entries;
+	Network.fireAllClients("LeaderboardsUpdate", definition.Key, entries);
 }
-
 export const LeaderboardsService = {
 	Id: "LeaderboardsService",
 	DependsOn: ["PlayerDataService", "PlayerService", "PlayerStateService"],
 
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
+		Network.onServerInvoke("GetLeaderboards", () => cachedBoards);
 		lifecycle.add(PlayerService.SessionReady.connect(player => {
 			playerStats.set(player, {
 				Values: EMPTY_VALUES(),
@@ -364,7 +250,7 @@ export const LeaderboardsService = {
 		lifecycle.every(REFRESH_INTERVAL, () => {
 			for (const definition of BOARD_DEFINITIONS) {
 				const part = boardParts.get(definition.Key);
-				if (part) lifecycle.spawn(() => refreshBoard(definition, part));
+				lifecycle.spawn(() => refreshBoard(definition));
 			}
 		});
 		for (const definition of BOARD_DEFINITIONS) {
