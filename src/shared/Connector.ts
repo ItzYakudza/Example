@@ -49,16 +49,17 @@ export class Connector {
 		return connection;
 	}
 
-	/** Connect a Roblox signal and ignore callbacks after disposal. */
-	connect<T extends Callback>(signal: RBXScriptSignal<T>, callback: T): RBXScriptConnection {
+	/** Connect a Roblox signal, ignore callbacks after disposal, and return a disposer. */
+	connect<T extends Callback>(signal: RBXScriptSignal<T>, callback: T): Cleanup {
 		const guarded = ((...args: Parameters<T>) => {
 			if (this.active) callback(...args);
 		}) as T;
-		return this.own(signal.Connect(guarded));
+		const connection = signal.Connect(guarded);
+		return this.add(() => connection.Disconnect());
 	}
 
-	/** Connect once and release the connection as soon as it fires. */
-	once<T extends Callback>(signal: RBXScriptSignal<T>, callback: T): RBXScriptConnection {
+	/** Connect once and return a disposer; the listener removes itself after firing. */
+	once<T extends Callback>(signal: RBXScriptSignal<T>, callback: T): Cleanup {
 		let forget = () => {};
 		let connection: RBXScriptConnection;
 		connection = signal.Connect(((...args: Parameters<T>) => {
@@ -68,7 +69,7 @@ export class Connector {
 		}) as T);
 		const registration = this.register(() => connection.Disconnect());
 		forget = registration.Forget;
-		return connection;
+		return registration.Release;
 	}
 
 	/** Create and own a tween. It is destroyed after completion or when this scope is disposed. */
@@ -76,14 +77,22 @@ export class Connector {
 		const tween = TweenService.Create(instance, info, goals as never);
 		let forget = () => {};
 		let completed: RBXScriptConnection;
+		let destroying: RBXScriptConnection;
 		completed = tween.Completed.Connect((state) => {
 			completed.Disconnect();
+			destroying.Disconnect();
 			tween.Destroy();
 			forget();
 			onCompleted?.(state);
 		});
+		destroying = tween.Destroying.Connect(() => {
+			completed.Disconnect();
+			destroying.Disconnect();
+			forget();
+		});
 		const registration = this.register(() => {
 			completed.Disconnect();
+			destroying.Disconnect();
 			tween.Cancel();
 			tween.Destroy();
 		});
@@ -96,13 +105,21 @@ export class Connector {
 	ownTween<T extends Tween>(tween: T): T {
 		let forget = () => {};
 		let completed: RBXScriptConnection;
+		let destroying: RBXScriptConnection;
 		completed = tween.Completed.Connect(() => {
 			completed.Disconnect();
+			destroying.Disconnect();
 			tween.Destroy();
+			forget();
+		});
+		destroying = tween.Destroying.Connect(() => {
+			completed.Disconnect();
+			destroying.Disconnect();
 			forget();
 		});
 		const registration = this.register(() => {
 			completed.Disconnect();
+			destroying.Disconnect();
 			tween.Cancel();
 			tween.Destroy();
 		});
