@@ -34,6 +34,9 @@ const SOUND_POOL_SIZES: Record<SoundName, number> = {
 const soundPools = new Map<SoundName, Sound[]>();
 const nextSoundIndex = new Map<SoundName, number>();
 const lastPlayed = new Map<SoundName, number>();
+let preloadAssets: Instance[] = [];
+let preloadStarted = false;
+let preloadGeneration = 0;
 
 let sfxGroup: SoundGroup | undefined;
 let musicGroup: SoundGroup | undefined;
@@ -43,6 +46,24 @@ let masterSfxVolume = 1;
 let masterMusicVolume: number = MUSIC_DEFINITION.volume;
 let assetsReady = false;
 let destroyed = false;
+
+function preload(): void {
+	if (preloadStarted || assetsReady || destroyed) return;
+	preloadStarted = true;
+	const generation = preloadGeneration;
+
+	task.spawn(() => {
+		try {
+			ContentProvider.PreloadAsync(preloadAssets);
+		} catch (error) {
+			warn(`[SoundController] Audio preload failed: ${error}`);
+		}
+
+		if (destroyed || generation !== preloadGeneration) return;
+		assetsReady = true;
+		startMusic();
+	});
+}
 
 function startMusic(): void {
 	if (!enabled || !assetsReady || !musicGroup || !musicSound || MUSIC_DEFINITION.id <= 0) return;
@@ -91,12 +112,16 @@ export const SoundController: ServiceModule & {
 	setEnabled(value: boolean): void;
 	setVolume(value: number): void;
 	setMusicVolume(value: number): void;
+	Preload(): void;
 } = {
 	Id: "SoundController",
 
 	Init() {
 		destroyed = false;
 		assetsReady = false;
+		preloadStarted = false;
+		preloadGeneration++;
+		preloadAssets = [];
 		soundPools.clear();
 		nextSoundIndex.clear();
 		lastPlayed.clear();
@@ -117,29 +142,18 @@ export const SoundController: ServiceModule & {
 		music.Parent = SoundService;
 		musicGroup = music;
 
-		const preloadAssets: Instance[] = [];
 		createSoundPool(preloadAssets);
-
-		task.spawn(() => {
-			try {
-				ContentProvider.PreloadAsync(preloadAssets);
-			} catch (error) {
-				warn(`[SoundController] Audio preload failed: ${error}`);
-			}
-
-			if (destroyed) return;
-			assetsReady = true;
-			startMusic();
-		});
 	},
 
 	Start() {
-		startMusic();
+		this.Preload();
 	},
 
 	Destroy() {
 		destroyed = true;
 		assetsReady = false;
+		preloadStarted = false;
+		preloadGeneration++;
 
 		for (const [, pool] of soundPools) {
 			for (const sound of pool) {
@@ -159,6 +173,11 @@ export const SoundController: ServiceModule & {
 		musicGroup?.Destroy();
 		musicGroup = undefined;
 		lastPlayed.clear();
+		preloadAssets = [];
+	},
+
+	Preload() {
+		preload();
 	},
 
 	play(name, options = {}) {
