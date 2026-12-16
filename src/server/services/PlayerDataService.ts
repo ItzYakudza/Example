@@ -10,19 +10,15 @@ import { deepCopy } from "shared/utils/DeepCopy";
 import { migrateData } from "shared/data/Migrations";
 import { ServiceModule } from "shared/Bootstrap";
 import { Signal } from "shared/utils/Signal";
-import { PLAYER_TOTAL_SOURCES } from "shared/config/PlayerTotals";
+import { addLifetimeTotal } from "shared/data/PlayerTotals";
 import type { PlayerTotalKey } from "shared/config/PlayerTotals";
 import { isGraphicsMode } from "shared/config/Settings";
 
 function updateTotals(data: PlayerData, path: Path, oldValue: unknown, newValue: unknown): DataSet | undefined {
 	if (path.size() !== 1 || !typeIs(oldValue, "number") || !typeIs(newValue, "number")) return undefined;
-	const totalKey = PLAYER_TOTAL_SOURCES[path[0] as keyof typeof PLAYER_TOTAL_SOURCES];
-	if (!totalKey) return undefined;
-	const increase = newValue - oldValue;
-	if (increase <= 0 || increase !== increase || increase >= math.huge) return undefined;
-	const oldTotal = data.Totals[totalKey] ?? 0;
-	data.Totals[totalKey] = oldTotal + increase;
-	return createDataSet(["Totals", totalKey], data.Totals[totalKey], oldTotal, increase);
+	const change = addLifetimeTotal(data, path[0] as string, newValue - oldValue);
+	if (!change) return undefined;
+	return createDataSet(["Totals", change.Key], change.Value, change.OldValue, change.Delta);
 }
 
 function hasNumericKeys(value: unknown): boolean {
