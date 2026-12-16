@@ -1,4 +1,4 @@
-import { Players, RunService, UserInputService, Workspace } from "@rbxts/services";
+import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { derive, source } from "@rbxts/vide";
 import { Network } from "shared/network/Network";
 import { Connector } from "shared/Connector";
@@ -338,13 +338,7 @@ function init() {
 		if (input.KeyCode === HATCH_PANEL_KEY) openPanel();
 	});
 
-	let elapsed = 0;
-	lifecycle.connect(RunService.Heartbeat, (deltaTime) => {
-		elapsed += deltaTime;
-		if (elapsed < PROXIMITY_INTERVAL) return;
-		elapsed = 0;
-		updateNearestEgg();
-	});
+	lifecycle.every(PROXIMITY_INTERVAL, updateNearestEgg);
 }
 
 function destroy() {
