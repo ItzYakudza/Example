@@ -13,6 +13,7 @@ import { PlayerDataController } from "client/controllers/PlayerDataController";
 import { PetInventory } from "./PetInventory";
 import { revealPets } from "./PetReveal";
 import { UiStore } from "client/ui/stores/UiStore";
+import { SoundController } from "client/controllers/SoundController";
 
 const REQUEST_TIMEOUT = 6;
 const MESSAGE_LIFETIME = 6;
@@ -96,6 +97,7 @@ function hatch(choice: number) {
 	const option = currentOptions(eggId).find((entry) => entry.Choice === choice);
 	if (!option) return;
 	if (!option.Enabled) {
+		SoundController.play("ERROR");
 		setMessage(option.Count > freeSlots() ? "Pet inventory is full." : "Not enough clicks.");
 		stopAutoHatch();
 		return;
@@ -225,6 +227,7 @@ function onHatchResult(success: boolean, message: string, pets: PetRecord[], egg
 	busy(false);
 	setMessage(message);
 	if (!success) {
+		SoundController.play("ERROR");
 		resultPets([]);
 		stopAutoHatch();
 		revealing(false);
