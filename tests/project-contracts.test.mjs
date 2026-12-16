@@ -14,21 +14,21 @@ function section(source, start, end) {
 
 function keysFromInterface(source, name, endMarker) {
  const body = section(source, `export interface ${name} {`, endMarker);
- return [...body.matchAll(/\\b([A-Z][A-Za-z0-9_]*)\\s*:/g)].map((match) => match[1]);
+ return [...body.matchAll(/\b([A-Z][A-Za-z0-9_]*)\s*:/g)].map((match) => match[1]);
 }
 
 function assertKeysRegistered(names, source, label) {
  for (const name of names) {
-  assert.match(source, new RegExp(`\\\\b${name}\\s*:`), `${label} is missing ${name}`);
+  assert.match(source, new RegExp(`\\b${name}\s*:`), `${label} is missing ${name}`);
  }
 }
 
 test("network contracts keep event interfaces, remote maps and validators aligned", () => {
  const events = read("src/shared/network/Events.ts");
- const serverNames = keysFromInterface(events, "ServerEvents", "\\n}\\n\\nexport interface RedeemResult");
- const functionNames = keysFromInterface(events, "Functions", "\\n}\\n\\nexport const CLIENT_EVENTS");
- const remoteMap = section(events, "export const SERVER_EVENTS:", ";\\ntype Validator");
- const functionMap = section(events, "export const FUNCTIONS:", ";\\ntype Validator");
+ const serverNames = keysFromInterface(events, "ServerEvents", "\n}\n\nexport interface RedeemResult");
+ const functionNames = keysFromInterface(events, "Functions", "\n}\n\nexport const CLIENT_EVENTS");
+ const remoteMap = section(events, "export const SERVER_EVENTS:", ";\ntype Validator");
+ const functionMap = section(events, "export const FUNCTIONS:", ";\ntype Validator");
  const serverValidators = section(events, "export const SERVER_EVENT_VALIDATORS:", "export const FUNCTION_VALIDATORS:");
  const functionValidators = section(events, "export const FUNCTION_VALIDATORS:", "export const DEFAULT_RATE_LIMIT:");
 
@@ -38,40 +38,40 @@ test("network contracts keep event interfaces, remote maps and validators aligne
  assertKeysRegistered(functionNames, functionValidators, "FUNCTION_VALIDATORS");
  assert.equal(new Set(serverNames).size, serverNames.length);
  assert.equal(new Set(functionNames).size, functionNames.length);
- assert.match(events, /RequestDataSnapshot: FunctionDef<\\[\\], boolean>/);
+ assert.match(events, /RequestDataSnapshot: FunctionDef<\[\], boolean>/);
 });
 
 test("data migrations are contiguous and match the current schema version", () => {
  const playerData = read("src/shared/data/PlayerData.ts");
  const migrations = read("src/shared/data/Migrations.ts");
- const version = Number(playerData.match(/DATA_VERSION\\s*=\\s*(\\d+)/)?.[1]);
+ const version = Number(playerData.match(/DATA_VERSION\s*=\s*(\d+)/)?.[1]);
  assert.ok(Number.isInteger(version) && version > 0);
 
  const body = section(migrations, "const migrations: Record<number, (data: PlayerData) => void> = {", "const studioTestMigrations:");
- const versions = [...body.matchAll(/\\[(\\d+)\\]\\s*:/g)].map((match) => Number(match[1])).sort((a, b) => a - b);
+ const versions = [...body.matchAll(/\[(\d+)\]\s*:/g)].map((match) => Number(match[1])).sort((a, b) => a - b);
  assert.deepEqual(versions, Array.from({ length: version - 1 }, (_, index) => index + 1));
 });
 
 test("Bootstrap registers dependencies before Init and keeps yielding work in Start or PlayerAdded", () => {
  const bootstrap = read("src/shared/Bootstrap.ts");
- assert.match(bootstrap, /topoSort\\(modules\\)/);
- assert.match(bootstrap, /DI\\.bind\\(id, object\\)/);
- assert.match(bootstrap, /for \\(const entry of ordered\\)[\\s\\S]*?callMethod\\(entry\\.Object, "Init"\\)/);
- assert.match(bootstrap, /this\\._scope\\.spawn\\(\\(\\) => \\{[\\s\\S]*?callMethod\\(entry\\.Object, "Start"\\)/);
- assert.match(bootstrap, /playerAdded\\(player: Player\\)/);
+ assert.match(bootstrap, /topoSort\(modules\)/);
+ assert.match(bootstrap, /DI\.bind\(id, object\)/);
+ assert.match(bootstrap, /for \(const entry of ordered\)[\s\S]*?callMethod\(entry\.Object, "Init"\)/);
+ assert.match(bootstrap, /this\._scope\.spawn\(\(\) => \{[\s\S]*?callMethod\(entry\.Object, "Start"\)/);
+ assert.match(bootstrap, /playerAdded\(player: Player\)/);
 });
 
 test("PlayerDataService owns ProfileStore sessions and updates settings by individual paths", () => {
  const service = read("src/server/services/PlayerDataService.ts");
- assert.match(service, /ProfileStore\\.New/);
+ assert.match(service, /ProfileStore\.New/);
  assert.match(service, /StartSessionAsync/);
- assert.match(service, /migrateData\\(profile\\.Data\\)[\\s\\S]*?profile\\.Reconcile\\(\\)/);
- assert.match(service, /profiles\\.set\\(player, profile\\)/);
- assert.match(service, /profile\\.EndSession\\(\\)/);
- assert.match(service, /this\\.set\\(player, \\[\\"Settings\\", \\"SoundsEnabled\\"\\]/);
- assert.match(service, /this\\.set\\(player, \\[\\"Settings\\", \\"SfxVolume\\"\\]/);
- assert.match(service, /this\\.set\\(player, \\[\\"Settings\\", \\"GraphicsMode\\"\\]/);
- assert.match(service, /this\\.set\\(player, \\[\\"Settings\\", \\"KeepRarity\\"\\]/);
+ assert.match(service, /migrateData\(profile\.Data\)[\s\S]*?profile\.Reconcile\(\)/);
+ assert.match(service, /profiles\.set\(player, profile\)/);
+ assert.match(service, /profile\.EndSession\(\)/);
+ assert.match(service, /this\.set\(player, \[\"Settings\", \"SoundsEnabled\"\]/);
+ assert.match(service, /this\.set\(player, \[\"Settings\", \"SfxVolume\"\]/);
+ assert.match(service, /this\.set\(player, \[\"Settings\", \"GraphicsMode\"\]/);
+ assert.match(service, /this\.set\(player, \[\"Settings\", \"KeepRarity\"\]/);
 });
 
 test("RequestDataSnapshot waits for SessionReady without a polling loop", () => {
@@ -79,26 +79,26 @@ test("RequestDataSnapshot waits for SessionReady without a polling loop", () => 
  const dataService = read("src/server/services/PlayerDataService.ts");
  const stateService = read("src/server/services/PlayerStateService.ts");
 
- assert.match(playerService, /DependsOn:\\s*\\[\\s*"PlayerDataService",\\s*"PlayerStateService"\\s*\\]/);
- assert.match(playerService, /SessionReady:\\s*new Signal/);
- assert.match(playerService, /if \\(!this\\.isSessionReady\\(player\\)\\)/);
- assert.match(playerService, /this\\.SessionReady\\.connect\\(/);
- assert.match(playerService, /if \\(!this\\.isSessionReady\\(player\\) && player\\.IsDescendantOf\\(Players\\)\\)/);
- assert.match(playerService, /readyEvent\\.Event\\.Wait\\(\\)/);
- assert.match(playerService, /task\\.delay\\(SNAPSHOT_WAIT/);
- assert.match(playerService, /PlayerDataService\\.send\\(player\\)/);
- assert.match(playerService, /PlayerStateService\\.send\\(player\\)/);
- assert.doesNotMatch(playerService, /waitUntil|task\\.wait\\(0\\.03\\)/);
- assert.match(dataService, /PlayerAdded\\(player: Player\\)[\\s\\S]*?this\\.createProfile\\(player\\)/);
- assert.match(stateService, /PlayerAdded\\(player: Player\\)[\\s\\S]*?this\\.create\\(player\\)/);
+ assert.match(playerService, /DependsOn:\s*\[\s*"PlayerDataService",\s*"PlayerStateService"\s*\]/);
+ assert.match(playerService, /SessionReady:\s*new Signal/);
+ assert.match(playerService, /if \(!this\.isSessionReady\(player\)\)/);
+ assert.match(playerService, /this\.SessionReady\.connect\(/);
+ assert.match(playerService, /if \(!this\.isSessionReady\(player\) && player\.IsDescendantOf\(Players\)\)/);
+ assert.match(playerService, /readyEvent\.Event\.Wait\(\)/);
+ assert.match(playerService, /task\.delay\(SNAPSHOT_WAIT/);
+ assert.match(playerService, /PlayerDataService\.send\(player\)/);
+ assert.match(playerService, /PlayerStateService\.send\(player\)/);
+ assert.doesNotMatch(playerService, /waitUntil|task\.wait\(0\.03\)/);
+ assert.match(dataService, /PlayerAdded\(player: Player\)[\s\S]*?this\.createProfile\(player\)/);
+ assert.match(stateService, /PlayerAdded\(player: Player\)[\s\S]*?this\.create\(player\)/);
 });
 
 test("client snapshot retries use progressive backoff only after failed requests", () => {
  const client = read("src/client/main.client.ts");
  const retryBlock = section(client, "for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS; attempt++) {", "\n\twarn(`[Client] RequestDataSnapshot failed");
- assert.match(retryBlock, /if \\(ok && received === true\\)[\\s\\S]*?return;/);
- assert.match(retryBlock, /if \\(attempt < SNAPSHOT_ATTEMPTS\\) task\\.wait\\(0\\.25 \\* attempt\\)/);
- assert.doesNotMatch(retryBlock, /task\\.wait\\(1\\)/);
+ assert.match(retryBlock, /if \(ok && received === true\)[\s\S]*?return;/);
+ assert.match(retryBlock, /if \(attempt < SNAPSHOT_ATTEMPTS\) task\.wait\(0\.25 \* attempt\)/);
+ assert.doesNotMatch(retryBlock, /task\.wait\(1\)/);
 });
 
 test("data replication uses shared patches and controller notifications", () => {
@@ -110,21 +110,21 @@ test("data replication uses shared patches and controller notifications", () => 
  assert.match(shared, /createDataArrayPatch/);
  assert.match(client, /applyDataArrayPatch/);
  assert.match(client, /onChanged: new Signal/);
- assert.match(server, /this\\.onChanged\\.fire\\(player, action\\)/);
+ assert.match(server, /this\.onChanged\.fire\(player, action\)/);
 });
 
 test("PlayerDataStore is a reactive bridge with path-level version tracking", () => {
  const store = read("src/client/ui/stores/PlayerDataStore.ts");
  const tracker = read("src/client/ui/stores/VersionTracker.ts");
  const controller = read("src/client/controllers/PlayerDataController.ts");
- assert.match(store, /PlayerDataController\\.onChanged\\.connect/);
- assert.match(store, /pathVersions\\.bump/);
- assert.match(store, /rootVersions\\.bump/);
+ assert.match(store, /PlayerDataController\.onChanged\.connect/);
+ assert.match(store, /pathVersions\.bump/);
+ assert.match(store, /rootVersions\.bump/);
  assert.match(store, /function getWhen/);
  assert.match(store, /function pickFrom/);
- assert.match(store, /cleanup\\(\\(\\) =>/);
+ assert.match(store, /cleanup\(\(\) =>/);
  assert.match(tracker, /bumpAll/);
- assert.match(controller, /isReady\\(\\): boolean/);
+ assert.match(controller, /isReady\(\): boolean/);
 });
 
 test("PetController remains a facade over independent hatch and follower modules", () => {
@@ -133,25 +133,25 @@ test("PetController remains a facade over independent hatch and follower modules
  const reveal = read("src/client/controllers/pets/PetReveal.ts");
  const followers = read("src/client/controllers/pets/PetFollowerController.ts");
  for (const method of ["openEgg", "hatch", "setEquipped", "setPetLocked", "deletePets", "setMessage", "equipBest", "unequipAll", "startAutoHatch", "stopAutoHatch"]) {
-  assert.match(facade, new RegExp(`\\\\b${method}\\s*\\(`), `Missing public method ${method}`);
+  assert.match(facade, new RegExp(`\\b${method}\s*\(`), `Missing public method ${method}`);
  }
- assert.match(facade, /DependsOn:\\s*\\[\\s*"PlayerDataController"\\s*\\]/);
+ assert.match(facade, /DependsOn:\s*\[\s*"PlayerDataController"\s*\]/);
  assert.match(reveal, /export function revealPets/);
  assert.match(hatch, /revealPets/);
  assert.match(followers, /followerPool/);
- assert.doesNotMatch(hatch, /PetController\\./);
- assert.doesNotMatch(followers, /PetController\\./);
+ assert.doesNotMatch(hatch, /PetController\./);
+ assert.doesNotMatch(followers, /PetController\./);
 });
 
 test("Keep Rarity filters inventory storage, not the hatch reveal payload", () => {
  const service = read("src/server/services/PetService.ts");
  const addPets = section(service, "function addRolledPets(", "\n}\n\n// ---------------------------------------------------------------------------\n// Visual replication");
  assert.ok(addPets.indexOf("rolled.push(record)") < addPets.indexOf("if (keepRarity !== \"All\""));
- assert.match(addPets, /inventory\\.push\\(record\\)/);
- assert.match(addPets, /kept\\.push\\(record\\)/);
- assert.match(addPets, /for \\(const pet of kept\\)/);
- assert.match(service, /sendHatchResult\\(player, true, resultMessage, eggId, requestToken, added\\.Rolled\\)/);
- assert.match(service, /added\\.Kept\\.size\\(\\)/);
+ assert.match(addPets, /inventory\.push\(record\)/);
+ assert.match(addPets, /kept\.push\(record\)/);
+ assert.match(addPets, /for \(const pet of kept\)/);
+ assert.match(service, /sendHatchResult\(player, true, resultMessage, eggId, requestToken, added\.Rolled\)/);
+ assert.match(service, /added\.Kept\.size\(\)/);
  assert.match(revealFile(), /Deleted/);
 });
 
@@ -161,12 +161,12 @@ function revealFile() {
 
 test("PetExist batches updates into the current single global datastore record", () => {
  const service = read("src/server/services/PetExistService.ts");
- assert.match(service, /GetDataStore\\("GlobalPetExist_v2"\\)/);
+ assert.match(service, /GetDataStore\("GlobalPetExist_v2"\)/);
  assert.match(service, /const STORE_KEY = "AllPets"/);
  assert.match(service, /const FLUSH_INTERVAL_SECONDS = 60/);
  assert.match(service, /pendingUpdates = new Map/);
- assert.match(service, /STORE\\.UpdateAsync\\(STORE_KEY/);
- assert.match(service, /function flushPendingUpdates\\(\\)/);
+ assert.match(service, /STORE\.UpdateAsync\(STORE_KEY/);
+ assert.match(service, /function flushPendingUpdates\(\)/);
  assert.doesNotMatch(service, /shardName|SHARD_COUNT|Shard/);
 });
 
@@ -178,10 +178,10 @@ test("Settings UI uses supported client graphics properties and persists each se
  assert.match(panel, /SetGraphicsMode/);
  assert.match(panel, /SetKeepRarity/);
  assert.match(panel, /SetSoundSettings/);
- assert.match(panel, /Lighting\\.GlobalShadows/);
- assert.doesNotMatch(panel, /Terrain\\.Decoration/);
- assert.match(data, /SfxVolume: 0\\.8/);
- assert.match(data, /MusicVolume: 0\\.2/);
+ assert.match(panel, /Lighting\.GlobalShadows/);
+ assert.doesNotMatch(panel, /Terrain\.Decoration/);
+ assert.match(data, /SfxVolume: 0\.8/);
+ assert.match(data, /MusicVolume: 0\.2/);
  assert.match(service, /"Settings", "SfxVolume"/);
  assert.match(service, /"Settings", "GraphicsMode"/);
 });
@@ -189,8 +189,8 @@ test("Settings UI uses supported client graphics properties and persists each se
 test("Leaderstats are driven by PlayerDataService change signals, not polling", () => {
  const dataService = read("src/server/services/PlayerDataService.ts");
  const leaderstats = read("src/server/services/LeaderstatsService.ts");
- assert.match(dataService, /onChanged:\\s*new Signal/);
- assert.match(leaderstats, /PlayerDataService\\.onChanged\\.connect/);
- assert.match(leaderstats, /formatCompact\\(data\\[key\\]\\)/);
- assert.doesNotMatch(leaderstats, /task\\.wait\\(0\\.25\\)/);
+ assert.match(dataService, /onChanged:\s*new Signal/);
+ assert.match(leaderstats, /PlayerDataService\.onChanged\.connect/);
+ assert.match(leaderstats, /formatCompact\(data\[key\]\)/);
+ assert.doesNotMatch(leaderstats, /task\.wait\(0\.25\)/);
 });
