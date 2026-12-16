@@ -330,17 +330,6 @@ export function PetsPanel() {
 		return result;
 	};
 
-	effect(() => {
-		if (!open()) {
-			closeContextMenu();
-			contextPetId(undefined);
-			confirmKey("");
-			actionMode("Equip");
-			checkedIds([]);
-			firstVisibleRow(0);
-		}
-	});
-
 	function askConfirm(key: string): boolean {
 		if (confirmKey() === key) {
 			confirmToken++;
@@ -406,6 +395,17 @@ export function PetsPanel() {
 		contextMenuTweenScope = lifecycle.child();
 		if (contextMenu) contextMenu.Visible = false;
 	}
+
+	effect(() => {
+		if (!open()) {
+			closeContextMenu();
+			contextPetId(undefined);
+			confirmKey("");
+			actionMode("Equip");
+			checkedIds([]);
+			firstVisibleRow(0);
+		}
+	});
 
 	function openContextMenu(id: string, anchor: GuiObject) {
 		if (!contextMenu || !leftPanel || !contextMenuContent) return;
