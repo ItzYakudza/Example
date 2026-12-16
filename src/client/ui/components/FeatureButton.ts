@@ -1,6 +1,8 @@
 import { TweenService } from "@rbxts/services";
 import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
+import { SoundController } from "client/controllers/SoundController";
+import type { SoundName } from "shared/config/Sounds";
 import { centeredAnchorPosition } from "client/ui/utils/buttonAnimation";
 import { onPointerRelease } from "client/ui/utils/pointer";
 
@@ -28,6 +30,7 @@ const DEFAULT_GRADIENT = new ColorSequence(Color3.fromRGB(128, 245, 25), Color3.
 
 export interface FeatureButtonProps {
 	name?: string;
+	sound?: SoundName | false;
 	text?: string | (() => string);
 	icon?: string;
 	iconSize?: number;
