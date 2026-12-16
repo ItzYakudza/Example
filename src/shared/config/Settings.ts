@@ -1,7 +1,12 @@
 import type { PetRarity } from "shared/config/PetCatalog";
 
+export const GRAPHICS_MODES = ["High", "Low"] as const;
+export type GraphicsMode = (typeof GRAPHICS_MODES)[number];
 export type KeepRarity = "All" | PetRarity;
-export type GraphicsMode = "Low" | "High";
+
+export function isGraphicsMode(value: unknown): value is GraphicsMode {
+	return typeIs(value, "string") && GRAPHICS_MODES.includes(value as GraphicsMode);
+}
 
 export interface PlayerSettings {
 	SoundsEnabled: boolean;
