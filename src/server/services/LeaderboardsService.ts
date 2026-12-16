@@ -225,7 +225,13 @@ function savePlayer(player: Player) {
 		stats.Values.Rebirths = tostring(data.Rebirths);
 		stats.Values.Playtime = tostring(data.Playtime);
 	}
-	const snapshot = { ...stats.Values };
+	const snapshot: LeaderboardValues = {
+		TotalClicks: stats.Values.TotalClicks,
+		TotalGems: stats.Values.TotalGems,
+		Rebirths: stats.Values.Rebirths,
+		OpenedEggs: stats.Values.OpenedEggs,
+		Playtime: stats.Values.Playtime,
+	};
 	const [ok, err] = pcall(() => {
 		exactStore.SetAsync(keyFor(player), snapshot);
 		for (const definition of BOARD_DEFINITIONS) {
@@ -259,7 +265,7 @@ function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part
 	renderRows(part, entries, definition.Color);
 }
 
-export const LeaderboardsService: ServiceModule = {
+export const LeaderboardsService = {
 	Id: "LeaderboardsService",
 	DependsOn: ["PlayerDataService", "PlayerService"],
 
