@@ -158,15 +158,15 @@ export const SoundController: ServiceModule & {
 		if (now - previousPlay < definition.cooldown) return;
 
 		const voices = soundPools.get(name);
-		if (!voices || voices.size() === 0) return;
+		if (!voices || voices.length === 0) return;
 
 		const startIndex = nextVoiceIndex.get(name) ?? 0;
 		let selected: Sound | undefined;
 		let selectedIndex = startIndex;
 
 		// Prefer a loaded idle voice so rapid clicks never wait for an earlier sound.
-		for (let offset = 0; offset < voices.size(); offset++) {
-			const index = (startIndex + offset) % voices.size();
+		for (let offset = 0; offset < voices.length; offset++) {
+			const index = (startIndex + offset) % voices.length;
 			const candidate = voices[index];
 			if (candidate.IsLoaded && !candidate.IsPlaying) {
 				selected = candidate;
@@ -177,8 +177,8 @@ export const SoundController: ServiceModule & {
 
 		// If all voices are busy, reuse the next loaded one rather than allocating a new Sound.
 		if (!selected) {
-			for (let offset = 0; offset < voices.size(); offset++) {
-				const index = (startIndex + offset) % voices.size();
+			for (let offset = 0; offset < voices.length; offset++) {
+				const index = (startIndex + offset) % voices.length;
 				const candidate = voices[index];
 				if (candidate.IsLoaded) {
 					selected = candidate;
@@ -192,7 +192,7 @@ export const SoundController: ServiceModule & {
 		if (!selected) return;
 
 		lastPlayed.set(name, now);
-		nextVoiceIndex.set(name, (selectedIndex + 1) % voices.size());
+		nextVoiceIndex.set(name, (selectedIndex + 1) % voices.length);
 
 		if (selected.IsPlaying) selected.Stop();
 		selected.TimePosition = 0;
