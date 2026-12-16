@@ -3,6 +3,7 @@ import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { PlayerDataService } from "./PlayerDataService";
 import { PlayerService } from "./PlayerService";
+import { PlayerStateService } from "./PlayerStateService";
 import { BigNum } from "shared/utils/BigNum";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { DataSet } from "shared/network/Actions";
@@ -31,6 +32,7 @@ const EMPTY_VALUES = (): LeaderboardValues => ({
 });
 const SAVE_INTERVAL = 60;
 const REFRESH_INTERVAL = 60;
+const LEADERBOARD_SIZE = 100;
 const MAX_SCORE = 9_000_000_000_000_000;
 
 const STORE_SUFFIX = RunService.IsStudio() ? "Studio" : "Production";
@@ -107,16 +109,22 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 	subtitle.Position = UDim2.fromOffset(16, 102);
 	subtitle.BackgroundTransparency = 1;
 	subtitle.Font = Enum.Font.GothamMedium;
-	subtitle.Text = "GLOBAL TOP 10";
+	subtitle.Text = "GLOBAL TOP 100";
 	subtitle.TextColor3 = Color3.fromRGB(170, 180, 200);
 	subtitle.TextScaled = true;
 	subtitle.Parent = root;
 
-	const rows = new Instance("Frame");
+	const rows = new Instance("ScrollingFrame");
 	rows.Name = "Rows";
 	rows.Size = new UDim2(1, -36, 1, -160);
 	rows.Position = UDim2.fromOffset(18, 145);
 	rows.BackgroundTransparency = 1;
+	rows.BorderSizePixel = 0;
+	rows.ScrollBarThickness = 8;
+	rows.ScrollBarImageColor3 = Color3.fromRGB(120, 130, 180);
+	rows.CanvasSize = UDim2.fromScale(0, 0);
+	rows.AutomaticCanvasSize = Enum.AutomaticSize.Y;
+	rows.ScrollingDirection = Enum.ScrollingDirection.Y;
 	rows.Parent = root;
 
 	const layout = new Instance("UIListLayout");
@@ -132,13 +140,17 @@ function renderRows(part: Part, entries: Array<{ Name: string; Value: string }>,
 	const root = surface?.FindFirstChild("Root") as Frame | undefined;
 	const rows = root?.FindFirstChild("Rows") as Frame | undefined;
 	if (!rows) return;
-	rows.ClearAllChildren();
-	const layout = new Instance("UIListLayout");
-	layout.Padding = new UDim(0, 5);
-	layout.SortOrder = Enum.SortOrder.LayoutOrder;
-	layout.Parent = rows;
+	for (const child of rows.GetChildren()) {
+		if (!child.IsA("UIListLayout")) child.Destroy();
+	}
+	if (!rows.FindFirstChildWhichIsA("UIListLayout")) {
+		const layout = new Instance("UIListLayout");
+		layout.Padding = new UDim(0, 5);
+		layout.SortOrder = Enum.SortOrder.LayoutOrder;
+		layout.Parent = rows;
+	}
 
-	for (let i = 0; i < 10; i++) {
+	for (let i = 0; i < entries.size(); i++) {
 		const entry = entries[i];
 		const row = new Instance("Frame");
 		row.Name = "Entry" + (i + 1);
@@ -216,6 +228,7 @@ function loadPlayer(player: Player) {
 		stats.Values.Rebirths = tostring(data.Rebirths);
 		stats.Values.Playtime = tostring(data.Playtime);
 	}
+	const hadPendingChanges = stats.PendingClicks !== "0" || stats.PendingGems !== "0" || stats.PendingEggs > 0;
 	stats.Values.TotalClicks = addValue(stats.Values.TotalClicks, tonumber(stats.PendingClicks) ?? 0);
 	stats.Values.TotalGems = addValue(stats.Values.TotalGems, tonumber(stats.PendingGems) ?? 0);
 	stats.Values.OpenedEggs = tostring((tonumber(stats.Values.OpenedEggs) ?? 0) + stats.PendingEggs);
@@ -223,7 +236,14 @@ function loadPlayer(player: Player) {
 	stats.PendingGems = "0";
 	stats.PendingEggs = 0;
 	stats.Loaded = true;
-	stats.Dirty = true;
+	stats.Dirty = hadPendingChanges;
+	syncPlayerState(player, stats);
+}
+
+function syncPlayerState(player: Player, stats: PlayerStats) {
+	PlayerStateService.set(player, ["TotalClicks"], stats.Values.TotalClicks);
+	PlayerStateService.set(player, ["TotalGems"], stats.Values.TotalGems);
+	PlayerStateService.set(player, ["OpenedEggs"], tonumber(stats.Values.OpenedEggs) ?? 0);
 }
 
 function savePlayer(player: Player) {
@@ -253,7 +273,7 @@ function savePlayer(player: Player) {
 
 function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part) {
 	if (PlayerDataService.usingMock) return;
-	const [ok, pages] = pcall(() => orderedStores[definition.Key].GetSortedAsync(false, 10));
+	const [ok, pages] = pcall(() => orderedStores[definition.Key].GetSortedAsync(false, LEADERBOARD_SIZE));
 	if (!ok || !pages) return;
 	const entries: Array<{ Name: string; Value: string }> = [];
 	for (const item of pages.GetCurrentPage()) {
@@ -277,7 +297,7 @@ function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number], part: Part
 
 export const LeaderboardsService = {
 	Id: "LeaderboardsService",
-	DependsOn: ["PlayerDataService", "PlayerService"],
+	DependsOn: ["PlayerDataService", "PlayerService", "PlayerStateService"],
 
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
@@ -297,12 +317,16 @@ export const LeaderboardsService = {
 			if (!stats || action.Path.size() !== 1) return;
 			const key = action.Path[0];
 			if (key === "Clicks" && action.Delta !== undefined && action.Delta > 0) {
-				if (stats.Loaded) stats.Values.TotalClicks = addValue(stats.Values.TotalClicks, action.Delta);
-				else stats.PendingClicks = addValue(stats.PendingClicks, action.Delta);
+				if (stats.Loaded) {
+					stats.Values.TotalClicks = addValue(stats.Values.TotalClicks, action.Delta);
+					syncPlayerState(player, stats);
+				} else stats.PendingClicks = addValue(stats.PendingClicks, action.Delta);
 				stats.Dirty = true;
 			} else if (key === "Gems" && action.Delta !== undefined && action.Delta > 0) {
-				if (stats.Loaded) stats.Values.TotalGems = addValue(stats.Values.TotalGems, action.Delta);
-				else stats.PendingGems = addValue(stats.PendingGems, action.Delta);
+				if (stats.Loaded) {
+					stats.Values.TotalGems = addValue(stats.Values.TotalGems, action.Delta);
+					syncPlayerState(player, stats);
+				} else stats.PendingGems = addValue(stats.PendingGems, action.Delta);
 				stats.Dirty = true;
 			} else if (key === "Rebirths" || key === "Playtime") {
 				stats.Dirty = true;
@@ -348,8 +372,10 @@ export const LeaderboardsService = {
 	recordEggs(player: Player, count: number) {
 		const stats = playerStats.get(player);
 		if (!stats || count <= 0) return;
-		if (stats.Loaded) stats.Values.OpenedEggs = tostring((tonumber(stats.Values.OpenedEggs) ?? 0) + count);
-		else stats.PendingEggs += count;
+		if (stats.Loaded) {
+			stats.Values.OpenedEggs = tostring((tonumber(stats.Values.OpenedEggs) ?? 0) + count);
+			syncPlayerState(player, stats);
+		} else stats.PendingEggs += count;
 		stats.Dirty = true;
 	},
 
