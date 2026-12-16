@@ -5,7 +5,6 @@ import { PlayerDataService } from "./PlayerDataService";
 import { PlayerStateService } from "./PlayerStateService";
 import { ServiceModule } from "shared/Bootstrap";
 import { Signal } from "shared/utils/Signal";
-import { waitUntil } from "shared/utils/Wait";
 
 /** Сколько секунд сервер ждёт загрузки профиля, пока клиент ждёт снимок. */
 const SNAPSHOT_WAIT = 30;
@@ -47,14 +46,30 @@ export const PlayerService: ServiceModule & {
 		// Клиент подключил обработчики и просит снимок data + state.
 		// Профиль грузится в PlayerAdded, поэтому ждём его здесь, а не опрашиваем с клиента.
 		Network.onServerInvoke("RequestDataSnapshot", (player: Player) => {
-			waitUntil(
-				SNAPSHOT_WAIT,
-				() =>
-					!player.IsDescendantOf(Players) ||
-					(PlayerDataService.getData(player) !== undefined && PlayerStateService.getState(player) !== undefined),
-			);
+			// Fast path: the profile and state are already ready, so do not yield.
+			if (!this.isSessionReady(player)) {
+				const readyEvent = new Instance("BindableEvent");
+				const disconnectReady = this.SessionReady.connect((readyPlayer) => {
+					if (readyPlayer === player) readyEvent.Fire();
+				});
+				const removingConnection = Players.PlayerRemoving.Connect((leavingPlayer) => {
+					if (leavingPlayer === player) readyEvent.Fire();
+				});
 
-			if (!player.IsDescendantOf(Players)) return false;
+				// Recheck after subscribing so SessionReady cannot be missed between check and connect.
+				let timeoutThread: thread | undefined;
+				if (!this.isSessionReady(player) && player.IsDescendantOf(Players)) {
+					timeoutThread = task.delay(SNAPSHOT_WAIT, () => readyEvent.Fire());
+					readyEvent.Event.Wait();
+				}
+
+				disconnectReady();
+				removingConnection.Disconnect();
+				if (timeoutThread) task.cancel(timeoutThread);
+				readyEvent.Destroy();
+			}
+
+			if (!player.IsDescendantOf(Players) || !this.isSessionReady(player)) return false;
 			if (!PlayerDataService.getData(player) || !PlayerStateService.getState(player)) return false;
 
 			PlayerDataService.send(player);
