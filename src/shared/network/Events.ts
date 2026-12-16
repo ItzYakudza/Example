@@ -2,6 +2,7 @@ import type { PlayerData, PetRecord } from "shared/data/PlayerData";
 import { isGraphicsMode } from "shared/config/Settings";
 import type { GraphicsMode, KeepRarity } from "shared/config/Settings";
 import type { PetVariant } from "shared/config/Pets";
+import type { LeaderboardKey } from "shared/config/Leaderboards";
 import { isRebirthOption } from "shared/config/Economy";
 import { isUpgradeCategoryId } from "shared/config/UpgradeTree";
 import { getEgg, PET_RARITY_ORDER } from "shared/config/Pets";
@@ -10,7 +11,7 @@ import { RateLimit } from "shared/utils/RateLimiter";
 import { DataAction, StateAction } from "./Actions";
 
 export interface PetVisualSnapshot { UserId: number; Username: string; Pets: PetRecord[]; }
-export type LeaderboardKey = "TotalClicks" | "TotalGems" | "Rebirths" | "OpenedEggs" | "Playtime";
+export type { LeaderboardKey } from "shared/config/Leaderboards";
 export interface LeaderboardEntry { Name: string; Value: string; }
 export type LeaderboardSnapshot = Record<LeaderboardKey, LeaderboardEntry[]>;
 export type AdminStat = "Clicks" | "Rebirths" | "Gems";
