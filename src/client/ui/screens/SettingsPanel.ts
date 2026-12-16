@@ -325,7 +325,7 @@ export function SettingsPanel() {
 				[2]: (graphicsIndicator = create("Frame")({
 					Name: "ActiveIndicator",
 					Size: UDim2.fromOffset(105, 53),
-					Position: () => UDim2.fromOffset(graphicsMode() === "Low" ? 116 : 4, 5),
+					Position: UDim2.fromOffset(graphicsMode() === "Low" ? 116 : 4, 5),
 					BackgroundColor3: WHITE,
 					BorderSizePixel: 0,
 					ZIndex: 2,
