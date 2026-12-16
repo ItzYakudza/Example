@@ -1,69 +1,105 @@
 import { SoundService } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
-import { SOUND_DEFINITIONS, SoundName } from "shared/config/Sounds";
+import { MUSIC_DEFINITION, SOUND_DEFINITIONS, SoundName } from "shared/config/Sounds";
 
 export interface SoundPlayOptions {
 	volume?: number;
 	playbackSpeed?: number;
 }
 
-const MAX_ACTIVE_SOUNDS = 14;
-const SOUND_LIFETIME_LIMIT = 12;
-
-const activeSounds: Sound[] = [];
+const activeSounds = new Set<Sound>();
 const lastPlayed = new Map<SoundName, number>();
-let soundGroup: SoundGroup | undefined;
-let enabled = true;
-let masterVolume = 0.8;
 
-function removeSound(sound: Sound) {
-	const index = activeSounds.indexOf(sound);
-	if (index >= 0) activeSounds.remove(index);
+let sfxGroup: SoundGroup | undefined;
+let musicGroup: SoundGroup | undefined;
+let musicSound: Sound | undefined;
+let enabled = true;
+let masterSfxVolume = 0.8;
+let masterMusicVolume = MUSIC_DEFINITION.volume;
+
+function removeSound(sound: Sound): void {
+	activeSounds.delete(sound);
 	if (sound.Parent) {
 		sound.Stop();
 		sound.Destroy();
 	}
 }
 
+function startMusic(): void {
+	if (!enabled || !musicGroup || MUSIC_DEFINITION.id <= 0) return;
+
+	if (!musicSound || !musicSound.Parent) {
+		const sound = new Instance("Sound");
+		sound.Name = "BackgroundMusic";
+		sound.SoundId = `rbxassetid://${MUSIC_DEFINITION.id}`;
+		sound.Volume = 1;
+		sound.PlaybackSpeed = 1;
+		sound.Looped = true;
+		sound.SoundGroup = musicGroup;
+		sound.Parent = SoundService;
+		musicSound = sound;
+	}
+
+	if (!musicSound.IsPlaying) musicSound.Play();
+}
+
 export const SoundController: ServiceModule & {
 	play(name: SoundName, options?: SoundPlayOptions): void;
+	startMusic(): void;
+	stopMusic(): void;
 	setEnabled(value: boolean): void;
 	setVolume(value: number): void;
+	setMusicVolume(value: number): void;
 } = {
 	Id: "SoundController",
 
 	Init() {
-		const previous = SoundService.FindFirstChild("GameSFX");
-		previous?.Destroy();
+		SoundService.FindFirstChild("GameSFX")?.Destroy();
+		SoundService.FindFirstChild("GameMusicGroup")?.Destroy();
+		SoundService.FindFirstChild("BackgroundMusic")?.Destroy();
 
-		const group = new Instance("SoundGroup");
-		group.Name = "GameSFX";
-		group.Volume = masterVolume;
-		group.Parent = SoundService;
-		soundGroup = group;
+		const effects = new Instance("SoundGroup");
+		effects.Name = "GameSFX";
+		effects.Volume = enabled ? masterSfxVolume : 0;
+		effects.Parent = SoundService;
+		sfxGroup = effects;
+
+		const music = new Instance("SoundGroup");
+		music.Name = "GameMusicGroup";
+		music.Volume = enabled ? masterMusicVolume : 0;
+		music.Parent = SoundService;
+		musicGroup = music;
+	},
+
+	Start() {
+		this.startMusic();
 	},
 
 	Destroy() {
-		while (activeSounds.size() > 0) {
-			removeSound(activeSounds[activeSounds.size() - 1]);
-		}
-		soundGroup?.Destroy();
-		soundGroup = undefined;
+		const sounds: Sound[] = [];
+		for (const sound of activeSounds) sounds.push(sound);
+		for (const sound of sounds) removeSound(sound);
+		activeSounds.clear();
+
+		musicSound?.Stop();
+		musicSound?.Destroy();
+		musicSound = undefined;
+
+		sfxGroup?.Destroy();
+		sfxGroup = undefined;
+		musicGroup?.Destroy();
+		musicGroup = undefined;
 		lastPlayed.clear();
 	},
 
 	play(name, options = {}) {
 		const definition = SOUND_DEFINITIONS[name];
-		if (!enabled || !soundGroup || definition.id <= 0) return;
+		if (!enabled || !sfxGroup || definition.id <= 0) return;
 
 		const now = os.clock();
 		const previousPlay = lastPlayed.get(name) ?? -math.huge;
 		if (now - previousPlay < definition.cooldown) return;
 		lastPlayed.set(name, now);
-
-		while (activeSounds.size() >= MAX_ACTIVE_SOUNDS) {
-			removeSound(activeSounds[0]);
-		}
 
 		const pitchOffset = (math.random() * 2 - 1) * definition.pitchVariance;
 		const sound = new Instance("Sound");
@@ -71,23 +107,37 @@ export const SoundController: ServiceModule & {
 		sound.SoundId = `rbxassetid://${definition.id}`;
 		sound.Volume = math.clamp(definition.volume * (options.volume ?? 1), 0, 1);
 		sound.PlaybackSpeed = math.max(0.1, options.playbackSpeed ?? definition.playbackSpeed + pitchOffset);
-		sound.SoundGroup = soundGroup;
+		sound.SoundGroup = sfxGroup;
 		sound.Parent = SoundService;
-		activeSounds.push(sound);
+		activeSounds.add(sound);
 
-		const endedConnection = sound.Ended.Connect(() => removeSound(sound));
-		sound.Destroying.Connect(() => endedConnection.Disconnect());
-		task.delay(SOUND_LIFETIME_LIMIT, () => removeSound(sound));
+		// Each effect lives until Roblox reports that playback has ended.
+		sound.Ended.Connect(() => removeSound(sound));
 		sound.Play();
+	},
+
+	startMusic() {
+		startMusic();
+	},
+
+	stopMusic() {
+		musicSound?.Stop();
 	},
 
 	setEnabled(value) {
 		enabled = value;
-		if (soundGroup) soundGroup.Volume = enabled ? masterVolume : 0;
+		if (sfxGroup) sfxGroup.Volume = enabled ? masterSfxVolume : 0;
+		if (musicGroup) musicGroup.Volume = enabled ? masterMusicVolume : 0;
+		if (enabled && !musicSound?.IsPlaying) startMusic();
 	},
 
 	setVolume(value) {
-		masterVolume = math.clamp(value, 0, 1);
-		if (soundGroup) soundGroup.Volume = enabled ? masterVolume : 0;
+		masterSfxVolume = math.clamp(value, 0, 1);
+		if (sfxGroup) sfxGroup.Volume = enabled ? masterSfxVolume : 0;
+	},
+
+	setMusicVolume(value) {
+		masterMusicVolume = math.clamp(value, 0, 1);
+		if (musicGroup) musicGroup.Volume = enabled ? masterMusicVolume : 0;
 	},
 };
