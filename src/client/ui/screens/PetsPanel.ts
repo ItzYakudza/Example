@@ -152,14 +152,12 @@ function requestExist(record: PetRecord, onUpdate: () => void): () => void {
 		);
 		if (existPending.get(key) !== subscribers) return;
 		cancelTimeout();
-		existRequestTasks.delete(key);
 		existPending.delete(key);
 		const resolvedCount = ok && typeIs(count, "number") && count >= 0 ? count as number : undefined;
 		cacheExist(key, { count: resolvedCount, at: os.clock() });
 		for (const subscriber of subscribers) subscriber();
 		subscribers.clear();
 	});
-	existRequestTasks.set(key, cancelRequest);
 	return () => subscribers.delete(onUpdate);
 }
 
