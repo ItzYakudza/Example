@@ -33,6 +33,12 @@ export interface EggBillboardProps {
 	onClosePanel: () => void;
 }
 
+function formatPetChance(chance: number): string {
+	const [withoutTrailingZeros] = string.gsub(string.format("%.4f", chance), "0+$", "");
+	const [formatted] = string.gsub(withoutTrailingZeros, "%.$", "");
+	return formatted + "%";
+}
+
 function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 	const visual = pet.Icon
 		? create("ImageLabel")({
@@ -63,7 +69,7 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 			Size: UDim2.fromOffset(72, 24),
 			Position: UDim2.fromOffset(0, 74),
 			BackgroundTransparency: 1,
-			Text: string.format("%.1f", getPetChance(egg, pet.Id)) + "%",
+			Text: formatPetChance(getPetChance(egg, pet.Id)),
 			TextColor3: Color3.fromRGB(25, 25, 25),
 			TextSize: 15,
 			FontFace: Theme.fonts.bold,
