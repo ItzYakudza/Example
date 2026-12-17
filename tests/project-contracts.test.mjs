@@ -1,3 +1,25 @@
+test("Hide Pets setting persists and filters local pet followers by Off/Others/All", () => {
+ const settings = read("src/shared/config/Settings.ts");
+ const data = read("src/shared/data/PlayerData.ts");
+ const migration = read("src/shared/data/Migrations.ts");
+ const events = read("src/shared/network/Events.ts");
+ const service = read("src/server/services/PlayerDataService.ts");
+ const panel = read("src/client/ui/screens/SettingsPanel.ts");
+ const followers = read("src/client/controllers/pets/PetFollowerController.ts");
+ assert.match(settings, /export type HidePets = "Off" \| "Others" \| "All"/);
+ assert.match(settings, /HidePets: "Off"/);
+ assert.match(data, /DATA_VERSION = 24/);
+ assert.match(migration, /\[23\]: \(data\)/);
+ assert.match(events, /SetHidePets: \[mode: HidePets\]/);
+ assert.match(events, /SetHidePets: \(a\): a is \[HidePets\]/);
+ assert.match(service, /\["Settings", "HidePets"\]/);
+ assert.match(panel, /name: "HidePetsButton"/);
+ assert.match(panel, /Network\.fireServer\("SetHidePets", value\)/);
+ assert.match(followers, /mode === "All"/);
+ assert.match(followers, /mode === "Others" && state\.Player\.UserId !== Players\.LocalPlayer\.UserId/);
+ assert.match(followers, /applyVisibilityPreferences\(\)/);
+});
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
