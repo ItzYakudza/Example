@@ -14,7 +14,7 @@ function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 const migrations: Record<number, (data: PlayerData) => void> = {
 	[22]: (data) => {
 		const quests = data.Quests as PlayerData["Quests"] & { Tiers?: Partial<PlayerData["Quests"]["Tiers"]> };
-		const tiers = typeIs(quests.Tiers, "table") ? quests.Tiers : {};
+		const tiers: Partial<PlayerData["Quests"]["Tiers"]> = typeIs(quests.Tiers, "table") ? quests.Tiers : {};
 		for (const id of ["Clicks", "Eggs", "Rebirths", "Spins", "Crits", "Gems", "Upgrades", "SpendGems"] as const) {
 			tiers[id] = typeIs(tiers[id], "number") ? math.max(0, math.floor(tiers[id]!)) : 0;
 		}
