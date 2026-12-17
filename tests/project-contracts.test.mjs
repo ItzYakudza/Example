@@ -343,3 +343,27 @@ test("pet capacities and EquipPets/PetStorage upgrade caps share one configurati
  assert.match(upgrades, /Id: "EquipPets",[\s\S]*?MaxLevel: PET_CAPACITY\.EquipPets\.MaxLevel,[\s\S]*?TierCount: PET_CAPACITY\.EquipPets\.MaxLevel/);
  assert.match(upgrades, /Id: "PetStorage",[\s\S]*?MaxLevel: PET_CAPACITY\.PetStorage\.MaxLevel,[\s\S]*?TierCount: PET_CAPACITY\.PetStorage\.MaxLevel/);
 });
+
+
+test("leaderboard rendering clears stale SurfaceGuis before mounting a single board UI", () => {
+ const controller = read("src/client/controllers/LeaderboardsController.ts");
+ const service = read("src/server/services/LeaderboardsService.ts");
+ assert.match(controller, /function clearBoardSurfaces\(part: BasePart\)/);
+ assert.match(controller, /mountedBoards\.get\(key\)\?\.\(\);[\s\S]*?mountedBoards\.delete\(key\);[\s\S]*?clearBoardSurfaces\(part\);[\s\S]*?mount\(\(\) => createBoardUi\(key, entries\), part\)/);
+ assert.match(controller, /if \(child\.IsA\("SurfaceGui"\)\) child\.Destroy\(\)/);
+ assert.match(service, /for \(const child of part\.GetChildren\(\)\)\s*\{\s*if \(child\.IsA\("SurfaceGui"\)\) child\.Destroy\(\)/);
+});
+
+test("Pet inventory uses themed labelled actions and a clearable left-aligned search field", () => {
+ const panel = read("src/client/ui/screens/PetsPanel.ts");
+ assert.match(panel, /function makeToolbarButton\([\s\S]*?const button = FeatureButton\(/);
+ assert.match(panel, /"LOCK",[\s\S]*?Theme\.gradients\.blue/);
+ assert.match(panel, /"GRID",[\s\S]*?Theme\.gradients\.blue/);
+ assert.match(panel, /"DELETE",[\s\S]*?Theme\.gradients\.red/);
+ assert.match(panel, /Name: "ActionDock"/);
+ assert.match(panel, /Name: "SearchInput"/);
+ assert.match(panel, /TextXAlignment: Enum\.TextXAlignment\.Left/);
+ assert.match(panel, /Name: "SearchIcon"/);
+ assert.match(panel, /Name: "ClearSearch"/);
+ assert.match(panel, /searchBox\.Text = "";/);
+});
