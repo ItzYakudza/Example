@@ -218,6 +218,21 @@ test("PetExist batches updates into the current single global datastore record",
  assert.doesNotMatch(service, /shardName|SHARD_COUNT|Shard/);
 });
 
+
+test("PetExist loads its global snapshot before serving counts and uses Bootstrap shutdown", () => {
+ const service = read("src/server/services/PetExistService.ts");
+ assert.match(service, /STORE\\.GetAsync\\(STORE_KEY\\)/);
+ assert.match(service, /snapshotLoaded/);
+ assert.match(service, /if \\(!snapshotLoaded \\|\\| flushRunning\\) return false/);
+ assert.match(service, /Bootstrap\\.onShutdown\\.connect/);
+ assert.doesNotMatch(service, /game\\.BindToClose/);
+});
+
+test("Pet card shine is clipped to the card surface", () => {
+ const panel = read("src/client/ui/screens/PetsPanel.ts");
+ assert.match(panel, /ClipsDescendants: true/);
+});
+
 test("Settings UI uses supported client graphics properties and persists each setting", () => {
  const panel = read("src/client/ui/screens/SettingsPanel.ts");
  const service = read("src/server/services/PlayerDataService.ts");
