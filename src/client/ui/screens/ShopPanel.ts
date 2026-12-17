@@ -1,5 +1,6 @@
 import { cleanup, create, source } from "@rbxts/vide";
 import { PurchaseController } from "client/controllers/PurchaseController";
+import { Network } from "shared/network/Network";
 import { SimButton } from "client/ui/components/SimButton";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
