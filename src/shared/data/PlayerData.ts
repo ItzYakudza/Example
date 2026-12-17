@@ -7,7 +7,7 @@ import type { UpgradeId } from "shared/config/Upgrades";
 import type { UpgradeCategoryId } from "shared/config/UpgradeTree";
 
 /** Schema version. Bump and add a migration whenever persisted data changes. */
-export const DATA_VERSION = 22;
+export const DATA_VERSION = 23;
 
 export type { PlayerSettings, KeepRarity, GraphicsMode } from "shared/config/Settings";
 export type { PetVariant } from "shared/config/Pets";
@@ -42,6 +42,7 @@ export type UpgradeProgress = Partial<Record<UpgradeStorageKey, number>>;
 
 export interface QuestProgress {
 	Day: number;
+	Tiers: { Clicks: number; Eggs: number; Rebirths: number; Spins: number; Crits: number; Gems: number; Upgrades: number; SpendGems: number };
 	Clicks: number;
 	Eggs: number;
 	Rebirths: number;
@@ -102,7 +103,7 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	SpinCount: 0,
 	DailyStreak: 0,
 	LastDaily: 0,
-	Quests: { Day: 0, Clicks: 0, Eggs: 0, Rebirths: 0, Spins: 0, Crits: 0, Gems: 0, Upgrades: 0, SpendGems: 0, Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false, Upgrades: false, SpendGems: false } },
+	Quests: { Day: 0, Tiers: { Clicks: 0, Eggs: 0, Rebirths: 0, Spins: 0, Crits: 0, Gems: 0, Upgrades: 0, SpendGems: 0 }, Clicks: 0, Eggs: 0, Rebirths: 0, Spins: 0, Crits: 0, Gems: 0, Upgrades: 0, SpendGems: 0, Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false, Upgrades: false, SpendGems: false } },
 	Pets: [],
 	Settings: { ...DEFAULT_PLAYER_SETTINGS },
 };
