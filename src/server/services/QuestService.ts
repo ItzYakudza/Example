@@ -5,6 +5,7 @@ import type { QuestProgress } from "shared/data/PlayerData";
 import { Network } from "shared/network/Network";
 import type { QuestClaimResult } from "shared/network/Events";
 import { PlayerDataService } from "server/services/PlayerDataService";
+import { ownsPass, VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 
 const lifecycle = new Connector();
 const pendingProgress = new Map<Player, Partial<Record<QuestId, number>>>();
@@ -14,8 +15,37 @@ function fail(message: string): QuestClaimResult {
 	return { Success: false, Message: message };
 }
 
+
+function finishQuest(player: Player, questId: string, skip: boolean): QuestClaimResult {
+	const data = PlayerDataService.getData(player);
+	if (!data) return fail("Your data is still loading.");
+	const definition = getQuestDefinition(questId, data.Quests.Tiers[questId as QuestId] ?? 0);
+	if (!definition) return fail("This quest is unavailable.");
+
+	const progress = data.Quests;
+	if (progress.Claimed[definition.Id]) return fail("You already claimed this reward.");
+	if (!skip && progress[definition.Id] < definition.Target) return fail("Complete the quest first.");
+
+	const claimed: QuestProgress = {
+		...progress,
+		[definition.Id]: 0,
+		Tiers: { ...progress.Tiers, [definition.Id]: progress.Tiers[definition.Id] + 1 },
+		Claimed: { ...progress.Claimed, [definition.Id]: false },
+	};
+	if (!PlayerDataService.set(player, ["Quests"], claimed)) return fail("Could not claim the reward. Try again.");
+
+	const reward = math.floor(definition.Reward * (ownsPass(data, "VIP") ? VIP_GEM_MULTIPLIER : 1));
+	if (!PlayerDataService.increment(player, ["Gems"], reward)) {
+		PlayerDataService.set(player, ["Quests"], progress);
+		return fail("Could not grant the reward. Try again.");
+	}
+
+	return { Success: true, Message: skip ? `Quest skipped! Received ${reward} gems.` : `Claimed ${reward} gems! Next quest unlocked!` };
+}
+
 export const QuestService: ServiceModule & {
 	claim(player: Player, questId: string): QuestClaimResult;
+	skipMostAdvanced(player: Player): boolean;
 	refresh(player: Player): boolean;
 } = {
 	Id: "QuestService",
@@ -87,28 +117,26 @@ export const QuestService: ServiceModule & {
 	},
 
 	claim(player: Player, questId: string): QuestClaimResult {
+		return finishQuest(player, questId, false);
+	},
+
+	skipMostAdvanced(player: Player): boolean {
 		const data = PlayerDataService.getData(player);
-		if (!data) return fail("Your data is still loading.");
-		const definition = getQuestDefinition(questId, data.Quests.Tiers[questId as QuestId] ?? 0);
-		if (!definition) return fail("This quest is unavailable.");
+		if (!data) return false;
 
-		const progress = data.Quests;
-		if (progress.Claimed[definition.Id]) return fail("You already claimed this reward.");
-		if (progress[definition.Id] < definition.Target) return fail("Complete the quest first.");
-
-		const claimed: QuestProgress = {
-			...progress,
-			[definition.Id]: 0,
-			Tiers: { ...progress.Tiers, [definition.Id]: progress.Tiers[definition.Id] + 1 },
-			Claimed: { ...progress.Claimed, [definition.Id]: false },
-		};
-		if (!PlayerDataService.set(player, ["Quests"], claimed)) return fail("Could not claim the reward. Try again.");
-		if (!PlayerDataService.increment(player, ["Gems"], definition.Reward)) {
-			// Restore the previous tier if the reward could not be granted.
-			PlayerDataService.set(player, ["Quests"], progress);
-			return fail("Could not grant the reward. Try again.");
+		let selected: QuestId | undefined;
+		let highestProgress = -1;
+		for (const quest of DAILY_QUESTS) {
+			if (data.Quests.Claimed[quest.Id]) continue;
+			const definition = getQuestDefinition(quest.Id, data.Quests.Tiers[quest.Id]);
+			if (!definition) continue;
+			const progress = math.clamp(data.Quests[quest.Id] / definition.Target, 0, 1);
+			if (progress > highestProgress) {
+				highestProgress = progress;
+				selected = quest.Id;
+			}
 		}
-
-		return { Success: true, Message: `Claimed ${definition.Reward} gems! Next quest unlocked!` };
+		if (!selected) return false;
+		return finishQuest(player, selected, true).Success;
 	},
 };
