@@ -6,9 +6,12 @@ import { equippedPetMultiplier } from "shared/config/Pets";
 import type { PetLike } from "shared/config/Pets";
 import { VIP_CLICK_MULTIPLIER, VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 
-export const REBIRTH_BASE_CLICKS = 250;
-export const REBIRTH_LINEAR_COST = 100;
-export const REBIRTH_QUADRATIC_COST = 0.025;
+/** A new player earns 100 Clicks from the very first click. All Click prices scale with this baseline. */
+export const BASE_CLICK_REWARD = 100;
+
+export const REBIRTH_BASE_CLICKS = 25_000;
+export const REBIRTH_LINEAR_COST = 10_000;
+export const REBIRTH_QUADRATIC_COST = 2.5;
 
 /** Rebirth click scaling is front-loaded, then slows sharply after the first 100 rebirths. */
 export const REBIRTH_FAST_GROWTH = 0.045;
@@ -76,12 +79,12 @@ export function clickMultiplier(
  pets: PetLike[] = [],
  vip = false,
 ): number {
- return rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel) * equippedPetMultiplier(pets) * (vip ? VIP_CLICK_MULTIPLIER : 1);
+ return BASE_CLICK_REWARD * rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel) * equippedPetMultiplier(pets) * (vip ? VIP_CLICK_MULTIPLIER : 1);
 }
 
 /** Base click value without pets, retained for systems that need the base amount. */
 export function clickAmount(rebirths: number, clickPowerLevel = 0, vip = false): number {
- return rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel) * (vip ? VIP_CLICK_MULTIPLIER : 1);
+ return BASE_CLICK_REWARD * rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel) * (vip ? VIP_CLICK_MULTIPLIER : 1);
 }
 
 /** Daily and Spin click bursts use the same shared click formula, including equipped pets. */
