@@ -325,3 +325,21 @@ test("leaderboard UserId blacklist only applies outside Studio and fills boards 
  assert.match(service, /pages\.AdvanceToNextPageAsync\(\)/);
  assert.match(service, /entries\.size\(\) >= LEADERBOARD_SIZE \|\| pages\.IsFinished/);
 });
+
+
+test("pet capacities and EquipPets/PetStorage upgrade caps share one configuration", () => {
+ const capacity = read("src/shared/config/PetCapacity.ts");
+ const pets = read("src/shared/config/Pets.ts");
+ const upgrades = read("src/shared/config/Upgrades.ts");
+
+ assert.match(capacity, /export const PET_CAPACITY = \{/);
+ assert.match(capacity, /EquipPets:\s*\{[\s\S]*?Base:\s*\d+[\s\S]*?PerLevel:\s*\d+[\s\S]*?MaxLevel:\s*\d+/);
+ assert.match(capacity, /PetStorage:\s*\{[\s\S]*?Base:\s*\d+[\s\S]*?PerLevel:\s*\d+[\s\S]*?MaxLevel:\s*\d+/);
+ assert.match(capacity, /export function equippedPetLimit\(level: number\)/);
+ assert.match(capacity, /export function petInventoryLimit\(level: number\)/);
+ assert.match(pets, /export \{[\s\S]*?equippedPetLimit,[\s\S]*?petInventoryLimit,[\s\S]*?from "shared\/config\/PetCapacity"/);
+ assert.doesNotMatch(pets, /BASE_EQUIPPED_PETS = 3|EQUIPPED_PETS_PER_UPGRADE = 2|\* 2;|BASE_PET_INVENTORY = 100|PET_STORAGE_PER_UPGRADE = 50/);
+ assert.match(upgrades, /import \{ PET_CAPACITY, equippedPetLimit, petInventoryLimit \} from "shared\/config\/PetCapacity"/);
+ assert.match(upgrades, /Id: "EquipPets",[\s\S]*?MaxLevel: PET_CAPACITY\.EquipPets\.MaxLevel,[\s\S]*?TierCount: PET_CAPACITY\.EquipPets\.MaxLevel/);
+ assert.match(upgrades, /Id: "PetStorage",[\s\S]*?MaxLevel: PET_CAPACITY\.PetStorage\.MaxLevel,[\s\S]*?TierCount: PET_CAPACITY\.PetStorage\.MaxLevel/);
+});
