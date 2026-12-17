@@ -7,7 +7,7 @@ import { BigNum } from "shared/utils/BigNum";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
 import { Network } from "shared/network/Network";
-import { LEADERBOARD_DEFINITIONS } from "shared/config/Leaderboards";
+import { LEADERBOARD_DEFINITIONS, LEADERBOARD_USER_ID_BLACKLIST } from "shared/config/Leaderboards";
 import type { LeaderboardKey } from "shared/config/Leaderboards";
 import type { LeaderboardEntry, LeaderboardSnapshot } from "shared/network/Events";
 
@@ -43,6 +43,10 @@ let boardsFolder: Folder | undefined;
 let closeHandlerBound = false;
 const cachedBoards: LeaderboardSnapshot = { TotalClicks: [], TotalGems: [], Rebirths: [], OpenedEggs: [], Playtime: [] };
 
+function isBlacklistedUserId(userId: number): boolean {
+	return !RunService.IsStudio() && LEADERBOARD_USER_ID_BLACKLIST.includes(userId);
+}
+
 function keyFor(player: Player): string {
 	return tostring(player.UserId);
 }
@@ -73,6 +77,7 @@ function readValues(player: Player, stats: PlayerStats) {
 }
 
 function loadPlayer(player: Player) {
+	if (isBlacklistedUserId(player.UserId)) return;
 	const stats = playerStats.get(player);
 	if (!stats || !PlayerDataService.getData(player)) return;
 
@@ -95,6 +100,7 @@ function fromOrderedScore(score: number): number {
 }
 
 function savePlayer(player: Player) {
+	if (isBlacklistedUserId(player.UserId)) return;
 	const stats = playerStats.get(player);
 	if (!stats || !stats.Loaded || !stats.Dirty || PlayerDataService.usingMock) return;
 	readValues(player, stats);
@@ -122,18 +128,33 @@ function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number]) {
 	const [ok, pages] = pcall(() => orderedStores[definition.Key].GetSortedAsync(false, LEADERBOARD_SIZE));
 	if (!ok || !pages) return;
 	const entries: LeaderboardEntry[] = [];
-	for (const item of pages.GetCurrentPage()) {
-		const userId = tonumber(item.key);
-		if (!userId) continue;
-		let username = "Player " + item.key;
-		const online = Players.GetPlayerByUserId(userId);
-		if (online) username = online.Name;
-		else {
-			const [userOk, users] = pcall(() => UserService.GetUserInfosByUserIdsAsync([userId]));
-			if (userOk && users[0]) username = users[0].Username;
+
+	// Keep reading sorted pages until the public board is full. This allows
+	// excluded accounts to be skipped without leaving empty slots at the bottom.
+	while (entries.size() < LEADERBOARD_SIZE) {
+		for (const item of pages.GetCurrentPage()) {
+			const userId = tonumber(item.key);
+			if (!userId || isBlacklistedUserId(userId)) continue;
+
+			let username = "Player " + item.key;
+			const online = Players.GetPlayerByUserId(userId);
+			if (online) username = online.Name;
+			else {
+				const [userOk, users] = pcall(() => UserService.GetUserInfosByUserIdsAsync([userId]));
+				if (userOk && users[0]) username = users[0].Username;
+			}
+			entries.push({ Name: username, Value: formatBoardValue(definition.Key, tonumber(item.value) ?? 0) });
+			if (entries.size() >= LEADERBOARD_SIZE) break;
 		}
-		entries.push({ Name: username, Value: formatBoardValue(definition.Key, tonumber(item.value) ?? 0) });
+
+		if (entries.size() >= LEADERBOARD_SIZE || pages.IsFinished) break;
+		const [advanceOk, advanceError] = pcall(() => pages.AdvanceToNextPageAsync());
+		if (!advanceOk) {
+			warn("[Leaderboards] Failed to advance " + definition.Key + " page: " + tostring(advanceError));
+			break;
+		}
 	}
+
 	cachedBoards[definition.Key] = entries;
 	Network.fireAllClients("LeaderboardsUpdate", definition.Key, entries);
 }
@@ -146,6 +167,10 @@ export const LeaderboardsService = {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		Network.onServerInvoke("GetLeaderboards", () => cachedBoards);
 		lifecycle.add(PlayerService.SessionReady.connect(player => {
+			if (isBlacklistedUserId(player.UserId)) {
+				playerStats.delete(player);
+				return;
+			}
 			playerStats.set(player, { Values: EMPTY_VALUES(), Dirty: false, Loaded: false });
 			loadPlayer(player);
 		}));
