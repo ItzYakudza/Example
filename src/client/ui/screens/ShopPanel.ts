@@ -496,11 +496,11 @@ export function ShopPanel() {
 	let passesPage: ScrollingFrame | undefined;
 	let gemsPage: ScrollingFrame | undefined;
 
-	const selectTab = (next: ShopTab) => {
-		tab(next);
-		status(next === "Featured"
+	const selectTab = (nextTab: ShopTab) => {
+		tab(nextTab);
+		status(nextTab === "Featured"
 			? "Hand-picked upgrades for your next milestones."
-			: next === "Passes"
+			: nextTab === "Passes"
 				? "Permanent upgrades and free community perks."
 				: "Choose a Gem Pack or skip an active quest.");
 		statusColor(Color3.fromRGB(255, 255, 255));
