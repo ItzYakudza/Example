@@ -422,6 +422,18 @@ test("OverlayController sizes from Blocks and locally clips ShineEffect", () => 
  assert.ok(!controller.includes("Effects.shine"));
 });
 
+test("ShineEffect keeps its geometry inside the parent and animates only the gradient", () => {
+ const shine = read("src/client/ui/utils/ShineEffect.ts");
+ assert.match(shine, /Size: UDim2\.fromScale\(1, 1\)/);
+ assert.match(shine, /Position: UDim2\.fromScale\(0, 0\)/);
+ assert.match(shine, /const tween = TweenService\.Create\(gradient/);
+ assert.match(shine, /Offset: new Vector2\(1, 0\)/);
+ assert.match(shine, /BackgroundTransparency: 0\.38/);
+ assert.doesNotMatch(shine, /Size: new UDim2\(0\.42, 0, 1\.35, 0\)/);
+ assert.doesNotMatch(shine, /Position: UDim2\.fromScale\(1\.5, 0\.5\)/);
+ assert.doesNotMatch(shine, /TweenService\.Create\(shine/);
+});
+
 test("Overlay titles wrap at the next word boundary after fifteen characters without TextWrapped", () => {
  const controller = read("src/client/controllers/OverlayController.ts");
  assert.match(controller, /function formatOverlayText/);
