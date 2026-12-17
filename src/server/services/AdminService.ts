@@ -8,7 +8,7 @@ import { AdminPlayerInfo, AdminResult, AdminStat } from "shared/network/Events";
 import { getUpgradeLevel } from "shared/config/Upgrades";
 import { rebirthBatchGems } from "shared/config/Economy";
 import { addLifetimeTotal } from "shared/data/PlayerTotals";
-import { grantPass, GamePassId, isGamePassId } from "shared/config/Monetization";
+import { grantPass, GamePassId, isGamePassId, ownsPass } from "shared/config/Monetization";
 import { DEFAULT_PLAYER_DATA, PlayerData } from "shared/data/PlayerData";
 import { deepCopy } from "shared/utils/DeepCopy";
 import { isAdminUser, isOwnerUser } from "shared/config/Admins";
@@ -259,7 +259,7 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 
 		if (stat === "Rebirths" && value > oldValue) {
 			const addedRebirths = value - oldValue;
-			awardedGems = rebirthBatchGems(oldValue, addedRebirths, getUpgradeLevel(data, "GemBoost"));
+			awardedGems = rebirthBatchGems(oldValue, addedRebirths, getUpgradeLevel(data, "GemBoost"), ownsPass(data, "VIP"));
 			if (!PlayerDataService.incrementMany(target, [
 				[["Rebirths"], addedRebirths],
 				[["Gems"], awardedGems],
@@ -342,7 +342,7 @@ function performOfflineAdminAction(actorUserId: number, targetUserId: number, me
 			}
 			if (stat === "Rebirths" && value > data.Rebirths) {
 				const added = value - data.Rebirths;
-				const gems = rebirthBatchGems(data.Rebirths, added, getUpgradeLevel(data, "GemBoost"));
+				const gems = rebirthBatchGems(data.Rebirths, added, getUpgradeLevel(data, "GemBoost"), ownsPass(data, "VIP"));
 				data.Rebirths = value;
 				data.Gems += gems;
 				addLifetimeTotal(data, "Gems", gems);
