@@ -312,3 +312,16 @@ test("PetContextMenu outside-click handling uses actual GUI hit targets", () => 
  assert.match(outsideClick, /target === contextMenu \|\| target\.IsDescendantOf\(contextMenu!\)/);
  assert.doesNotMatch(outsideClick, /menuPosition|menuSize/);
 });
+
+
+test("leaderboard UserId blacklist only applies outside Studio and fills boards after filtering", () => {
+ const config = read("src/shared/config/Leaderboards.ts");
+ const service = read("src/server/services/LeaderboardsService.ts");
+ assert.match(config, /export const LEADERBOARD_USER_ID_BLACKLIST: number\[\] = \[/);
+ assert.match(service, /function isBlacklistedUserId\(userId: number\): boolean/);
+ assert.match(service, /!RunService\.IsStudio\(\) && LEADERBOARD_USER_ID_BLACKLIST\.includes\(userId\)/);
+ assert.match(service, /if \(isBlacklistedUserId\(player\.UserId\)\) return;/);
+ assert.match(service, /if \(!userId \|\| isBlacklistedUserId\(userId\)\) continue;/);
+ assert.match(service, /pages\.AdvanceToNextPageAsync\(\)/);
+ assert.match(service, /entries\.size\(\) >= LEADERBOARD_SIZE \|\| pages\.IsFinished/);
+});
