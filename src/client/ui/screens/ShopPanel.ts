@@ -145,7 +145,10 @@ export function ShopPanel() {
 	const robuxPrice = (price: number | undefined) =>
 		price !== undefined ? Theme.symbols.robux + " " + formatGrouped(price) : "-";
 
-	const receiptConnection = NetworkReceiptConnection(status, statusColor);
+	const receiptConnection = Network.onClient("ShopPurchaseResult", (success, message) => {
+		status(message);
+		statusColor(success ? Color3.fromRGB(115, 245, 145) : Color3.fromRGB(255, 125, 125));
+	});
 	cleanup(() => receiptConnection.Disconnect());
 
 	const tabButton = (id: ShopTab, order: number) =>
@@ -317,12 +320,3 @@ export function ShopPanel() {
 	});
 }
 
-function NetworkReceiptConnection(
-	status: ReturnType<typeof source<string>>,
-	statusColor: ReturnType<typeof source<Color3>>,
-) {
-	return Network.onClient("ShopPurchaseResult", (success, message) => {
-		status(message);
-		statusColor(success ? Color3.fromRGB(115, 245, 145) : Color3.fromRGB(255, 125, 125));
-	});
-}
