@@ -67,20 +67,18 @@ export interface PetLike {
 // ---------------------------------------------------------------------------
 // Limits and world layout
 // ---------------------------------------------------------------------------
-export const BASE_EQUIPPED_PETS = 3;
-export const EQUIPPED_PETS_PER_UPGRADE = 2;
-export const MAX_EQUIPPED_PETS = BASE_EQUIPPED_PETS + EQUIPPED_PETS_PER_UPGRADE * 2;
-export const BASE_PET_INVENTORY = 100;
-export const PET_STORAGE_PER_UPGRADE = 50;
-export const MAX_PET_INVENTORY = BASE_PET_INVENTORY + PET_STORAGE_PER_UPGRADE * 2;
+import { MAX_EQUIPPED_PETS } from "shared/config/PetCapacity";
+export {
+	BASE_EQUIPPED_PETS,
+	EQUIPPED_PETS_PER_UPGRADE,
+	MAX_EQUIPPED_PETS,
+	BASE_PET_INVENTORY,
+	PET_STORAGE_PER_UPGRADE,
+	MAX_PET_INVENTORY,
+	equippedPetLimit,
+	petInventoryLimit,
+} from "shared/config/PetCapacity";
 
-export function equippedPetLimit(level: number): number {
-	return math.min(BASE_EQUIPPED_PETS + math.max(0, math.floor(level)) * EQUIPPED_PETS_PER_UPGRADE, MAX_EQUIPPED_PETS);
-}
-
-export function petInventoryLimit(level: number): number {
-	return math.min(BASE_PET_INVENTORY + math.max(0, math.floor(level)) * PET_STORAGE_PER_UPGRADE, MAX_PET_INVENTORY);
-}
 export const EGG_INTERACTION_DISTANCE = 7.5;
 export const EGG_WORLD_LAYOUT = {
 	Size: new Vector3(3.1, 4.4, 3.1),
