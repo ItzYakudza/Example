@@ -548,8 +548,8 @@ test("quest categories advance through permanent increasingly difficult tiers", 
  const data = read("src/shared/data/PlayerData.ts");
  const migration = read("src/shared/data/Migrations.ts");
  const panel = read("src/client/ui/screens/QuestsPanel.ts");
- assert.match(definitions, /math\.pow\(1\.55, safeTier\)/);
- assert.match(definitions, /math\.pow\(1\.32, safeTier\)/);
+ assert.match(definitions, /math\.pow\(QUEST_TARGET_GROWTH, safeTier\)/);
+ assert.match(definitions, /math\.pow\(QUEST_REWARD_GROWTH, safeTier\)/);
  assert.match(service, /Tiers: \{ \.\.\.progress\.Tiers, \[definition\.Id\]: progress\.Tiers\[definition\.Id\] \+ 1 \}/);
  assert.match(service, /\[definition\.Id\]: 0/);
  assert.match(service, /Quest chains are permanent progression/);
