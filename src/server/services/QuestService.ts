@@ -20,7 +20,10 @@ function emptyProgress(day: number): QuestProgress {
 		Clicks: 0,
 		Eggs: 0,
 		Rebirths: 0,
-		Claimed: { Clicks: false, Eggs: false, Rebirths: false },
+		Spins: 0,
+		Crits: 0,
+		Gems: 0,
+		Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false },
 	};
 }
 
@@ -39,11 +42,11 @@ export const QuestService: ServiceModule & {
 		Network.onServerInvoke("ClaimQuest", (player, questId) => this.claim(player, questId));
 		lifecycle.add(PlayerDataService.onChanged.connect((player, action) => {
 			const root = action.Path[0];
-			if (root !== "ClickCount" && root !== "OpenedEggs" && root !== "Rebirths") return;
+			if (root !== "ClickCount" && root !== "OpenedEggs" && root !== "Rebirths" && root !== "SpinCount" && root !== "CritCount" && root !== "Gems") return;
 			const delta = action.Delta ?? 0;
 			if (delta <= 0) return;
 
-			const id: QuestId = root === "ClickCount" ? "Clicks" : root === "OpenedEggs" ? "Eggs" : "Rebirths";
+			const id: QuestId = root === "ClickCount" ? "Clicks" : root === "OpenedEggs" ? "Eggs" : root === "Rebirths" ? "Rebirths" : root === "SpinCount" ? "Spins" : root === "CritCount" ? "Crits" : "Gems";
 			const pending = pendingProgress.get(player) ?? {};
 			pending[id] = (pending[id] ?? 0) + math.floor(delta);
 			pendingProgress.set(player, pending);
