@@ -16,6 +16,7 @@ import { Theme } from "client/ui/theme/Theme";
 import {
 	REBIRTH_OPTIONS,
 	clickMultiplier,
+	rebirthClickMultiplier,
 	rebirthBatchCost,
 	rebirthBatchGems,
 } from "shared/config/Economy";
@@ -43,7 +44,7 @@ function quintOut(value: number): number {
 }
 
 function multiplierText(rebirths: number): string {
-	return `x${formatGrouped(clickMultiplier(rebirths))}`;
+	return `x${formatGrouped(rebirthClickMultiplier(rebirths))}`;
 }
 
 function RebirthCard(
