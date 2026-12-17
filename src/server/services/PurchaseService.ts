@@ -15,6 +15,7 @@ import {
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { QuestService } from "server/services/QuestService";
 import { PlayerService } from "./PlayerService";
+import { Network } from "shared/network/Network";
 
 function ensurePassRecord(player: Player, id: GamePassId, giftedBy = 0) {
 	const data = PlayerDataService.getData(player);
@@ -87,10 +88,14 @@ export const PurchaseService: ServiceModule = {
 			}
 
 			if (!grantProduct(player, def.Id)) {
+				Network.fireClient("ShopPurchaseResult", player, false, "Purchase could not be completed. Please try again.");
 				return Enum.ProductPurchaseDecision.NotProcessedYet;
 			}
 
-			PlayerDataService.set(player, ["Receipts", purchaseId], true);
+			if (!PlayerDataService.set(player, ["Receipts", purchaseId], true)) {
+				return Enum.ProductPurchaseDecision.NotProcessedYet;
+			}
+			Network.fireClient("ShopPurchaseResult", player, true, def.Name + " added to your account!");
 			return Enum.ProductPurchaseDecision.PurchaseGranted;
 		};
 		MarketplaceService.ProcessReceipt = processReceipt;
@@ -103,7 +108,9 @@ export const PurchaseService: ServiceModule = {
 			if (!wasPurchased) return;
 			const def = gamePassByAssetId(assetId);
 			if (!def) return;
-			ensurePassRecord(player, def.Id, 0);
+			if (ensurePassRecord(player, def.Id, 0)) {
+				Network.fireClient("ShopPurchaseResult", player, true, def.Name + " unlocked!");
+			}
 		});
 
         lifecycle.add(PlayerService.SessionReady.connect((player) => syncGamePasses(player)));
