@@ -1,7 +1,7 @@
 import type { PlayerData } from "shared/data/PlayerData";
 import type { PetRecord } from "shared/data/PetStacks";
 import { isGraphicsMode } from "shared/config/Settings";
-import type { GraphicsMode, KeepRarity } from "shared/config/Settings";
+import type { GraphicsMode, HidePets, KeepRarity } from "shared/config/Settings";
 import type { PetVariant } from "shared/config/Pets";
 import type { LeaderboardKey } from "shared/config/Leaderboards";
 import { isGamePassId } from "shared/config/Monetization";
@@ -49,6 +49,7 @@ export interface ServerEvents {
 	SetAutoRebirthCount: [count: number];
 	SetSoundSettings: [enabled: boolean, sfxVolume: number, musicVolume: number];
 	SetKeepRarity: [rarity: KeepRarity];
+	SetHidePets: [mode: HidePets];
 	SetGraphicsMode: [mode: GraphicsMode];
 	HatchPets: [eggId: string, choice: number, requestToken: number, automatic: boolean];
 	SetPetEquipped: [petInstanceId: string, equipped: boolean];
@@ -87,7 +88,7 @@ export interface Functions {
 }
 
 export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, AutoHatchAccessResult: true, Announce: true, LeaderboardsUpdate: true };
-export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoOpen: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, SetGraphicsMode: true, HatchPets: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
+export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoOpen: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, SetHidePets: true, SetGraphicsMode: true, HatchPets: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
 export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetLeaderboards: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, ClaimQuest: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
 
 type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
@@ -108,6 +109,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 	SetKeepRarity: (a): a is [KeepRarity] =>
 		a.size() === 1 && typeIs(a[0], "string") &&
 		(a[0] === "All" || PET_RARITY_ORDER.includes(a[0] as (typeof PET_RARITY_ORDER)[number])),
+	SetHidePets: (a): a is [HidePets] => a.size() === 1 && (a[0] === "Off" || a[0] === "Others" || a[0] === "All"),
 	SetGraphicsMode: (a): a is [GraphicsMode] => a.size() === 1 && isGraphicsMode(a[0]),
 	Rebirth: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && isRebirthOption(a[0]),
 	HatchPets: (a): a is [string, number, number, boolean] => a.size() === 4 && typeIs(a[0], "string") && getEgg(a[0]) !== undefined && typeIs(a[1], "number") && isHatchChoice(a[1]) && typeIs(a[2], "number") && a[2] > 0 && a[2] < math.huge && math.floor(a[2]) === a[2] && typeIs(a[3], "boolean"),
@@ -159,6 +161,7 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	SetAutoRebirthCount: { PerSecond: 4, Burst: 10 },
 	SetSoundSettings: { PerSecond: 5, Burst: 10 },
 	SetKeepRarity: { PerSecond: 4, Burst: 8 },
+	SetHidePets: { PerSecond: 4, Burst: 8 },
 	SetGraphicsMode: { PerSecond: 4, Burst: 8 },
 	RedeemCode: { PerSecond: 1, Burst: 3 },
 	Spin: { PerSecond: 1, Burst: 2 },
