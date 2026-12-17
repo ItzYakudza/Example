@@ -7,6 +7,8 @@ export const DAILY_QUESTS = [
 	{ Id: "Spins", Title: "Spin the Lucky Wheel 3 times", Description: "Use free spins or spend Gems on extra spins.", Target: 3, Reward: 40 },
 	{ Id: "Crits", Title: "Land 10 critical clicks", Description: "Critical clicks count automatically.", Target: 10, Reward: 45 },
 	{ Id: "Gems", Title: "Earn 250 Gems", Description: "Collect Gems from clicks, rewards and other activities.", Target: 250, Reward: 60 },
+	{ Id: "Upgrades", Title: "Purchase 3 upgrades", Description: "Improve your stats in the Upgrade Tree.", Target: 3, Reward: 55 },
+	{ Id: "SpendGems", Title: "Spend 500 Gems", Description: "Purchase upgrades or spin the Lucky Wheel.", Target: 500, Reward: 45 },
 ] as const;
 
 export type QuestId = (typeof DAILY_QUESTS)[number]["Id"];
