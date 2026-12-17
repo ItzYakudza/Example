@@ -3,7 +3,8 @@
  * Studio ignores this list so test accounts can still be checked locally.
  */
 export const LEADERBOARD_USER_ID_BLACKLIST: number[] = [
-	// Add Roblox UserIds here, for example: 123456789,
+	3057186705,
+	2578040827
 ];
 
 export const LEADERBOARD_KEYS = ["TotalClicks", "TotalGems", "Rebirths", "OpenedEggs", "Playtime"] as const;
