@@ -364,3 +364,22 @@ test("Pet inventory retains its original search, toolbar and bottom action bar",
  assert.match(panel, /name: "EquipBestToggle",[\s\S]*?size: UDim2\.fromOffset\(220, 64\)/);
  assert.doesNotMatch(panel, /Name: "ActionDock"|Name: "SearchIcon"|Name: "ClearSearch"|PlaceholderText: "Search pets, rarity or variant"/);
 });
+
+
+test("leaderboard saves share one serialized DataStore queue across every lifecycle path", () => {
+ const service = read("src/server/services/LeaderboardsService.ts");
+ assert.match(service, /const saveQueueSignal = new Signal<\[\]>\(\)/);
+ assert.match(service, /function acquireSaveSlot\(deadline: number\)/);
+ assert.match(service, /function flushPlayer\([\s\S]*?savePlayer\(player, stats, deadline\)/);
+ assert.match(service, /if \(stats\.Saving\) return "Busy"/);
+ assert.match(service, /if \(stats\.Loaded && stats\.Dirty\) task\.spawn\(\(\) => savePlayer\(player, stats\)\)/);
+ assert.match(service, /game\.BindToClose\(\(\) => \{[\s\S]*?flushPlayer\(entry\.Player, entry\.Stats, deadline\)/);
+ assert.match(service, /PlayerRemoving\(player: Player\)[\s\S]*?flushPlayer\(player, stats, os\.clock\(\) \+ 25\)/);
+ assert.match(service, /Destroy\(\)[\s\S]*?flushPlayer\(entry\.Player, entry\.Stats, os\.clock\(\) \+ 25\)/);
+ assert.doesNotMatch(service, /task\.spawn\(\(\) => \{\s*savePlayer\(player\)/);
+});
+
+test("PetExist skips empty DataStore flushes", () => {
+ const service = read("src/server/services/PetExistService.ts");
+ assert.match(service, /const batch: Array<\[string, PendingPetUpdate\]> = \[\];[\s\S]*?for \(const entry of pendingUpdates\) batch\.push\(entry\);[\s\S]*?if \(batch\.size\(\) === 0\) return true;[\s\S]*?STORE\.UpdateAsync/);
+});
