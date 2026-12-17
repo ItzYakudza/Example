@@ -477,14 +477,16 @@ test("egg billboard displays chance values with up to four decimal places", () =
 
 test("Golden pet variant has its own animated metallic gradient, separate from rarity", () => {
  const panel = read("src/client/ui/screens/PetsPanel.ts");
+ const rainbow = read("src/client/ui/utils/Rainbow.ts");
  const overlay = read("src/client/controllers/OverlayController.ts");
  const gold = panel.slice(panel.indexOf("const GOLD_GRADIENT"), panel.indexOf("const PET_CARD"));
  const variant = panel.split("\n").find(line => line.includes('tooltip.AddBlock("Variant"'));
  assert.ok(gold.includes("Color3.fromRGB(218, 139, 38)"));
  assert.ok(gold.includes("Color3.fromRGB(196, 105, 24)"));
  assert.ok(!gold.includes("Color3.fromRGB(255, 240, 190)"));
- assert.ok(!gold.includes("Color3.fromRGB(255, 215, 125)"));
  assert.ok(variant.includes('gradient: variant === "Gold" ? GOLD_GRADIENT : undefined'));
- assert.ok(variant.includes('textShine: variant === "Gold"'));
- assert.match(overlay, /if \(options\?\.textShine && textGradient\) TextShine\.Apply\(label, textGradient, 0\.42\)/);
+ assert.ok(variant.includes('gradientAnimation: variant === "Gold"'));
+ assert.match(rainbow, /colors: ColorSequence = Theme\.gradients\.rainbow/);
+ assert.match(rainbow, /sampleColor\(effect\.colors, position - effect\.phase\)/);
+ assert.match(overlay, /options\?\.gradientAnimation && gradient\) Rainbow\.Apply\(label, 0\.18, gradient\)/);
 });
