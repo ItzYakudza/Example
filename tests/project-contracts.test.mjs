@@ -403,22 +403,21 @@ test("PetExist skips empty DataStore flushes", () => {
 });
 
 
-test("OverlayController sizes from Blocks and locally clips ShineEffect", () => {
+test("OverlayController sizes from Blocks and mounts full-size ShineEffect directly on Surface", () => {
  const controller = read("src/client/controllers/OverlayController.ts");
- const surface = section(controller, 'const surface = create("Frame")({', 'const shineClip = create("Frame")({');
- const clip = section(controller, 'const shineClip = create("Frame")({', 'const blocks = create("Frame")({');
+ const surface = section(controller, 'const surface = create("Frame")({', 'const blocks = create("Frame")({');
  const blocks = section(controller, 'const blocks = create("Frame")({', 'const scale = create("UIScale")');
  const holder = section(controller, 'const holder = create("Frame")({', 'blocks.Parent = surface;');
 
  assert.match(surface, /ClipsDescendants: true/);
  assert.doesNotMatch(surface, /AutomaticSize/);
- assert.match(clip, /ClipsDescendants: true/);
- assert.ok(clip.includes("shineClip.Parent = surface"));
  assert.ok(blocks.includes("AutomaticSize: Enum.AutomaticSize.XY"));
  assert.doesNotMatch(holder, /AutomaticSize/);
  assert.ok(controller.includes("const measured = blocks.AbsoluteSize.div(scale)"));
  assert.ok(controller.includes("surface.Size = size;\n\t\t\tholder.Size = size;"));
- assert.ok(controller.includes("shine.Parent = this.shineClip"));
+ assert.ok(controller.includes("shine.Parent = surface"));
+ assert.ok(controller.includes("shine.ZIndex = 3"));
+ assert.ok(!controller.includes("shineClip"));
  assert.ok(!controller.includes("Effects.shine"));
 });
 
