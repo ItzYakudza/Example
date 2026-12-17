@@ -520,11 +520,84 @@ test("economy quests have reachable first-session goals and steadily scaled rewa
  assert.match(daily, /\{ Gems: 125, ClickBurst: 20000 \}/);
 });
 
-test("Gem Shop egg prices follow the same progression curve as world eggs", () => {
- const shop = read("src/shared/config/GemShop.ts");
- assert.match(shop, /Id: "ForestGem".*Price: 25/);
- assert.match(shop, /Id: "OceanGem".*Price: 75/);
- assert.match(shop, /Id: "CosmicGem".*Price: 250/);
+test("monetization contains only current passes and products with server-owned rewards", () => {
+ const monetization = read("src/shared/config/Monetization.ts");
+ const purchase = read("src/server/services/PurchaseService.ts");
+ const shop = read("src/client/ui/screens/ShopPanel.ts");
+ for (const id of ["AutoRebirth", "VIP", "ExtraStorage1", "ExtraStorage2", "ExtraStorage3"]) {
+  assert.match(monetization, new RegExp(`\\b${id}: \\{`));
+  assert.match(shop, new RegExp(id));
+ }
+ for (const id of ["GemPack1", "GemPack2", "GemPack3", "GemPack4", "GemPack5", "GemPack6", "SkipQuest"]) {
+  assert.match(monetization, new RegExp(id));
+  assert.match(purchase, new RegExp(id));
+  assert.match(shop, new RegExp(id));
+ }
+ assert.match(monetization, /BaseGems: 100/);
+ assert.match(monetization, /BaseGems: 10000/);
+ assert.match(monetization, /Math\.sqrt\(safeRebirths\)/);
+ assert.match(purchase, /getGemPackAmount\(productKey as ProductId, data\.Rebirths\)/);
+ assert.match(shop, /getGemPackAmount\(id, rebirths\(\) \?\? 0\)/);
+ assert.match(shop, /Skip Quest/);
+ assert.doesNotMatch(shop, /Rebirths.*multiplier|GemPack.*scal/i);
+});
+
+test("Gem Shop eggs were removed from the game and storefront", () => {
+ const events = read("src/shared/network/Events.ts");
+ const petService = read("src/server/services/PetService.ts");
+ const shop = read("src/client/ui/screens/ShopPanel.ts");
+ assert.doesNotMatch(events, /BuyGemEgg/);
+ assert.doesNotMatch(petService, /buyGemEgg|BuyGemEgg|GemShop/);
+ assert.doesNotMatch(shop, /GEM_SHOP_EGGS|BuyGemEgg|GemShop/);
+ assert.throws(() => read("src/shared/config/GemShop.ts"));
+});
+
+test("Auto Hatch is server-authorized by group membership before the hatch loop can run", () => {
+ const groupConfig = read("src/shared/config/Monetization.ts");
+ const state = read("src/server/services/PlayerStateService.ts");
+ const pets = read("src/server/services/PetService.ts");
+ const controller = read("src/client/controllers/pets/PetHatchController.ts");
+ const purchase = read("src/client/controllers/PurchaseController.ts");
+ assert.match(groupConfig, /AUTO_HATCH_GROUP_ID/);
+ assert.match(state, /player\.IsInGroupAsync\(AUTO_HATCH_GROUP_ID\)/);
+ assert.match(state, /Network\.fireClient\("AutoHatchAccessResult"/);
+ assert.match(pets, /automatic && PlayerStateService\.getState\(player\)\?\.AutoOpen !== true/);
+ assert.match(controller, /Network\.onClient\("AutoHatchAccessResult"/);
+ assert.match(controller, /PurchaseController\.promptAutoHatchGroup/);
+ assert.match(controller, /Network\.fireServer\("HatchPets", eggId, choice, token, isAutoOpen\(\)\)/);
+ assert.match(purchase, /GroupService\.PromptJoinAsync\(AUTO_HATCH_GROUP_ID\)/);
+});
+
+test("VIP and Extra Storage affect server-side rewards and real pet capacity", () => {
+ const monetization = read("src/shared/config/Monetization.ts");
+ const economy = read("src/shared/config/Economy.ts");
+ const capacity = read("src/shared/config/PetCapacity.ts");
+ const clicks = read("src/server/services/ClicksService.ts");
+ const rebirth = read("src/server/services/RebirthService.ts");
+ const daily = read("src/server/services/DailyService.ts");
+ const spin = read("src/server/services/SpinService.ts");
+ const pets = read("src/server/services/PetService.ts");
+ const inventory = read("src/client/controllers/pets/PetInventory.ts");
+ assert.match(monetization, /VIP_CLICK_MULTIPLIER = 1\.1/);
+ assert.match(monetization, /VIP_GEM_MULTIPLIER = 1\.1/);
+ assert.match(economy, /VIP_CLICK_MULTIPLIER/);
+ assert.match(economy, /VIP_GEM_MULTIPLIER/);
+ for (const source of [clicks, rebirth, daily, spin]) assert.match(source, /ownsPass\(data|ownsPass\(current/);
+ assert.match(monetization, /ExtraStorage1: 50/);
+ assert.match(monetization, /ExtraStorage2: 100/);
+ assert.match(monetization, /ExtraStorage3: 200/);
+ assert.match(capacity, /extraSlots = 0/);
+ assert.match(pets, /petInventoryLimit\(getUpgradeLevel\(data, "PetStorage"\), extraStorageSlots\(data\)\)/);
+ assert.match(inventory, /extraStorageSlots\(data\)/);
+});
+
+test("Skip Quest completes an active quest and grants its normal server reward", () => {
+ const purchase = read("src/server/services/PurchaseService.ts");
+ const quest = read("src/server/services/QuestService.ts");
+ assert.match(purchase, /QuestService\.skipMostAdvanced\(player\)/);
+ assert.match(quest, /skipMostAdvanced\(player: Player\)/);
+ assert.match(quest, /finishQuest\(player, selected, true\)/);
+ assert.match(quest, /const reward = math\.floor\(definition\.Reward/);
 });
 
 test("higher world eggs cost less relative to their actual pet power progression", () => {
