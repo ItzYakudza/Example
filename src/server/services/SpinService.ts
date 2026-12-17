@@ -58,16 +58,20 @@ export const SpinService: ServiceModule & {
 
 		const prizeIndex = rollPrize(math.random());
 		const prize = SPIN_PRIZES[prizeIndex];
+		const vip = ownsPass(data, "VIP");
+		const prizeLabel = prize.Gems !== undefined
+			? `${math.floor(prize.Gems * (vip ? VIP_GEM_MULTIPLIER : 1))} Gems`
+			: prize.Label;
 
 		const grant = () => {
 			const current = PlayerDataService.getData(player);
 			if (!current) return;
 
 			if (prize.Gems !== undefined) {
-				PlayerDataService.increment(player, ["Gems"], math.floor(prize.Gems * (ownsPass(current, "VIP") ? VIP_GEM_MULTIPLIER : 1)));
+				PlayerDataService.increment(player, ["Gems"], math.floor(prize.Gems * (vip ? VIP_GEM_MULTIPLIER : 1)));
 			}
 			if (prize.ClickBurst !== undefined) {
-				const perClick = rewardClickAmount(current.Rebirths, current.Upgrades.ClickPower ?? 0, flattenPetStacks(current.Pets), ownsPass(current, "VIP"));
+				const perClick = rewardClickAmount(current.Rebirths, current.Upgrades.ClickPower ?? 0, flattenPetStacks(current.Pets), vip);
 				const amount = perClick * prize.ClickBurst;
 				if (amount > 0) PlayerDataService.increment(player, ["Clicks"], amount);
 			}
@@ -84,6 +88,6 @@ export const SpinService: ServiceModule & {
 			grant();
 		});
 
-		return { Success: true, Message: `You won ${prize.Label}!`, PrizeIndex: prizeIndex };
+		return { Success: true, Message: `You won ${prizeLabel}!`, PrizeIndex: prizeIndex };
 	},
 };
