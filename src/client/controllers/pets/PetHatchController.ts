@@ -16,6 +16,7 @@ import { PetInventory } from "./PetInventory";
 import { revealPets } from "./PetReveal";
 import { UiStore } from "client/ui/stores/UiStore";
 import { SoundController } from "client/controllers/SoundController";
+import { PurchaseController } from "client/controllers/PurchaseController";
 
 const REQUEST_TIMEOUT = 6;
 const MESSAGE_LIFETIME = 6;
@@ -45,6 +46,8 @@ let requestToken = 0;
 let autoGeneration = 0;
 let revealGeneration = 0;
 let messageToken = 0;
+let pendingAutoStart = false;
+let groupPromptAttempted = false;
 /** Pet types the player owned when the current hatch was requested, used for the NEW! badge. */
 let ownedPetIds = new Set<string>();
 
@@ -85,16 +88,24 @@ function hasPetAccess(): boolean {
 }
 
 function setAutoOpen(enabled: boolean) {
-	const serverEnabled = PlayerStateController.getState()?.AutoOpen === true;
-	if (autoHatch() === enabled && serverEnabled === enabled) return;
-	autoHatch(enabled);
-	Network.fireServer("SetAutoOpen", enabled);
+	if (!enabled) {
+		pendingAutoStart = false;
+		autoHatch(false);
+		Network.fireServer("SetAutoOpen", false);
+		return;
+	}
+
+	// Never start the local loop until the server confirms group membership.
+	pendingAutoStart = true;
+	autoHatch(false);
+	Network.fireServer("SetAutoOpen", true);
 }
 
 function stopAutoHatch() {
 	autoGeneration++;
-	if (autoHatch() || PlayerStateController.getState()?.AutoOpen === true) setAutoOpen(false);
+	if (autoHatch() || PlayerStateController.getState()?.AutoOpen === true || pendingAutoStart) setAutoOpen(false);
 	else autoHatch(false);
+	groupPromptAttempted = false;
 	autoStepTimer?.();
 	autoStepTimer = undefined;
 }
@@ -124,7 +135,7 @@ function hatch(choice: number) {
 	resultPets([]);
 	const token = ++requestToken;
 	requestTimeout?.();
-	Network.fireServer("HatchPets", eggId, choice, token);
+	Network.fireServer("HatchPets", eggId, choice, token, isAutoOpen());
 	// The server drops calls over its rate limit without replying, so never wait forever.
 	requestTimeout = lifecycle.delay(REQUEST_TIMEOUT, () => {
 		requestTimeout = undefined;
@@ -152,15 +163,45 @@ function autoStep(generation = autoGeneration) {
 
 function startAutoHatch() {
 	if (!hasPetAccess()) return;
-	if (autoHatch()) return;
+	if (autoHatch() || pendingAutoStart) return;
 	if (!activeEggId()) {
 		setMessage("Stand next to an egg to auto hatch.");
 		return;
 	}
-	// Start the first hatch immediately; subsequent hatches continue after each reveal.
+	// The server must approve group membership before the first automatic hatch.
 	autoGeneration++;
+	groupPromptAttempted = false;
 	setAutoOpen(true);
-	autoStep(autoGeneration);
+}
+
+
+function onAutoHatchAccessResult(allowed: boolean, shouldPrompt: boolean, message: string) {
+	if (allowed) {
+		autoHatch(true);
+		if (pendingAutoStart) {
+			pendingAutoStart = false;
+			autoStep(autoGeneration);
+		}
+		if (message !== "") setMessage(message);
+		return;
+	}
+
+	autoHatch(false);
+	if (!pendingAutoStart) {
+		if (message !== "") setMessage(message);
+		return;
+	}
+
+	pendingAutoStart = false;
+	if (message !== "") setMessage(message);
+	if (!shouldPrompt || groupPromptAttempted) return;
+
+	groupPromptAttempted = true;
+	PurchaseController.promptAutoHatchGroup(() => {
+		if (!lifecycle.isConnected() || !activeEggId()) return;
+		pendingAutoStart = true;
+		Network.fireServer("SetAutoOpen", true);
+	});
 }
 
 function toggleAutoHatch() {
@@ -349,6 +390,7 @@ function init() {
 		}
 	}));
 	lifecycle.own(Network.onClient("PetHatchResult", onHatchResult));
+	lifecycle.own(Network.onClient("AutoHatchAccessResult", onAutoHatchAccessResult));
 
 	lifecycle.connect(UserInputService.InputBegan, (input, processed) => {
 		if (revealing() || processed || busy()) return;
