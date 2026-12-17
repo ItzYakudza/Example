@@ -10,7 +10,7 @@ import { Theme } from "client/ui/theme/Theme";
 import { getAvailablePetRarities } from "shared/config/Pets";
 import type { PetRarity } from "shared/config/Pets";
 import { DEFAULT_PLAYER_SETTINGS } from "shared/config/Settings";
-import type { GraphicsMode, KeepRarity, PlayerSettings } from "shared/config/Settings";
+import type { GraphicsMode, HidePets, KeepRarity, PlayerSettings } from "shared/config/Settings";
 import { Network } from "shared/network/Network";
 
 const WHITE = Color3.fromRGB(255, 255, 255);
@@ -150,10 +150,12 @@ export function SettingsPanel() {
 	const sfxVolume = source(DEFAULT_PLAYER_SETTINGS.SfxVolume);
 	const musicVolume = source(DEFAULT_PLAYER_SETTINGS.MusicVolume);
 	const keepRarity = source<KeepRarity>(DEFAULT_PLAYER_SETTINGS.KeepRarity);
+	const hidePets = source<HidePets>(DEFAULT_PLAYER_SETTINGS.HidePets);
 	const graphicsMode = source<GraphicsMode>(DEFAULT_PLAYER_SETTINGS.GraphicsMode);
 
 	let soundSaveGeneration = 0;
 	let raritySaveGeneration = 0;
+	let hidePetsSaveGeneration = 0;
 	let graphicsSaveGeneration = 0;
 
 	const queueSoundSettingsSave = () => {
@@ -167,6 +169,16 @@ export function SettingsPanel() {
 			Network.fireServer("SetSoundSettings", soundsEnabled(), sfxVolume(), musicVolume());
 		};
 		lifecycle.delay(0.25, send);
+	};
+
+	const queueHidePetsSave = (value: HidePets) => {
+		const generation = ++hidePetsSaveGeneration;
+		const send = () => {
+			if (generation !== hidePetsSaveGeneration) return;
+			if (!PlayerDataStore.isReady()) { lifecycle.delay(0.2, send); return; }
+			Network.fireServer("SetHidePets", value);
+		};
+		lifecycle.delay(0.1, send);
 	};
 
 	const queueGraphicsModeSave = (value: GraphicsMode) => {
@@ -217,6 +229,7 @@ export function SettingsPanel() {
 		sfxVolume(settings.SfxVolume);
 		musicVolume(settings.MusicVolume);
 		keepRarity(settings.KeepRarity);
+		hidePets(settings.HidePets ?? DEFAULT_PLAYER_SETTINGS.HidePets);
 		graphicsMode(settings.GraphicsMode ?? "High");
 		applyGraphicsMode(settings.GraphicsMode ?? DEFAULT_PLAYER_SETTINGS.GraphicsMode);
 		SoundController.setEnabled(settings.SoundsEnabled);
@@ -228,6 +241,7 @@ export function SettingsPanel() {
 		lifecycle.dispose();
 		soundSaveGeneration++;
 		raritySaveGeneration++;
+		hidePetsSaveGeneration++;
 		graphicsSaveGeneration++;
 	});
 
@@ -253,6 +267,14 @@ export function SettingsPanel() {
 		queueKeepRaritySave(nextValue);
 	};
 
+	const cycleHidePets = () => {
+		const current = hidePets();
+		const nextValue: HidePets = current === "Off" ? "Others" : current === "Others" ? "All" : "Off";
+		hidePets(nextValue);
+		queueHidePetsSave(nextValue);
+	};
+
+	const hidePetsGradient = () => hidePets() === "All" ? Theme.gradients.red : hidePets() === "Others" ? Theme.gradients.orange : Theme.gradients.solidWhite;
 	const rarityText = () => keepRarity() === "All" ? "All" : keepRarity() + "+";
 	const rarityGradient = () => {
 		if (keepRarity() === "All") return Theme.gradients.solidWhite;
@@ -332,11 +354,35 @@ export function SettingsPanel() {
 				FontFace: Theme.fonts.bold,
 				TextColor3: MUTED,
 			}),
-			[10]: settingLabel("GraphicsHeading", "GRAPHICS MODE", UDim2.fromOffset(0, 530), new UDim2(1, 0, 0, 34), 28),
-			[11]: create("Frame")({
+			[10]: settingLabel("HidePetsHeading", "HIDE PETS", UDim2.fromOffset(0, 530), new UDim2(1, 0, 0, 34), 28),
+			[11]: FeatureButton({
+				name: "HidePetsButton",
+				text: () => hidePets(),
+				size: UDim2.fromOffset(360, 72),
+				position: UDim2.fromOffset(206, 574),
+				anchorPoint: new Vector2(0, 0),
+				gradient: hidePetsGradient,
+				textColor: () => hidePets() === "Off" ? Color3.fromRGB(40, 40, 40) : WHITE,
+				textSize: 34,
+				textStrokeThickness: () => hidePets() === "Off" ? 0 : Theme.sizes.textStrokeStrong,
+				onClick: cycleHidePets,
+			}),
+			[12]: create("TextLabel")({
+				Name: "HidePetsDescription",
+				Size: new UDim2(1, 0, 0, 52),
+				Position: UDim2.fromOffset(0, 660),
+				BackgroundTransparency: 1,
+				Text: "Off: show all pets. Others: hide other players’ pets. All: hide every pet, including yours.",
+				TextSize: 18,
+				TextWrapped: true,
+				FontFace: Theme.fonts.bold,
+				TextColor3: MUTED,
+			}),
+			[13]: settingLabel("GraphicsHeading", "GRAPHICS MODE", UDim2.fromOffset(0, 730), new UDim2(1, 0, 0, 34), 28),
+			[14]: create("Frame")({
 				Name: "GraphicsModeSelector",
 				Size: UDim2.fromOffset(300, 78),
-				Position: UDim2.fromOffset(276, 584),
+				Position: UDim2.fromOffset(276, 784),
 				BackgroundColor3: Color3.fromRGB(17, 17, 17),
 				BorderSizePixel: 0,
 				[0]: create("UICorner")({ CornerRadius: new UDim(0, 12) }),
