@@ -80,6 +80,7 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 			KeepRarity: keepRarity === "All" || (keepRarity !== undefined && PET_RARITY_ORDER.includes(keepRarity as PetRarity))
 				? keepRarity as PlayerData["Settings"]["KeepRarity"]
 				: DEFAULT_PLAYER_SETTINGS.KeepRarity,
+			HidePets: DEFAULT_PLAYER_SETTINGS.HidePets,
 			GraphicsMode: DEFAULT_PLAYER_SETTINGS.GraphicsMode,
 		};
 	},
