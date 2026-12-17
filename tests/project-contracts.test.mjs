@@ -520,6 +520,13 @@ test("economy quests have reachable first-session goals and steadily scaled rewa
  assert.match(daily, /\{ Gems: 125, ClickBurst: 20000 \}/);
 });
 
+test("Gem Shop egg prices follow the same progression curve as world eggs", () => {
+ const shop = read("src/shared/config/GemShop.ts");
+ assert.match(shop, /Id: "ForestGem".*Price: 25/);
+ assert.match(shop, /Id: "OceanGem".*Price: 75/);
+ assert.match(shop, /Id: "CosmicGem".*Price: 250/);
+});
+
 test("higher world eggs cost less relative to their actual pet power progression", () => {
  const pets = read("src/shared/config/Pets.ts");
  assert.match(pets, /Id: "Forest", Name: "Forest Egg", Price: 250/);
