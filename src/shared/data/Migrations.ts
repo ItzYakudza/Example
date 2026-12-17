@@ -12,6 +12,17 @@ function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 
 /** migrations[n] converts schema n to n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+	[21]: (data) => {
+		const record = data as unknown as { Quests?: Partial<PlayerData["Quests"]> };
+		const quests = record.Quests;
+		if (!typeIs(quests, "table")) return;
+		quests.Upgrades = typeIs(quests.Upgrades, "number") ? quests.Upgrades : 0;
+		quests.SpendGems = typeIs(quests.SpendGems, "number") ? quests.SpendGems : 0;
+		const claimed = typeIs(quests.Claimed, "table") ? quests.Claimed : {};
+		claimed.Upgrades = claimed.Upgrades === true;
+		claimed.SpendGems = claimed.SpendGems === true;
+		quests.Claimed = claimed as PlayerData["Quests"]["Claimed"];
+	},
 	[20]: (data) => {
 		const record = data as unknown as { Quests?: Partial<PlayerData["Quests"]> };
 		const quests = record.Quests;
