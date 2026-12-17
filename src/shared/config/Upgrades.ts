@@ -9,7 +9,7 @@ import {
 } from "shared/config/ClickBonuses";
 import { BASE_REBIRTH_SLOTS, REBIRTH_OPTIONS } from "shared/config/RebirthOptions";
 import { EGG_OPEN_AMOUNTS, eggOpenAmount } from "shared/config/EggOpening";
-import { equippedPetLimit, petInventoryLimit } from "shared/config/Pets";
+import { PET_CAPACITY, equippedPetLimit, petInventoryLimit } from "shared/config/PetCapacity";
 
 export type UpgradeId =
 	| "ClickPower"
@@ -138,8 +138,8 @@ export const UPGRADES: readonly UpgradeDef[] = [
 	{
 		Id: "EquipPets",
 		Name: "Equip Pets",
-		MaxLevel: 2,
-		TierCount: 2,
+		MaxLevel: PET_CAPACITY.EquipPets.MaxLevel,
+		TierCount: PET_CAPACITY.EquipPets.MaxLevel,
 		BaseCost: 250,
 		CostGrowth: 2.4,
 		Describe: (level) => `Equip up to ${equippedPetLimit(level)} pets`,
@@ -147,8 +147,8 @@ export const UPGRADES: readonly UpgradeDef[] = [
 	{
 		Id: "PetStorage",
 		Name: "Pet Storage",
-		MaxLevel: 2,
-		TierCount: 2,
+		MaxLevel: PET_CAPACITY.PetStorage.MaxLevel,
+		TierCount: PET_CAPACITY.PetStorage.MaxLevel,
 		BaseCost: 200,
 		CostGrowth: 2.5,
 		Describe: (level) => `${petInventoryLimit(level)} pet storage slots`,
