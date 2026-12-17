@@ -74,8 +74,9 @@ export function clickMultiplier(
  rebirths: number,
  clickPowerLevel = 0,
  pets: PetLike[] = [],
+ vip = false,
 ): number {
- return rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel) * equippedPetMultiplier(pets);
+ return rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel) * equippedPetMultiplier(pets) * (vip ? VIP_CLICK_MULTIPLIER : 1);
 }
 
 /** Base click value without pets, retained for systems that need the base amount. */
