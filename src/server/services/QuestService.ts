@@ -35,7 +35,9 @@ export const QuestService: ServiceModule & {
 			else if (root === "Gems") id = amount >= 0 ? "Gems" : "SpendGems";
 			else if (root === "Upgrades" && action.Path.size() >= 2 && typeIs(action.Value, "number")) {
 				const previous = typeIs(action.OldValue, "number") ? action.OldValue : 0;
-				amount = action.Value - previous;
+				if (action.Value <= previous) return;
+				// One bought tree node is one purchase, even when it grants several upgrade levels.
+				amount = 1;
 				id = "Upgrades";
 			}
 			if (!id || amount === 0) return;
