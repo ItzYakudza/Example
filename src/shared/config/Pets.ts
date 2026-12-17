@@ -152,7 +152,7 @@ export const EGGS: EggDefinition[] = [
 	{
 		Id: "Mystic", Name: "Mystic Egg", Price: 0, Color: Color3.fromRGB(105, 75, 190),
 		GuaranteedVariants: ["Gold", "Rainbow"], GuaranteedShiny: true,
-		Pets: ["Mystic Lucky Dragon"], Weights: { "Mystic Lucky Dragon": 1 },
+		Pets: ["Mystic Lucky Dragon", "Multidimensional Dragon"], Weights: { "Mystic Lucky Dragon": 33.3323, "Multidimensional Dragon": 66.6677 },
 	},
 	{
 		Id: "Forest", Name: "Forest Egg", Price: 250, Color: Color3.fromRGB(90, 190, 110),
@@ -166,8 +166,8 @@ export const EGGS: EggDefinition[] = [
 	},
 	{
 		Id: "Cosmic", Name: "Cosmic Egg", Price: 25000, Color: Color3.fromRGB(155, 95, 225),
-		Pets: ["Alien", "Moon Cat", "Comet", "UFO", "Galaxy Dragon", "Multidimensional Dragon"],
-		Weights: { Alien: 45, "Moon Cat": 30, Comet: 17, UFO: 7, "Galaxy Dragon": 1, "Multidimensional Dragon": 0.5 },
+		Pets: ["Alien", "Moon Cat", "Comet", "UFO", "Galaxy Dragon"],
+		Weights: { Alien: 45, "Moon Cat": 30, Comet: 17, UFO: 7, "Galaxy Dragon": 1 },
 	},
 ];
 
