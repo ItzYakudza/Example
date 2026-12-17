@@ -274,7 +274,7 @@ export function SettingsPanel() {
 		queueHidePetsSave(nextValue);
 	};
 
-	const hidePetsGradient = () => hidePets() === "All" ? Theme.gradients.red : hidePets() === "Others" ? Theme.gradients.orange : Theme.gradients.solidWhite;
+	const hidePetsGradient = () => hidePets() === "All" ? Theme.gradients.red : hidePets() === "Others" ? Theme.gradients.blue : Theme.gradients.solidWhite;
 	const rarityText = () => keepRarity() === "All" ? "All" : keepRarity() + "+";
 	const rarityGradient = () => {
 		if (keepRarity() === "All") return Theme.gradients.solidWhite;
