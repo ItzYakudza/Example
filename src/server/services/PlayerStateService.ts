@@ -1,5 +1,6 @@
 // server/services/PlayerStateService.ts
 import { DEFAULT_PLAYER_STATE, PlayerState } from "shared/data/PlayerState";
+import { AUTO_HATCH_GROUP_ID } from "shared/config/Monetization";
 import { Network } from "shared/network/Network";
 import { StateAction } from "shared/network/Actions";
 import { createDataSet } from "shared/data/DataReplication";
@@ -21,7 +22,31 @@ export const PlayerStateService: ServiceModule & {
 
 	Init() {
 		Network.onServer("SetAutoOpen", (player, enabled) => {
-			this.set(player, "AutoOpen", enabled);
+			if (!enabled) {
+				this.set(player, "AutoOpen", false);
+				return;
+			}
+
+			if (AUTO_HATCH_GROUP_ID <= 0) {
+				this.set(player, "AutoOpen", false);
+				Network.fireClient("AutoHatchAccessResult", player, false, false, "Auto Hatch group is not configured yet.");
+				return;
+			}
+
+			const [checked, isMember] = pcall(() => player.IsInGroupAsync(AUTO_HATCH_GROUP_ID));
+			if (!checked) {
+				this.set(player, "AutoOpen", false);
+				Network.fireClient("AutoHatchAccessResult", player, false, false, "Could not verify group membership. Please try again.");
+				return;
+			}
+			if (!isMember) {
+				this.set(player, "AutoOpen", false);
+				Network.fireClient("AutoHatchAccessResult", player, false, true, "Join our Roblox group to unlock Auto Hatch.");
+				return;
+			}
+
+			this.set(player, "AutoOpen", true);
+			Network.fireClient("AutoHatchAccessResult", player, true, false, "Auto Hatch enabled.");
 		});
 	},
 
