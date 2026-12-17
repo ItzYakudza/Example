@@ -6,7 +6,7 @@ import { Connector } from "shared/Connector";
 import { Theme } from "client/ui/theme/Theme";
 import { Rainbow } from "client/ui/utils/Rainbow";
 import { TextShine } from "client/ui/utils/TextShine";
-import { Effects } from "client/ui/effects/Effects";
+import { ShineEffect } from "client/ui/utils/ShineEffect";
 
 export interface OverlayBlockOptions {
 	text?: string;
@@ -433,7 +433,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 	const surface = create("Frame")({
 		Name: "Surface",
 		Size: UDim2.fromOffset(0, 0),
-		AutomaticSize: Enum.AutomaticSize.XY,
+		ClipsDescendants: true,
 		BackgroundColor3: WHITE,
 		BorderSizePixel: 0,
 		ZIndex: 1,
@@ -470,7 +470,6 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		AnchorPoint: Vector2.zero,
 		Position: UDim2.fromOffset(CONFIG.Offscreen, CONFIG.Offscreen),
 		Size: UDim2.fromOffset(0, 0),
-		AutomaticSize: Enum.AutomaticSize.XY,
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		Interactable: false,
@@ -502,7 +501,8 @@ export class OverlayObject {
 	private textOutlineColor?: Color3;
 	private container?: Frame;
 	private uiScale?: UIScale;
-	private shineCleanup?: () => void;
+	private shineEffect?: Frame;
+	private surface?: Frame;
 	private stopDividerRefreshFrame?: () => void;
 	private openTween?: Tween;
 	private rotationTween?: Tween;
@@ -770,6 +770,7 @@ export class OverlayObject {
 		holder.Parent = gui;
 		this.Template = holder;
 		this.container = blocks;
+		this.surface = surface;
 		this.uiScale = scale;
 		this.ready = false;
 		this.validateElapsed = 0;
@@ -801,10 +802,8 @@ export class OverlayObject {
 		this.RefreshAll();
 		this.refreshDividers();
 
-		if (this.entries.some(entry => entry.options?.shineAnimation === true)) {
-			// Render in the shared Effects layer, outside Surface's AutomaticSize layout tree.
-			this.shineCleanup = Effects.shine(surface, { duration: 1.35, delay: 0.1 });
-		}
+		// Shine is mounted after Blocks has a stable measurement, directly inside
+		// Surface. It is clipped there and never participates in the Blocks layout.
 
 		// Tooltips are visual-only: they must never steal hover or pointer input from their source control.
 		for (const descendant of holder.GetDescendants()) {
@@ -838,12 +837,12 @@ export class OverlayObject {
 		this.positionTweenTarget = undefined;
 		this.stopDividerRefreshFrame?.();
 		this.stopDividerRefreshFrame = undefined;
-		this.shineCleanup?.();
-		this.shineCleanup = undefined;
+		this.shineEffect = undefined;
 		this.Template?.Destroy();
 
 		this.Template = undefined;
 		this.container = undefined;
+		this.surface = undefined;
 		this.uiScale = undefined;
 		this.ready = false;
 		for (const entry of this.entries) {
@@ -925,17 +924,41 @@ export class OverlayObject {
 		};
 	}
 
-	/** Mirrors the rendered holder bounds without participating in its layout. */
+	/** Measures only Blocks, then applies the same unscaled dimensions to Surface and Holder. */
+	private syncLayoutSize(): Vector2 {
+		const blocks = this.container;
+		const surface = this.surface;
+		const holder = this.Template;
+		if (!blocks || !surface || !holder) return Vector2.zero;
 
+		// AbsoluteSize includes the parent UIScale; divide it out so the stored
+		// dimensions remain stable while the tooltip animates in and out.
+		const scale = math.max(this.uiScale?.Scale ?? 1, 0.001);
+		const measured = blocks.AbsoluteSize.div(scale);
+		if (measured.X <= 1 || measured.Y <= 1) return Vector2.zero;
+
+		const width = math.ceil(measured.X);
+		const height = math.ceil(measured.Y);
+		const current = surface.Size;
+		if (
+			current.X.Scale !== 0 ||
+			current.Y.Scale !== 0 ||
+			math.abs(current.X.Offset - width) >= 1 ||
+			math.abs(current.Y.Offset - height) >= 1
+		) {
+			const size = UDim2.fromOffset(width, height);
+			surface.Size = size;
+			holder.Size = size;
+		}
+		return new Vector2(width, height);
+	}
 
 	private step(deltaTime: number): void {
 		const template = this.Template;
 		const scale = this.uiScale;
-		if (!template || !scale) return;
-
-		const surface = template.FindFirstChild("Surface");
-		if (!surface?.IsA("Frame")) return;
-		const unscaled = surface.AbsoluteSize;
+		const surface = this.surface;
+		if (!template || !scale || !surface) return;
+		const unscaled = this.syncLayoutSize();
 
 		if (!this.ready) {
 			// Wait until AutomaticSize has finished all layout passes before revealing the overlay.
@@ -961,7 +984,7 @@ export class OverlayObject {
 
 			// Keep the holder hidden while AutomaticSize settles; the layout remains enabled.
 			// Reveal only after the final dimensions pass the bounds check.
-			const measured = surface.AbsoluteSize;
+			const measured = this.syncLayoutSize();
 			if (measured.X <= 1 || measured.X > this.style.maxWidth + 10 || measured.Y <= 1 || measured.Y >= 1000) {
 				this.previousLayoutSize = Vector2.zero;
 				this.stableLayoutFrames = 0;
@@ -973,6 +996,12 @@ export class OverlayObject {
 			scale.Scale = startScale;
 
 			this.ready = true;
+			if (this.entries.some(entry => entry.options?.shineAnimation === true) && !this.shineEffect) {
+				const shine = ShineEffect({ duration: 1.35, delay: 0.1 });
+				shine.ZIndex = 1;
+				this.shineEffect = shine;
+				shine.Parent = surface;
+			}
 			const target = this.computeTarget(finalSize);
 			template.AnchorPoint = target.anchorPoint;
 			// Start slightly closer to the pointer, then spring outward to the final position.
