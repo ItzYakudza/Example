@@ -19,6 +19,7 @@ import {
 	rollPrize,
 } from "shared/config/Spin";
 import { formatTime } from "shared/utils/FormatTime";
+import { VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 const CARD_WIDTH = 160;
@@ -36,9 +37,10 @@ const RARITY_COLOR: Record<Rarity, Color3> = {
 	Legendary: Color3.fromRGB(255, 180, 40),
 };
 
-function makeCard(prize: SpinPrize, order: number): Frame {
+function makeCard(prize: SpinPrize, order: number, vip: boolean): Frame {
 	const isGems = prize.Gems !== undefined;
-	const amountText = prize.Gems !== undefined ? `+${formatCompact(prize.Gems)}` : `x${formatCompact(prize.ClickBurst ?? 0)}`;
+	const gemAmount = prize.Gems !== undefined ? math.floor(prize.Gems * (vip ? VIP_GEM_MULTIPLIER : 1)) : 0;
+	const amountText = prize.Gems !== undefined ? `+${formatCompact(gemAmount)}` : `x${formatCompact(prize.ClickBurst ?? 0)}`;
 
 	return create("Frame")({
 		Name: "Card",
@@ -109,6 +111,8 @@ export function SpinPanel() {
 	const open = UiStore.isOpen("spin");
 	const nextFreeSpin = PlayerDataStore.getWhen<number>(open, ["NextFreeSpin"]);
 	const gems = PlayerDataStore.getWhen<number>(open, ["Gems"]);
+	const gamePasses = PlayerDataStore.getWhen<Record<string, { Owned?: boolean }>>(open, ["GamePasses"]);
+	const ownsVip = () => gamePasses()?.VIP?.Owned === true;
 	const clock = useClock(open);
 
 	const status = source("Spin to win a prize!");
@@ -138,7 +142,7 @@ export function SpinPanel() {
 			if (child.IsA("Frame")) child.Destroy();
 		}
 		for (let i = 0; i < indices.size(); i++) {
-			makeCard(SPIN_PRIZES[indices[i]], i + 1).Parent = strip;
+			makeCard(SPIN_PRIZES[indices[i]], i + 1, ownsVip()).Parent = strip;
 		}
 	};
 
