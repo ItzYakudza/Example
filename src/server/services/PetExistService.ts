@@ -29,7 +29,6 @@ let snapshot: PetExistData | undefined;
 let snapshotLoaded = false;
 let snapshotLoading = false;
 let lifecycle = new Connector();
-let closeHandlerBound = false;
 
 function getCategory(variant: PetVariant, shiny: boolean): PetExistCategory {
 	if (shiny) {
