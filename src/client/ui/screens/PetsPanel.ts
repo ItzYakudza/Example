@@ -1,4 +1,5 @@
 import { RunService, UserInputService } from "@rbxts/services";
+import { onFrame } from "client/ui/utils/frameLoop";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
 import { Network } from "shared/network/Network";
@@ -366,15 +367,24 @@ export function PetsPanel() {
 		const anchorSize = anchor.AbsoluteSize.div(parentScale);
 		const panelSize = leftPanel.AbsoluteSize.div(parentScale);
 		const gap = 12;
-		let x = anchorPosition.X + anchorSize.X + gap;
-		let y = anchorPosition.Y + anchorSize.Y * 0.5 - measuredSize.Y * 0.5;
-		if (x + measuredSize.X > panelSize.X - 10 && anchorPosition.X - measuredSize.X - gap >= 10) {
-			x = anchorPosition.X - measuredSize.X - gap;
-		}
-		x = math.clamp(x, 10, math.max(10, panelSize.X - measuredSize.X - 10));
-		y = math.clamp(y, 10, math.max(10, panelSize.Y - measuredSize.Y - 10));
-		contextMenu.Position = UDim2.fromOffset(x, y);
-		if (transition === contextMenuTransition && contextPetId() === id) {
+		// The menu is always placed to the right of the pet card; the content frame
+		// does not clip descendants, so the menu may extend beyond its right edge.
+		const x = anchorPosition.X + anchorSize.X + gap;
+		const y = math.clamp(
+			anchorPosition.Y + anchorSize.Y * 0.5 - measuredSize.Y * 0.5,
+			10,
+			math.max(10, panelSize.Y - measuredSize.Y - 10),
+		);
+		const nextPosition = UDim2.fromOffset(x, y);
+		const currentPosition = contextMenu.Position;
+		if (
+			currentPosition.X.Scale !== 0 ||
+			currentPosition.Y.Scale !== 0 ||
+			currentPosition.X.Offset !== x ||
+			currentPosition.Y.Offset !== y
+		) contextMenu.Position = nextPosition;
+
+		if (transition === contextMenuTransition && contextPetId() === id && !contextMenu.Visible) {
 			contextMenu.Visible = true;
 			if (contextMenuScale) {
 				contextMenuTweenScope.dispose();
@@ -396,6 +406,21 @@ export function PetsPanel() {
 		if (contextMenu) contextMenu.Visible = false;
 	}
 
+	// Any left click outside the context menu dismisses it, including clicks on
+	// other UI elements. Use its screen-space bounds so empty menu space counts too.
+	lifecycle.connect(UserInputService.InputBegan, input => {
+		if (input.UserInputType !== Enum.UserInputType.MouseButton1 || !contextMenu?.Visible) return;
+		const position = input.Position;
+		const menuPosition = contextMenu.AbsolutePosition;
+		const menuSize = contextMenu.AbsoluteSize;
+		const insideMenu =
+			position.X >= menuPosition.X &&
+			position.X <= menuPosition.X + menuSize.X &&
+			position.Y >= menuPosition.Y &&
+			position.Y <= menuPosition.Y + menuSize.Y;
+		if (!insideMenu) closeContextMenu();
+	});
+
 	effect(() => {
 		if (!open()) {
 			closeContextMenu();
@@ -407,10 +432,10 @@ export function PetsPanel() {
 		}
 	});
 
-	function openContextMenu(id: string, anchor: GuiObject) {
+	function openContextMenu(id: string, anchor: GuiObject, toggleIfAlreadyOpen = true) {
 		if (!contextMenu || !leftPanel || !contextMenuContent) return;
 		if (contextPetId() === id && contextMenu.Visible) {
-			closeContextMenu();
+			if (toggleIfAlreadyOpen) closeContextMenu();
 			return;
 		}
 		contextPetId(id);
@@ -418,31 +443,21 @@ export function PetsPanel() {
 		const transition = ++contextMenuTransition;
 		contextAnchorScope.dispose();
 		contextAnchorScope = lifecycle.child();
-		contextAnchorScope.connect(anchor.GetPropertyChangedSignal("AbsolutePosition"), () => {
-			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
-		});
-		contextAnchorScope.connect(anchor.GetPropertyChangedSignal("AbsoluteSize"), () => {
-			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
-		});
-		contextAnchorScope.connect(leftPanel.GetPropertyChangedSignal("AbsolutePosition"), () => {
-			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
-		});
-		contextAnchorScope.connect(leftPanel.GetPropertyChangedSignal("AbsoluteSize"), () => {
-			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
-		});
 		contextAnchorScope.once(anchor.Destroying, closeContextMenu);
 		contextMenuTweenScope.dispose();
 		contextMenuTweenScope = lifecycle.child();
 		contextMenu.Visible = false;
 		if (contextMenuScale) contextMenuScale.Scale = 0.9;
-		lifecycle.spawn(() => {
-			for (let frame = 0; frame < 4; frame++) {
-				RunService.RenderStepped.Wait();
-				if (transition !== contextMenuTransition || contextPetId() !== id || !contextMenu) return;
-				if (positionContextMenu(anchor, id, transition)) return;
+		contextAnchorScope.add(onFrame(() => {
+			if (transition !== contextMenuTransition || contextPetId() !== id) return;
+			if (!anchor.Parent || !leftPanel || !anchor.IsDescendantOf(leftPanel)) {
+				closeContextMenu();
+				return;
 			}
-			if (transition === contextMenuTransition && contextPetId() === id) positionContextMenu(anchor, id, transition);
-		});
+			// Reposition directly each frame. No tween is used while the card moves,
+			// scrolls, or its layout changes.
+			positionContextMenu(anchor, id, transition);
+		}));
 	}
 
 	function deleteFromContext() {
@@ -544,6 +559,8 @@ export function PetsPanel() {
 		let entered = false;
 		let hovered = false;
 		let pressed = false;
+		let suppressTouchActivation = false;
+		let touchActivationVersion = 0;
 		const cardScale = create("UIScale")({ Scale: 1 }) as UIScale;
 		let scaleTweenScope = new Connector();
 		const animateCardScale = (target: number, duration = 0.13) => {
@@ -599,15 +616,35 @@ export function PetsPanel() {
 				hovered = isHovered;
 				retarget();
 			},
-			onPressStart: () => { pressed = true; retarget(); },
+			onPressStart: (input) => {
+				pressed = true;
+				retarget();
+				if (input.UserInputType === Enum.UserInputType.Touch && card) {
+					// On touch devices the first tap only opens the context menu.
+					// Do not let FeatureButton.Activated equip, unequip, lock or delete.
+					suppressTouchActivation = true;
+					const version = ++touchActivationVersion;
+					lifecycle.delay(1, () => {
+						if (version === touchActivationVersion) suppressTouchActivation = false;
+					});
+					openContextMenu(id, action, false);
+				}
+			},
 			onPressEnd: () => { pressed = false; retarget(); },
-			onClick: () => { onCardClick(id); },
+			onClick: () => {
+				if (suppressTouchActivation) {
+					suppressTouchActivation = false;
+					touchActivationVersion++;
+					return;
+				}
+				onCardClick(id);
+			},
 		});
 		action.ZIndex = 4;
 		const faceButton = action.FindFirstChild("FaceButton", true) as TextButton | undefined;
 		if (faceButton) {
 			cleanup(faceButton.MouseButton2Click.Connect(() => {
-				if (card) openContextMenu(id, card);
+				openContextMenu(id, action);
 			}));
 		}
 
@@ -1278,6 +1315,7 @@ export function PetsPanel() {
 		Size: UDim2.fromOffset(0, 0),
 		AutomaticSize: Enum.AutomaticSize.None,
 		Visible: false,
+		Active: true,
 		BackgroundColor3: WHITE,
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
