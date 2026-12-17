@@ -23,7 +23,9 @@ function emptyProgress(day: number): QuestProgress {
 		Spins: 0,
 		Crits: 0,
 		Gems: 0,
-		Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false },
+		Upgrades: 0,
+		SpendGems: 0,
+		Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false, Upgrades: false, SpendGems: false },
 	};
 }
 
@@ -42,13 +44,23 @@ export const QuestService: ServiceModule & {
 		Network.onServerInvoke("ClaimQuest", (player, questId) => this.claim(player, questId));
 		lifecycle.add(PlayerDataService.onChanged.connect((player, action) => {
 			const root = action.Path[0];
-			if (root !== "ClickCount" && root !== "OpenedEggs" && root !== "Rebirths" && root !== "SpinCount" && root !== "CritCount" && root !== "Gems") return;
-			const delta = action.Delta ?? 0;
-			if (delta <= 0) return;
-
-			const id: QuestId = root === "ClickCount" ? "Clicks" : root === "OpenedEggs" ? "Eggs" : root === "Rebirths" ? "Rebirths" : root === "SpinCount" ? "Spins" : root === "CritCount" ? "Crits" : "Gems";
+			let id: QuestId | undefined;
+			let amount = action.Delta ?? 0;
+			if (root === "ClickCount") id = "Clicks";
+			else if (root === "OpenedEggs") id = "Eggs";
+			else if (root === "Rebirths") id = "Rebirths";
+			else if (root === "SpinCount") id = "Spins";
+			else if (root === "CritCount") id = "Crits";
+			else if (root === "Gems") id = amount >= 0 ? "Gems" : "SpendGems";
+			else if (root === "Upgrades" && action.Path.size() >= 2 && typeIs(action.Value, "number")) {
+				const previous = typeIs(action.OldValue, "number") ? action.OldValue : 0;
+				amount = action.Value - previous;
+				id = "Upgrades";
+			}
+			if (!id || amount === 0) return;
+			amount = math.abs(amount);
 			const pending = pendingProgress.get(player) ?? {};
-			pending[id] = (pending[id] ?? 0) + math.floor(delta);
+			pending[id] = (pending[id] ?? 0) + math.floor(amount);
 			pendingProgress.set(player, pending);
 			if (scheduledPlayers.has(player)) return;
 
