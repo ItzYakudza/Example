@@ -63,7 +63,7 @@ function syncGamePasses(player: Player) {
 
 export const PurchaseService: ServiceModule = {
 	Id: "PurchaseService",
-	DependsOn: ["PlayerDataService", "PlayerService"],
+	DependsOn: ["PlayerDataService", "PlayerService", "QuestService"],
 
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
