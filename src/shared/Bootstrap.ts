@@ -3,6 +3,7 @@ import { Players, RunService } from "@rbxts/services";
 import { DI } from "shared/DI";
 import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
+import { Signal } from "shared/utils/Signal";
 
 export interface ServiceModule {
 	/**
@@ -53,6 +54,8 @@ interface ModuleEntry {
 }
 
 type ModuleTable = Record<string, unknown>;
+
+let closeHandlerBound = false;
 
 function formatTime(ms: number) {
 	return ms >= 1000 ? string.format("%.2fs", ms / 1000) : string.format("%.2fms", ms);
@@ -156,11 +159,14 @@ export const Bootstrap = {
 	_modules: [] as ModuleEntry[],
 	_started: false,
 	_scope: new Connector(),
+	onShutdown: new Signal<[]>(),
+	_shutdownStarted: false,
 
 	load(folder: Folder) {
 		if (this._started) this.stop();
 		else this._scope.dispose();
 		this._scope = new Connector();
+		this._shutdownStarted = false;
 		const startTime = os.clock();
 		print("[Bootstrap] Loading:", folder.GetFullName());
 
@@ -250,6 +256,10 @@ export const Bootstrap = {
 		this._started = true;
 
 		if (RunService.IsServer()) {
+			if (!closeHandlerBound) {
+				game.BindToClose(() => this.shutdown());
+				closeHandlerBound = true;
+			}
 			this._scope.connect(Players.PlayerAdded, (player) => this.playerAdded(player));
 			this._scope.connect(Players.PlayerRemoving, (player) => this.playerRemoving(player));
 
@@ -263,8 +273,15 @@ export const Bootstrap = {
 		return total;
 	},
 
+	shutdown() {
+		if (this._shutdownStarted) return;
+		this._shutdownStarted = true;
+		this.onShutdown.fireSync();
+	},
+
 	stop() {
 		if (RunService.IsServer()) {
+			this.shutdown();
 			for (const player of Players.GetPlayers()) this.playerRemoving(player);
 		}
 		for (let i = this._modules.size() - 1; i >= 0; i--) {
