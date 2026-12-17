@@ -1,4 +1,5 @@
 // server/services/CodeService.ts
+import { RunService } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { RedeemResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
@@ -33,6 +34,8 @@ export const CodeService: ServiceModule & {
 
 		const code = normalize(raw);
 		if (code === "") return fail("Enter a code");
+		// The 1-billion TEST grant is a Studio-only convenience, never a live progression bypass.
+		if (code === "TEST" && !RunService.IsStudio()) return fail("Invalid code");
 
 		const reward = CODES[code] as CodeReward | undefined;
 		if (reward === undefined) return fail("Invalid code");
