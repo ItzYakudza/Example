@@ -3,6 +3,7 @@ import { Theme } from "client/ui/theme/Theme";
 
 interface RainbowEffect {
 	gradient: UIGradient;
+	colors: ColorSequence;
 	connection: RBXScriptConnection;
 	stopFrame: () => void;
 	phase: number;
@@ -42,7 +43,7 @@ function updateGradient(effect: RainbowEffect): void {
 
 	for (let index = 0; index <= SAMPLE_COUNT; index++) {
 		const position = index / SAMPLE_COUNT;
-		const color = sampleColor(Theme.gradients.rainbow, position - effect.phase);
+		const color = sampleColor(effect.colors, position - effect.phase);
 		keypoints.push(new ColorSequenceKeypoint(position, color));
 	}
 
@@ -54,7 +55,7 @@ function updateGradient(effect: RainbowEffect): void {
  * Speed is measured in full left-to-right sweeps per second.
  */
 export const Rainbow = {
-	Apply(target: TextLabel | UIStroke | GuiObject, speed = 0.35): () => void {
+	Apply(target: TextLabel | UIStroke | GuiObject, speed = 0.35, colors: ColorSequence = Theme.gradients.rainbow): () => void {
 		this.Stop(target);
 
 		const gradient = new Instance("UIGradient");
@@ -65,6 +66,7 @@ export const Rainbow = {
 
 		const effect: RainbowEffect = {
 			gradient,
+			colors,
 			phase: 0,
 			speed: math.max(speed, 0),
 			connection: target.Destroying.Connect(() => this.Stop(target)),
