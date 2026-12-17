@@ -413,21 +413,21 @@ test("OverlayController sizes from Blocks and locally clips ShineEffect", () => 
  assert.match(surface, /ClipsDescendants: true/);
  assert.doesNotMatch(surface, /AutomaticSize/);
  assert.match(clip, /ClipsDescendants: true/);
- assert.match(clip, /shineClip\\.Parent = surface/);
- assert.match(blocks, /AutomaticSize: Enum\\.AutomaticSize\\.XY/);
+ assert.ok(clip.includes("shineClip.Parent = surface"));
+ assert.ok(blocks.includes("AutomaticSize: Enum.AutomaticSize.XY"));
  assert.doesNotMatch(holder, /AutomaticSize/);
- assert.match(controller, /const measured = blocks\\.AbsoluteSize\\.div\\(scale\\)/);
- assert.match(controller, /surface\\.Size = size;\\s*holder\\.Size = size;/);
- assert.match(controller, /shine\\.Parent = this\\.shineClip/);
- assert.doesNotMatch(controller, /Effects\\.shine/);
+ assert.ok(controller.includes("const measured = blocks.AbsoluteSize.div(scale)"));
+ assert.ok(controller.includes("surface.Size = size;\n\t\t\tholder.Size = size;"));
+ assert.ok(controller.includes("shine.Parent = this.shineClip"));
+ assert.ok(!controller.includes("Effects.shine"));
 });
 
 test("Overlay titles wrap at the next word boundary after fifteen characters without TextWrapped", () => {
  const controller = read("src/client/controllers/OverlayController.ts");
  assert.match(controller, /function formatOverlayText/);
  assert.match(controller, /const maxLineLength = 15/);
- assert.match(controller, /string\\.find\\(remaining, " ", maxLineLength \\+ 1, true\\)/);
+ assert.ok(controller.includes('string.find(remaining, " ", maxLineLength + 1, true)'));
  assert.match(controller, /TextWrapped: false/);
- assert.match(controller, /Text: formatOverlayText\\(entry\\.name, entry\\.text\\)/);
- assert.match(controller, /entry\\.label\\.Text = displayText/);
+ assert.ok(controller.includes("Text: formatOverlayText(entry.name, entry.text)"));
+ assert.ok(controller.includes("entry.label.Text = displayText"));
 });
