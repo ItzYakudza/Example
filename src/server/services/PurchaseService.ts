@@ -8,9 +8,12 @@ import {
 	GamePassId,
 	gamePassByAssetId,
 	productByProductId,
+	getGemPackAmount,
+	ProductId,
+	ownsPass,
 } from "shared/config/Monetization";
 import { PlayerDataService } from "server/services/PlayerDataService";
-import { ownsPass } from "shared/config/Monetization"; // или откуда вынесешь
+import { QuestService } from "server/services/QuestService";
 import { PlayerService } from "./PlayerService";
 
 function ensurePassRecord(player: Player, id: GamePassId, giftedBy = 0) {
@@ -30,15 +33,12 @@ function grantProduct(player: Player, productKey: string): boolean {
 	const data = PlayerDataService.getData(player);
 	if (!data) return false;
 
-	if (productKey === "Gems100") {
-		PlayerDataService.increment(player, ["Gems"], 100);
-		return true;
+	if (productKey === "SkipQuest") {
+		return QuestService.skipMostAdvanced(player);
 	}
-	if (productKey === "Gems500") {
-		PlayerDataService.increment(player, ["Gems"], 500);
-		return true;
-	}
-	return false;
+
+	const gemAmount = getGemPackAmount(productKey as ProductId, data.Rebirths);
+	return gemAmount > 0 && PlayerDataService.increment(player, ["Gems"], gemAmount);
 }
 
 let lifecycle = new Connector();
