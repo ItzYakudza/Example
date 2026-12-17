@@ -221,11 +221,11 @@ test("PetExist batches updates into the current single global datastore record",
 
 test("PetExist loads its global snapshot before serving counts and uses Bootstrap shutdown", () => {
  const service = read("src/server/services/PetExistService.ts");
- assert.match(service, /STORE\\.GetAsync\\(STORE_KEY\\)/);
+ assert.match(service, /STORE\.GetAsync\(STORE_KEY\)/);
  assert.match(service, /snapshotLoaded/);
- assert.match(service, /if \\(!snapshotLoaded \\|\\| flushRunning\\) return false/);
- assert.match(service, /Bootstrap\\.onShutdown\\.connect/);
- assert.doesNotMatch(service, /game\\.BindToClose/);
+ assert.match(service, /if \(!snapshotLoaded \|\| flushRunning\) return false/);
+ assert.match(service, /Bootstrap\.onShutdown\.connect/);
+ assert.doesNotMatch(service, /game\.BindToClose/);
 });
 
 test("Pet card shine is clipped to the card surface", () => {
