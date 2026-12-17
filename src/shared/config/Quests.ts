@@ -2,7 +2,7 @@ import type { QuestProgress } from "shared/data/PlayerData";
 
 export const DAILY_QUESTS = [
 	{ Id: "Clicks", Title: "Click 500 times", Description: "Use manual or auto clicks to reach the target.", Target: 500, Reward: 10 },
-	{ Id: "Eggs", Title: "Open 2 eggs", Description: "Hatch eggs in the world or from the Gem Shop.", Target: 2, Reward: 12 },
+	{ Id: "Eggs", Title: "Open 2 eggs", Description: "Hatch eggs around the world.", Target: 2, Reward: 12 },
 	{ Id: "Rebirths", Title: "Perform 1 rebirth", Description: "Reset your clicks and earn a Rebirth.", Target: 1, Reward: 25 },
 	{ Id: "Spins", Title: "Spin the Lucky Wheel 1 time", Description: "Use free spins or spend Gems on extra spins.", Target: 1, Reward: 8 },
 	{ Id: "Crits", Title: "Land 5 critical clicks", Description: "Critical clicks count automatically.", Target: 5, Reward: 8 },
