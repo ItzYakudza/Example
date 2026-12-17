@@ -143,7 +143,7 @@ export function QuestsPanel() {
 
 	const list = create("ScrollingFrame")({
 		Name: "QuestList",
-		Size: UDim2.fromScale(1, 1),
+		Size: new UDim2(1, 0, 1, -34),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
 		ScrollBarThickness: 7,
