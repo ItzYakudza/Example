@@ -1,3 +1,4 @@
+import { MAX_EQUIPPED_PETS } from "shared/config/PetCapacity";
 export type PetRarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
 export type PetVariant = "Normal" | "Gold" | "Rainbow";
 export type PetMovementType = "Walk" | "Flying";
@@ -67,7 +68,6 @@ export interface PetLike {
 // ---------------------------------------------------------------------------
 // Limits and world layout
 // ---------------------------------------------------------------------------
-import { MAX_EQUIPPED_PETS } from "shared/config/PetCapacity";
 export {
 	BASE_EQUIPPED_PETS,
 	EQUIPPED_PETS_PER_UPGRADE,
