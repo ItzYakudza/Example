@@ -57,8 +57,8 @@ export const QuestService: ServiceModule & {
 			const definition = id ? getQuestDefinition(id) : undefined;
 			if (!id || !definition || progress[id] >= definition.Target) return;
 
-			const next = math.min(definition.Target, progress[id] + math.floor(delta));
-			PlayerDataService.set(player, ["Quests"], { ...progress, [id]: next });
+			const nextProgress = math.min(definition.Target, progress[id] + math.floor(delta));
+			PlayerDataService.set(player, ["Quests"], { ...progress, [id]: nextProgress });
 		}));
 	},
 
