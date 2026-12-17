@@ -457,7 +457,8 @@ test("Pet tooltip rarity, variant, shiny and power text use 2.1 stroke thickness
 test("Cosmic Egg includes a long-name pet for overlay word-wrap testing", () => {
  const pets = read("src/shared/config/Pets.ts");
  assert.match(pets, /Id: "MultidimensionalDragon", Name: "Multidimensional Dragon"/);
- assert.match(pets, /Pets: \["Alien", "Moon Cat", "Comet", "UFO", "Galaxy Dragon", "Multidimensional Dragon"\]/);
- assert.match(pets, /"Multidimensional Dragon": 0\.5/);
+ assert.match(pets, /Pets: \["Mystic Lucky Dragon", "Multidimensional Dragon"\]/);
+ assert.match(pets, /"Multidimensional Dragon": 66\.6677/);
+ assert.match(pets, /"Mystic Lucky Dragon": 33\.3323/);
  assert.ok("Multidimensional Dragon".length > 15);
 });
