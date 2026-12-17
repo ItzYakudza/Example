@@ -401,3 +401,20 @@ test("PetExist skips empty DataStore flushes", () => {
  const service = read("src/server/services/PetExistService.ts");
  assert.match(service, /const batch: Array<\[string, PendingPetUpdate\]> = \[\];[\s\S]*?for \(const entry of pendingUpdates\) batch\.push\(entry\);[\s\S]*?if \(batch\.size\(\) === 0\) return true;[\s\S]*?STORE\.UpdateAsync/);
 });
+
+
+test("OverlayController sizes from Blocks and clips its ShineEffect inside Surface", () => {
+ const controller = read("src/client/controllers/OverlayController.ts");
+ const surface = section(controller, 'const surface = create("Frame")({', 'const blocks = create("Frame")({');
+ const blocks = section(controller, 'const blocks = create("Frame")({', 'const scale = create("UIScale")');
+ const holder = section(controller, 'const holder = create("Frame")({', 'blocks.Parent = surface;');
+
+ assert.match(surface, /ClipsDescendants: true/);
+ assert.doesNotMatch(surface, /AutomaticSize/);
+ assert.match(blocks, /AutomaticSize: Enum\.AutomaticSize\.XY/);
+ assert.doesNotMatch(holder, /AutomaticSize/);
+ assert.match(controller, /const measured = blocks\.AbsoluteSize\.div\(scale\)/);
+ assert.match(controller, /surface\.Size = size;\s*holder\.Size = size;/);
+ assert.match(controller, /shine\.Parent = surface/);
+ assert.doesNotMatch(controller, /Effects\.shine/);
+});
