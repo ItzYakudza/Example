@@ -1,4 +1,4 @@
-import { RunService, UserInputService } from "@rbxts/services";
+import { Players, RunService, UserInputService } from "@rbxts/services";
 import { onFrame } from "client/ui/utils/frameLoop";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
 import { PetController } from "client/controllers/PetController";
@@ -407,17 +407,18 @@ export function PetsPanel() {
 	}
 
 	// Any left click outside the context menu dismisses it, including clicks on
-	// other UI elements. Use its screen-space bounds so empty menu space counts too.
+	// other UI elements. Query the actual GUI hit targets instead of comparing the
+	// menu's outer rectangle: nested UIScales can make child button hitboxes exceed
+	// that rectangle, which would otherwise close the menu before Activated fires.
 	lifecycle.connect(UserInputService.InputBegan, input => {
 		if (input.UserInputType !== Enum.UserInputType.MouseButton1 || !contextMenu?.Visible) return;
-		const position = input.Position;
-		const menuPosition = contextMenu.AbsolutePosition;
-		const menuSize = contextMenu.AbsoluteSize;
-		const insideMenu =
-			position.X >= menuPosition.X &&
-			position.X <= menuPosition.X + menuSize.X &&
-			position.Y >= menuPosition.Y &&
-			position.Y <= menuPosition.Y + menuSize.Y;
+		const playerGui = Players.LocalPlayer?.FindFirstChildOfClass("PlayerGui") as PlayerGui | undefined;
+		if (!playerGui) {
+			closeContextMenu();
+			return;
+		}
+		const hitTargets = playerGui.GetGuiObjectsAtPosition(input.Position.X, input.Position.Y);
+		const insideMenu = hitTargets.some(target => target === contextMenu || target.IsDescendantOf(contextMenu!));
 		if (!insideMenu) closeContextMenu();
 	});
 
