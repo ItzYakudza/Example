@@ -6,6 +6,7 @@ import { rewardClickAmount } from "shared/config/Economy";
 import { flattenPetStacks } from "shared/data/PetStacks";
 import { DAILY_REWARDS, dailyState } from "shared/config/Daily";
 import { PlayerDataService } from "server/services/PlayerDataService";
+import { ownsPass, VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 
 function fail(message: string): DailyResult {
 	return { Success: false, Message: message };
@@ -31,10 +32,11 @@ export const DailyService: ServiceModule & {
 		if (!state.Claimable) return fail("Come back later");
 
 		const reward = DAILY_REWARDS[state.Day];
-		const gems = reward.Gems !== undefined ? math.floor(reward.Gems * state.Bonus) : 0;
+		const vip = ownsPass(data, "VIP");
+		const gems = reward.Gems !== undefined ? math.floor(reward.Gems * state.Bonus * (vip ? VIP_GEM_MULTIPLIER : 1)) : 0;
 		let clicks = 0;
 		if (reward.ClickBurst !== undefined) {
-			const perClick = rewardClickAmount(data.Rebirths, data.Upgrades.ClickPower ?? 0, flattenPetStacks(data.Pets));
+			const perClick = rewardClickAmount(data.Rebirths, data.Upgrades.ClickPower ?? 0, flattenPetStacks(data.Pets), vip);
 			clicks = perClick * reward.ClickBurst * state.Bonus;
 		}
 
