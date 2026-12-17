@@ -35,6 +35,8 @@ export interface OverlayBlockOptions {
 	rainbow?: boolean;
 	/** Sweeps a soft white highlight across the text from left to right. */
 	textShine?: boolean;
+	/** Continuously shifts the supplied gradient colors across the text. */
+	gradientAnimation?: boolean;
 }
 
 export type OverlayBuilder = (overlay: OverlayObject) => void;
@@ -338,11 +340,12 @@ function buildLabel(entry: BlockEntry, style: OverlayStyle, maxTextWidth: number
 		}).Parent = label;
 	}
 	let textGradient: UIGradient | undefined;
-	if (gradient !== undefined) {
+	if (gradient !== undefined && !options?.gradientAnimation) {
 		textGradient = create("UIGradient")({ Color: gradient, Rotation: 90 }) as UIGradient;
 		textGradient.Parent = label;
 	}
-	if (options?.rainbow) Rainbow.Apply(label, 0.35);
+	if (options?.gradientAnimation && gradient) Rainbow.Apply(label, 0.18, gradient);
+	else if (options?.rainbow) Rainbow.Apply(label, 0.35);
 	if (options?.textShine && textGradient) TextShine.Apply(label, textGradient, 0.42);
 	return label;
 }
