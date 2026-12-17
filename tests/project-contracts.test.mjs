@@ -403,18 +403,31 @@ test("PetExist skips empty DataStore flushes", () => {
 });
 
 
-test("OverlayController sizes from Blocks and clips its ShineEffect inside Surface", () => {
+test("OverlayController sizes from Blocks and locally clips ShineEffect", () => {
  const controller = read("src/client/controllers/OverlayController.ts");
- const surface = section(controller, 'const surface = create("Frame")({', 'const blocks = create("Frame")({');
+ const surface = section(controller, 'const surface = create("Frame")({', 'const shineClip = create("Frame")({');
+ const clip = section(controller, 'const shineClip = create("Frame")({', 'const blocks = create("Frame")({');
  const blocks = section(controller, 'const blocks = create("Frame")({', 'const scale = create("UIScale")');
  const holder = section(controller, 'const holder = create("Frame")({', 'blocks.Parent = surface;');
 
  assert.match(surface, /ClipsDescendants: true/);
  assert.doesNotMatch(surface, /AutomaticSize/);
- assert.match(blocks, /AutomaticSize: Enum\.AutomaticSize\.XY/);
+ assert.match(clip, /ClipsDescendants: true/);
+ assert.match(clip, /shineClip\\.Parent = surface/);
+ assert.match(blocks, /AutomaticSize: Enum\\.AutomaticSize\\.XY/);
  assert.doesNotMatch(holder, /AutomaticSize/);
- assert.match(controller, /const measured = blocks\.AbsoluteSize\.div\(scale\)/);
- assert.match(controller, /surface\.Size = size;\s*holder\.Size = size;/);
- assert.match(controller, /shine\.Parent = surface/);
- assert.doesNotMatch(controller, /Effects\.shine/);
+ assert.match(controller, /const measured = blocks\\.AbsoluteSize\\.div\\(scale\\)/);
+ assert.match(controller, /surface\\.Size = size;\\s*holder\\.Size = size;/);
+ assert.match(controller, /shine\\.Parent = this\\.shineClip/);
+ assert.doesNotMatch(controller, /Effects\\.shine/);
+});
+
+test("Overlay titles wrap at the next word boundary after fifteen characters without TextWrapped", () => {
+ const controller = read("src/client/controllers/OverlayController.ts");
+ assert.match(controller, /function formatOverlayText/);
+ assert.match(controller, /const maxLineLength = 15/);
+ assert.match(controller, /string\\.find\\(remaining, " ", maxLineLength \\+ 1, true\\)/);
+ assert.match(controller, /TextWrapped: false/);
+ assert.match(controller, /Text: formatOverlayText\\(entry\\.name, entry\\.text\\)/);
+ assert.match(controller, /entry\\.label\\.Text = displayText/);
 });
