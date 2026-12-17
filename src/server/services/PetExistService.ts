@@ -5,6 +5,7 @@ import type { PetRecord } from "shared/data/PetStacks";
 import type { PetVariant } from "shared/config/Pets";
 import { Connector } from "shared/Connector";
 import { Signal } from "shared/utils/Signal";
+import { Bootstrap } from "shared/Bootstrap";
 
 const CACHE_SECONDS = 60;
 const FLUSH_INTERVAL_SECONDS = 60;
@@ -25,6 +26,8 @@ const pendingUpdates = new Map<string, PendingPetUpdate>();
 let flushRunning = false;
 const flushFinished = new Signal<[]>();
 let snapshot: PetExistData | undefined;
+let snapshotLoaded = false;
+let snapshotLoading = false;
 let lifecycle = new Connector();
 let closeHandlerBound = false;
 
@@ -95,7 +98,7 @@ function applyUpdates(data: PetExistData, updates: Array<[string, PendingPetUpda
 }
 
 function flushPendingUpdates(): boolean {
-	if (flushRunning) return true;
+	if (!snapshotLoaded || flushRunning) return false;
 
 	const batch: Array<[string, PendingPetUpdate]> = [];
 	for (const entry of pendingUpdates) batch.push(entry);
@@ -130,6 +133,31 @@ function flushPendingUpdates(): boolean {
 	return succeeded;
 }
 
+function loadSnapshot(): boolean {
+	if (snapshotLoaded || snapshotLoading) return snapshotLoaded;
+	snapshotLoading = true;
+	let loaded = false;
+	for (let attempt = 0; attempt < 3; attempt++) {
+		const [ok, result] = pcall(() => STORE.GetAsync(STORE_KEY));
+		if (ok) {
+			snapshot = normalize(result);
+			// Apply changes observed while the initial read was yielding so early
+			// requests already see this server's current inventory registrations.
+			const queued: Array<[string, PendingPetUpdate]> = [];
+			for (const entry of pendingUpdates) queued.push(entry);
+			applyUpdates(snapshot, queued);
+			snapshotLoaded = true;
+			loaded = true;
+			break;
+		}
+		warn("[PetExistService] Initial snapshot load failed: " + tostring(result));
+		if (attempt < 2) task.wait(attempt + 2);
+	}
+	snapshotLoading = false;
+	if (loaded) flushPendingUpdates();
+	return loaded;
+}
+
 export const PetExistService: ServiceModule & {
 	register(pet: PetRecord): boolean;
 	unregister(pet: PetRecord): boolean;
@@ -140,14 +168,18 @@ export const PetExistService: ServiceModule & {
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		Network.onServerInvoke("GetPetExist", (_player, petId, variant, shiny) => this.getCount(petId, variant, shiny));
-		lifecycle.delay(0, () => flushPendingUpdates());
+		lifecycle.spawn(() => {
+			while (!snapshotLoaded && lifecycle.isConnected()) {
+				loadSnapshot();
+				if (!snapshotLoaded) task.wait(30);
+			}
+		});
 		lifecycle.every(FLUSH_INTERVAL_SECONDS, () => flushPendingUpdates());
 
-		if (!closeHandlerBound) game.BindToClose(() => {
+		lifecycle.add(Bootstrap.onShutdown.connect(() => {
 			while (flushRunning) flushFinished.Wait(undefined, undefined, () => flushRunning);
 			flushPendingUpdates();
-		});
-		closeHandlerBound = true;
+		}));
 	},
 
 	Destroy() {
@@ -166,7 +198,7 @@ export const PetExistService: ServiceModule & {
 		const cached = cache.get(key);
 		if (cached && cached.ExpiresAt > os.clock()) return cached.Count;
 		const data = getSnapshot();
-		if (!data) return undefined;
+		if (!snapshotLoaded || !data) return undefined;
 
 		const pets = data[petId]?.[category];
 		let total = 0;
