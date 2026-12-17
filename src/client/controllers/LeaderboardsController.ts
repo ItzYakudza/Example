@@ -112,13 +112,25 @@ function createBoardUi(key: LeaderboardKey, entries: LeaderboardEntry[]) {
 	});
 }
 
+function clearBoardSurfaces(part: BasePart) {
+	// Board parts are dedicated to this display. Remove stale surfaces left by
+	// previous UI mounts or Studio hot reloads before attaching the new one.
+	for (const child of part.GetChildren()) {
+		if (child.IsA("SurfaceGui")) child.Destroy();
+	}
+}
+
 function renderBoard(key: LeaderboardKey, entries: LeaderboardEntry[]) {
 	entriesByBoard.set(key, entries);
 	const folder = Workspace.FindFirstChild("GlobalLeaderboards");
 	const part = folder?.FindFirstChild(key);
 	if (!part || !part.IsA("BasePart")) return;
+
 	mountedBoards.get(key)?.();
-	mountedBoards.set(key, mount(() => createBoardUi(key, entries), part));
+	mountedBoards.delete(key);
+	clearBoardSurfaces(part);
+	const unmount = mount(() => createBoardUi(key, entries), part);
+	mountedBoards.set(key, unmount);
 }
 
 function renderSnapshot(snapshot: LeaderboardSnapshot) {
@@ -152,7 +164,12 @@ export const LeaderboardsController: ServiceModule = {
 	Destroy() {
 		lifecycle.dispose();
 		lifecycle = new Connector();
-		for (const [, unmount] of mountedBoards) unmount();
+		for (const [key, unmount] of mountedBoards) {
+			unmount();
+			const folder = Workspace.FindFirstChild("GlobalLeaderboards");
+			const part = folder?.FindFirstChild(key);
+			if (part && part.IsA("BasePart")) clearBoardSurfaces(part);
+		}
 		mountedBoards.clear();
 		entriesByBoard.clear();
 	},
