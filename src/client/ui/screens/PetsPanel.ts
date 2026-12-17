@@ -705,8 +705,8 @@ export function PetsPanel() {
 			Position: () => new UDim2(0.5, 0, 0.5, 8 * (1 - quintOut(math.clamp(revealProgress(), 0, 1)))),
 			Rotation: () => (index() % 2 === 0 ? -4 : 4) * (1 - backOut(revealProgress())),
 			Size: UDim2.fromScale(1, 1),
-			// Let the hover/press scale extend beyond the grid cell instead of clipping the enlarged card.
-			ClipsDescendants: false,
+			// Keep the shine sweep clipped to the card surface; the outer slot still allows hover scaling.
+			ClipsDescendants: true,
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			1: create("ImageLabel")({
