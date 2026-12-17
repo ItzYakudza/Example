@@ -10,25 +10,6 @@ const lifecycle = new Connector();
 const pendingProgress = new Map<Player, Partial<Record<QuestId, number>>>();
 const scheduledPlayers = new Set<Player>();
 
-function currentDay(): number {
-	return math.floor(os.time() / 86400);
-}
-
-function emptyProgress(day: number): QuestProgress {
-	return {
-		Day: day,
-		Clicks: 0,
-		Eggs: 0,
-		Rebirths: 0,
-		Spins: 0,
-		Crits: 0,
-		Gems: 0,
-		Upgrades: 0,
-		SpendGems: 0,
-		Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false, Upgrades: false, SpendGems: false },
-	};
-}
-
 function fail(message: string): QuestClaimResult {
 	return { Success: false, Message: message };
 }
@@ -71,17 +52,13 @@ export const QuestService: ServiceModule & {
 				pendingProgress.delete(player);
 				const data = PlayerDataService.getData(player);
 				if (!changes || !data) return;
-				if (data.Quests.Day !== currentDay()) {
-					this.refresh(player);
-					return;
-				}
-
 				const updated: QuestProgress = { ...data.Quests, Claimed: { ...data.Quests.Claimed } };
 				let changed = false;
 				for (const quest of DAILY_QUESTS) {
 					const amount = changes[quest.Id] ?? 0;
-					if (amount <= 0 || updated[quest.Id] >= quest.Target) continue;
-					updated[quest.Id] = math.min(quest.Target, updated[quest.Id] + amount);
+					const activeQuest = getQuestDefinition(quest.Id, updated.Tiers[quest.Id]);
+					if (amount <= 0 || !activeQuest || updated[quest.Id] >= activeQuest.Target) continue;
+					updated[quest.Id] = math.min(activeQuest.Target, updated[quest.Id] + amount);
 					changed = true;
 				}
 				if (changed) PlayerDataService.set(player, ["Quests"], updated);
@@ -103,35 +80,33 @@ export const QuestService: ServiceModule & {
 	},
 
 	refresh(player: Player): boolean {
-		const data = PlayerDataService.getData(player);
-		if (!data) return false;
-		if (data.Quests?.Day === currentDay()) return true;
-		return PlayerDataService.set(player, ["Quests"], emptyProgress(currentDay()));
+		// Quest chains are permanent progression; they no longer reset at UTC midnight.
+		return PlayerDataService.getData(player) !== undefined;
 	},
 
 	claim(player: Player, questId: string): QuestClaimResult {
-		const definition = getQuestDefinition(questId);
-		if (!definition) return fail("This quest is unavailable.");
-
-		this.refresh(player);
 		const data = PlayerDataService.getData(player);
 		if (!data) return fail("Your data is still loading.");
+		const definition = getQuestDefinition(questId, data.Quests.Tiers[questId as QuestId] ?? 0);
+		if (!definition) return fail("This quest is unavailable.");
 
 		const progress = data.Quests;
 		if (progress.Claimed[definition.Id]) return fail("You already claimed this reward.");
 		if (progress[definition.Id] < definition.Target) return fail("Complete the quest first.");
 
-		const claimed = {
+		const claimed: QuestProgress = {
 			...progress,
-			Claimed: { ...progress.Claimed, [definition.Id]: true },
+			[definition.Id]: 0,
+			Tiers: { ...progress.Tiers, [definition.Id]: progress.Tiers[definition.Id] + 1 },
+			Claimed: { ...progress.Claimed, [definition.Id]: false },
 		};
 		if (!PlayerDataService.set(player, ["Quests"], claimed)) return fail("Could not claim the reward. Try again.");
 		if (!PlayerDataService.increment(player, ["Gems"], definition.Reward)) {
-			// Restore claimability if the reward could not be granted.
+			// Restore the previous tier if the reward could not be granted.
 			PlayerDataService.set(player, ["Quests"], progress);
 			return fail("Could not grant the reward. Try again.");
 		}
 
-		return { Success: true, Message: `Claimed ${definition.Reward} gems!` };
+		return { Success: true, Message: `Claimed ${definition.Reward} gems! Next quest unlocked!` };
 	},
 };
