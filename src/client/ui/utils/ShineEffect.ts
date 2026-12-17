@@ -7,45 +7,53 @@ export interface ShineEffectProps {
 	delay?: number;
 }
 
-/** Reusable diagonal shine sweep for cards, badges and other UI surfaces. */
+/**
+ * Reusable diagonal shine sweep for cards, badges and other UI surfaces.
+ * The frame always matches its parent. Only the UIGradient moves, so the
+ * effect's geometry can never extend beyond the surface it is applied to.
+ */
 export function ShineEffect(props: ShineEffectProps = {}): Frame {
 	const visible = props.visible ?? true;
+	const gradient = create("UIGradient")({
+		Rotation: 18,
+		Offset: new Vector2(-1, 0),
+		Transparency: new NumberSequence([
+			new NumberSequenceKeypoint(0, 1),
+			new NumberSequenceKeypoint(0.4, 1),
+			new NumberSequenceKeypoint(0.46, 0.62),
+			new NumberSequenceKeypoint(0.5, 0.08),
+			new NumberSequenceKeypoint(0.54, 0.62),
+			new NumberSequenceKeypoint(0.6, 1),
+			new NumberSequenceKeypoint(1, 1),
+		]),
+	});
 	const shine = create("Frame")({
 		Name: "ShineEffect",
-		Size: new UDim2(0.42, 0, 1.35, 0),
-		Position: UDim2.fromScale(-0.5, 0.5),
-		AnchorPoint: new Vector2(0.5, 0.5),
+		Size: UDim2.fromScale(1, 1),
+		Position: UDim2.fromScale(0, 0),
+		AnchorPoint: Vector2.zero,
 		Rotation: 0,
 		BackgroundColor3: Color3.fromRGB(255, 255, 255),
-		BackgroundTransparency: 0.72,
+		BackgroundTransparency: 0.38,
 		BorderSizePixel: 0,
-		// Do not reveal or animate until the effect has its final UI parent. Some
-		// Vide trees construct children before parenting the card, which otherwise
-		// lets the first sweep advance while the effect is still outside the card.
+		// Wait until the effect has its final parent before starting its sweep.
 		Visible: false,
-		ZIndex: 2,
-		0: create("UIGradient")({
-			Rotation: 18,
-			Transparency: new NumberSequence([
-				new NumberSequenceKeypoint(0, 1),
-				new NumberSequenceKeypoint(0.5, 0.18),
-				new NumberSequenceKeypoint(1, 1),
-			]),
-		}),
+		ZIndex: 3,
+		0: gradient,
 	});
-	const tween = TweenService.Create(shine, new TweenInfo(
+	const tween = TweenService.Create(gradient, new TweenInfo(
 		props.duration ?? 1.65,
 		Enum.EasingStyle.Sine,
 		Enum.EasingDirection.InOut,
 		-1,
 		false,
 		props.delay ?? 0.15,
-	), { Position: UDim2.fromScale(1.5, 0.5) });
+	), { Offset: new Vector2(1, 0) });
 	let started = false;
 	const startWhenParented = () => {
 		if (!visible || started || !shine.Parent) return;
 		started = true;
-		shine.Position = UDim2.fromScale(-0.5, 0.5);
+		gradient.Offset = new Vector2(-1, 0);
 		shine.Visible = true;
 		tween.Play();
 	};
