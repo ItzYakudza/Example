@@ -354,12 +354,12 @@ test("leaderboard rendering clears stale SurfaceGuis before mounting a single bo
  assert.match(service, /for \(const child of part\.GetChildren\(\)\)\s*\{\s*if \(child\.IsA\("SurfaceGui"\)\) child\.Destroy\(\)/);
 });
 
-test("Pet inventory uses themed labelled actions and a clearable left-aligned search field", () => {
+test("Pet inventory keeps the original icon-only toolbar and uses a clearable left-aligned search field", () => {
  const panel = read("src/client/ui/screens/PetsPanel.ts");
- assert.match(panel, /function makeToolbarButton\([\s\S]*?const button = FeatureButton\(/);
- assert.match(panel, /"LOCK",[\s\S]*?Theme\.gradients\.blue/);
- assert.match(panel, /"GRID",[\s\S]*?Theme\.gradients\.blue/);
- assert.match(panel, /"DELETE",[\s\S]*?Theme\.gradients\.red/);
+ assert.match(panel, /function makeToolbarButton\(name: string, icon: string, title: string, onClick: \(\) => void\)/);
+ assert.match(panel, /Size: UDim2\.fromOffset\(42, 42\)/);
+ assert.match(panel, /Size: UDim2\.fromOffset\(274, 48\)/);
+ assert.doesNotMatch(panel, /"LOCK"|"GRID"|"DELETE"|const inactiveActionGradient/);
  assert.match(panel, /Name: "ActionDock"/);
  assert.match(panel, /Name: "SearchInput"/);
  assert.match(panel, /TextXAlignment: Enum\.TextXAlignment\.Left/);
