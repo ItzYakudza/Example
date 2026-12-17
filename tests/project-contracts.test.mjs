@@ -473,3 +473,18 @@ test("egg billboard displays chance values with up to four decimal places", () =
  assert.match(billboard, /Text: formatPetChance\(getPetChance\(egg, pet\.Id\)\)/);
  assert.doesNotMatch(billboard, /string\.format\("%\.1f"/);
 });
+
+
+test("Golden pet variant has its own animated metallic gradient, separate from rarity", () => {
+ const panel = read("src/client/ui/screens/PetsPanel.ts");
+ const theme = read("src/client/ui/theme/Theme.ts");
+ const overlay = read("src/client/controllers/OverlayController.ts");
+ const gold = panel.slice(panel.indexOf("const GOLD_GRADIENT"), panel.indexOf("const PET_CARD"));
+ const variant = panel.split("\\n").find(line => line.includes('tooltip.AddBlock("Variant"'));
+ assert.ok(gold.includes("Color3.fromRGB(218, 139, 38)"));
+ assert.ok(gold.includes("Color3.fromRGB(196, 105, 24)"));
+ assert.ok(variant.includes('gradient: variant === "Gold" ? GOLD_GRADIENT : undefined'));
+ assert.ok(variant.includes("textShine: variant === \"Gold\""));
+ assert.notEqual(gold, theme.slice(theme.indexOf("Legendary:"), theme.indexOf("\\n\\t},", theme.indexOf("Legendary:"))));
+ assert.match(overlay, /if \(options\?\.textShine && textGradient\) TextShine\.Apply\(label, textGradient, 0\.42\)/);
+});
