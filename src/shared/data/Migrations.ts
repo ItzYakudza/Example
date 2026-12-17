@@ -12,9 +12,22 @@ function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 
 /** migrations[n] converts schema n to n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+	[20]: (data) => {
+		const record = data as unknown as { Quests?: Partial<PlayerData["Quests"]> };
+		const quests = record.Quests;
+		if (!typeIs(quests, "table")) return;
+		quests.Spins = typeIs(quests.Spins, "number") ? quests.Spins : 0;
+		quests.Crits = typeIs(quests.Crits, "number") ? quests.Crits : 0;
+		quests.Gems = typeIs(quests.Gems, "number") ? quests.Gems : 0;
+		const claimed = typeIs(quests.Claimed, "table") ? quests.Claimed : {};
+		claimed.Spins = claimed.Spins === true;
+		claimed.Crits = claimed.Crits === true;
+		claimed.Gems = claimed.Gems === true;
+		quests.Claimed = claimed as PlayerData["Quests"]["Claimed"];
+	},
 	[19]: (data) => {
 		const record = data as unknown as { Quests?: PlayerData["Quests"] };
-		if (!typeIs(record.Quests, "table")) record.Quests = { Day: 0, Clicks: 0, Eggs: 0, Rebirths: 0, Claimed: { Clicks: false, Eggs: false, Rebirths: false } };
+		if (!typeIs(record.Quests, "table")) record.Quests = { Day: 0, Clicks: 0, Eggs: 0, Rebirths: 0, Spins: 0, Crits: 0, Gems: 0, Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false } };
 	},
 	[18]: (data) => {
 		data.Totals = { Clicks: 0, Gems: 0 };
