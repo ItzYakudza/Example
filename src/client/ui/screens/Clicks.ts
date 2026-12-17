@@ -22,10 +22,11 @@ export function Clicks() {
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 	const clickPowerLevel = PlayerDataStore.get<number>(["Upgrades", "ClickPower"]);
 	const pets = PlayerDataStore.get<Parameters<typeof clickMultiplier>[2]>(["Pets"]);
+	const vipOwned = PlayerDataStore.get<boolean>(["GamePasses", "VIP", "Owned"]);
 
 	// Предварительная награда за обычный клик без критического множителя.
 	const displayedClickAmount = () =>
-		clickMultiplier(rebirths() ?? 0, clickPowerLevel() ?? 0, pets() ?? []);
+		clickMultiplier(rebirths() ?? 0, clickPowerLevel() ?? 0, pets() ?? [], vipOwned() === true);
 
 	const clickAreaFrame = create("Frame")({
 		Name: "ClickArea",
