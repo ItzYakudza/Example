@@ -7,6 +7,8 @@ import type { QuestClaimResult } from "shared/network/Events";
 import { PlayerDataService } from "server/services/PlayerDataService";
 
 const lifecycle = new Connector();
+const pendingProgress = new Map<Player, Partial<Record<QuestId, number>>>();
+const scheduledPlayers = new Set<Player>();
 
 function currentDay(): number {
 	return math.floor(os.time() / 86400);
@@ -41,24 +43,34 @@ export const QuestService: ServiceModule & {
 			const delta = action.Delta ?? 0;
 			if (delta <= 0) return;
 
-			const data = PlayerDataService.getData(player);
-			if (!data) return;
-			const progress = data.Quests;
-			if (progress.Day !== currentDay()) {
-				this.refresh(player);
-				return;
-			}
+			const id: QuestId = root === "ClickCount" ? "Clicks" : root === "OpenedEggs" ? "Eggs" : "Rebirths";
+			const pending = pendingProgress.get(player) ?? {};
+			pending[id] = (pending[id] ?? 0) + math.floor(delta);
+			pendingProgress.set(player, pending);
+			if (scheduledPlayers.has(player)) return;
 
-			const id: QuestId | undefined = root === "ClickCount"
-				? "Clicks"
-				: root === "OpenedEggs"
-					? "Eggs"
-					: "Rebirths";
-			const definition = id ? getQuestDefinition(id) : undefined;
-			if (!id || !definition || progress[id] >= definition.Target) return;
+			scheduledPlayers.add(player);
+			lifecycle.delay(0.2, () => {
+				scheduledPlayers.delete(player);
+				const changes = pendingProgress.get(player);
+				pendingProgress.delete(player);
+				const data = PlayerDataService.getData(player);
+				if (!changes || !data) return;
+				if (data.Quests.Day !== currentDay()) {
+					this.refresh(player);
+					return;
+				}
 
-			const nextProgress = math.min(definition.Target, progress[id] + math.floor(delta));
-			PlayerDataService.set(player, ["Quests"], { ...progress, [id]: nextProgress });
+				const updated: QuestProgress = { ...data.Quests, Claimed: { ...data.Quests.Claimed } };
+				let changed = false;
+				for (const quest of DAILY_QUESTS) {
+					const amount = changes[quest.Id] ?? 0;
+					if (amount <= 0 || updated[quest.Id] >= quest.Target) continue;
+					updated[quest.Id] = math.min(quest.Target, updated[quest.Id] + amount);
+					changed = true;
+				}
+				if (changed) PlayerDataService.set(player, ["Quests"], updated);
+			});
 		}));
 	},
 
@@ -68,6 +80,11 @@ export const QuestService: ServiceModule & {
 
 	PlayerAdded(player: Player) {
 		this.refresh(player);
+	},
+
+	PlayerRemoving(player: Player) {
+		pendingProgress.delete(player);
+		scheduledPlayers.delete(player);
 	},
 
 	refresh(player: Player): boolean {
