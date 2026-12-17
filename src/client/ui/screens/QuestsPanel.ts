@@ -11,12 +11,14 @@ import { Assets } from "client/ui/theme/Assets";
 import { DAILY_QUESTS, DailyQuestDefinition, getQuestDefinition } from "shared/config/Quests";
 import type { QuestProgress } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
+import { VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 
 function QuestCard(
 	quest: DailyQuestDefinition,
 	progress: () => QuestProgress | undefined,
 	busy: () => boolean,
 	claim: () => void,
+	vip: () => boolean,
 	order: number,
 ): Frame {
 	const definition = () => getQuestDefinition(quest.Id, progress()?.Tiers[quest.Id] ?? 0) ?? quest;
@@ -81,7 +83,7 @@ function QuestCard(
 			Size: UDim2.fromOffset(100, 30),
 			Position: new UDim2(1, -125, 0, 20),
 			BackgroundTransparency: 1,
-			Text: () => `+${definition().Reward}`,
+			Text: () => `+${math.floor(definition().Reward * (vip() ? VIP_GEM_MULTIPLIER : 1))}`,
 			TextXAlignment: Enum.TextXAlignment.Left,
 			TextSize: 23,
 			FontFace: Theme.fonts.display,
@@ -113,6 +115,8 @@ export function QuestsPanel() {
 	cleanup(() => lifecycle.dispose());
 	const open = UiStore.isOpen("quests");
 	const progress = PlayerDataStore.getWhen<QuestProgress>(open, ["Quests"]);
+	const gamePasses = PlayerDataStore.getWhen<Record<string, { Owned?: boolean }>>(open, ["GamePasses"]);
+	const ownsVip = () => gamePasses()?.VIP?.Owned === true;
 	const busy = source(false);
 	const status = source("");
 
@@ -144,7 +148,7 @@ export function QuestsPanel() {
 	});
 	for (let index = 0; index < DAILY_QUESTS.size(); index++) {
 		const quest = DAILY_QUESTS[index];
-		QuestCard(quest, progress, busy, () => claim(quest.Id), index + 1).Parent = list;
+		QuestCard(quest, progress, busy, () => claim(quest.Id), ownsVip, index + 1).Parent = list;
 	}
 
 	return Window({
