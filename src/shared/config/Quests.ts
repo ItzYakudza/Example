@@ -12,7 +12,7 @@ export const DAILY_QUESTS = [
 ] as const;
 
 export type QuestId = (typeof DAILY_QUESTS)[number]["Id"];
-export type DailyQuestDefinition = (typeof DAILY_QUESTS)[number];
+export type DailyQuestDefinition = { Id: QuestId; Title: string; Description: string; Target: number; Reward: number };
 
 export function getQuestDefinition(id: string, tier = 0): DailyQuestDefinition | undefined {
 	const quest = DAILY_QUESTS.find(entry => entry.Id === id);
@@ -20,7 +20,8 @@ export function getQuestDefinition(id: string, tier = 0): DailyQuestDefinition |
 	const safeTier = math.max(0, math.floor(tier));
 	const target = math.max(1, math.ceil(quest.Target * math.pow(1.55, safeTier)));
 	const reward = math.max(1, math.ceil(quest.Reward * math.pow(1.32, safeTier)));
-	return { ...quest, Title: quest.Title.gsub(tostring(quest.Target), tostring(target)), Target: target, Reward: reward };
+	const [title] = string.gsub(quest.Title, tostring(quest.Target), tostring(target));
+	return { ...quest, Title: title, Target: target, Reward: reward };
 }
 
 export function questProgressValue(progress: QuestProgress, id: QuestId): number {
