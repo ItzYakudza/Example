@@ -189,45 +189,34 @@ function sortRecords(list: PetRecord[], mode: SortMode) {
 }
 
 function makeIconButton(name: string, text: string | (() => string), size: UDim2, gradient: ColorSequence | (() => ColorSequence), onClick: () => void, options?: { icon?: string; iconSize?: number; position?: UDim2; anchorPoint?: Vector2; layoutOrder?: number; cornerRadius?: number; textSize?: number; visible?: () => boolean }) {
-	const iconSize = options?.iconSize ?? 23;
-	const hasLabel = typeIs(text, "function") || text !== "";
-	const contentChildren: Record<number, Instance> = {};
-	if (options?.icon) {
-		contentChildren[0] = create("ImageLabel")({
-			Name: "Icon",
-			Size: UDim2.fromOffset(iconSize, iconSize),
-			Position: hasLabel ? UDim2.fromOffset(9, 0) : UDim2.fromScale(0.5, 0.5),
-			AnchorPoint: hasLabel ? new Vector2(0, 0.5) : new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			Image: options.icon,
-			ImageColor3: WHITE,
-			ScaleType: Enum.ScaleType.Fit,
-			ZIndex: 2,
-		});
-	}
-	if (hasLabel || !options?.icon) {
-		contentChildren[1] = create("TextLabel")({
-			Name: "Label",
-			Size: options?.icon
-				? new UDim2(1, -iconSize - 25, 1, 0)
-				: UDim2.fromScale(1, 1),
-			Position: options?.icon ? UDim2.fromOffset(iconSize + 16, 0) : UDim2.fromOffset(0, 0),
-			BackgroundTransparency: 1,
-			Text: text,
-			TextSize: options?.textSize ?? 21,
-			FontFace: Theme.fonts.display,
-			TextColor3: WHITE,
-			TextXAlignment: options?.icon ? Enum.TextXAlignment.Left : Enum.TextXAlignment.Center,
-			ZIndex: 2,
-			[0]: create("UIStroke")({ Color: BLACK, Thickness: 1.75, LineJoinMode: Enum.LineJoinMode.Bevel }),
-		});
-	}
 	const content = create("Frame")({
 		Name: "ButtonContent",
 		Size: UDim2.fromScale(1, 1),
 		BackgroundTransparency: 1,
 		ZIndex: 2,
-		...contentChildren,
+		0: options?.icon
+			? create("ImageLabel")({
+				Name: "Icon",
+				Size: UDim2.fromOffset(options.iconSize ?? 23, options.iconSize ?? 23),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				Image: options.icon,
+				ImageColor3: WHITE,
+				ScaleType: Enum.ScaleType.Fit,
+				ZIndex: 2,
+			})
+			: create("TextLabel")({
+				Name: "Label",
+				Size: UDim2.fromScale(1, 1),
+				BackgroundTransparency: 1,
+				Text: text,
+				TextSize: options?.textSize ?? 21,
+				FontFace: Theme.fonts.display,
+				TextColor3: WHITE,
+				ZIndex: 2,
+				[0]: create("UIStroke")({ Color: BLACK, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Bevel }),
+			}),
 	});
 	return FeatureButton({
 		name,
@@ -239,9 +228,9 @@ function makeIconButton(name: string, text: string | (() => string), size: UDim2
 		gradient,
 		outlineColor: OUTLINE,
 		outlineThickness: 2.5,
-		cornerRadius: options?.cornerRadius ?? 12,
+		cornerRadius: options?.cornerRadius ?? 10,
 		lipHeight: 4,
-		hoverScale: 1.045,
+		hoverScale: 1.07,
 		pressScale: 0.93,
 		content,
 		onClick,
@@ -906,65 +895,20 @@ export function PetsPanel() {
 		Name: "SearchInput",
 		Size: UDim2.fromOffset(286, 46),
 		Position: UDim2.fromOffset(318, 10),
-		BackgroundColor3: Color3.fromRGB(247, 250, 255),
+		BackgroundColor3: WHITE,
 		BorderSizePixel: 0,
 		Visible: true,
 		ClearTextOnFocus: false,
-		PlaceholderText: "Search pets, rarity or variant",
-		PlaceholderColor3: Color3.fromRGB(135, 148, 170),
+		PlaceholderText: "Search",
+		PlaceholderColor3: Color3.fromRGB(145, 145, 145),
 		Text: "",
-		TextColor3: Color3.fromRGB(35, 48, 70),
+		TextColor3: Color3.fromRGB(30, 30, 30),
 		TextStrokeTransparency: 1,
-		TextSize: 19,
-		FontFace: Theme.fonts.bold,
-		TextXAlignment: Enum.TextXAlignment.Left,
-		ZIndex: 2,
-		0: create("UICorner")({ CornerRadius: new UDim(0, 15) }),
-		1: create("UIStroke")({ Color: Color3.fromRGB(30, 43, 65), Thickness: 2.5, LineJoinMode: Enum.LineJoinMode.Bevel }),
-		2: create("UIPadding")({
-			PaddingLeft: new UDim(0, 42),
-			PaddingRight: new UDim(0, 38),
-		}),
-		3: create("Frame")({
-			Name: "SearchIcon",
-			Size: UDim2.fromOffset(17, 17),
-			Position: UDim2.fromOffset(14, 23),
-			AnchorPoint: new Vector2(0.5, 0.5),
-			BackgroundTransparency: 1,
-			ZIndex: 3,
-			0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			1: create("UIStroke")({ Color: Color3.fromRGB(80, 100, 130), Thickness: 2 }),
-			2: create("Frame")({
-				Name: "Handle",
-				Size: UDim2.fromOffset(7, 2.5),
-				Position: UDim2.fromOffset(12, 13),
-				Rotation: 45,
-				BackgroundColor3: Color3.fromRGB(80, 100, 130),
-				BorderSizePixel: 0,
-				ZIndex: 3,
-			}),
-		}),
-		4: create("TextButton")({
-			Name: "ClearSearch",
-			Size: UDim2.fromOffset(27, 27),
-			Position: new UDim2(1, -9, 0.5, 0),
-			AnchorPoint: new Vector2(1, 0.5),
-			BackgroundColor3: Color3.fromRGB(226, 234, 247),
-			BackgroundTransparency: 0,
-			BorderSizePixel: 0,
-			Text: "×",
-			TextSize: 22,
-			FontFace: Theme.fonts.bold,
-			TextColor3: Color3.fromRGB(73, 91, 119),
-			Visible: () => query().size() > 0,
-			AutoButtonColor: false,
-			ZIndex: 4,
-			0: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			Activated: () => {
-				searchBox.Text = "";
-				query("");
-			},
-		}),
+		TextSize: 22,
+		FontFace: Theme.fonts.display,
+		TextXAlignment: Enum.TextXAlignment.Center,
+		0: create("UICorner")({ CornerRadius: new UDim(0, 22) }),
+		1: create("UIStroke")({ Color: BLACK, Thickness: 3, LineJoinMode: Enum.LineJoinMode.Bevel }),
 	});
 	cleanup(searchBox.GetPropertyChangedSignal("Text").Connect(() => query(searchBox.Text)));
 	effect(() => {
@@ -1220,68 +1164,31 @@ export function PetsPanel() {
 		firstVisibleRow(math.max(0, math.floor((inventory.CanvasPosition.Y - 5) / INVENTORY_ROW_HEIGHT)));
 	}));
 
-	// ---- bottom action dock ----
-	const actionDock = create("Frame")({
-		Name: "ActionDock",
-		Size: UDim2.fromOffset(500, 66),
-		Position: UDim2.fromOffset(5, 34),
-		AnchorPoint: new Vector2(0, 0.5),
-		BackgroundColor3: Color3.fromRGB(239, 244, 253),
-		BorderSizePixel: 0,
-		ZIndex: 0,
-		0: create("UICorner")({ CornerRadius: new UDim(0, 15) }),
-		1: create("UIStroke")({ Color: Color3.fromRGB(30, 43, 65), Thickness: 2.5, LineJoinMode: Enum.LineJoinMode.Bevel }),
-	});
+	// ---- bottom bar ----
 	const equipBestButton = FeatureButton({
 		name: "EquipBestToggle",
 		text: () => bestAlreadyEquipped() ? "UNEQUIP ALL" : "EQUIP BEST",
-		size: UDim2.fromOffset(210, 56),
-		position: UDim2.fromOffset(132, 34),
+		size: UDim2.fromOffset(220, 64),
+		position: UDim2.fromOffset(145, 34),
 		anchorPoint: new Vector2(0.5, 0.5),
-		textSize: 25,
-		textStrokeThickness: 1.8,
+		textSize: 29,
 		cornerRadius: 12,
-		outlineThickness: 2.5,
-		lipHeight: 4,
-		hoverScale: 1.04,
-		pressScale: 0.93,
 		gradient: () => bestAlreadyEquipped() ? Theme.gradients.red : Theme.gradients.green,
 		onClick: () => {
 			if (bestAlreadyEquipped()) PetController.unequipAll();
 			else PetController.equipBest();
 		},
 	});
-	const bulkDeleteButton = makeIconButton(
-		"BulkDelete",
-		() => actionMode() !== "Delete" ? "DEL" : checkedIds().size() === 0 ? "DONE" : confirmKey() === "MULTI_DEL" ? "SURE?" : "DEL " + checkedIds().size(),
-		UDim2.fromOffset(70, 56),
-		Theme.gradients.red,
-		() => {
-			if (actionMode() !== "Delete") { switchMode("Delete"); return; }
-			const ids = checkedIds();
-			if (ids.size() === 0) { switchMode("Equip"); return; }
-			if (!askConfirm("MULTI_DEL")) return;
-			PetController.deletePets(ids);
-			switchMode("Equip");
-		},
-		{ icon: Assets.petDelete, iconSize: 20, position: UDim2.fromOffset(282, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 11, textSize: 11 },
-	);
-	const sortButton = makeIconButton(
-		"SortPets",
-		() => sortMode() === "Power" ? "POWER" : sortMode() === "Rarity" ? "RARITY" : "NEWEST",
-		UDim2.fromOffset(78, 56),
-		Theme.gradients.blue,
-		() => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]),
-		{ position: UDim2.fromOffset(362, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 11, textSize: 12 },
-	);
-	const lockModeButton = makeIconButton(
-		"LockPets",
-		"",
-		UDim2.fromOffset(58, 56),
-		() => actionMode() === "Lock" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)),
-		() => switchMode("Lock"),
-		{ icon: Assets.lock, position: UDim2.fromOffset(452, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 11 },
-	);
+	const bulkDeleteButton = makeIconButton("BulkDelete", () => actionMode() !== "Delete" ? "DEL" : checkedIds().size() === 0 ? "DONE" : confirmKey() === "MULTI_DEL" ? "SURE?" : "DEL " + checkedIds().size(), UDim2.fromOffset(58, 58), Theme.gradients.red, () => {
+		if (actionMode() !== "Delete") { switchMode("Delete"); return; }
+		const ids = checkedIds();
+		if (ids.size() === 0) { switchMode("Equip"); return; }
+		if (!askConfirm("MULTI_DEL")) return;
+		PetController.deletePets(ids);
+		switchMode("Equip");
+	}, { position: UDim2.fromOffset(300, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 13 });
+	const sortButton = makeIconButton("SortPets", () => sortMode() === "Power" ? "POWER" : sortMode() === "Rarity" ? "RARITY" : "NEWEST", UDim2.fromOffset(76, 58), new ColorSequence(Color3.fromRGB(85, 190, 255), Color3.fromRGB(30, 115, 220)), () => sortMode(SORT_MODES[(SORT_MODES.indexOf(sortMode()) + 1) % SORT_MODES.size()]), { position: UDim2.fromOffset(370, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10, textSize: 12 });
+	const lockModeButton = makeIconButton("LockPets", "", UDim2.fromOffset(58, 58), () => actionMode() === "Lock" ? Theme.gradients.blue : new ColorSequence(Color3.fromRGB(255, 220, 95), Color3.fromRGB(215, 145, 20)), () => switchMode("Lock"), { icon: Assets.lock, position: UDim2.fromOffset(452, 34), anchorPoint: new Vector2(0.5, 0.5), cornerRadius: 10 });
 
 	const equippedCounter = create("Frame")({
 		Name: "EquippedCounter",
@@ -1467,13 +1374,12 @@ export function PetsPanel() {
 		Position: new UDim2(0.5, 0, 1, -34),
 		AnchorPoint: new Vector2(0.5, 0.5),
 		BackgroundTransparency: 1,
-		0: actionDock,
-		1: equipBestButton,
-		2: bulkDeleteButton,
-		3: sortButton,
-		4: lockModeButton,
-		5: equippedCounter,
-		6: storageCounter,
+		0: equipBestButton,
+		1: bulkDeleteButton,
+		2: sortButton,
+		3: lockModeButton,
+		4: equippedCounter,
+		5: storageCounter,
 	});
 
 	const layer = Window({
