@@ -6,6 +6,7 @@ import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
+import { Assets } from "client/ui/theme/Assets";
 import { DAILY_QUESTS, DailyQuestDefinition } from "shared/config/Quests";
 import type { QuestProgress } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -88,7 +89,7 @@ function QuestCard(
 			Size: UDim2.fromOffset(30, 30),
 			Position: new UDim2(1, -160, 0, 20),
 			BackgroundTransparency: 1,
-			Image: "rbxassetid://86846001889494",
+			Image: Assets.gem,
 			ScaleType: Enum.ScaleType.Fit,
 		}),
 		[8]: create("TextLabel")({
