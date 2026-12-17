@@ -20,7 +20,7 @@ export function getQuestDefinition(id: string, tier = 0): DailyQuestDefinition |
 	const safeTier = math.max(0, math.floor(tier));
 	const target = math.max(1, math.ceil(quest.Target * math.pow(1.55, safeTier)));
 	const reward = math.max(1, math.ceil(quest.Reward * math.pow(1.32, safeTier)));
-	const [title] = string.gsub(quest.Title, tostring(quest.Target), tostring(target));
+	const [title] = string.gsub(quest.Title, "%d[%d,]*", tostring(target), 1);
 	return { ...quest, Title: title, Target: target, Reward: reward };
 }
 
