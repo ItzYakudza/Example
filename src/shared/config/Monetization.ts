@@ -1,56 +1,133 @@
 // shared/config/Monetization.ts
-// Единый реестр Game Pass / Developer Product.
+// Single source of truth for game passes, developer products and monetization perks.
 
 import type { PlayerData } from "shared/data/PlayerData";
 
-export type GamePassId = "AutoRebirth";
-export type ProductId = "Gems100" | "Gems500";
+export type GamePassId = "AutoRebirth" | "VIP" | "ExtraStorage1" | "ExtraStorage2" | "ExtraStorage3";
+export type ProductId =
+	| "GemPack1"
+	| "GemPack2"
+	| "GemPack3"
+	| "GemPack4"
+	| "GemPack5"
+	| "GemPack6"
+	| "SkipQuest";
 
 export interface GamePassDef {
 	Id: GamePassId;
-	/** MarketplaceService GamePassId */
+	/** MarketplaceService GamePassId. Fill in the IDs from Creator Dashboard. */
 	AssetId: number;
 	Name: string;
 	Description: string;
-	/** Optional custom image URL or rbxassetid URI. */
 	Image?: string;
 }
 
 export interface ProductDef {
 	Id: ProductId;
-	/** Developer Product id */
+	/** Developer Product ID. Fill in the IDs from Creator Dashboard. */
 	ProductId: number;
 	Name: string;
-	/** Optional custom image URL or rbxassetid URI. */
+	Description: string;
+	/** Base gem grant for gem packs. Actual grant is calculated server-side. */
+	BaseGems?: number;
 	Image?: string;
 }
 
-/** Game Pass: постоянные штуки, удобно дарить позже. */
+export const GAME_PASS_IDS: readonly GamePassId[] = [
+	"AutoRebirth",
+	"VIP",
+	"ExtraStorage1",
+	"ExtraStorage2",
+	"ExtraStorage3",
+];
+
+export const DEVELOPER_PRODUCT_IDS: readonly ProductId[] = [
+	"GemPack1",
+	"GemPack2",
+	"GemPack3",
+	"GemPack4",
+	"GemPack5",
+	"GemPack6",
+	"SkipQuest",
+];
+
+/** For group-owned experiences, the group that owns the game is the Auto Hatch group. */
+export const AUTO_HATCH_GROUP_ID =
+	game.CreatorType === Enum.CreatorType.Group ? game.CreatorId : 0;
+
+export const VIP_CLICK_MULTIPLIER = 1.1;
+export const VIP_GEM_MULTIPLIER = 1.1;
+
+export const EXTRA_STORAGE_SLOTS: Record<"ExtraStorage1" | "ExtraStorage2" | "ExtraStorage3", number> = {
+	ExtraStorage1: 50,
+	ExtraStorage2: 100,
+	ExtraStorage3: 200,
+};
+
 export const GAME_PASSES: { readonly [K in GamePassId]: GamePassDef } = {
 	AutoRebirth: {
 		Id: "AutoRebirth",
 		AssetId: 2108397327,
 		Name: "Auto Rebirth",
-		Description: "Automatically rebirth using unlocked rebirth options",
+		Description: "Automatically perform affordable Rebirths using your unlocked options.",
+	},
+	VIP: {
+		Id: "VIP",
+		AssetId: 0,
+		Name: "VIP",
+		Description: "Earn 10% more Clicks and Gems from gameplay rewards.",
+	},
+	ExtraStorage1: {
+		Id: "ExtraStorage1",
+		AssetId: 0,
+		Name: "Extra Storage 1",
+		Description: "Permanently adds 50 pet storage slots.",
+	},
+	ExtraStorage2: {
+		Id: "ExtraStorage2",
+		AssetId: 0,
+		Name: "Extra Storage 2",
+		Description: "Permanently adds 100 pet storage slots.",
+	},
+	ExtraStorage3: {
+		Id: "ExtraStorage3",
+		AssetId: 0,
+		Name: "Extra Storage 3",
+		Description: "Permanently adds 200 pet storage slots.",
 	},
 };
 
-/** Developer Products: одноразовые покупки (гемы и т.п.). */
 export const DEVELOPER_PRODUCTS: { readonly [K in ProductId]: ProductDef } = {
-	Gems100: { Id: "Gems100", ProductId: 0, Name: "+100 Gems" },
-	Gems500: { Id: "Gems500", ProductId: 0, Name: "+500 Gems" },
+	GemPack1: { Id: "GemPack1", ProductId: 0, Name: "Gem Pack 1", Description: "A small bundle of Gems.", BaseGems: 100 },
+	GemPack2: { Id: "GemPack2", ProductId: 0, Name: "Gem Pack 2", Description: "A bundle of Gems for your next upgrades.", BaseGems: 250 },
+	GemPack3: { Id: "GemPack3", ProductId: 0, Name: "Gem Pack 3", Description: "A medium bundle of Gems.", BaseGems: 600 },
+	GemPack4: { Id: "GemPack4", ProductId: 0, Name: "Gem Pack 4", Description: "A large bundle of Gems.", BaseGems: 1500 },
+	GemPack5: { Id: "GemPack5", ProductId: 0, Name: "Gem Pack 5", Description: "A major bundle of Gems.", BaseGems: 4000 },
+	GemPack6: { Id: "GemPack6", ProductId: 0, Name: "Gem Pack 6", Description: "The largest bundle of Gems.", BaseGems: 10000 },
+	SkipQuest: { Id: "SkipQuest", ProductId: 0, Name: "Skip Quest", Description: "Complete one active quest and receive its normal reward." },
 };
+
+/** Rebirth progress improves the grant, while the six base package tiers remain clearly separated. */
+export function getGemPackAmount(id: ProductId, rebirths: number): number {
+	const base = DEVELOPER_PRODUCTS[id].BaseGems ?? 0;
+	if (base <= 0) return 0;
+	const safeRebirths = typeIs(rebirths, "number") && rebirths > 0 && rebirths < math.huge
+		? rebirths
+		: 0;
+	const multiplier = 1 + math.min(2, math.sqrt(safeRebirths) * 0.05);
+	return math.floor(base * multiplier);
+}
 
 export function gamePassByAssetId(assetId: number): GamePassDef | undefined {
 	for (const [, def] of pairs(GAME_PASSES)) {
-		if (def.AssetId === assetId) return def;
+		if (def.AssetId === assetId && def.AssetId > 0) return def;
 	}
 	return undefined;
 }
 
 export function productByProductId(productId: number): ProductDef | undefined {
 	for (const [, def] of pairs(DEVELOPER_PRODUCTS)) {
-		if (def.ProductId === productId) return def;
+		if (def.ProductId === productId && def.ProductId > 0) return def;
 	}
 	return undefined;
 }
@@ -60,8 +137,15 @@ export function isGamePassId(id: string): id is GamePassId {
 }
 
 export function ownsPass(data: PlayerData, id: GamePassId): boolean {
-	const rec = data.GamePasses[id];
-	return rec !== undefined && rec.Owned === true;
+	return data.GamePasses?.[id]?.Owned === true;
+}
+
+export function extraStorageSlots(data: PlayerData): number {
+	let slots = 0;
+	if (ownsPass(data, "ExtraStorage1")) slots += EXTRA_STORAGE_SLOTS.ExtraStorage1;
+	if (ownsPass(data, "ExtraStorage2")) slots += EXTRA_STORAGE_SLOTS.ExtraStorage2;
+	if (ownsPass(data, "ExtraStorage3")) slots += EXTRA_STORAGE_SLOTS.ExtraStorage3;
+	return slots;
 }
 
 export function grantPass(data: PlayerData, id: GamePassId, giftedBy = 0): void {
