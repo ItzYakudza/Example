@@ -52,6 +52,7 @@ function RebirthCard(
 	rebirths: () => number,
 	clicks: () => number,
 	gemLevel: () => number,
+	ownsVip: () => boolean,
 	slots: () => number,
 	selectedCount: () => number,
 	descending: () => boolean,
@@ -199,7 +200,7 @@ function RebirthCard(
 				name: "GemReward",
 				position: new UDim2(0.5, 0, 0, 97),
 				icon: Assets.gem,
-				value: () => `+${formatCompact(rebirthBatchGems(rebirths(), count, gemLevel()))}`,
+				value: () => `+${formatCompact(rebirthBatchGems(rebirths(), count, gemLevel(), ownsVip()))}`,
 				height: 30,
 				iconSize: 28,
 				textSize: 25,
@@ -309,6 +310,7 @@ export function RebirthPanel() {
 	const descending = () => descendingSource() === true;
 	const selectedRebirth = () => selectedRebirthSource() ?? 0;
 	const ownsAutoRebirth = () => gamePassesSource()?.["AutoRebirth"]?.Owned === true;
+	const ownsVip = () => gamePassesSource()?.["VIP"]?.Owned === true;
 	effect(() => {
 		if (open() && autoRebirthPriceSource() === undefined) {
 			PurchaseController.getGamePassPrice("AutoRebirth", (price) => autoRebirthPriceSource(price));
@@ -356,7 +358,7 @@ export function RebirthPanel() {
 	let order = 2;
 	let optionIndex = 0;
 	for (const count of REBIRTH_OPTIONS) {
-		cards[order] = RebirthCard(count, optionIndex, rebirths, clicks, gemLevel, slots, selectedRebirth, descending, open);
+		cards[order] = RebirthCard(count, optionIndex, rebirths, clicks, gemLevel, ownsVip, slots, selectedRebirth, descending, open);
 		order++;
 		optionIndex++;
 	}
