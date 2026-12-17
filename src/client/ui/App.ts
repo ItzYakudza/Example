@@ -18,6 +18,7 @@ import { AdminPanel } from "client/ui/screens/AdminPanel";
 import { PetsPanel } from "client/ui/screens/PetsPanel";
 import { ShopPanel } from "client/ui/screens/ShopPanel";
 import { SettingsPanel } from "client/ui/screens/SettingsPanel";
+import { QuestsPanel } from "client/ui/screens/QuestsPanel";
 import { AnnouncementOverlay } from "client/ui/screens/AnnouncementOverlay";
 import { UiStore } from "client/ui/stores/UiStore";
 import { TutorialOverlay } from "client/ui/screens/TutorialOverlay";
@@ -70,6 +71,7 @@ export function App() {
 	const petsPanel = hideDuringUpgradeTree("PetsPanelLayer", PetsPanel(), Theme.layers.window);
 	const shopPanel = hideDuringUpgradeTree("ShopPanelLayer", ShopPanel(), Theme.layers.window);
 	const settingsPanel = hideDuringUpgradeTree("SettingsPanelLayer", SettingsPanel(), Theme.layers.window);
+	const questsPanel = hideDuringUpgradeTree("QuestsPanelLayer", QuestsPanel(), Theme.layers.window);
 	const announcementOverlay = hideOutsideWindows("AnnouncementOverlayLayer", AnnouncementOverlay(), Theme.layers.overlays);
 	const tutorialOverlay = hideOutsideWindows("TutorialOverlayLayer", TutorialOverlay(), Theme.layers.overlays);
 	const eggHatchPanel = hideDuringUpgradeTree("EggHatchPanelLayer", eggHatchWindow, Theme.layers.window);
@@ -100,6 +102,7 @@ export function App() {
 		[20]: eggHatchPanel,
 		[21]: eggOopsPanel,
 		[22]: settingsPanel,
+		[23]: questsPanel,
 	});
 }
 
