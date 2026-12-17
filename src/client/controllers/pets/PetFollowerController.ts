@@ -2,6 +2,7 @@ import { Players, RunService, Workspace } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { Connector } from "shared/Connector";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
+import type { HidePets } from "shared/config/Settings";
 import type { PetRecord } from "shared/data/PetStacks";
 import { flattenPetStacks } from "shared/data/PetStacks";
 import { MAX_EQUIPPED_PETS, PET_FOLLOW, PetMovementType, getPet } from "shared/config/Pets";
@@ -96,6 +97,19 @@ function ensureOwner(player: Player): OwnerState {
 	state = { Player: player, Model: model, Followers: [], Accumulator: 0 };
 	owners.set(player.UserId, state);
 	return state;
+}
+
+function shouldHideForPreference(state: OwnerState): boolean {
+	const mode = PlayerDataController.get<HidePets>(["Settings", "HidePets"]) ?? "Off";
+	if (mode === "All") return true;
+	return mode === "Others" && state.Player.UserId !== Players.LocalPlayer.UserId;
+}
+
+function applyVisibilityPreferences() {
+	for (const [, state] of owners) {
+		const hidden = shouldHideForPreference(state);
+		for (const follower of state.Followers) setHidden(follower, hidden || follower.Fresh);
+	}
 }
 
 function setHidden(follower: Follower, hidden: boolean) {
@@ -209,7 +223,8 @@ function updateFollowers(deltaTime: number) {
 
 		const distance = root.Position.sub(camera.CFrame.Position).Magnitude;
 		const far = distance > PET_FOLLOW.CullDistance;
-		for (const follower of state.Followers) setHidden(follower, far || follower.Fresh);
+		const preferenceHidden = shouldHideForPreference(state);
+		for (const follower of state.Followers) setHidden(follower, preferenceHidden || far || follower.Fresh);
 		if (far) continue;
 
 		// Distant owners are simulated at ~5 Hz with a larger step; nearby ones every frame.
@@ -282,7 +297,7 @@ function updateFollowers(deltaTime: number) {
 					if (follower.Fresh || current.Position.sub(position).Magnitude > 60) {
 						setPivot(follower.Model, target);
 						follower.Fresh = false;
-						setHidden(follower, false);
+						setHidden(follower, preferenceHidden);
 					} else setPivot(follower.Model, current.Lerp(target, alpha));
 				}
 				nextRowDepth += maxDepth + PET_FOLLOW.RowSpacing;
@@ -336,7 +351,11 @@ function init() {
 	});
 
 	lifecycle.add(PlayerDataController.onChanged.connect((data, action) => {
-		if (action.Type !== "Init" && action.Path[0] !== "Pets") return;
+		if (action.Type !== "Init" && action.Path[0] !== "Pets" && !(action.Path[0] === "Settings" && action.Path[1] === "HidePets")) return;
+		if (action.Type === "Set" && action.Path[0] === "Settings") {
+			applyVisibilityPreferences();
+			return;
+		}
 		const pets = flattenPetStacks(data.Pets);
 		snapshots.set(Players.LocalPlayer.UserId, pets);
 		syncOwner(Players.LocalPlayer, pets);
