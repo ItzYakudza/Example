@@ -86,7 +86,7 @@ interface OfferCardProps {
 
 function offerCard(props: OfferCardProps): Frame {
 	return create("Frame")({
-		Name: props.name.gsub("[^%w]", "")[0] + "Card",
+		Name: props.name + "Card",
 		BackgroundColor3: COLORS.white,
 		BorderSizePixel: 0,
 		ClipsDescendants: true,
@@ -187,7 +187,7 @@ function section(name: string, subtitle: string, cards: Instance[]): Frame {
 	for (let index = 0; index < cards.size(); index++) gridChildren[index + 1] = cards[index];
 
 	return create("Frame")({
-		Name: name.gsub("[^%w]", "")[0] + "Section",
+		Name: name + "Section",
 		Size: new UDim2(1, 0, 0, sectionHeight),
 		BackgroundColor3: COLORS.section,
 		BorderSizePixel: 0,
