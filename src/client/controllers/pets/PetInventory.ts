@@ -26,8 +26,8 @@ const equippedPetIds = source<string[]>([]);
 const inventoryPetIds = source<string[]>([]);
 const clicks = source(0);
 const eggLevel = source(0);
-const equippedLimit = source(BASE_EQUIPPED_PETS);
-const storageLimit = source(BASE_PET_INVENTORY);
+const equippedLimit = source<number>(BASE_EQUIPPED_PETS);
+const storageLimit = source<number>(BASE_PET_INVENTORY);
 const newPetCount = source(0);
 type StringListSource = typeof petIds;
 
