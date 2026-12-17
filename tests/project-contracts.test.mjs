@@ -607,11 +607,27 @@ test("Skip Quest completes an active quest and grants its normal server reward",
  assert.match(quest, /const reward = math\.floor\(definition\.Reward/);
 });
 
+
+test("early Clicks economy starts at 100 and scales Click prices and Rebirth thresholds together", () => {
+ const economy = read("src/shared/config/Economy.ts");
+ const pets = read("src/shared/config/Pets.ts");
+ const rebirthPanel = read("src/client/ui/screens/RebirthPanel.ts");
+ assert.match(economy, /BASE_CLICK_REWARD = 100/);
+ assert.match(economy, /return BASE_CLICK_REWARD \* rebirthClickMultiplier\(rebirths\)/);
+ assert.match(economy, /REBIRTH_BASE_CLICKS = 25_000/);
+ assert.match(economy, /REBIRTH_LINEAR_COST = 10_000/);
+ assert.match(economy, /REBIRTH_QUADRATIC_COST = 2\.5/);
+ assert.match(pets, /Id: "Forest", Name: "Forest Egg", Price: 25_000/);
+ assert.match(pets, /Id: "Ocean", Name: "Ocean Egg", Price: 75_000/);
+ assert.match(pets, /Id: "Cosmic", Name: "Cosmic Egg", Price: 250_000/);
+ assert.match(rebirthPanel, /formatGrouped\(rebirthClickMultiplier\(rebirths\)\)/);
+});
+
 test("higher world eggs cost less relative to their actual pet power progression", () => {
  const pets = read("src/shared/config/Pets.ts");
- assert.match(pets, /Id: "Forest", Name: "Forest Egg", Price: 250/);
- assert.match(pets, /Id: "Ocean", Name: "Ocean Egg", Price: 750/);
- assert.match(pets, /Id: "Cosmic", Name: "Cosmic Egg", Price: 2500/);
+ assert.match(pets, /Id: "Forest", Name: "Forest Egg", Price: 25_000/);
+ assert.match(pets, /Id: "Ocean", Name: "Ocean Egg", Price: 75_000/);
+ assert.match(pets, /Id: "Cosmic", Name: "Cosmic Egg", Price: 250_000/);
 });
 
 test("TEST promo-code reward cannot be redeemed outside Studio", () => {
