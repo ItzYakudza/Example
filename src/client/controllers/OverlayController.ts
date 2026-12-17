@@ -837,8 +837,8 @@ export class OverlayObject {
 		this.RefreshAll();
 		this.refreshDividers();
 
-		// Shine is mounted after Blocks has a stable measurement, directly inside
-		// Surface. It is clipped there and never participates in the Blocks layout.
+		// Shine is mounted after Blocks has a stable measurement, inside the
+		// dedicated clipping viewport. It never participates in the Blocks layout.
 
 		// Tooltips are visual-only: they must never steal hover or pointer input from their source control.
 		for (const descendant of holder.GetDescendants()) {
@@ -1036,6 +1036,9 @@ export class OverlayObject {
 			if (this.entries.some(entry => entry.options?.shineAnimation === true) && !this.shineEffect && this.shineClip) {
 				const shine = ShineEffect({ duration: 1.35, delay: 0.1 });
 				shine.ZIndex = 2;
+				shine.Active = false;
+				shine.Interactable = false;
+				shine.Selectable = false;
 				this.shineEffect = shine;
 				this.shineClip.Visible = true;
 				shine.Parent = this.shineClip;
