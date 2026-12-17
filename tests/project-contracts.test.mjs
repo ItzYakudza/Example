@@ -542,7 +542,8 @@ test("monetization contains only current passes and products with server-owned r
  assert.match(monetization, /math\.sqrt\(safeRebirths\)/);
  assert.match(purchase, /getGemPackAmount\(productKey as ProductId, data\.Rebirths\)/);
  assert.match(shop, /getGemPackAmount\(id, rebirths\(\) \?\? 0\)/);
- assert.match(shop, /Skip Quest/);
+ assert.match(monetization, /Name: "Skip Quest"/);
+ assert.match(shop, /skipQuest\.Name/);
  assert.doesNotMatch(shop, /Rebirths.*multiplier|GemPack.*scal/i);
 });
 
