@@ -3,6 +3,7 @@ import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
 import { PlayerDataService } from "./PlayerDataService";
+import { PlayerStateService } from "./PlayerStateService";
 import { PetExistService } from "./PetExistService";
 import {
 	EGGS, EggDefinition, EGG_ID_ATTRIBUTE, EGG_INTERACTION_DISTANCE, EGG_WORLD_LAYOUT,
@@ -14,9 +15,9 @@ import type { PetRecord } from "shared/data/PetStacks";
 import type { KeepRarity } from "shared/config/Settings";
 import { flattenPetStacks, groupPetRecords, petStackId, petStackCount } from "shared/data/PetStacks";
 import { PetVisualSnapshot } from "shared/network/Events";
-import { getGemShopOffer, getGemShopEgg } from "shared/config/GemShop";
 import { canHatch, eggOpenAmount, hatchCount, isHatchChoice } from "shared/config/EggOpening";
 import { getUpgradeLevel } from "shared/config/Upgrades";
+import { extraStorageSlots } from "shared/config/Monetization";
 import { addEggDecor } from "shared/utils/EggBuilder";
 
 // ---------------------------------------------------------------------------
@@ -218,8 +219,7 @@ function sendHatchResult(player: Player, success: boolean, message: string, eggI
 
 export const PetService: ServiceModule & {
 	/** `choice` is the hatch button (1..HATCH_BUTTON_COUNT); the server decides how many eggs that means. */
-	hatch(player: Player, eggId: string, choice: number, requestToken: number): void;
-	buyGemEgg(player: Player, offerId: string): void;
+	hatch(player: Player, eggId: string, choice: number, requestToken: number, automatic: boolean): void;
 	setEquipped(player: Player, instanceId: string, equipped: boolean): void;
 	setLocked(player: Player, instanceId: string, locked: boolean): void;
 	setStackLocked(player: Player, stackId: string, locked: boolean): void;
@@ -229,13 +229,12 @@ export const PetService: ServiceModule & {
 	unequipAll(player: Player): void;
 } = {
 	Id: "PetService",
-	DependsOn: ["PlayerDataService", "PetExistService"],
+	DependsOn: ["PlayerDataService", "PlayerStateService", "PetExistService"],
 
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		createEggs();
-		Network.onServer("HatchPets", (player, eggId, choice, requestToken) => this.hatch(player, eggId, choice, requestToken));
-		Network.onServer("BuyGemEgg", (player, offerId) => this.buyGemEgg(player, offerId));
+		Network.onServer("HatchPets", (player, eggId, choice, requestToken, automatic) => this.hatch(player, eggId, choice, requestToken, automatic));
 		Network.onServer("SetPetEquipped", (player, id, equipped) => this.setEquipped(player, id, equipped));
 		Network.onServer("SetPetLocked", (player, id, locked) => this.setLocked(player, id, locked));
 		Network.onServer("SetPetStackLocked", (player, id, locked) => this.setStackLocked(player, id, locked));
@@ -272,11 +271,15 @@ export const PetService: ServiceModule & {
 		Network.fireAllClients("PetVisualsUpdate", player.UserId, player.Name, []);
 	},
 
-	hatch(player, eggId, choice, requestToken) {
+	hatch(player, eggId, choice, requestToken, automatic) {
 		const data = PlayerDataService.getData(player);
 		const egg = getEgg(eggId);
 		if (!data || !egg || !isHatchChoice(choice)) {
 			sendHatchResult(player, false, "This egg is unavailable.", eggId, requestToken);
+			return;
+		}
+		if (automatic && PlayerStateService.getState(player)?.AutoOpen !== true) {
+			sendHatchResult(player, false, "Auto Hatch requires group membership.", eggId, requestToken);
 			return;
 		}
 		if (!isNearEgg(player, eggId)) {
@@ -286,7 +289,7 @@ export const PetService: ServiceModule & {
 
 		// The client only names a button. How many eggs it means is decided here from the player's own data.
 		const maxOpen = eggOpenAmount(getUpgradeLevel(data, "EggOpenAmount"));
-		const freeSlots = petInventoryLimit(getUpgradeLevel(data, "PetStorage")) - petStackCount(data.Pets);
+		const freeSlots = petInventoryLimit(getUpgradeLevel(data, "PetStorage"), extraStorageSlots(data)) - petStackCount(data.Pets);
 		const count = hatchCount(choice, maxOpen, freeSlots, data.Clicks, egg.Price);
 		if (count > freeSlots || freeSlots <= 0) {
 			sendHatchResult(player, false, "Pet inventory is full.", eggId, requestToken);
@@ -313,39 +316,6 @@ export const PetService: ServiceModule & {
 				: "Kept " + added.Kept.size() + " of " + count + " pets.";
 		// Send every rolled pet for the reveal; only Kept pets were written to inventory.
 		sendHatchResult(player, true, resultMessage, eggId, requestToken, added.Rolled);
-	},
-
-	buyGemEgg(player, offerId) {
-		const data = PlayerDataService.getData(player);
-		const offer = getGemShopOffer(offerId);
-		const egg = offer ? getGemShopEgg(offer) : undefined;
-		if (!data || !offer || !egg) {
-			Network.fireClient("ShopPurchaseResult", player, false, "This offer is unavailable.");
-			return;
-		}
-		if (petStackCount(data.Pets) >= petInventoryLimit(getUpgradeLevel(data, "PetStorage"))) {
-			Network.fireClient("ShopPurchaseResult", player, false, "Pet inventory is full.");
-			return;
-		}
-		if (data.Gems < offer.Price) {
-			Network.fireClient("ShopPurchaseResult", player, false, "Not enough gems.");
-			return;
-		}
-
-		const keepRarity = data.Settings?.KeepRarity ?? "All";
-		const added = addRolledPets(player, data, egg, 1, keepRarity);
-		if (!added) {
-			Network.fireClient("ShopPurchaseResult", player, false, "Purchase failed. Try again.");
-			return;
-		}
-		PlayerDataService.decrement(player, ["Gems"], offer.Price);
-		PlayerDataService.increment(player, ["OpenedEggs"], 1);
-		Network.fireClient(
-			"ShopPurchaseResult",
-			player,
-			true,
-			added.Kept.size() === 0 ? "Pet discarded by Keep Rarity filter." : "You received " + describe(added.Kept[0]) + "!",
-		);
 	},
 
 	setEquipped(player, instanceId, equipped) {
