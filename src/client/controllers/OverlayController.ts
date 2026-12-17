@@ -415,7 +415,7 @@ function buildBlock(entry: BlockEntry, style: OverlayStyle, order: number): Fram
 	return block;
 }
 
-function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; surface: Frame; shineClip: Frame } {
+function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale: UIScale; surface: Frame } {
 	const layout = create("UIListLayout")({
 		FillDirection: Enum.FillDirection.Vertical,
 		HorizontalAlignment: style.centered ? Enum.HorizontalAlignment.Center : Enum.HorizontalAlignment.Left,
@@ -468,21 +468,6 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		}),
 	});
 
-	// A dedicated clipping viewport keeps the shine bounded independently of its animated size.
-	const shineClip = create("Frame")({
-		Name: "ShineClip",
-		Size: UDim2.fromScale(1, 1),
-		BackgroundTransparency: 1,
-		BorderSizePixel: 0,
-		ClipsDescendants: true,
-		Active: false,
-		Interactable: false,
-		Selectable: false,
-		Visible: false,
-		ZIndex: 3,
-	});
-	shineClip.Parent = surface;
-
 	// Children live in their own transparent frame so the surface gradient never tints text.
 	const blocks = create("Frame")({
 		Name: "Blocks",
@@ -510,7 +495,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		[1]: surface,
 	});
 	blocks.Parent = surface;
-	return { holder, blocks, scale, surface, shineClip };
+	return { holder, blocks, scale, surface };
 }
 
 // ---------------------------------------------------------------------------
@@ -534,7 +519,6 @@ export class OverlayObject {
 	private container?: Frame;
 	private uiScale?: UIScale;
 	private shineEffect?: Frame;
-	private shineClip?: Frame;
 	private surface?: Frame;
 	private stopDividerRefreshFrame?: () => void;
 	private openTween?: Tween;
@@ -794,7 +778,7 @@ export class OverlayObject {
 		activeOverlay = this;
 
 		this.style = resolveStyle(this.backgroundColor, this.outlineColor, this.rarityColor, this.backgroundBottom, this.textOutlineColor);
-		const { holder, blocks, scale, surface, shineClip } = buildHolder(this.style);
+		const { holder, blocks, scale, surface } = buildHolder(this.style);
 		// Keep the holder in the viewport so Roblox can complete its layout pass;
 		// the tiny UIScale prevents it from flashing before the first measurement.
 		holder.Visible = false;
@@ -805,7 +789,6 @@ export class OverlayObject {
 		this.Template = holder;
 		this.container = blocks;
 		this.surface = surface;
-		this.shineClip = shineClip;
 		this.uiScale = scale;
 		this.ready = false;
 		this.validateElapsed = 0;
@@ -878,7 +861,6 @@ export class OverlayObject {
 		this.Template = undefined;
 		this.container = undefined;
 		this.surface = undefined;
-		this.shineClip = undefined;
 		this.uiScale = undefined;
 		this.ready = false;
 		for (const entry of this.entries) {
@@ -1032,16 +1014,15 @@ export class OverlayObject {
 			scale.Scale = startScale;
 
 			this.ready = true;
-			if (this.entries.some(entry => entry.options?.shineAnimation === true) && !this.shineEffect && this.shineClip) {
+			if (this.entries.some(entry => entry.options?.shineAnimation === true) && !this.shineEffect) {
 				const shine = ShineEffect({ duration: 1.35, delay: 0.1 });
 				// Blocks are at ZIndex 2; render the semi-transparent sweep above them.
-				shine.ZIndex = 4;
+				shine.ZIndex = 3;
 				shine.Active = false;
 				shine.Interactable = false;
 				shine.Selectable = false;
 				this.shineEffect = shine;
-				this.shineClip.Visible = true;
-				shine.Parent = this.shineClip;
+				shine.Parent = surface;
 			}
 			const target = this.computeTarget(finalSize);
 			template.AnchorPoint = target.anchorPoint;
