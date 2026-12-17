@@ -373,9 +373,12 @@ test("leaderboard saves share one serialized DataStore queue across every lifecy
  assert.match(service, /function flushPlayer\([\s\S]*?savePlayer\(player, stats, deadline\)/);
  assert.match(service, /if \(stats\.Saving\) return "Busy"/);
  assert.match(service, /if \(stats\.Loaded && stats\.Dirty\) task\.spawn\(\(\) => savePlayer\(player, stats\)\)/);
- assert.match(service, /game\.BindToClose\(\(\) => \{[\s\S]*?flushPlayer\(entry\.Player, entry\.Stats, deadline\)/);
+ assert.match(service, /Bootstrap\.onShutdown\.connect\(\(\) => \{[\s\S]*?flushPlayer\(entry\.Player, entry\.Stats, deadline\)/);
  assert.match(service, /PlayerRemoving\(player: Player\)[\s\S]*?flushPlayer\(player, stats, os\.clock\(\) \+ 25\)/);
- assert.match(service, /Destroy\(\)[\s\S]*?flushPlayer\(entry\.Player, entry\.Stats, os\.clock\(\) \+ 25\)/);
+ assert.match(read("src/shared/Bootstrap.ts"), /game\.BindToClose\(\(\) => this\.shutdown\(\)\)/);
+ assert.match(read("src/shared/Bootstrap.ts"), /onShutdown\.fireSync\(\)/);
+ assert.match(read("src/shared/utils/Signal.ts"), /fireSync\(/);
+ assert.doesNotMatch(service, /game\.BindToClose/);
  assert.doesNotMatch(service, /task\.spawn\(\(\) => \{\s*savePlayer\(player\)/);
 });
 
