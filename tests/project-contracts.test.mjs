@@ -490,3 +490,19 @@ test("Golden pet variant has its own animated metallic gradient, separate from r
  assert.match(rainbow, /sampleColor\(effect\.colors, position - effect\.phase\)/);
  assert.match(overlay, /options\?\.gradientAnimation && gradient\) Rainbow\.Apply\(label, 0\.18, gradient\)/);
 });
+
+
+test("daily quests use the shared ProgressBar and cover eight server-tracked activities", () => {
+ const panel = read("src/client/ui/screens/QuestsPanel.ts");
+ const definitions = read("src/shared/config/Quests.ts");
+ const service = read("src/server/services/QuestService.ts");
+ const playerData = read("src/shared/data/PlayerData.ts");
+ assert.match(panel, /import \{ ProgressBar \} from "client\/ui\/components\/ProgressBar"/);
+ assert.match(panel, /\[5\]: ProgressBar\(/);
+ assert.doesNotMatch(panel, /Name: "ProgressTrack"/);
+ for (const id of ["Clicks", "Eggs", "Rebirths", "Spins", "Crits", "Gems", "Upgrades", "SpendGems"]) {
+  assert.match(definitions, new RegExp(`Id: "${id}"`));
+  assert.match(playerData, new RegExp(`\\b${id}: number`));
+  assert.match(service, new RegExp(`"${id}"`));
+ }
+});
