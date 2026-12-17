@@ -1,5 +1,5 @@
 import { DataStoreService, Players, RunService, UserService, Workspace } from "@rbxts/services";
-import { ServiceModule } from "shared/Bootstrap";
+import { Bootstrap, ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { Signal } from "shared/utils/Signal";
 import { PlayerDataService } from "./PlayerDataService";
@@ -48,7 +48,6 @@ let lifecycle = new Connector();
 let saveInProgress = false;
 const saveQueueSignal = new Signal<[]>();
 let boardsFolder: Folder | undefined;
-let closeHandlerBound = false;
 const cachedBoards: LeaderboardSnapshot = { TotalClicks: [], TotalGems: [], Rebirths: [], OpenedEggs: [], Playtime: [] };
 
 function isBlacklistedUserId(userId: number): boolean {
@@ -305,24 +304,20 @@ export const LeaderboardsService = {
 		});
 		for (const definition of BOARD_DEFINITIONS) lifecycle.spawn(() => refreshBoard(definition));
 
-		if (!closeHandlerBound) {
-			game.BindToClose(() => {
-				const playersToSave: Array<{ Player: Player; Stats: PlayerStats }> = [];
-				for (const [player, stats] of playerStats) {
-					if (stats.Loaded && (stats.Dirty || stats.Saving)) playersToSave.push({ Player: player, Stats: stats });
-				}
+		lifecycle.add(Bootstrap.onShutdown.connect(() => {
+			const playersToSave: Array<{ Player: Player; Stats: PlayerStats }> = [];
+			for (const [player, stats] of playerStats) {
+				if (stats.Loaded && (stats.Dirty || stats.Saving)) playersToSave.push({ Player: player, Stats: stats });
+			}
 
-				// Save one player at a time. PlayerRemoving and periodic saves use the
-				// same lock, so shutdown cannot launch duplicate writes for one UserId.
-				const deadline = os.clock() + 25;
-				let remaining = 0;
-				for (const entry of playersToSave) {
-					if (!flushPlayer(entry.Player, entry.Stats, deadline)) remaining++;
-				}
-				if (remaining > 0) warn(`[Leaderboards] Shutdown save timed out with ${remaining} player(s) remaining.`);
-			});
-			closeHandlerBound = true;
-		}
+			// Shutdown listeners run sequentially; keep the save budget inside Roblox's close window.
+			const deadline = os.clock() + 25;
+			let remaining = 0;
+			for (const entry of playersToSave) {
+				if (!flushPlayer(entry.Player, entry.Stats, deadline)) remaining++;
+			}
+			if (remaining > 0) warn(`[Leaderboards] Shutdown save timed out with ${remaining} player(s) remaining.`);
+		}));
 	},
 
 	PlayerRemoving(player: Player) {
