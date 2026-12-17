@@ -273,7 +273,8 @@ test("PlayerState contains transient runtime state only", () => {
  assert.match(server, /Network\.onServer\("SetAutoOpen"/);
  assert.match(client, /applyDataSet\(state, action\)/);
  assert.match(hatch, /PlayerStateStore\.get<boolean>\("AutoOpen"\)/);
- assert.match(hatch, /Network\.fireServer\("SetAutoOpen", enabled\)/);
+ assert.match(hatch, /Network\.fireServer\("SetAutoOpen", true\)/);
+ assert.match(hatch, /Network\.fireServer\("SetAutoOpen", false\)/);
  assert.match(stats, /\["Totals", "Clicks"\]/);
  assert.match(stats, /\["Totals", "Gems"\]/);
  assert.match(stats, /\["OpenedEggs"\]/);
@@ -351,7 +352,7 @@ test("pet capacities and EquipPets/PetStorage upgrade caps share one configurati
  assert.match(capacity, /EquipPets:\s*\{[\s\S]*?Base:\s*\d+[\s\S]*?PerLevel:\s*\d+[\s\S]*?MaxLevel:\s*\d+/);
  assert.match(capacity, /PetStorage:\s*\{[\s\S]*?Base:\s*\d+[\s\S]*?PerLevel:\s*\d+[\s\S]*?MaxLevel:\s*\d+/);
  assert.match(capacity, /export function equippedPetLimit\(level: number\)/);
- assert.match(capacity, /export function petInventoryLimit\(level: number\)/);
+ assert.match(capacity, /export function petInventoryLimit\(level: number, extraSlots = 0\)/);
  assert.match(pets, /export \{[\s\S]*?equippedPetLimit,[\s\S]*?petInventoryLimit,[\s\S]*?from "shared\/config\/PetCapacity"/);
  assert.doesNotMatch(pets, /BASE_EQUIPPED_PETS = 3|EQUIPPED_PETS_PER_UPGRADE = 2|\* 2;|BASE_PET_INVENTORY = 100|PET_STORAGE_PER_UPGRADE = 50/);
  assert.match(upgrades, /import \{ PET_CAPACITY, equippedPetLimit, petInventoryLimit \} from "shared\/config\/PetCapacity"/);
