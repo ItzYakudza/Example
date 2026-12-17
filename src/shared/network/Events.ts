@@ -64,6 +64,7 @@ export interface SpinResult { Success: boolean; Message: string; PrizeIndex: num
 export interface DailyResult { Success: boolean; Message: string; }
 export interface FunctionDef<A extends unknown[], R> { Args: A; Return: R; }
 
+export interface QuestClaimResult { Success: boolean; Message: string; }
 export interface Functions {
 	RequestDataSnapshot: FunctionDef<[], boolean>;
 	GetLeaderboards: FunctionDef<[], LeaderboardSnapshot>;
@@ -73,6 +74,7 @@ export interface Functions {
 	RedeemCode: FunctionDef<[code: string], RedeemResult | undefined>;
 	Spin: FunctionDef<[], SpinResult | undefined>;
 	ClaimDaily: FunctionDef<[], DailyResult | undefined>;
+	ClaimQuest: FunctionDef<[questId: string], QuestClaimResult | undefined>;
 	SearchAdminPlayers: FunctionDef<[query: string], AdminPlayerInfo[] | undefined>;
 	AdminSetStat: FunctionDef<[userId: number, stat: AdminStat, value: number], AdminResult | undefined>;
 	AdminResetData: FunctionDef<[userId: number], AdminResult | undefined>;
@@ -85,7 +87,7 @@ export interface Functions {
 
 export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, Announce: true, LeaderboardsUpdate: true };
 export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoOpen: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, SetGraphicsMode: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
-export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetLeaderboards: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
+export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetLeaderboards: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, ClaimQuest: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
 
 type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
 
@@ -131,6 +133,7 @@ export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<F
 	GetPetExist: (a): a is [string, PetVariant, boolean] => a.size() === 3 && typeIs(a[0], "string") && (a[0] as string).size() <= 64 && (a[1] === "Normal" || a[1] === "Gold" || a[1] === "Rainbow") && typeIs(a[2], "boolean"),
 	Spin: (a): a is [] => a.size() === 0,
 	ClaimDaily: (a): a is [] => a.size() === 0,
+	ClaimQuest: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] === "Clicks" || a[0] === "Eggs" || a[0] === "Rebirths"),
 	SearchAdminPlayers: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
 	AdminSetStat: (a): a is [number, AdminStat, number] => a.size() === 3 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0] && (a[1] === "Clicks" || a[1] === "Rebirths" || a[1] === "Gems") && typeIs(a[2], "number") && a[2] === a[2] && a[2] >= 0 && a[2] < math.huge && math.floor(a[2]) === a[2],
 	AdminResetData: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0],
@@ -160,6 +163,7 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	RedeemCode: { PerSecond: 1, Burst: 3 },
 	Spin: { PerSecond: 1, Burst: 2 },
 	ClaimDaily: { PerSecond: 1, Burst: 2 },
+	ClaimQuest: { PerSecond: 2, Burst: 4 },
 	SearchAdminPlayers: { PerSecond: 4, Burst: 10 },
 	AdminSetStat: { PerSecond: 2, Burst: 5 },
 	AdminResetData: { PerSecond: 1, Burst: 2 },
