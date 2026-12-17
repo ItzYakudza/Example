@@ -160,12 +160,12 @@ export const EGGS: EggDefinition[] = [
 		Weights: { Bunny: 45, Fox: 30, Deer: 17, Owl: 7, Treant: 1 },
 	},
 	{
-		Id: "Ocean", Name: "Ocean Egg", Price: 2500, Color: Color3.fromRGB(70, 165, 235),
+		Id: "Ocean", Name: "Ocean Egg", Price: 750, Color: Color3.fromRGB(70, 165, 235),
 		Pets: ["Crab", "Seal", "Shark", "Dolphin", "Kraken"],
 		Weights: { Crab: 45, Seal: 30, Shark: 17, Dolphin: 7, Kraken: 1 },
 	},
 	{
-		Id: "Cosmic", Name: "Cosmic Egg", Price: 25000, Color: Color3.fromRGB(155, 95, 225),
+		Id: "Cosmic", Name: "Cosmic Egg", Price: 2500, Color: Color3.fromRGB(155, 95, 225),
 		Pets: ["Alien", "Moon Cat", "Comet", "UFO", "Galaxy Dragon"],
 		Weights: { Alien: 45, "Moon Cat": 30, Comet: 17, UFO: 7, "Galaxy Dragon": 1 },
 	},
