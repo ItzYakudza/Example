@@ -7,6 +7,7 @@ import { flattenPetStacks } from "shared/data/PetStacks";
 import { SPIN_COST, SPIN_DURATION, SPIN_FREE_COOLDOWN, SPIN_PRIZES, rollPrize } from "shared/config/Spin";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { Connector } from "shared/Connector";
+import { ownsPass, VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 
 /** Выдача приза отложена до конца анимации; если игрок выйдет раньше, приз выдаётся при выходе. */
 const pending = new Map<Player, () => void>();
@@ -63,10 +64,10 @@ export const SpinService: ServiceModule & {
 			if (!current) return;
 
 			if (prize.Gems !== undefined) {
-				PlayerDataService.increment(player, ["Gems"], prize.Gems);
+				PlayerDataService.increment(player, ["Gems"], math.floor(prize.Gems * (ownsPass(current, "VIP") ? VIP_GEM_MULTIPLIER : 1)));
 			}
 			if (prize.ClickBurst !== undefined) {
-				const perClick = rewardClickAmount(current.Rebirths, current.Upgrades.ClickPower ?? 0, flattenPetStacks(current.Pets));
+				const perClick = rewardClickAmount(current.Rebirths, current.Upgrades.ClickPower ?? 0, flattenPetStacks(current.Pets), ownsPass(current, "VIP"));
 				const amount = perClick * prize.ClickBurst;
 				if (amount > 0) PlayerDataService.increment(player, ["Clicks"], amount);
 			}
