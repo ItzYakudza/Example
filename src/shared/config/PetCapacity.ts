@@ -53,11 +53,14 @@ export function equippedPetLimit(level: number): number {
 	);
 }
 
-export function petInventoryLimit(level: number): number {
+export function petInventoryLimit(level: number, extraSlots = 0): number {
+	const bonus = typeIs(extraSlots, "number") && extraSlots === extraSlots && extraSlots > 0
+		? math.floor(extraSlots)
+		: 0;
 	return getCapacity(
 		PET_CAPACITY.PetStorage.Base,
 		PET_CAPACITY.PetStorage.PerLevel,
 		PET_CAPACITY.PetStorage.MaxLevel,
 		level,
-	);
+	) + bonus;
 }
