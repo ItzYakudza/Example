@@ -1,6 +1,7 @@
 import { DataStoreService, Players, RunService, UserService, Workspace } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
+import { Signal } from "shared/utils/Signal";
 import { PlayerDataService } from "./PlayerDataService";
 import { PlayerService } from "./PlayerService";
 import { BigNum } from "shared/utils/BigNum";
@@ -18,7 +19,12 @@ interface PlayerStats {
 	Values: LeaderboardValues;
 	Dirty: boolean;
 	Loaded: boolean;
+	Revision: number;
+	Saving: boolean;
+	SaveFinished: Signal<[]>;
 }
+
+type SaveResult = "Saved" | "Clean" | "Busy" | "Failed" | "TimedOut";
 
 const BOARD_DEFINITIONS = LEADERBOARD_DEFINITIONS;
 const EMPTY_VALUES = (): LeaderboardValues => ({
@@ -39,6 +45,8 @@ const orderedStores: Record<BoardKey, OrderedDataStore> = {
 };
 const playerStats = new Map<Player, PlayerStats>();
 let lifecycle = new Connector();
+let saveInProgress = false;
+const saveQueueSignal = new Signal<[]>();
 let boardsFolder: Folder | undefined;
 let closeHandlerBound = false;
 const cachedBoards: LeaderboardSnapshot = { TotalClicks: [], TotalGems: [], Rebirths: [], OpenedEggs: [], Playtime: [] };
@@ -66,14 +74,66 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 	return part;
 }
 
+function setLeaderboardValue(stats: PlayerStats, key: BoardKey, value: string) {
+	if (stats.Values[key] === value) return;
+	stats.Values[key] = value;
+	stats.Dirty = true;
+	stats.Revision++;
+}
+
 function readValues(player: Player, stats: PlayerStats) {
 	const data = PlayerDataService.getData(player);
 	if (!data) return;
-	stats.Values.TotalClicks = tostring(PlayerDataService.getTotal(player, "Clicks"));
-	stats.Values.TotalGems = tostring(PlayerDataService.getTotal(player, "Gems"));
-	stats.Values.OpenedEggs = tostring(data.OpenedEggs ?? 0);
-	stats.Values.Rebirths = tostring(data.Rebirths);
-	stats.Values.Playtime = tostring(data.Playtime);
+	setLeaderboardValue(stats, "TotalClicks", tostring(PlayerDataService.getTotal(player, "Clicks")));
+	setLeaderboardValue(stats, "TotalGems", tostring(PlayerDataService.getTotal(player, "Gems")));
+	setLeaderboardValue(stats, "OpenedEggs", tostring(data.OpenedEggs ?? 0));
+	setLeaderboardValue(stats, "Rebirths", tostring(data.Rebirths));
+	setLeaderboardValue(stats, "Playtime", tostring(data.Playtime));
+}
+
+/** Serialize all leaderboard OrderedDataStore writes to avoid filling the shared write queue. */
+function acquireSaveSlot(deadline: number): boolean {
+	while (saveInProgress) {
+		const remaining = deadline === math.huge ? undefined : math.max(0, deadline - os.clock());
+		if (remaining === 0) return false;
+		saveQueueSignal.Wait(remaining, undefined, () => saveInProgress);
+		if (deadline !== math.huge && os.clock() >= deadline && saveInProgress) return false;
+	}
+	saveInProgress = true;
+	return true;
+}
+
+function releaseSaveSlot() {
+	saveInProgress = false;
+	saveQueueSignal.fire();
+}
+
+/** Waits for any active save, then writes the latest snapshot once. */
+function flushPlayer(player: Player, stats: PlayerStats, deadline = math.huge): boolean {
+	let passes = 0;
+	while (passes < 2) {
+		if (deadline !== math.huge && os.clock() >= deadline) return false;
+		if (stats.Saving) {
+			const remaining = deadline === math.huge ? undefined : math.max(0, deadline - os.clock());
+			stats.SaveFinished.Wait(remaining, undefined, () => stats.Saving);
+			if (stats.Saving) return false;
+		}
+
+		readValues(player, stats);
+		if (!stats.Dirty) return true;
+
+		const result = savePlayer(player, stats, deadline);
+		if (result === "Clean") return true;
+		if (result === "Saved") {
+			passes++;
+			continue;
+		}
+		if (result === "Busy") continue;
+		return false;
+	}
+
+	readValues(player, stats);
+	return !stats.Dirty && !stats.Saving;
 }
 
 function loadPlayer(player: Player) {
@@ -99,22 +159,45 @@ function fromOrderedScore(score: number): number {
 	return 10 ** ((score - 1) / ORDERED_SCORE_SCALE);
 }
 
-function savePlayer(player: Player) {
-	if (isBlacklistedUserId(player.UserId)) return;
-	const stats = playerStats.get(player);
-	if (!stats || !stats.Loaded || !stats.Dirty || PlayerDataService.usingMock) return;
-	readValues(player, stats);
-	const snapshot: LeaderboardValues = { ...stats.Values };
-	let allSaved = true;
-	for (const definition of BOARD_DEFINITIONS) {
-		const score = toOrderedScore(snapshot[definition.Key]);
-		const [ok, err] = pcall(() => orderedStores[definition.Key].SetAsync(keyFor(player), score));
-		if (!ok) {
-			allSaved = false;
-			warn("[Leaderboards] Failed to save " + definition.Key + " for " + player.Name + ": " + tostring(err));
+function savePlayer(player: Player, stats = playerStats.get(player), deadline = math.huge): SaveResult {
+	if (isBlacklistedUserId(player.UserId) || !stats || !stats.Loaded || PlayerDataService.usingMock) return "Clean";
+	if (stats.Saving) return "Busy";
+	if (!acquireSaveSlot(deadline)) return "TimedOut";
+
+	stats.Saving = true;
+	let result: SaveResult = "Clean";
+	let revision = stats.Revision;
+	let shouldClearDirty = false;
+	try {
+		// Read again after acquiring the global slot: another request may have
+		// changed this player's data while this save waited in the queue.
+		readValues(player, stats);
+		if (!stats.Dirty) return "Clean";
+
+		revision = stats.Revision;
+		const snapshot: LeaderboardValues = { ...stats.Values };
+		let allSaved = true;
+		for (const definition of BOARD_DEFINITIONS) {
+			const score = toOrderedScore(snapshot[definition.Key]);
+			const [ok, err] = pcall(() => orderedStores[definition.Key].SetAsync(keyFor(player), score));
+			if (!ok) {
+				allSaved = false;
+				warn("[Leaderboards] Failed to save " + definition.Key + " for " + player.Name + ": " + tostring(err));
+			}
 		}
+
+		shouldClearDirty = allSaved;
+		result = allSaved ? "Saved" : "Failed";
+	} finally {
+		// A value may have changed while SetAsync yielded. Keep it dirty for a
+		// follow-up pass instead of losing that update.
+		readValues(player, stats);
+		if (shouldClearDirty && stats.Revision === revision) stats.Dirty = false;
+		stats.Saving = false;
+		stats.SaveFinished.fire();
+		releaseSaveSlot();
 	}
-	if (allSaved) stats.Dirty = false;
+	return result;
 }
 
 function formatBoardValue(key: BoardKey, score: number): string {
@@ -171,7 +254,14 @@ export const LeaderboardsService = {
 				playerStats.delete(player);
 				return;
 			}
-			playerStats.set(player, { Values: EMPTY_VALUES(), Dirty: false, Loaded: false });
+			playerStats.set(player, {
+				Values: EMPTY_VALUES(),
+				Dirty: false,
+				Loaded: false,
+				Revision: 0,
+				Saving: false,
+				SaveFinished: new Signal<[]>(),
+			});
 			loadPlayer(player);
 		}));
 		lifecycle.add(PlayerDataService.onChanged.connect((player, action) => {
@@ -207,7 +297,7 @@ export const LeaderboardsService = {
 		}
 		lifecycle.every(SAVE_INTERVAL, () => {
 			for (const [player, stats] of playerStats) {
-				if (stats.Loaded) lifecycle.spawn(() => savePlayer(player));
+				if (stats.Loaded && stats.Dirty) task.spawn(() => savePlayer(player, stats));
 			}
 		});
 		lifecycle.every(REFRESH_INTERVAL, () => {
@@ -217,17 +307,18 @@ export const LeaderboardsService = {
 
 		if (!closeHandlerBound) {
 			game.BindToClose(() => {
-				const playersToSave: Player[] = [];
-				for (const [player, stats] of playerStats) if (stats.Loaded && stats.Dirty) playersToSave.push(player);
-				let remaining = playersToSave.size();
-				for (const player of playersToSave) {
-					task.spawn(() => {
-						savePlayer(player);
-						remaining--;
-					});
+				const playersToSave: Array<{ Player: Player; Stats: PlayerStats }> = [];
+				for (const [player, stats] of playerStats) {
+					if (stats.Loaded && (stats.Dirty || stats.Saving)) playersToSave.push({ Player: player, Stats: stats });
 				}
+
+				// Save one player at a time. PlayerRemoving and periodic saves use the
+				// same lock, so shutdown cannot launch duplicate writes for one UserId.
 				const deadline = os.clock() + 25;
-				while (remaining > 0 && os.clock() < deadline) task.wait(0.1);
+				let remaining = 0;
+				for (const entry of playersToSave) {
+					if (!flushPlayer(entry.Player, entry.Stats, deadline)) remaining++;
+				}
 				if (remaining > 0) warn(`[Leaderboards] Shutdown save timed out with ${remaining} player(s) remaining.`);
 			});
 			closeHandlerBound = true;
@@ -236,18 +327,28 @@ export const LeaderboardsService = {
 
 	PlayerRemoving(player: Player) {
 		const stats = playerStats.get(player);
-		if (stats) {
-			readValues(player, stats);
-			stats.Dirty = true;
-			savePlayer(player);
+		if (!stats) return;
+
+		readValues(player, stats);
+		if (flushPlayer(player, stats, os.clock() + 25)) {
 			playerStats.delete(player);
+		} else {
+			warn("[Leaderboards] Could not fully save " + player.Name + " before leaving.");
 		}
 	},
 
 	Destroy() {
+		// Finish durable saves before disposing the timer scope. DataStore calls
+		// must not be cancelled halfway through by Connector cleanup.
+		const pending: Array<{ Player: Player; Stats: PlayerStats }> = [];
+		for (const [player, stats] of playerStats) pending.push({ Player: player, Stats: stats });
+		for (const entry of pending) {
+			if (!flushPlayer(entry.Player, entry.Stats, os.clock() + 25)) {
+				warn("[Leaderboards] Could not fully save " + entry.Player.Name + " during shutdown.");
+			}
+		}
 		lifecycle.dispose();
 		lifecycle = new Connector();
-		for (const [player] of playerStats) savePlayer(player);
 		playerStats.clear();
 	},
 } as ServiceModule;
