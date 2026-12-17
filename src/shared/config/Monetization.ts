@@ -104,12 +104,12 @@ export const GAME_PASSES: { readonly [K in GamePassId]: GamePassDef } = {
 };
 
 export const DEVELOPER_PRODUCTS: { readonly [K in ProductId]: ProductDef } = {
-	GemPack1: { Id: "GemPack1", ProductId: 0, Name: "Gem Pack 1", Description: "A small bundle of Gems.", BaseGems: 100 },
-	GemPack2: { Id: "GemPack2", ProductId: 0, Name: "Gem Pack 2", Description: "A bundle of Gems for your next upgrades.", BaseGems: 250 },
-	GemPack3: { Id: "GemPack3", ProductId: 0, Name: "Gem Pack 3", Description: "A medium bundle of Gems.", BaseGems: 600 },
-	GemPack4: { Id: "GemPack4", ProductId: 0, Name: "Gem Pack 4", Description: "A large bundle of Gems.", BaseGems: 1500 },
-	GemPack5: { Id: "GemPack5", ProductId: 0, Name: "Gem Pack 5", Description: "A major bundle of Gems.", BaseGems: 4000 },
-	GemPack6: { Id: "GemPack6", ProductId: 0, Name: "Gem Pack 6", Description: "The largest bundle of Gems.", BaseGems: 10000 },
+	GemPack1: { Id: "GemPack1", ProductId: 0, Name: "Starter Pack", Description: "A first boost of Gems for your next upgrades.", BaseGems: 100 },
+	GemPack2: { Id: "GemPack2", ProductId: 0, Name: "Extra Bundle", Description: "Extra Gems to unlock more of your Upgrade Tree.", BaseGems: 250 },
+	GemPack3: { Id: "GemPack3", ProductId: 0, Name: "Value Pack", Description: "A better-value bundle for growing your build.", BaseGems: 600 },
+	GemPack4: { Id: "GemPack4", ProductId: 0, Name: "Large Pack", Description: "A large reserve of Gems for major upgrades.", BaseGems: 1500 },
+	GemPack5: { Id: "GemPack5", ProductId: 0, Name: "Mega Bundle", Description: "A substantial Gem boost for long-term progression.", BaseGems: 4000 },
+	GemPack6: { Id: "GemPack6", ProductId: 0, Name: "Ultimate Vault", Description: "The biggest Gem bundle for your next milestones.", BaseGems: 10000 },
 	SkipQuest: { Id: "SkipQuest", ProductId: 0, Name: "Skip Quest", Description: "Complete one active quest and receive its normal reward." },
 };
 
