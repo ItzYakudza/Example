@@ -26,7 +26,7 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 		if (!typeIs(quests, "table")) return;
 		quests.Upgrades = typeIs(quests.Upgrades, "number") ? quests.Upgrades : 0;
 		quests.SpendGems = typeIs(quests.SpendGems, "number") ? quests.SpendGems : 0;
-		const claimed = typeIs(quests.Claimed, "table") ? quests.Claimed : {};
+		const claimed: Partial<PlayerData["Quests"]["Claimed"]> = typeIs(quests.Claimed, "table") ? quests.Claimed : {};
 		claimed.Upgrades = claimed.Upgrades === true;
 		claimed.SpendGems = claimed.SpendGems === true;
 		quests.Claimed = claimed as PlayerData["Quests"]["Claimed"];
@@ -46,7 +46,7 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 	},
 	[19]: (data) => {
 		const record = data as unknown as { Quests?: PlayerData["Quests"] };
-		if (!typeIs(record.Quests, "table")) record.Quests = { Day: 0, Clicks: 0, Eggs: 0, Rebirths: 0, Spins: 0, Crits: 0, Gems: 0, Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false } };
+		if (!typeIs(record.Quests, "table")) record.Quests = { Day: 0, Clicks: 0, Eggs: 0, Rebirths: 0, Spins: 0, Crits: 0, Gems: 0, Upgrades: 0, SpendGems: 0, Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false, Upgrades: false, SpendGems: false }, Tiers: { Clicks: 0, Eggs: 0, Rebirths: 0, Spins: 0, Crits: 0, Gems: 0, Upgrades: 0, SpendGems: 0 } };
 	},
 	[18]: (data) => {
 		data.Totals = { Clicks: 0, Gems: 0 };
