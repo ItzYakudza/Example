@@ -988,50 +988,39 @@ export function PetsPanel() {
 		cleanup(() => hint.Destroy());
 	}
 
-	const inactiveActionGradient = new ColorSequence(
-		Color3.fromRGB(151, 169, 197),
-		Color3.fromRGB(91, 111, 143),
-	);
-
-	function makeToolbarButton(
-		name: string,
-		icon: string,
-		title: string,
-		label: string,
-		active: () => boolean,
-		activeGradient: ColorSequence,
-		onClick: () => void,
-	) {
-		const button = FeatureButton({
-			name,
-			text: label,
-			icon,
-			iconSize: 17,
-			size: UDim2.fromOffset(78, 42),
-			textSize: 11,
-			textStrokeThickness: 1.5,
-			gradient: () => active() ? activeGradient : inactiveActionGradient,
-			outlineColor: OUTLINE,
-			outlineThickness: 2,
-			cornerRadius: 10,
-			lipHeight: 3,
-			hoverScale: 1.04,
-			pressScale: 0.93,
-			onClick,
+	function makeToolbarButton(name: string, icon: string, title: string, onClick: () => void) {
+		const button = create("TextButton")({
+			Name: name,
+			Size: UDim2.fromOffset(42, 42),
+			BackgroundTransparency: 1,
+			BorderSizePixel: 0,
+			Text: "",
+			AutoButtonColor: false,
+			Active: true,
+			Selectable: true,
+			0: create("ImageLabel")({
+				Name: "Icon",
+				Size: UDim2.fromOffset(30, 30),
+				Position: UDim2.fromScale(0.5, 0.5),
+				AnchorPoint: new Vector2(0.5, 0.5),
+				BackgroundTransparency: 1,
+				Image: icon,
+				ScaleType: Enum.ScaleType.Fit,
+			}),
 		});
+		cleanup(button.Activated.Connect(onClick));
 		bindToolbarHint(button, title);
 		return button;
 	}
 
 	const toolbar = create("Frame")({
 		Name: "PetToolbar",
-		Size: UDim2.fromOffset(274, 52),
-		Position: UDim2.fromOffset(0, 8),
-		BackgroundColor3: Color3.fromRGB(239, 244, 253),
+		Size: UDim2.fromOffset(274, 48),
+		Position: UDim2.fromOffset(0, 9),
+		BackgroundColor3: WHITE,
 		BorderSizePixel: 0,
-		ZIndex: 1,
-		0: create("UICorner")({ CornerRadius: new UDim(0, 15) }),
-		1: create("UIStroke")({ Color: Color3.fromRGB(30, 43, 65), Thickness: 2.5, LineJoinMode: Enum.LineJoinMode.Bevel }),
+		0: create("UICorner")({ CornerRadius: new UDim(0, 24) }),
+		1: create("UIStroke")({ Color: BLACK, Thickness: 3 }),
 		2: create("UIPadding")({
 			PaddingLeft: new UDim(0, 8),
 			PaddingRight: new UDim(0, 8),
@@ -1042,9 +1031,9 @@ export function PetsPanel() {
 			VerticalAlignment: Enum.VerticalAlignment.Center,
 			Padding: new UDim(0, 5),
 		}),
-		4: makeToolbarButton("ToggleLocking", Assets.lock, "Toggle Locking", "LOCK", () => actionMode() === "Lock", Theme.gradients.blue, () => switchMode("Lock")),
-		5: makeToolbarButton("ToggleGridMode", Assets.equipPets, "Toggle Grid Mode", "GRID", () => gridMode(), Theme.gradients.blue, () => gridMode(!gridMode())),
-		7: makeToolbarButton("BulkDelete", Assets.petDelete, "Delete Pets", "DELETE", () => actionMode() === "Delete", Theme.gradients.red, () => {
+		4: makeToolbarButton("ToggleLocking", Assets.lock, "Toggle Locking", () => switchMode("Lock")),
+		5: makeToolbarButton("ToggleGridMode", Assets.equipPets, "Toggle Grid Mode", () => gridMode(!gridMode())),
+		7: makeToolbarButton("BulkDelete", Assets.petDelete, "Delete Pets", () => {
 			if (actionMode() !== "Delete") switchMode("Delete");
 			else {
 				const ids = checkedIds();
