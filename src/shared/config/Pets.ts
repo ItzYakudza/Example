@@ -30,6 +30,7 @@ export const PETS: PetDefinition[] = [
 	{ Id: "Comet", Name: "Comet", Rarity: "Rare", Multiplier: 2.2, Movement: "Flying" },
 	{ Id: "UFO", Name: "UFO", Rarity: "Epic", Multiplier: 3, Movement: "Flying" },
 	{ Id: "GalaxyDragon", Name: "Galaxy Dragon", Rarity: "Legendary", Multiplier: 5, Movement: "Flying" },
+	{ Id: "IntergalacticDragon", Name: "Intergalactic Dragon", Rarity: "Legendary", Multiplier: 6, Movement: "Flying" },
 ];
 
 const PETS_BY_ID = new Map<string, PetDefinition>();
@@ -165,8 +166,8 @@ export const EGGS: EggDefinition[] = [
 	},
 	{
 		Id: "Cosmic", Name: "Cosmic Egg", Price: 25000, Color: Color3.fromRGB(155, 95, 225),
-		Pets: ["Alien", "Moon Cat", "Comet", "UFO", "Galaxy Dragon"],
-		Weights: { Alien: 45, "Moon Cat": 30, Comet: 17, UFO: 7, "Galaxy Dragon": 1 },
+		Pets: ["Alien", "Moon Cat", "Comet", "UFO", "Galaxy Dragon", "Intergalactic Dragon"],
+		Weights: { Alien: 45, "Moon Cat": 30, Comet: 17, UFO: 7, "Galaxy Dragon": 1, "Intergalactic Dragon": 0.5 },
 	},
 ];
 
