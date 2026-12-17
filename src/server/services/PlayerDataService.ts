@@ -117,6 +117,11 @@ export const PlayerDataService: ServiceModule & {
 			if (!data) return;
 			this.set(player, ["Settings", "KeepRarity"], keepRarity);
 		});
+		Network.onServer("SetHidePets", (player, hidePets) => {
+			const data = this.getData(player);
+			if (!data) return;
+			this.set(player, ["Settings", "HidePets"], hidePets);
+		});
 		Network.onServerInvoke("GetPlayerData", (player, userId) => {
 			// Clients may only request their own profile; never expose another player's full PlayerData.
 			if (userId !== player.UserId) return undefined;
