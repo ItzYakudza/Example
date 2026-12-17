@@ -2,6 +2,7 @@ import { cleanup, create, source } from "@rbxts/vide";
 import { Connector } from "shared/Connector";
 import { QuestController } from "client/controllers/QuestController";
 import { SimButton } from "client/ui/components/SimButton";
+import { ProgressBar } from "client/ui/components/ProgressBar";
 import { Window } from "client/ui/components/Window";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
@@ -57,32 +58,14 @@ function QuestCard(
 			FontFace: Theme.fonts.regular,
 			TextColor3: Color3.fromRGB(220, 225, 245),
 		}),
-		[5]: create("Frame")({
-			Name: "ProgressTrack",
-			Size: new UDim2(1, -220, 0, 18),
-			Position: UDim2.fromOffset(20, 88),
-			BackgroundColor3: Color3.fromRGB(22, 26, 52),
-			BorderSizePixel: 0,
-			[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-			[1]: create("Frame")({
-				Name: "Fill",
-				Size: () => new UDim2(current() / quest.Target, 0, 1, 0),
-				BackgroundColor3: Color3.fromRGB(85, 220, 125),
-				BorderSizePixel: 0,
-				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[1]: create("UIGradient")({ Color: Theme.gradients.green, Rotation: 90 }),
-			}),
-		}),
-		[6]: create("TextLabel")({
-			Name: "Progress",
-			Size: UDim2.fromOffset(180, 24),
-			Position: UDim2.fromOffset(20, 106),
-			BackgroundTransparency: 1,
-			Text: () => `${formatCompact(current())} / ${formatCompact(quest.Target)}`,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			TextSize: 17,
-			FontFace: Theme.fonts.bold,
-			TextColor3: Color3.fromRGB(255, 255, 255),
+		[5]: ProgressBar({
+			fraction: () => current() / quest.Target,
+			top: () => Color3.fromRGB(190, 255, 150),
+			bottom: () => Color3.fromRGB(55, 190, 85),
+			text: () => `${formatCompact(current())} / ${formatCompact(quest.Target)}`,
+			textSize: 17,
+			size: new UDim2(1, -220, 0, 28),
+			position: UDim2.fromOffset(20, 90),
 		}),
 		[7]: create("ImageLabel")({
 			Name: "RewardIcon",
@@ -123,7 +106,7 @@ function QuestCard(
 	});
 }
 
-/** Three daily tasks. Progress and rewards are validated and persisted by the server. */
+/** Daily tasks. Progress and rewards are validated and persisted by the server. */
 export function QuestsPanel() {
 	const lifecycle = new Connector();
 	cleanup(() => lifecycle.dispose());
