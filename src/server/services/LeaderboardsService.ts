@@ -199,8 +199,10 @@ export const LeaderboardsService = {
 			if (existing && existing.IsA("Part")) part = existing;
 			else part = createBoard(definition, i, origin);
 			if (part.Parent !== boardsFolder) part.Parent = boardsFolder;
+			// These board parts are reserved for the leaderboard display.
+			// Clear stale copies from previous Studio runs before the client mounts one.
 			for (const child of part.GetChildren()) {
-				if (child.IsA("SurfaceGui") && child.Name === "LeaderboardSurface") child.Destroy();
+				if (child.IsA("SurfaceGui")) child.Destroy();
 			}
 		}
 		lifecycle.every(SAVE_INTERVAL, () => {
