@@ -29,9 +29,11 @@ const WHITE = Color3.fromRGB(255, 255, 255);
 const BLACK = Color3.fromRGB(0, 0, 0);
 
 const GOLD_GRADIENT = new ColorSequence([
-	new ColorSequenceKeypoint(0, Color3.fromRGB(255, 250, 190)),
-	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 218, 105)),
-	new ColorSequenceKeypoint(1, Color3.fromRGB(235, 155, 45)),
+	new ColorSequenceKeypoint(0, Color3.fromRGB(255, 238, 170)),
+	new ColorSequenceKeypoint(0.22, Color3.fromRGB(218, 139, 38)),
+	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 248, 205)),
+	new ColorSequenceKeypoint(0.78, Color3.fromRGB(196, 105, 24)),
+	new ColorSequenceKeypoint(1, Color3.fromRGB(255, 211, 105)),
 ]);
 
 const PET_CARD = {
@@ -797,7 +799,7 @@ export function PetsPanel() {
 
 			tooltip.AddBlock("Title", def?.Name ?? "Unknown", { textSize: 30, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
 			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 2.5, strokeColor: Color3.fromRGB(0, 0, 0), textColor: WHITE, gradient: rarityGradient() });
-			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: WHITE, strokeThickness: 2.5, strokeColor: BLACK, rainbow: variant === "Rainbow", gradient: variant === "Gold" ? GOLD_GRADIENT : undefined });
+			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: WHITE, strokeThickness: 2.5, strokeColor: BLACK, rainbow: variant === "Rainbow", gradient: variant === "Gold" ? GOLD_GRADIENT : undefined, textShine: variant === "Gold" });
 			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: WHITE, strokeThickness: 2.5, gradient: SHINY_GRADIENT, textShine: current?.Shiny === true, shineAnimation: current?.Shiny === true });
 			tooltip.AddBlock("Div");
 			tooltip.AddIconTextBlock("Power", "", Assets.baseCurrency, { textSize: 21, textColor: WHITE, strokeThickness: 2.1, font: Enum.Font.FredokaOne, gradient: CLICKS_TEXT_GRADIENT, iconSize: 25, iconSide: "Left" });
