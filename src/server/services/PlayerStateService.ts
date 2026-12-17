@@ -1,5 +1,6 @@
 // server/services/PlayerStateService.ts
 import { DEFAULT_PLAYER_STATE, PlayerState } from "shared/data/PlayerState";
+import { GroupService } from "@rbxts/services";
 import { AUTO_HATCH_GROUP_ID } from "shared/config/Monetization";
 import { Network } from "shared/network/Network";
 import { StateAction } from "shared/network/Actions";
@@ -33,11 +34,23 @@ export const PlayerStateService: ServiceModule & {
 				return;
 			}
 
-			const [checked, isMember] = pcall(() => player.IsInGroupAsync(AUTO_HATCH_GROUP_ID));
+			// Use the server's group list instead of Player:IsInGroupAsync: its per-peer
+			// cache can remain stale after the client joins through PromptJoinAsync.
+			const [checked, groups] = pcall(() =>
+				(GroupService as unknown as { GetGroupsAsync(userId: User): Array<{ Id: number }> })
+					.GetGroupsAsync(player.UserId as unknown as User),
+			);
 			if (!checked) {
 				this.set(player, "AutoOpen", false);
 				Network.fireClient("AutoHatchAccessResult", player, false, false, "Could not verify group membership. Please try again.");
 				return;
+			}
+			let isMember = false;
+			for (const group of groups) {
+				if (group.Id === AUTO_HATCH_GROUP_ID) {
+					isMember = true;
+					break;
+				}
 			}
 			if (!isMember) {
 				this.set(player, "AutoOpen", false);
