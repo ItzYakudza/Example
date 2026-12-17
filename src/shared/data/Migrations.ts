@@ -12,6 +12,10 @@ function stackKey(pet: Pick<PetRecord, "PetId" | "Variant" | "Shiny">): string {
 
 /** migrations[n] converts schema n to n + 1. */
 const migrations: Record<number, (data: PlayerData) => void> = {
+	[23]: (data) => {
+		const settings = data.Settings as PlayerData["Settings"] & { HidePets?: string };
+		settings.HidePets = settings.HidePets === "Others" || settings.HidePets === "All" ? settings.HidePets : DEFAULT_PLAYER_SETTINGS.HidePets;
+	},
 	[22]: (data) => {
 		const quests = data.Quests as PlayerData["Quests"] & { Tiers?: Partial<PlayerData["Quests"]["Tiers"]> };
 		const tiers: Partial<PlayerData["Quests"]["Tiers"]> = typeIs(quests.Tiers, "table") ? quests.Tiers : {};
