@@ -96,11 +96,12 @@ function applyUpdates(data: PetExistData, updates: Array<[string, PendingPetUpda
 
 function flushPendingUpdates(): boolean {
 	if (flushRunning) return true;
-	flushRunning = true;
 
 	const batch: Array<[string, PendingPetUpdate]> = [];
 	for (const entry of pendingUpdates) batch.push(entry);
+	if (batch.size() === 0) return true;
 
+	flushRunning = true;
 	let succeeded = false;
 	for (let attempt = 0; attempt < 3; attempt++) {
 		const [ok, result] = pcall(() => STORE.UpdateAsync(STORE_KEY, current => {
