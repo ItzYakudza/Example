@@ -4,6 +4,7 @@
 import { clickPowerMultiplier, gemMultiplier } from "shared/config/Upgrades";
 import { equippedPetMultiplier } from "shared/config/Pets";
 import type { PetLike } from "shared/config/Pets";
+import { VIP_CLICK_MULTIPLIER, VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 
 export const REBIRTH_BASE_CLICKS = 250;
 export const REBIRTH_LINEAR_COST = 100;
@@ -43,7 +44,7 @@ export function rebirthBatchCost(rebirths: number, count: number): number {
 }
 
 /** Sum logarithmic rebirth rewards in O(log(rebirths + count)) by reward tier. */
-export function rebirthBatchGems(rebirths: number, count: number, gemBoostLevel = 0): number {
+export function rebirthBatchGems(rebirths: number, count: number, gemBoostLevel = 0, vip = false): number {
  if (count <= 0) return 0;
  const first = rebirths;
  const last = rebirths + count - 1;
@@ -58,7 +59,7 @@ export function rebirthBatchGems(rebirths: number, count: number, gemBoostLevel 
   if (overlapEnd >= overlapStart) baseGems += (7 + tier) * (overlapEnd - overlapStart + 1);
   tier++;
  }
- return math.floor(baseGems * gemMultiplier(gemBoostLevel));
+ return math.floor(baseGems * gemMultiplier(gemBoostLevel) * (vip ? VIP_GEM_MULTIPLIER : 1));
 }
 
 /** Rebirth-only scaling grows quickly for the first 100 rebirths, then at a gentler rate. */
@@ -78,12 +79,12 @@ export function clickMultiplier(
 }
 
 /** Base click value without pets, retained for systems that need the base amount. */
-export function clickAmount(rebirths: number, clickPowerLevel = 0): number {
- return rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel);
+export function clickAmount(rebirths: number, clickPowerLevel = 0, vip = false): number {
+ return rebirthClickMultiplier(rebirths) * clickPowerMultiplier(clickPowerLevel) * (vip ? VIP_CLICK_MULTIPLIER : 1);
 }
 
 /** Daily and Spin click bursts use the same shared click formula, including equipped pets. */
-export function rewardClickAmount(rebirths: number, clickPowerLevel: number, pets: PetLike[]): number {
- return clickMultiplier(rebirths, clickPowerLevel, pets);
+export function rewardClickAmount(rebirths: number, clickPowerLevel: number, pets: PetLike[], vip = false): number {
+ return clickMultiplier(rebirths, clickPowerLevel, pets, vip);
 }
 
