@@ -536,7 +536,7 @@ test("monetization contains only current passes and products with server-owned r
  }
  assert.match(monetization, /BaseGems: 100/);
  assert.match(monetization, /BaseGems: 10000/);
- assert.match(monetization, /Math\.sqrt\(safeRebirths\)/);
+ assert.match(monetization, /math\.sqrt\(safeRebirths\)/);
  assert.match(purchase, /getGemPackAmount\(productKey as ProductId, data\.Rebirths\)/);
  assert.match(shop, /getGemPackAmount\(id, rebirths\(\) \?\? 0\)/);
  assert.match(shop, /Skip Quest/);
