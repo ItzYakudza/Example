@@ -506,3 +506,21 @@ test("daily quests use the shared ProgressBar and cover eight server-tracked act
   assert.match(service, new RegExp(`"${id}"`));
  }
 });
+
+
+test("quest categories advance through permanent increasingly difficult tiers", () => {
+ const definitions = read("src/shared/config/Quests.ts");
+ const service = read("src/server/services/QuestService.ts");
+ const data = read("src/shared/data/PlayerData.ts");
+ const migration = read("src/shared/data/Migrations.ts");
+ const panel = read("src/client/ui/screens/QuestsPanel.ts");
+ assert.match(definitions, /math\.pow\(1\.55, safeTier\)/);
+ assert.match(definitions, /math\.pow\(1\.32, safeTier\)/);
+ assert.match(service, /Tiers: \{ \.\.\.progress\.Tiers, \[definition\.Id\]: progress\.Tiers\[definition\.Id\] \+ 1 \}/);
+ assert.match(service, /\[definition\.Id\]: 0/);
+ assert.match(service, /Quest chains are permanent progression/);
+ assert.match(data, /Tiers: \{ Clicks: number/);
+ assert.match(migration, /\[22\]: \(data\)/);
+ assert.match(panel, /getQuestDefinition\(quest\.Id, progress\(\)\?\.Tiers\[quest\.Id\] \?\? 0\)/);
+ assert.doesNotMatch(service, /currentDay\(\)|emptyProgress\(/);
+});
