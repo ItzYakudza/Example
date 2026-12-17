@@ -479,7 +479,7 @@ function buildHolder(style: OverlayStyle): { holder: Frame; blocks: Frame; scale
 		Interactable: false,
 		Selectable: false,
 		Visible: false,
-		ZIndex: 2,
+		ZIndex: 3,
 	});
 	shineClip.Parent = surface;
 
@@ -873,7 +873,6 @@ export class OverlayObject {
 		this.stopDividerRefreshFrame?.();
 		this.stopDividerRefreshFrame = undefined;
 		this.shineEffect = undefined;
-		this.shineClip = undefined;
 		this.Template?.Destroy();
 
 		this.Template = undefined;
@@ -1035,7 +1034,8 @@ export class OverlayObject {
 			this.ready = true;
 			if (this.entries.some(entry => entry.options?.shineAnimation === true) && !this.shineEffect && this.shineClip) {
 				const shine = ShineEffect({ duration: 1.35, delay: 0.1 });
-				shine.ZIndex = 2;
+				// Blocks are at ZIndex 2; render the semi-transparent sweep above them.
+				shine.ZIndex = 4;
 				shine.Active = false;
 				shine.Interactable = false;
 				shine.Selectable = false;
