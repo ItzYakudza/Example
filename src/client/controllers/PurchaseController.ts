@@ -1,9 +1,9 @@
 // client/controllers/PurchaseController.ts
-import { MarketplaceService, Players } from "@rbxts/services";
+import { GroupService, MarketplaceService, Players } from "@rbxts/services";
 import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { PlayerDataController } from "client/controllers/PlayerDataController";
-import { GAME_PASSES, DEVELOPER_PRODUCTS, GamePassId, ProductId } from "shared/config/Monetization";
+import { AUTO_HATCH_GROUP_ID, GAME_PASSES, DEVELOPER_PRODUCTS, GamePassId, ProductId } from "shared/config/Monetization";
 
 let lifecycle = new Connector();
 
@@ -35,6 +35,7 @@ function getIconImage(assetId: number, infoType: Enum.InfoType, customImage: str
 
 export const PurchaseController: ServiceModule & {
  promptGamePass(id: GamePassId): void;
+ promptAutoHatchGroup(onPromptFinished?: () => void): void;
  promptProduct(id: ProductId): void;
  getGamePassPrice(id: GamePassId, callback: (price: number | undefined) => void): void;
  getProductPrice(id: ProductId, callback: (price: number | undefined) => void): void;
@@ -50,6 +51,19 @@ export const PurchaseController: ServiceModule & {
  Destroy() {
   lifecycle.dispose();
   lifecycle = new Connector();
+ },
+
+
+ promptAutoHatchGroup(onPromptFinished?: () => void) {
+  if (AUTO_HATCH_GROUP_ID <= 0) {
+   warn("[Purchase] Auto Hatch group is not configured. Set AUTO_HATCH_GROUP_ID for this experience.");
+   return;
+  }
+  lifecycle.spawn(() => {
+   const [ok, result] = pcall(() => GroupService.PromptJoinAsync(AUTO_HATCH_GROUP_ID));
+   if (!ok) warn("[Purchase] Could not open the Roblox group join prompt: " + tostring(result));
+   onPromptFinished?.();
+  });
  },
 
  promptGamePass(id: GamePassId) {
