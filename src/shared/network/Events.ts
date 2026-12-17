@@ -4,6 +4,7 @@ import { isGraphicsMode } from "shared/config/Settings";
 import type { GraphicsMode, KeepRarity } from "shared/config/Settings";
 import type { PetVariant } from "shared/config/Pets";
 import type { LeaderboardKey } from "shared/config/Leaderboards";
+import { isGamePassId } from "shared/config/Monetization";
 import type { GamePassId } from "shared/config/Monetization";
 import type { AdminStat } from "shared/config/PlayerStats";
 import { isRebirthOption } from "shared/config/Economy";
@@ -31,6 +32,7 @@ export interface ClientEvents {
 	PetHatchResult: [success: boolean, message: string, pets: PetRecord[], eggId: string, requestToken: number];
 	PetNotice: [message: string];
 	ShopPurchaseResult: [success: boolean, message: string];
+	AutoHatchAccessResult: [allowed: boolean, shouldPrompt: boolean, message: string];
 	Announce: [adminName: string, message: string];
 	LeaderboardsUpdate: [key: LeaderboardKey, entries: LeaderboardEntry[]];
 }
@@ -48,8 +50,7 @@ export interface ServerEvents {
 	SetSoundSettings: [enabled: boolean, sfxVolume: number, musicVolume: number];
 	SetKeepRarity: [rarity: KeepRarity];
 	SetGraphicsMode: [mode: GraphicsMode];
-	HatchPets: [eggId: string, choice: number, requestToken: number];
-	BuyGemEgg: [offerId: string];
+	HatchPets: [eggId: string, choice: number, requestToken: number, automatic: boolean];
 	SetPetEquipped: [petInstanceId: string, equipped: boolean];
 	SetPetLocked: [petInstanceId: string, locked: boolean];
 	SetPetStackLocked: [stackId: string, locked: boolean];
@@ -85,8 +86,8 @@ export interface Functions {
 	AdminAnnounce: FunctionDef<[message: string], AdminResult | undefined>;
 }
 
-export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, Announce: true, LeaderboardsUpdate: true };
-export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoOpen: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, SetGraphicsMode: true, HatchPets: true, BuyGemEgg: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
+export const CLIENT_EVENTS: { readonly [K in keyof ClientEvents]: true } = { DataUpdate: true, StateUpdate: true, CritClick: true, ClickPopup: true, PetNotice: true, PetHatchResult: true, PetVisualsUpdate: true, ShopPurchaseResult: true, AutoHatchAccessResult: true, Announce: true, LeaderboardsUpdate: true };
+export const SERVER_EVENTS: { readonly [K in keyof ServerEvents]: true } = { CompleteTutorial: true, Click: true, Rebirth: true, BuyUpgrade: true, UnlockUpgradeCategory: true, SetAuto: true, SetAutoOpen: true, SetAutoRebirth: true, SetAutoRebirthCount: true, SetSoundSettings: true, SetKeepRarity: true, SetGraphicsMode: true, HatchPets: true, SetPetEquipped: true, SetPetLocked: true, SetPetStackLocked: true, DeletePets: true, DeleteUnequippedPets: true, EquipBestPets: true, UnequipAllPets: true };
 export const FUNCTIONS: { readonly [K in keyof Functions]: true } = { RequestDataSnapshot: true, GetLeaderboards: true, GetPlayerData: true, RequestPetVisuals: true, GetPetExist: true, RedeemCode: true, Spin: true, ClaimDaily: true, ClaimQuest: true, SearchAdminPlayers: true, AdminSetStat: true, AdminResetData: true, AdminGrantGamePass: true, AdminKick: true, AdminBan: true, AdminUnban: true, AdminAnnounce: true };
 
 type Validator<A extends unknown[]> = (args: unknown[]) => args is A;
@@ -109,8 +110,7 @@ export const SERVER_EVENT_VALIDATORS: { readonly [K in keyof ServerEvents]: Vali
 		(a[0] === "All" || PET_RARITY_ORDER.includes(a[0] as (typeof PET_RARITY_ORDER)[number])),
 	SetGraphicsMode: (a): a is [GraphicsMode] => a.size() === 1 && isGraphicsMode(a[0]),
 	Rebirth: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && isRebirthOption(a[0]),
-	HatchPets: (a): a is [string, number, number] => a.size() === 3 && typeIs(a[0], "string") && getEgg(a[0]) !== undefined && typeIs(a[1], "number") && isHatchChoice(a[1]) && typeIs(a[2], "number") && a[2] > 0 && a[2] < math.huge && math.floor(a[2]) === a[2],
-	BuyGemEgg: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
+	HatchPets: (a): a is [string, number, number, boolean] => a.size() === 4 && typeIs(a[0], "string") && getEgg(a[0]) !== undefined && typeIs(a[1], "number") && isHatchChoice(a[1]) && typeIs(a[2], "number") && a[2] > 0 && a[2] < math.huge && math.floor(a[2]) === a[2] && typeIs(a[3], "boolean"),
 	SetPetEquipped: (a): a is [string, boolean] => a.size() === 2 && typeIs(a[0], "string") && a[0].size() <= 64 && typeIs(a[1], "boolean"),
 	SetPetLocked: (a): a is [string, boolean] => a.size() === 2 && typeIs(a[0], "string") && a[0].size() <= 64 && typeIs(a[1], "boolean"),
 	SetPetStackLocked: (a): a is [string, boolean] => a.size() === 2 && typeIs(a[0], "string") && a[0].size() <= 128 && typeIs(a[1], "boolean"),
@@ -137,7 +137,7 @@ export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<F
 	SearchAdminPlayers: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
 	AdminSetStat: (a): a is [number, AdminStat, number] => a.size() === 3 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0] && (a[1] === "Clicks" || a[1] === "Rebirths" || a[1] === "Gems") && typeIs(a[2], "number") && a[2] === a[2] && a[2] >= 0 && a[2] < math.huge && math.floor(a[2]) === a[2],
 	AdminResetData: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0],
-	AdminGrantGamePass: (a): a is [number, AdminGamePass] => a.size() === 2 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0] && a[1] === "AutoRebirth",
+	AdminGrantGamePass: (a): a is [number, AdminGamePass] => a.size() === 2 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0] && isGamePassId(a[1] as string),
 	AdminKick: (a): a is [number, string] => a.size() === 2 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0] && typeIs(a[1], "string") && (a[1] as string).size() <= 160,
 	AdminBan: (a): a is [number, string] => a.size() === 2 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0] && typeIs(a[1], "string") && (a[1] as string).size() <= 160,
 	AdminUnban: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0],
@@ -177,7 +177,6 @@ export const RATE_LIMITS: { readonly [K in keyof ServerEvents | keyof Functions]
 	RequestPetVisuals: { PerSecond: 1, Burst: 3 },
 	GetPetExist: { PerSecond: 8, Burst: 16 },
 	HatchPets: { PerSecond: 2, Burst: 4 },
-	BuyGemEgg: { PerSecond: 1, Burst: 2 },
 	SetPetEquipped: { PerSecond: 5, Burst: 10 },
 	SetPetLocked: { PerSecond: 5, Burst: 10 },
 	SetPetStackLocked: { PerSecond: 5, Burst: 10 },
