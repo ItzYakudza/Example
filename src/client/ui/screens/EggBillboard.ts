@@ -34,10 +34,13 @@ export interface EggBillboardProps {
 }
 
 function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
+	const compact = egg.Pets.size() > 5;
+	const itemWidth = compact ? 62 : 72;
+	const imageWidth = compact ? 60 : 70;
 	const visual = pet.Icon
 		? create("ImageLabel")({
 			Name: pet.Id + "Icon",
-			Size: UDim2.fromOffset(70, 72),
+			Size: UDim2.fromOffset(imageWidth, 72),
 			Position: UDim2.fromOffset(1, 0),
 			BackgroundTransparency: 1,
 			Image: pet.Icon,
@@ -45,7 +48,7 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 		})
 		: PetViewport({
 			name: pet.Id + "Preview",
-			size: UDim2.fromOffset(70, 72),
+			size: UDim2.fromOffset(imageWidth, 72),
 			position: UDim2.fromOffset(1, 0),
 			backgroundColor: Color3.fromRGB(255, 255, 255),
 			cornerRadius: 8,
@@ -53,14 +56,14 @@ function PetChanceItem(egg: EggDefinition, pet: PetDefinition) {
 
 	const item = create("Frame")({
 		Name: pet.Id,
-		Size: UDim2.fromOffset(72, 100),
+		Size: UDim2.fromOffset(itemWidth, 100),
 		BackgroundTransparency: 1,
 		Active: true,
 		LayoutOrder: egg.Pets.indexOf(pet.Name),
 		[0]: visual,
 		[1]: create("TextLabel")({
 			Name: "Chance",
-			Size: UDim2.fromOffset(72, 24),
+			Size: UDim2.fromOffset(itemWidth, 24),
 			Position: UDim2.fromOffset(0, 74),
 			BackgroundTransparency: 1,
 			Text: string.format("%.1f", getPetChance(egg, pet.Id)) + "%",
@@ -196,10 +199,10 @@ export function EggWorldBillboard(props: EggBillboardProps) {
 					PaddingRight: new UDim(0, 7),
 				}),
 				[3]: create("UIGridLayout")({
-					CellSize: UDim2.fromOffset(72, 100),
-					CellPadding: UDim2.fromOffset(6, 0),
+					CellSize: () => (props.egg()?.Pets.size() ?? 0) > 5 ? UDim2.fromOffset(62, 100) : UDim2.fromOffset(72, 100),
+					CellPadding: () => (props.egg()?.Pets.size() ?? 0) > 5 ? UDim2.fromOffset(4, 0) : UDim2.fromOffset(6, 0),
 					FillDirection: Enum.FillDirection.Horizontal,
-					FillDirectionMaxCells: 5,
+					FillDirectionMaxCells: 6,
 					HorizontalAlignment: Enum.HorizontalAlignment.Center,
 					VerticalAlignment: Enum.VerticalAlignment.Center,
 					SortOrder: Enum.SortOrder.LayoutOrder,
