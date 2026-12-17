@@ -51,9 +51,15 @@ export const DEVELOPER_PRODUCT_IDS: readonly ProductId[] = [
 	"SkipQuest",
 ];
 
-/** For group-owned experiences, the group that owns the game is the Auto Hatch group. */
-export const AUTO_HATCH_GROUP_ID =
-	game.CreatorType === Enum.CreatorType.Group ? game.CreatorId : 0;
+/** Set this when Auto Hatch should use a community group different from the experience owner. */
+export const AUTO_HATCH_GROUP_ID_OVERRIDE = 0;
+
+/** For group-owned experiences, the owner group is used unless an explicit group override is configured. */
+export const AUTO_HATCH_GROUP_ID = AUTO_HATCH_GROUP_ID_OVERRIDE > 0
+	? AUTO_HATCH_GROUP_ID_OVERRIDE
+	: game.CreatorType === Enum.CreatorType.Group
+		? game.CreatorId
+		: 0;
 
 export const VIP_CLICK_MULTIPLIER = 1.1;
 export const VIP_GEM_MULTIPLIER = 1.1;
