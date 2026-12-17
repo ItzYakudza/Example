@@ -10,13 +10,13 @@ export interface DailyReward {
 
 /** Награды по дням цикла (индекс 0 = первый день). Седьмой день: джекпот. */
 export const DAILY_REWARDS: readonly DailyReward[] = [
-	{ Gems: 10 },
-	{ ClickBurst: 400 },
-	{ Gems: 20 },
-	{ ClickBurst: 1500 },
-	{ Gems: 40 },
-	{ ClickBurst: 5000 },
-	{ Gems: 100, ClickBurst: 15000 },
+	{ Gems: 15 },
+	{ ClickBurst: 500 },
+	{ Gems: 25 },
+	{ ClickBurst: 2000 },
+	{ Gems: 50 },
+	{ ClickBurst: 6500 },
+	{ Gems: 125, ClickBurst: 20000 },
 ];
 
 /** Награду можно забирать раз в столько секунд (20 часов: можно чуть раньше вчерашнего времени). */
