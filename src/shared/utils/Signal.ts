@@ -82,6 +82,15 @@ export class Signal<A extends unknown[] = []> {
 		return result;
 	}
 
+	/** Invoke listeners sequentially and wait for each one to finish. Intended for ordered shutdown hooks. */
+	fireSync(...args: A) {
+		for (const listener of [...this.listeners]) {
+			if (!this.listeners.has(listener)) continue;
+			const [success, message] = pcall(listener, ...args);
+			if (!success) warn(`[Signal] Synchronous listener failed: ${message}`);
+		}
+	}
+
 	/** Cancel all listeners and any callbacks they have already scheduled. */
 	clear() {
 		for (const [, threads] of this.running) {
