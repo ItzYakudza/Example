@@ -81,7 +81,7 @@ export function equippedPetLimit(level: number): number {
 export function petInventoryLimit(level: number): number {
 	return math.min(BASE_PET_INVENTORY + math.max(0, math.floor(level)) * PET_STORAGE_PER_UPGRADE, MAX_PET_INVENTORY);
 }
-export const EGG_INTERACTION_DISTANCE = 11;
+export const EGG_INTERACTION_DISTANCE = 7.5;
 export const EGG_WORLD_LAYOUT = {
 	Size: new Vector3(3.1, 4.4, 3.1),
 	HorizontalSpacing: 7,
