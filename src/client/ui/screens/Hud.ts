@@ -13,6 +13,8 @@ import { useClock } from "client/ui/utils/clock";
 import { Players } from "@rbxts/services";
 import { isPrivilegedUser } from "shared/config/Admins";
 import { clickAreaPosition, CLICK_AREA_WIDTH, CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET } from "client/ui/utils/ClickAreaPosition";
+import type { QuestProgress } from "shared/data/PlayerData";
+import { DAILY_QUESTS } from "shared/config/Quests";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[], horizontal = false) {
 	const kids: Record<number, Instance> = {
@@ -49,6 +51,16 @@ export function Hud() {
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 	const gems = PlayerDataStore.get<number>(["Gems"]);
 	const upgrades = PlayerDataStore.get<UpgradeProgress>(["Upgrades"]);
+	const quests = PlayerDataStore.get<QuestProgress>(["Quests"]);
+	const claimableQuestCount = () => {
+		const progress = quests();
+		if (!progress) return 0;
+		let count = 0;
+		for (const quest of DAILY_QUESTS) {
+			if (progress[quest.Id] >= quest.Target && !progress.Claimed[quest.Id]) count++;
+		}
+		return count;
+	};
 
 	const nextFreeSpin = PlayerDataStore.get<number>(["NextFreeSpin"]);
 	const dailyStreak = PlayerDataStore.get<number>(["DailyStreak"]);
@@ -100,7 +112,8 @@ export function Hud() {
 				image: Assets.quests,
 				label: "Quests",
 				layoutOrder: 4,
-				onClick: () => {},
+				badgeCount: claimableQuestCount,
+				onClick: () => UiStore.toggle("quests"),
 			}),
 			IconButton({
 				name: "StatsButton",
