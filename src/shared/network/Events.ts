@@ -133,7 +133,7 @@ export const FUNCTION_VALIDATORS: { readonly [K in keyof Functions]: Validator<F
 	GetPetExist: (a): a is [string, PetVariant, boolean] => a.size() === 3 && typeIs(a[0], "string") && (a[0] as string).size() <= 64 && (a[1] === "Normal" || a[1] === "Gold" || a[1] === "Rainbow") && typeIs(a[2], "boolean"),
 	Spin: (a): a is [] => a.size() === 0,
 	ClaimDaily: (a): a is [] => a.size() === 0,
-	ClaimQuest: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] === "Clicks" || a[0] === "Eggs" || a[0] === "Rebirths"),
+	ClaimQuest: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] === "Clicks" || a[0] === "Eggs" || a[0] === "Rebirths" || a[0] === "Spins" || a[0] === "Crits" || a[0] === "Gems"),
 	SearchAdminPlayers: (a): a is [string] => a.size() === 1 && typeIs(a[0], "string") && (a[0] as string).size() <= 32,
 	AdminSetStat: (a): a is [number, AdminStat, number] => a.size() === 3 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0] && (a[1] === "Clicks" || a[1] === "Rebirths" || a[1] === "Gems") && typeIs(a[2], "number") && a[2] === a[2] && a[2] >= 0 && a[2] < math.huge && math.floor(a[2]) === a[2],
 	AdminResetData: (a): a is [number] => a.size() === 1 && typeIs(a[0], "number") && a[0] > 0 && math.floor(a[0]) === a[0],
