@@ -444,13 +444,16 @@ test("Overlay titles wrap at the next word boundary after fifteen characters wit
 });
 
 
-test("Pet tooltip rarity, variant, shiny and power text use 2.1 stroke thickness", () => {
+test("Pet tooltip rarity, variant and shiny use 2.5 strokes while power stays 2.1", () => {
  const panel = read("src/client/ui/screens/PetsPanel.ts");
- for (const name of ["Rarity", "Variant", "Shiny", "Power"]) {
-  const line = panel.split("\n").find(value => value.includes(`tooltip.AddBlock("${name}"`) || value.includes(`tooltip.AddIconTextBlock("${name}"`));
+ for (const name of ["Rarity", "Variant", "Shiny"]) {
+  const line = panel.split("\n").find(value => value.includes(`tooltip.AddBlock("${name}"`));
   assert.ok(line, `Missing ${name} tooltip block`);
-  assert.ok(line.includes("strokeThickness: 2.1"), `${name} tooltip stroke should be 2.1`);
+  assert.ok(line.includes("strokeThickness: 2.5"), `${name} tooltip stroke should be 2.5`);
  }
+ const power = panel.split("\n").find(value => value.includes('tooltip.AddIconTextBlock("Power"'));
+ assert.ok(power, "Missing Power tooltip block");
+ assert.ok(power.includes("strokeThickness: 2.1"), "Power tooltip stroke should stay 2.1");
 });
 
 
