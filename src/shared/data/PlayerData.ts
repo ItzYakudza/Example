@@ -7,7 +7,7 @@ import type { UpgradeId } from "shared/config/Upgrades";
 import type { UpgradeCategoryId } from "shared/config/UpgradeTree";
 
 /** Schema version. Bump and add a migration whenever persisted data changes. */
-export const DATA_VERSION = 19;
+export const DATA_VERSION = 20;
 
 export type { PlayerSettings, KeepRarity, GraphicsMode } from "shared/config/Settings";
 export type { PetVariant } from "shared/config/Pets";
@@ -40,6 +40,14 @@ export interface PetStack {
 export type UpgradeStorageKey = UpgradeId | `Category_${UpgradeCategoryId}`;
 export type UpgradeProgress = Partial<Record<UpgradeStorageKey, number>>;
 
+export interface QuestProgress {
+	Day: number;
+	Clicks: number;
+	Eggs: number;
+	Rebirths: number;
+	Claimed: { Clicks: boolean; Eggs: boolean; Rebirths: boolean };
+}
+
 export interface PlayerData {
 	Version: number;
 	Playtime: number;
@@ -62,6 +70,7 @@ export interface PlayerData {
 	SpinCount: number;
 	DailyStreak: number;
 	LastDaily: number;
+	Quests: QuestProgress;
 	Pets: PetStack[];
 	Settings: PlayerSettings;
 }
@@ -88,6 +97,7 @@ export const DEFAULT_PLAYER_DATA: PlayerData = {
 	SpinCount: 0,
 	DailyStreak: 0,
 	LastDaily: 0,
+	Quests: { Day: 0, Clicks: 0, Eggs: 0, Rebirths: 0, Claimed: { Clicks: false, Eggs: false, Rebirths: false } },
 	Pets: [],
 	Settings: { ...DEFAULT_PLAYER_SETTINGS },
 };
