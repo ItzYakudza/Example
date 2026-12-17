@@ -5,6 +5,7 @@ import { PlayerDataService } from "server/services/PlayerDataService";
 import { rebirthOptionIndex } from "shared/config/RebirthOptions";
 import { getUpgradeLevel, rebirthSlots } from "shared/config/Upgrades";
 import { rebirthBatchCost, rebirthBatchGems } from "shared/config/Economy";
+import { ownsPass } from "shared/config/Monetization";
 
 /**
  * Реберт (одиночный или пакетный, без лимита): за Clicks >= rebirthBatchCost обнуляем Clicks,
@@ -34,7 +35,7 @@ export const RebirthService: ServiceModule & {
 
 		if (data.Clicks < rebirthBatchCost(data.Rebirths, count)) return false;
 
-		const gems = rebirthBatchGems(data.Rebirths, count, getUpgradeLevel(data, "GemBoost"));
+		const gems = rebirthBatchGems(data.Rebirths, count, getUpgradeLevel(data, "GemBoost"), ownsPass(data, "VIP"));
 		PlayerDataService.set(player, ["Clicks"], 0);
 		PlayerDataService.increment(player, ["Rebirths"], count);
 		PlayerDataService.increment(player, ["Gems"], gems);
