@@ -799,7 +799,7 @@ export function PetsPanel() {
 
 			tooltip.AddBlock("Title", def?.Name ?? "Unknown", { textSize: 30, strokeThickness: 0, textColor: Color3.fromRGB(40, 40, 40) });
 			tooltip.AddBlock("Rarity", def ? titleCase(def.Rarity) : "Unknown", { textSize: 20, strokeThickness: 2.5, strokeColor: Color3.fromRGB(0, 0, 0), textColor: WHITE, gradient: rarityGradient() });
-			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: WHITE, strokeThickness: 2.5, strokeColor: BLACK, rainbow: variant === "Rainbow", gradient: variant === "Gold" ? GOLD_GRADIENT : undefined, textShine: variant === "Gold" });
+			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: WHITE, strokeThickness: 2.5, strokeColor: BLACK, rainbow: variant === "Rainbow", gradient: variant === "Gold" ? GOLD_GRADIENT : undefined, gradientAnimation: variant === "Gold" });
 			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: WHITE, strokeThickness: 2.5, gradient: SHINY_GRADIENT, textShine: current?.Shiny === true, shineAnimation: current?.Shiny === true });
 			tooltip.AddBlock("Div");
 			tooltip.AddIconTextBlock("Power", "", Assets.baseCurrency, { textSize: 21, textColor: WHITE, strokeThickness: 2.1, font: Enum.Font.FredokaOne, gradient: CLICKS_TEXT_GRADIENT, iconSize: 25, iconSide: "Left" });
