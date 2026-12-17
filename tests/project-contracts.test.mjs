@@ -354,16 +354,13 @@ test("leaderboard rendering clears stale SurfaceGuis before mounting a single bo
  assert.match(service, /for \(const child of part\.GetChildren\(\)\)\s*\{\s*if \(child\.IsA\("SurfaceGui"\)\) child\.Destroy\(\)/);
 });
 
-test("Pet inventory keeps the original icon-only toolbar and uses a clearable left-aligned search field", () => {
+test("Pet inventory retains its original search, toolbar and bottom action bar", () => {
  const panel = read("src/client/ui/screens/PetsPanel.ts");
- assert.match(panel, /function makeToolbarButton\(name: string, icon: string, title: string, onClick: \(\) => void\)/);
- assert.match(panel, /Size: UDim2\.fromOffset\(42, 42\)/);
+ assert.match(panel, /PlaceholderText: "Search"/);
+ assert.match(panel, /TextXAlignment: Enum\.TextXAlignment\.Center/);
  assert.match(panel, /Size: UDim2\.fromOffset\(274, 48\)/);
- assert.doesNotMatch(panel, /"LOCK"|"GRID"|"DELETE"|const inactiveActionGradient/);
- assert.match(panel, /Name: "ActionDock"/);
- assert.match(panel, /Name: "SearchInput"/);
- assert.match(panel, /TextXAlignment: Enum\.TextXAlignment\.Left/);
- assert.match(panel, /Name: "SearchIcon"/);
- assert.match(panel, /Name: "ClearSearch"/);
- assert.match(panel, /searchBox\.Text = "";/);
+ assert.match(panel, /Size: UDim2\.fromOffset\(42, 42\)/);
+ assert.match(panel, /Name: "PetToolbar"/);
+ assert.match(panel, /name: "EquipBestToggle",[\s\S]*?size: UDim2\.fromOffset\(220, 64\)/);
+ assert.doesNotMatch(panel, /Name: "ActionDock"|Name: "SearchIcon"|Name: "ClearSearch"|PlaceholderText: "Search pets, rarity or variant"/);
 });
