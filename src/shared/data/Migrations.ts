@@ -38,7 +38,7 @@ const migrations: Record<number, (data: PlayerData) => void> = {
 		quests.Spins = typeIs(quests.Spins, "number") ? quests.Spins : 0;
 		quests.Crits = typeIs(quests.Crits, "number") ? quests.Crits : 0;
 		quests.Gems = typeIs(quests.Gems, "number") ? quests.Gems : 0;
-		const claimed = typeIs(quests.Claimed, "table") ? quests.Claimed : {};
+		const claimed: Partial<PlayerData["Quests"]["Claimed"]> = typeIs(quests.Claimed, "table") ? quests.Claimed : {};
 		claimed.Spins = claimed.Spins === true;
 		claimed.Crits = claimed.Crits === true;
 		claimed.Gems = claimed.Gems === true;
