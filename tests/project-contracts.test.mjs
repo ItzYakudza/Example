@@ -508,6 +508,40 @@ test("daily quests use the shared ProgressBar and cover eight server-tracked act
 });
 
 
+test("economy quests have reachable first-session goals and steadily scaled rewards", () => {
+ const definitions = read("src/shared/config/Quests.ts");
+ const daily = read("src/shared/config/Daily.ts");
+ assert.match(definitions, /QUEST_TARGET_GROWTH = 1\.2/);
+ assert.match(definitions, /QUEST_REWARD_GROWTH = 1\.15/);
+ assert.match(definitions, /Id: "Clicks".*Target: 500, Reward: 10/);
+ assert.match(definitions, /Id: "Rebirths".*Target: 1, Reward: 25/);
+ assert.match(definitions, /Id: "Spins".*Target: 1, Reward: 8/);
+ assert.match(daily, /\{ Gems: 15 \}/);
+ assert.match(daily, /\{ Gems: 125, ClickBurst: 20000 \}/);
+});
+
+test("higher world eggs cost less relative to their actual pet power progression", () => {
+ const pets = read("src/shared/config/Pets.ts");
+ assert.match(pets, /Id: "Forest", Name: "Forest Egg", Price: 250/);
+ assert.match(pets, /Id: "Ocean", Name: "Ocean Egg", Price: 750/);
+ assert.match(pets, /Id: "Cosmic", Name: "Cosmic Egg", Price: 2500/);
+});
+
+test("TEST promo-code reward cannot be redeemed outside Studio", () => {
+ const service = read("src/server/services/CodeService.ts");
+ const codes = read("src/server/config/Codes.ts");
+ assert.match(service, /code === "TEST" && !RunService\.IsStudio\(\)/);
+ assert.match(codes, /TEST: \{ Gems: 1e9, Clicks: 1e9 \}/);
+});
+
+test("upgrade quests count one purchased tree node once, not every level granted by it", () => {
+ const service = read("src/server/services/QuestService.ts");
+ const block = section(service, 'else if (root === "Upgrades"', '\n\t\t\t}');
+ assert.match(block, /action\.Value <= previous/);
+ assert.match(block, /amount = 1/);
+ assert.doesNotMatch(block, /amount = action\.Value - previous/);
+});
+
 test("quest categories advance through permanent increasingly difficult tiers", () => {
  const definitions = read("src/shared/config/Quests.ts");
  const service = read("src/server/services/QuestService.ts");
