@@ -564,7 +564,9 @@ test("Auto Hatch is server-authorized by group membership before the hatch loop 
  const controller = read("src/client/controllers/pets/PetHatchController.ts");
  const purchase = read("src/client/controllers/PurchaseController.ts");
  assert.match(groupConfig, /AUTO_HATCH_GROUP_ID/);
- assert.match(state, /player\.IsInGroupAsync\(AUTO_HATCH_GROUP_ID\)/);
+ assert.match(state, /GroupService as unknown as[\s\S]*GetGroupsAsync/);
+ assert.match(state, /GetGroupsAsync\(player\.UserId as unknown as User\)/);
+ assert.doesNotMatch(state, /IsInGroupAsync/);
  assert.match(state, /Network\.fireClient\("AutoHatchAccessResult"/);
  assert.match(pets, /automatic && PlayerStateService\.getState\(player\)\?\.AutoOpen !== true/);
  assert.match(controller, /Network\.onClient\("AutoHatchAccessResult"/);
