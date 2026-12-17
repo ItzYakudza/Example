@@ -543,6 +543,11 @@ test("monetization contains only current passes and products with server-owned r
  assert.match(purchase, /getGemPackAmount\(productKey as ProductId, data\.Rebirths\)/);
  assert.match(shop, /getGemPackAmount\(id, rebirths\(\) \?\? 0\)/);
  assert.match(monetization, /Name: "Skip Quest"/);
+
+ const packNames = ["Starter Pack", "Extra Bundle", "Value Pack", "Large Pack", "Mega Bundle", "Ultimate Vault"];
+ for (const name of packNames) assert.match(monetization, new RegExp(`Name: "${name}"`));
+ assert.doesNotMatch(monetization, /Name: "Gem Pack [1-6]"/);
+
  assert.match(shop, /skipQuest\.Name/);
  assert.doesNotMatch(shop, /Rebirths.*multiplier|GemPack.*scal/i);
 });
