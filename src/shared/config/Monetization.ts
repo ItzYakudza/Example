@@ -79,38 +79,38 @@ export const GAME_PASSES: { readonly [K in GamePassId]: GamePassDef } = {
 	},
 	VIP: {
 		Id: "VIP",
-		AssetId: 0,
+		AssetId: 2104044862,
 		Name: "VIP",
 		Description: "Earn 10% more Clicks and Gems from gameplay rewards.",
 	},
 	ExtraStorage1: {
 		Id: "ExtraStorage1",
-		AssetId: 0,
+		AssetId: 2129682395,
 		Name: "Extra Storage 1",
 		Description: "Permanently adds 50 pet storage slots.",
 	},
 	ExtraStorage2: {
 		Id: "ExtraStorage2",
-		AssetId: 0,
+		AssetId: 2129822368,
 		Name: "Extra Storage 2",
 		Description: "Permanently adds 100 pet storage slots.",
 	},
 	ExtraStorage3: {
 		Id: "ExtraStorage3",
-		AssetId: 0,
+		AssetId: 2128664392,
 		Name: "Extra Storage 3",
 		Description: "Permanently adds 200 pet storage slots.",
 	},
 };
 
 export const DEVELOPER_PRODUCTS: { readonly [K in ProductId]: ProductDef } = {
-	GemPack1: { Id: "GemPack1", ProductId: 0, Name: "Starter Pack", Description: "A first boost of Gems for your next upgrades.", BaseGems: 100 },
-	GemPack2: { Id: "GemPack2", ProductId: 0, Name: "Extra Bundle", Description: "Extra Gems to unlock more of your Upgrade Tree.", BaseGems: 250 },
-	GemPack3: { Id: "GemPack3", ProductId: 0, Name: "Value Pack", Description: "A better-value bundle for growing your build.", BaseGems: 600 },
-	GemPack4: { Id: "GemPack4", ProductId: 0, Name: "Large Pack", Description: "A large reserve of Gems for major upgrades.", BaseGems: 1500 },
-	GemPack5: { Id: "GemPack5", ProductId: 0, Name: "Mega Bundle", Description: "A substantial Gem boost for long-term progression.", BaseGems: 4000 },
-	GemPack6: { Id: "GemPack6", ProductId: 0, Name: "Ultimate Vault", Description: "The biggest Gem bundle for your next milestones.", BaseGems: 10000 },
-	SkipQuest: { Id: "SkipQuest", ProductId: 0, Name: "Skip Quest", Description: "Complete one active quest and receive its normal reward." },
+	GemPack1: { Id: "GemPack1", ProductId: 3747314871, Name: "Starter Pack", Description: "A first boost of Gems for your next upgrades.", BaseGems: 100 },
+	GemPack2: { Id: "GemPack2", ProductId: 3747315097, Name: "Extra Bundle", Description: "Extra Gems to unlock more of your Upgrade Tree.", BaseGems: 250 },
+	GemPack3: { Id: "GemPack3", ProductId: 3747315194, Name: "Value Pack", Description: "A better-value bundle for growing your build.", BaseGems: 600 },
+	GemPack4: { Id: "GemPack4", ProductId: 3747315268, Name: "Large Pack", Description: "A large reserve of Gems for major upgrades.", BaseGems: 1500 },
+	GemPack5: { Id: "GemPack5", ProductId: 3747315349, Name: "Mega Bundle", Description: "A substantial Gem boost for long-term progression.", BaseGems: 4000 },
+	GemPack6: { Id: "GemPack6", ProductId: 3747315484, Name: "Ultimate Vault", Description: "The biggest Gem bundle for your next milestones.", BaseGems: 10000 },
+	SkipQuest: { Id: "SkipQuest", ProductId: 3747315649, Name: "Skip Quest", Description: "Complete one active quest and receive its normal reward." },
 };
 
 /** Rebirth progress improves the grant, while the six base package tiers remain clearly separated. */
