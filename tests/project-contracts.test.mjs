@@ -527,13 +527,16 @@ test("monetization contains only current passes and products with server-owned r
  const shop = read("src/client/ui/screens/ShopPanel.ts");
  for (const id of ["AutoRebirth", "VIP", "ExtraStorage1", "ExtraStorage2", "ExtraStorage3"]) {
   assert.match(monetization, new RegExp(`\\b${id}: \\{`));
-  assert.match(shop, new RegExp(id));
  }
+ assert.match(shop, /for \(const id of GAME_PASS_IDS\)/);
+ assert.match(shop, /GAME_PASSES\[id\]/);
  for (const id of ["GemPack1", "GemPack2", "GemPack3", "GemPack4", "GemPack5", "GemPack6", "SkipQuest"]) {
   assert.match(monetization, new RegExp(id));
-  assert.match(purchase, new RegExp(id));
-  assert.match(shop, new RegExp(id));
  }
+ assert.match(purchase, /getGemPackAmount\(productKey as ProductId, data\.Rebirths\)/);
+ assert.match(shop, /for \(let index = 0; index < 6; index\+\+\)/);
+ assert.match(shop, /DEVELOPER_PRODUCT_IDS\[index\]/);
+ assert.match(shop, /skipQuestId: ProductId = "SkipQuest"/);
  assert.match(monetization, /BaseGems: 100/);
  assert.match(monetization, /BaseGems: 10000/);
  assert.match(monetization, /math\.sqrt\(safeRebirths\)/);
