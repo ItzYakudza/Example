@@ -10,20 +10,24 @@ import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import { useClock } from "client/ui/utils/clock";
 import { DAILY_REWARDS, DailyReward, dailyState } from "shared/config/Daily";
+import { VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
 
 const CARD_WIDTH = 112;
 const CARD_HEIGHT = 168;
 
-function rewardLines(reward: DailyReward): string {
+function rewardLines(reward: DailyReward, bonus: number, vip: boolean): string {
 	const lines: string[] = [];
-	if (reward.Gems !== undefined) lines.push(`+${formatCompact(reward.Gems)} gems`);
+	if (reward.Gems !== undefined) {
+		const gems = math.floor(reward.Gems * bonus * (vip ? VIP_GEM_MULTIPLIER : 1));
+		lines.push(`+${formatCompact(gems)} gems`);
+	}
 	if (reward.ClickBurst !== undefined) lines.push(`x${formatCompact(reward.ClickBurst)} clicks`);
 	return lines.join("\n");
 }
 
-function DayCard(day: number, today: () => number, claimable: () => boolean) {
+function DayCard(day: number, today: () => number, claimable: () => boolean, bonus: () => number, vip: () => boolean) {
 	// done: день уже забран в этом цикле; today: следующий к сбору; future: ещё впереди
 	const isDone = () => day < today();
 	const isToday = () => day === today();
@@ -86,7 +90,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean) {
 			Position: new UDim2(0.5, 0, 0, 100),
 			AnchorPoint: new Vector2(0.5, 0),
 			BackgroundTransparency: 1,
-			Text: rewardLines(reward),
+			Text: () => rewardLines(reward, bonus(), vip()),
 			TextSize: 18,
 			FontFace: Theme.fonts.bold,
 			TextColor3: Color3.fromRGB(255, 245, 210),
@@ -122,6 +126,8 @@ export function DailyPanel() {
 	const open = UiStore.isOpen("daily");
 	const streakSource = PlayerDataStore.getWhen<number>(open, ["DailyStreak"]);
 	const lastSource = PlayerDataStore.getWhen<number>(open, ["LastDaily"]);
+	const gamePasses = PlayerDataStore.getWhen<Record<string, { Owned?: boolean }>>(open, ["GamePasses"]);
+	const ownsVip = () => gamePasses()?.VIP?.Owned === true;
 	const clock = useClock(open);
 	const busy = source(false);
 	const status = source("");
@@ -182,6 +188,8 @@ export function DailyPanel() {
 			day,
 			() => state().Day,
 			() => state().Claimable,
+			() => state().Bonus,
+			ownsVip,
 		).Parent = days;
 	}
 
