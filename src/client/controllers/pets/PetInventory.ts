@@ -4,6 +4,7 @@ import type { PlayerData } from "shared/data/PlayerData";
 import type { PetRecord } from "shared/data/PetStacks";
 import { flattenPetStacks } from "shared/data/PetStacks";
 import { getUpgradeLevel } from "shared/config/Upgrades";
+import { extraStorageSlots } from "shared/config/Monetization";
 import { BASE_EQUIPPED_PETS, BASE_PET_INVENTORY, equippedPetLimit, petInventoryLimit } from "shared/config/Pets";
 
 export interface PetVisualData {
@@ -117,7 +118,7 @@ function applyAll(data: PlayerData) {
 	clicks(data.Clicks ?? 0);
 	eggLevel(getUpgradeLevel(data, "EggOpenAmount"));
 	equippedLimit(equippedPetLimit(getUpgradeLevel(data, "EquipPets")));
-	storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage")));
+	storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage"), extraStorageSlots(data)));
 }
 
 let connected = false;
@@ -132,7 +133,10 @@ function init() {
 		else if (action.Path[0] === "Upgrades") {
 			eggLevel(getUpgradeLevel(data, "EggOpenAmount"));
 			equippedLimit(equippedPetLimit(getUpgradeLevel(data, "EquipPets")));
-			storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage")));
+			storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage"), extraStorageSlots(data)));
+		}
+		else if (action.Path[0] === "GamePasses") {
+			storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage"), extraStorageSlots(data)));
 		}
 	});
 	const current = PlayerDataController.getData();
