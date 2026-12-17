@@ -303,3 +303,12 @@ test("network validation is server-owned; remote-name obfuscation is not treated
  assert.match(network, /obfuscates Instance names\. It is not encryption/);
  assert.doesNotMatch(events, /CreateScript|RunScript|ExecuteScript/);
 });
+
+
+test("PetContextMenu outside-click handling uses actual GUI hit targets", () => {
+ const panel = read("src/client/ui/screens/PetsPanel.ts");
+ const outsideClick = section(panel, "// Any left click outside the context menu dismisses it", "\n\teffect(() => {");
+ assert.match(outsideClick, /GetGuiObjectsAtPosition\(input\.Position\.X, input\.Position\.Y\)/);
+ assert.match(outsideClick, /target === contextMenu \|\| target\.IsDescendantOf\(contextMenu!\)/);
+ assert.doesNotMatch(outsideClick, /menuPosition|menuSize/);
+});
