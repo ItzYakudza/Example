@@ -1,9 +1,12 @@
 import type { QuestProgress } from "shared/data/PlayerData";
 
 export const DAILY_QUESTS = [
-	{ Id: "Clicks", Title: "Click 1,000 times", Description: "Earn progress with manual and auto clicks.", Target: 1000, Reward: 25 },
-	{ Id: "Eggs", Title: "Open 5 eggs", Description: "Hatch any eggs in the world or Gem Shop.", Target: 5, Reward: 50 },
-	{ Id: "Rebirths", Title: "Perform 1 rebirth", Description: "Complete a rebirth to finish this quest.", Target: 1, Reward: 100 },
+	{ Id: "Clicks", Title: "Click 2,500 times", Description: "Use manual or auto clicks to reach the target.", Target: 2500, Reward: 35 },
+	{ Id: "Eggs", Title: "Open 10 eggs", Description: "Hatch eggs in the world or from the Gem Shop.", Target: 10, Reward: 50 },
+	{ Id: "Rebirths", Title: "Perform 1 rebirth", Description: "Reset your clicks and earn a Rebirth.", Target: 1, Reward: 100 },
+	{ Id: "Spins", Title: "Spin the Lucky Wheel 3 times", Description: "Use free spins or spend Gems on extra spins.", Target: 3, Reward: 40 },
+	{ Id: "Crits", Title: "Land 10 critical clicks", Description: "Critical clicks count automatically.", Target: 10, Reward: 45 },
+	{ Id: "Gems", Title: "Earn 250 Gems", Description: "Collect Gems from clicks, rewards and other activities.", Target: 250, Reward: 60 },
 ] as const;
 
 export type QuestId = (typeof DAILY_QUESTS)[number]["Id"];
