@@ -8,7 +8,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Theme } from "client/ui/theme/Theme";
 import { Assets } from "client/ui/theme/Assets";
-import { DAILY_QUESTS, DailyQuestDefinition } from "shared/config/Quests";
+import { DAILY_QUESTS, DailyQuestDefinition, getQuestDefinition } from "shared/config/Quests";
 import type { QuestProgress } from "shared/data/PlayerData";
 import { formatCompact } from "shared/utils/FormatNumber";
 
@@ -19,8 +19,9 @@ function QuestCard(
 	claim: () => void,
 	order: number,
 ): Frame {
-	const current = () => math.min(quest.Target, progress()?.[quest.Id] ?? 0);
-	const complete = () => current() >= quest.Target;
+	const definition = () => getQuestDefinition(quest.Id, progress()?.Tiers[quest.Id] ?? 0) ?? quest;
+	const current = () => math.min(definition().Target, progress()?.[quest.Id] ?? 0);
+	const complete = () => current() >= definition().Target;
 	const claimed = () => progress()?.Claimed[quest.Id] ?? false;
 
 	return create("Frame")({
@@ -40,7 +41,7 @@ function QuestCard(
 			Size: new UDim2(1, -210, 0, 34),
 			Position: UDim2.fromOffset(18, 10),
 			BackgroundTransparency: 1,
-			Text: quest.Title,
+			Text: () => definition().Title,
 			TextXAlignment: Enum.TextXAlignment.Left,
 			TextSize: 27,
 			FontFace: Theme.fonts.display,
@@ -52,17 +53,17 @@ function QuestCard(
 			Size: new UDim2(1, -210, 0, 24),
 			Position: UDim2.fromOffset(20, 45),
 			BackgroundTransparency: 1,
-			Text: quest.Description,
+			Text: () => definition().Description,
 			TextXAlignment: Enum.TextXAlignment.Left,
 			TextSize: 17,
 			FontFace: Theme.fonts.regular,
 			TextColor3: Color3.fromRGB(220, 225, 245),
 		}),
 		[5]: ProgressBar({
-			fraction: () => current() / quest.Target,
+			fraction: () => current() / definition().Target,
 			top: () => Color3.fromRGB(190, 255, 150),
 			bottom: () => Color3.fromRGB(55, 190, 85),
-			text: () => `${formatCompact(current())} / ${formatCompact(quest.Target)}`,
+			text: () => `${formatCompact(current())} / ${formatCompact(definition().Target)}`,
 			textSize: 17,
 			size: new UDim2(1, -220, 0, 28),
 			position: UDim2.fromOffset(20, 90),
@@ -80,7 +81,7 @@ function QuestCard(
 			Size: UDim2.fromOffset(100, 30),
 			Position: new UDim2(1, -125, 0, 20),
 			BackgroundTransparency: 1,
-			Text: `+${quest.Reward}`,
+			Text: () => `+${definition().Reward}`,
 			TextXAlignment: Enum.TextXAlignment.Left,
 			TextSize: 23,
 			FontFace: Theme.fonts.display,
@@ -106,7 +107,7 @@ function QuestCard(
 	});
 }
 
-/** Daily tasks. Progress and rewards are validated and persisted by the server. */
+/** Permanent per-category quest chains. Progress and rewards are validated by the server. */
 export function QuestsPanel() {
 	const lifecycle = new Connector();
 	cleanup(() => lifecycle.dispose());
@@ -148,7 +149,7 @@ export function QuestsPanel() {
 
 	return Window({
 		name: "QuestsPanel",
-		title: "DAILY QUESTS",
+		title: "QUESTS",
 		size: UDim2.fromOffset(820, 570),
 		visible: open,
 		onClose: () => UiStore.close(),
