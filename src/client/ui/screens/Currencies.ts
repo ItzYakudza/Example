@@ -1,6 +1,3 @@
-import { ProgressBar } from "client/ui/components/ProgressBar";
-import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
-import { rebirthCost } from "shared/config/Economy";
 import { tween } from "client/ui/utils/tween";
 import { cleanup, create, source } from "@rbxts/vide";
 import { onFrame } from "client/ui/utils/frameLoop";
@@ -57,7 +54,6 @@ function useAnimatedStat(key: StatKey) {
 	cleanup(() => {
 		disconnect();
 		pulseGeneration++;
-		lifecycle.dispose();
 		counter.destroy();
 	});
 
@@ -68,88 +64,79 @@ function useAnimatedStat(key: StatKey) {
 	return { text: () => formatCompact(display()), pulse };
 }
 
-const { hudGap, hudMenuY, hudMargin, hudTile, hudColumns } = Theme.sizes;
-const WIDTH = hudColumns * (hudTile.X + hudGap) - hudGap;
-const ROW_HEIGHT = 88;
-const REBIRTH_HEIGHT = 108;
-const HEIGHT = ROW_HEIGHT * 2 + REBIRTH_HEIGHT + hudGap * 2;
-const TOP = hudMenuY - HEIGHT - hudGap * 2;
-const WHITE = Color3.fromRGB(255, 255, 255);
-const PANEL = new ColorSequence(Color3.fromRGB(48, 54, 100), Color3.fromRGB(21, 24, 53));
-
-function currencyRow(
+function outlinedText(
 	name: string,
-	icon: string,
-	order: number,
-	stat: ReturnType<typeof useAnimatedStat>,
-	gradient: ColorSequence,
-	caption: string,
-	detail?: GuiObject,
+	size: UDim2,
+	position: UDim2,
+	text: () => string,
+	color: Color3,
+	textSize: number,
+	autoSizeX = false,
+	gradient?: ColorSequence,
+	scale?: () => number,
+	outline = true,
 ) {
-	const height = name === "RebirthsRow" ? REBIRTH_HEIGHT : ROW_HEIGHT;
-	const textY = height === REBIRTH_HEIGHT ? 53 : 58;
-	return create("Frame")({
+	const children: Record<number, Instance> = {};
+	let childIndex = 0;
+	if (gradient !== undefined) {
+		children[childIndex++] = create("UIGradient")({ Color: gradient, Rotation: 90 });
+	}
+	if (scale !== undefined) {
+		children[childIndex++] = create("UIScale")({ Scale: scale });
+	}
+	if (outline) {
+		children[childIndex] = create("UIStroke")({
+			Color: Theme.colors.textOutline,
+			Thickness: Theme.sizes.textStrokeStrong,
+			LineJoinMode: Enum.LineJoinMode.Bevel,
+		});
+	}
+
+	return create("TextLabel")({
 		Name: name,
-		Size: UDim2.fromOffset(WIDTH, height),
+		Size: size,
+		AutomaticSize: autoSizeX ? Enum.AutomaticSize.X : Enum.AutomaticSize.None,
+		Position: position,
 		BackgroundTransparency: 1,
-		LayoutOrder: order,
-		[0]: create("Frame")({
-			Name: "Plate",
-			Position: UDim2.fromOffset(16, 0),
-			Size: new UDim2(1, -16, 1, 0),
-			BackgroundColor3: WHITE,
-			BackgroundTransparency: 0.1,
-			BorderSizePixel: 0,
-			ZIndex: 0,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, Theme.sizes.cornerIcon) }),
-			[1]: create("UIGradient")({ Color: PANEL, Rotation: 90 }),
-			[2]: create("UIStroke")({
-				Color: WHITE,
-				Thickness: Theme.sizes.stroke,
-				[0]: create("UIGradient")({ Color: gradient, Rotation: 75 }),
-			}),
-		}),
-		[1]: create("ImageLabel")({
+		Text: text,
+		LayoutOrder: name === "Value" ? 1 : name === "PerSecond" ? 2 : 0,
+		TextSize: textSize,
+		FontFace: Theme.fonts.display,
+		TextColor3: color,
+		TextXAlignment: Enum.TextXAlignment.Left,
+		TextYAlignment: Enum.TextYAlignment.Center,
+		Rotation: -1,
+		...children,
+	});
+}
+function currencyRow(name: string, icon: string, height: number, layoutOrder: number, children: Instance[]) {
+	const kids: Record<number, Instance> = {
+		[0]: create("ImageLabel")({
 			Name: "Icon",
-			Size: UDim2.fromOffset(92, 92),
-			Position: UDim2.fromScale(0, 0.5),
+			Size: UDim2.fromOffset(80, 80),
+			Position: UDim2.fromOffset(0, height / 2),
 			AnchorPoint: new Vector2(0, 0.5),
 			BackgroundTransparency: 1,
 			Image: icon,
 			ScaleType: Enum.ScaleType.Fit,
 		}),
-		[2]: create("TextLabel")({
-			Name: "Caption",
-			Position: UDim2.fromOffset(104, 5),
-			Size: UDim2.fromOffset(132, 26),
-			BackgroundTransparency: 1,
-			Text: caption,
-			TextSize: 22,
-			FontFace: Theme.fonts.bold,
-			TextColor3: WHITE,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			[0]: create("UIGradient")({ Color: gradient, Rotation: 90 }),
-		}),
-		[3]: create("TextLabel")({
-			Name: "Value",
-			Position: UDim2.fromOffset(102, textY),
-			AnchorPoint: new Vector2(0, 0.5),
-			Size: UDim2.fromOffset(WIDTH - 139, 44),
-			BackgroundTransparency: 1,
-			Text: stat.text,
-			TextScaled: true,
-			FontFace: Theme.fonts.display,
-			TextColor3: WHITE,
-			TextXAlignment: Enum.TextXAlignment.Left,
-			[0]: create("UITextSizeConstraint")({ MaxTextSize: 46 }),
-			[1]: create("UIScale")({ Scale: stat.pulse }),
-			[2]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: Theme.sizes.textStroke }),
-		}),
-		...(detail ? { 4: detail } : {}),
+	};
+	let index = 1;
+	for (const child of children) {
+		kids[index] = child;
+		index++;
+	}
+
+	return create("Frame")({
+		Name: name,
+		Size: UDim2.fromOffset(600, height),
+		BackgroundTransparency: 1,
+		LayoutOrder: layoutOrder,
+		...kids,
 	});
 }
 
-/** Balances sit directly above the main menu grid. */
+/** Компактные счётчики валют в левом нижнем углу. */
 export function Currencies() {
 	const petsOpen = UiStore.isOpen("pets");
 	const rebirths = useAnimatedStat("Rebirths");
@@ -189,42 +176,78 @@ export function Currencies() {
 		stopCpsFrame();
 	});
 
-	const balance = PlayerDataStore.get<number>(["Clicks"]);
-	const rebirthCount = PlayerDataStore.get<number>(["Rebirths"]);
-	const progress = ProgressBar({
-		fraction: () => (balance() ?? 0) / rebirthCost(rebirthCount() ?? 0),
-		top: () => Color3.fromRGB(238, 195, 255),
-		bottom: () => Color3.fromRGB(167, 107, 255),
-		size: UDim2.fromOffset(WIDTH - 126, 14),
-		position: UDim2.fromOffset(104, 83),
+	const rebirthRow = currencyRow("RebirthsRow", Assets.rebirth, 108, 1, [
+		outlinedText(
+			"Value",
+			UDim2.fromOffset(480, 60),
+			UDim2.fromOffset(100, 4),
+			rebirths.text,
+			Color3.fromRGB(255, 255, 255),
+			52,
+			false,
+			undefined,
+			rebirths.pulse,
+			true,
+		),
+		outlinedText(
+			"Caption",
+			UDim2.fromOffset(480, 38),
+			UDim2.fromOffset(102, 54),
+			() => "Rebirths",
+			Color3.fromRGB(255, 255, 255),
+			28,
+			false,
+			undefined,
+			undefined,
+			true,
+		),
+	]);
+	const clicksTextGroup = create("Frame")({
+		Name: "ClicksTextGroup",
+		Size: UDim2.fromOffset(500, 88),
+		Position: UDim2.fromOffset(100, 0),
+		BackgroundTransparency: 1,
+		[0]: create("UIListLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			HorizontalAlignment: Enum.HorizontalAlignment.Left,
+			VerticalAlignment: Enum.VerticalAlignment.Center,
+			Padding: new UDim(0, 12),
+			SortOrder: Enum.SortOrder.LayoutOrder,
+		}),
+		[1]: outlinedText("Value", UDim2.fromOffset(0, 88), UDim2.fromOffset(0, 0), clicks.text, Color3.fromRGB(255, 255, 255), 56, true, CURRENCY_GRADIENTS.clicks, clicks.pulse),
+		[2]: (() => {
+			const rollingRate = createRollingText(() => "+" + formatCompact(cps()) + "/s", {
+				textSize: 32,
+				rollDuration: 0.32,
+				font: Theme.fonts.display,
+				color: Color3.fromRGB(190, 255, 205),
+				strokeColor: Theme.colors.textOutline,
+				strokeThickness: 2.5,
+				minCharacters: 5,
+			});
+			rollingRate.Name = "PerSecond";
+			rollingRate.LayoutOrder = 2;
+			rollingRate.ZIndex = 10;
+			return rollingRate;
+		})(),
 	});
-	const rate = createRollingText(() => "+" + formatCompact(cps()) + "/s", {
-		position: new UDim2(1, -14, 0, 19),
-		anchorPoint: new Vector2(1, 0.5),
-		textSize: 22,
-		rollDuration: 0.32,
-		font: Theme.fonts.display,
-		color: Color3.fromRGB(190, 255, 205),
-		strokeColor: Theme.colors.textOutline,
-		strokeThickness: 1.5,
-	});
-	rate.Name = "PerSecond";
-	const clicksRow = currencyRow("ClicksRow", Assets.baseCurrency, 1, clicks, CURRENCY_GRADIENTS.clicks, "Clicks", rate);
-	const gemsRow = currencyRow("GemsRow", Assets.gem, 2, gems, Theme.gradients.gems, "Gems");
-	const rebirthRow = currencyRow("RebirthsRow", Assets.rebirth, 3, rebirths, CURRENCY_GRADIENTS.rebirths, "Rebirths", progress);
+	const clicksRow = currencyRow("ClicksRow", Assets.baseCurrency, 88, 2, [clicksTextGroup]);
+	const gemsRow = currencyRow("GemsRow", Assets.gem, 88, 3, [
+		outlinedText("Value", UDim2.fromOffset(480, 88), UDim2.fromOffset(100, 0), gems.text, Color3.fromRGB(255, 255, 255), 56, false, Theme.gradients.gems, gems.pulse),
+	]);
 
 	return create("Frame")({
 		Name: "CurrenciesHud",
-		Size: UDim2.fromOffset(WIDTH, HEIGHT),
+		Size: UDim2.fromOffset(600, 316),
 		Visible: () => !petsOpen(),
-		Position: new UDim2(0, hudMargin, 0.5, TOP),
-		AnchorPoint: Vector2.zero,
+		Position: new UDim2(0, 36, 1, -36),
+		AnchorPoint: new Vector2(0, 1),
 		BackgroundTransparency: 1,
 		[0]: create("UIListLayout")({
 			FillDirection: Enum.FillDirection.Vertical,
 			HorizontalAlignment: Enum.HorizontalAlignment.Left,
 			VerticalAlignment: Enum.VerticalAlignment.Top,
-			Padding: new UDim(0, hudGap),
+			Padding: new UDim(0, 16),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 		[1]: rebirthRow,
@@ -235,6 +258,6 @@ export function Currencies() {
 
 /** Экранные позиции счётчиков для всплывающих эффектов валюты. */
 export const CURRENCIES_ANCHORS = {
-	clicks: new UDim2(0, hudMargin + WIDTH, 0.5, TOP + ROW_HEIGHT / 2),
-	gems: new UDim2(0, hudMargin + WIDTH, 0.5, TOP + ROW_HEIGHT * 1.5 + hudGap),
+	clicks: new UDim2(0, 376, 1, -184),
+	gems: new UDim2(0, 376, 1, -80),
 } as const;
