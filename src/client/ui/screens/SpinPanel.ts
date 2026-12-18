@@ -184,7 +184,6 @@ export function SpinPanel() {
 						const prize = SPIN_PRIZES[result.PrizeIndex];
 						status(result.Message);
 						if (prize.Rarity === "Epic" || prize.Rarity === "Legendary") Effects.flash();
-						if (prize.Gems !== undefined) Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, 0), 12);
 						busy(false);
 					}
 					animation.dispose();

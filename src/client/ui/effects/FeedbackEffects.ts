@@ -15,8 +15,7 @@ export function setManualClickPosition(position: Vector2) {
 }
 
 /**
- * Реакция интерфейса на данные: «+клики» над кнопкой, «+гемы» у плашки,
- * большой баннер, вспышка и дождь гемов при реберте.
+ * Эффект гемов запускается только при пополнении баланса, независимо от источника награды.
  * Вызывать один раз из App (внутри Vide-scope).
  */
 export function connectFeedback() {
@@ -33,7 +32,6 @@ export function connectFeedback() {
 			Effects.gemReward(Assets.gem, delta);
 		} else if (key === "Rebirths") {
 			Effects.flash();
-			Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, -60), 16);
 		}
 	});
 

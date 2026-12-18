@@ -163,7 +163,9 @@ export function DailyPanel() {
 			const result = DailyController.claim();
 			status(result.Message);
 			if (result.Success) {
-				Effects.burst(Assets.gem, new UDim2(0.5, 0, 0.5, 0), 14);
+				if (DAILY_REWARDS[day].Gems === undefined) {
+					Effects.burst(Assets.baseCurrency, UDim2.fromScale(0.5, 0.5), 14);
+				}
 				if (day === cycle - 1) Effects.flash();
 			}
 			busy(false);

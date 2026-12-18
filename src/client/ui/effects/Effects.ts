@@ -1,3 +1,5 @@
+import { onFrame } from "client/ui/utils/frameLoop";
+import { formatCompact } from "shared/utils/FormatNumber";
 import { Connector } from "shared/Connector";
 import { cleanup, create } from "@rbxts/vide";
 import { Theme } from "client/ui/theme/Theme";
@@ -5,6 +7,7 @@ import { Theme } from "client/ui/theme/Theme";
 const rng = new Random();
 let layer: Frame | undefined;
 let layerLifecycle: Connector | undefined;
+let activeGemReward: { scope: Connector; amount: number; elapsed: number } | undefined;
 
 function createEffectScope(): Connector {
 	return layerLifecycle?.child() ?? new Connector();
@@ -465,79 +468,86 @@ export const Effects = {
 	},
 
 
-	/** Gems ease in from the left, follow a soft arc, then glide into the HUD icon. */
+	/** One reward per collection, with a short hold before the gem arcs into the HUD. */
 	gemReward(image: string, count: number) {
-		if (layer === undefined) return;
-
-		let screenGui: Instance | undefined = layer;
-		while (screenGui !== undefined && !screenGui.IsA("ScreenGui")) {
-			screenGui = screenGui.Parent ?? undefined;
+		const parent = layer;
+		if (!parent || count <= 0) return;
+		const current = activeGemReward;
+		if (current && current.elapsed < 0.6) {
+			current.amount += count;
+			current.elapsed = math.min(current.elapsed, 0.2);
+			return;
 		}
-		if (screenGui === undefined) return;
+		current?.scope.dispose();
 
-		const currencies = screenGui.FindFirstChild("CurrenciesHud", true);
-		const gemsRow = currencies?.FindFirstChild("GemsRow");
-		const gemIcon = gemsRow?.FindFirstChild("Icon");
-		if (!gemIcon || !gemIcon.IsA("GuiObject")) return;
+		const gui = getAncestorScreenGui(parent);
+		const currencies = gui?.FindFirstChild("CurrenciesHud", true);
+		const icon = currencies?.FindFirstChild("GemsRow")?.FindFirstChild("Icon");
+		if (!gui || !icon || !icon.IsA("GuiObject")) return;
 
-		const total = math.clamp(math.floor(count), 1, 18);
-		const batchScope = createEffectScope();
-		for (let i = 0; i < total; i++) {
-			batchScope.delay(i * 0.055, () => {
-				const parent = layer;
-				if (!parent || !parent.Parent || !gemIcon.Parent) return;
+		const scope = createEffectScope();
+		const reward = { scope, amount: count, elapsed: 0 };
+		activeGemReward = reward;
+		scope.add(() => {
+			if (activeGemReward === reward) activeGemReward = undefined;
+		});
 
-				const startPosition = UDim2.fromScale(rng.NextNumber(0.035, 0.2), rng.NextNumber(0.16, 0.84));
-				const initialRotation = rng.NextInteger(-8, 8);
-				const piece = create("ImageLabel")({
-					Name: "GemRewardParticle",
-					Size: UDim2.fromOffset(0, 0),
-					Position: startPosition,
-					AnchorPoint: new Vector2(0.5, 0.5),
-					BackgroundTransparency: 1,
-					Image: image,
-					ImageTransparency: 1,
-					ScaleType: Enum.ScaleType.Fit,
-					Rotation: initialRotation,
-					ZIndex: 20,
-				});
-				piece.Parent = parent;
+		const stroke = create("UIStroke")({ Color: OUTLINE, Thickness: Theme.sizes.strokeStrong });
+		const amount = create("TextLabel")({
+			Name: "Amount",
+			Size: UDim2.fromOffset(0, 68),
+			AutomaticSize: Enum.AutomaticSize.X,
+			AnchorPoint: new Vector2(0, 0.5),
+			Position: UDim2.fromOffset(84, 38),
+			BackgroundTransparency: 1,
+			FontFace: Theme.fonts.display,
+			TextSize: 52,
+			TextColor3: Color3.fromRGB(255, 255, 255),
+			Text: `+${formatCompact(count)}`,
+			[0]: stroke,
+			[1]: create("UIGradient")({ Color: Theme.gradients.gems, Rotation: 90 }),
+		});
+		const scale = create("UIScale")({ Scale: 0.01 });
+		const gem = scope.instance(create("ImageLabel")({
+			Name: "GemReward",
+			AnchorPoint: new Vector2(0.5, 0.5),
+			Size: UDim2.fromOffset(76, 76),
+			BackgroundTransparency: 1,
+			Image: image,
+			ScaleType: Enum.ScaleType.Fit,
+			ZIndex: 20,
+			[0]: scale,
+			[1]: amount,
+		}));
+		gem.Parent = parent;
 
-				const pieceScope = batchScope.child();
-				pieceScope.once(piece.Destroying, () => pieceScope.dispose());
-				pieceScope.delay(1.5, () => {
-					if (piece.Parent) piece.Destroy();
-					pieceScope.dispose();
-				});
-				pieceScope.tween(piece, new TweenInfo(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-					Size: UDim2.fromOffset(76, 76),
-					ImageTransparency: 0,
-					Rotation: initialRotation + rng.NextInteger(-3, 3),
-				}, true, state => {
-					if (state !== Enum.PlaybackState.Completed || piece.Parent !== parent || !gemIcon.Parent) return;
-					pieceScope.delay(0.07, () => {
-						if (piece.Parent !== parent || !gemIcon.Parent) return;
-						const currentIconCenter = gemIcon.AbsolutePosition.add(gemIcon.AbsoluteSize.div(2));
-						const destination = Effects.screenPosition(currentIconCenter);
-						const flightDuration = 0.82;
-						pieceScope.tween(piece, new TweenInfo(flightDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-							Position: destination,
-							Size: UDim2.fromOffset(30, 30),
-							Rotation: initialRotation + rng.NextInteger(-10, 10),
-						}, true, flightState => {
-							if (flightState === Enum.PlaybackState.Completed && piece.Parent) piece.Destroy();
-						});
-						pieceScope.delay(flightDuration - 0.14, () => {
-							if (!piece.Parent) return;
-							pieceScope.tween(piece, new TweenInfo(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-								ImageTransparency: 1,
-							});
-						});
-					});
-				});
-			});
-		}
-		batchScope.delay(total * 0.055 + 1.6, () => batchScope.dispose());
+		let displayed = count;
+		const destination = Effects.screenPosition(icon.AbsolutePosition.add(icon.AbsoluteSize.div(2)));
+		scope.add(onFrame(dt => {
+			reward.elapsed += dt;
+			const time = reward.elapsed;
+			if (time >= 1 || !icon.Parent) {
+				scope.dispose();
+				return;
+			}
+			if (displayed !== reward.amount) {
+				displayed = reward.amount;
+				amount.Text = `+${formatCompact(displayed)}`;
+			}
+
+			const pop = math.min(time / 0.2, 1);
+			const flight = math.max((time - 0.6) / 0.4, 0);
+			const travel = flight * flight;
+			const fade = math.min(flight * 3, 1);
+			const x = 225 * (1 - travel);
+			const y = -(350 + 48 * pop) * (1 - travel) - 74 * math.sin(math.pi * flight);
+			gem.Position = destination.add(UDim2.fromOffset(x, y));
+			gem.Rotation = -12 * (1 - pop) + 14 * travel;
+			scale.Scale = (1 - (1 - pop) ** 3 + 0.12 * math.sin(math.pi * pop)) * (1 - 0.55 * travel);
+			amount.TextTransparency = fade;
+			stroke.Transparency = fade;
+			gem.ImageTransparency = math.max(0, (flight - 0.75) * 4);
+		}));
 	},
 
 	/** Быстрая белая вспышка на весь экран. */
