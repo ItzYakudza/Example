@@ -86,7 +86,7 @@ export function TutorialOverlay() {
 			Position: position,
 			Size: size,
 			BackgroundColor3: MASK_COLOR,
-			BackgroundTransparency: 0.28,
+			BackgroundTransparency: 0.38,
 			BorderSizePixel: 0,
 			Active: true,
 			Selectable: false,
@@ -126,7 +126,7 @@ export function TutorialOverlay() {
 		}),
 		[5]: create("Frame")({
 			Name: "TutorialTip",
-			Size: () => UDim2.fromOffset(math.max(280, math.min(480, screenWidth() - 28)), TIP_HEIGHT),
+			Size: () => UDim2.fromOffset(math.max(240, math.min(480, screenWidth() - 24)), TIP_HEIGHT),
 			Position: () => UDim2.fromOffset(screenWidth() / 2, tipAtTop() ? 18 : screenHeight() - 18),
 			AnchorPoint: () => new Vector2(0.5, tipAtTop() ? 0 : 1),
 			BackgroundColor3: Color3.fromRGB(31, 37, 66),
@@ -235,7 +235,7 @@ export function TutorialOverlay() {
 					},
 				}),
 			}),
-		}),,
+		}),
 	});
 
 	let alive = true;
