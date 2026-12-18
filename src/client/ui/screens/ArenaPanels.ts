@@ -1,4 +1,4 @@
-import { create, derive } from "@rbxts/vide";
+import { create } from "@rbxts/vide";
 import { ArenaController } from "client/controllers/ArenaController";
 import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { PlayerStateStore } from "client/ui/stores/PlayerStateStore";
@@ -82,7 +82,7 @@ export function SuppliesPanel() {
 
 export function CollectionPanel() {
 	const open = UiStore.isOpen("collection");
-	const index = derive(PlayerDataStore.getWhen<PlayerData["Collection"]>(open, ["Collection"]));
+	const index = PlayerDataStore.getWhen<PlayerData["Collection"]>(open, ["Collection"]);
 	const variants: PetVariant[] = ["Normal", "Gold", "Rainbow"];
 	const count = () => {
 		let found = 0;
