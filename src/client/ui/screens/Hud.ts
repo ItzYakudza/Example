@@ -16,11 +16,16 @@ import { clickAreaPosition, CLICK_AREA_WIDTH, CLICK_BUTTON_LOWER_HALF_CENTER_OFF
 import type { QuestProgress } from "shared/data/PlayerData";
 import { DAILY_QUESTS } from "shared/config/Quests";
 
-function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[], horizontal = false) {
+function menuGrid(name: string, position: UDim2, anchor: Vector2, children: Instance[], columns: number) {
+	const rows = math.ceil(children.size() / columns);
+	const gap = Theme.sizes.hudGap;
+	const tile = Theme.sizes.hudTile;
 	const kids: Record<number, Instance> = {
-		[0]: create("UIListLayout")({
-			FillDirection: horizontal ? Enum.FillDirection.Horizontal : Enum.FillDirection.Vertical,
-			Padding: new UDim(0, Theme.sizes.hudGap),
+		[0]: create("UIGridLayout")({
+			FillDirection: Enum.FillDirection.Horizontal,
+			FillDirectionMaxCells: columns,
+			CellSize: UDim2.fromOffset(tile.X, tile.Y),
+			CellPadding: UDim2.fromOffset(gap, gap),
 			SortOrder: Enum.SortOrder.LayoutOrder,
 			VerticalAlignment: Enum.VerticalAlignment.Center,
 			HorizontalAlignment: Enum.HorizontalAlignment.Center,
@@ -34,7 +39,7 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 
 	return create("Frame")({
 		Name: name,
-		Size: horizontal ? UDim2.fromOffset(664, 132) : UDim2.fromOffset(120, 760),
+		Size: UDim2.fromOffset(columns * (tile.X + gap) - gap, rows * (tile.Y + gap) - gap),
 		Position: position,
 		AnchorPoint: anchor,
 		BackgroundTransparency: 1,
@@ -42,10 +47,7 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 	});
 }
 
-/**
- * Кнопки меню: слева Rebirth, Stats и Upgrades, справа Spin, Codes, Daily и Admin Panel.
- * Бейдж «!» горит, когда можно сделать реберт или купить апгрейд.
- */
+/** Main actions below the balances, reward shortcuts on the opposite edge. */
 export function Hud() {
 	const clicks = PlayerDataStore.get<number>(["Clicks"]);
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
@@ -83,7 +85,7 @@ export function Hud() {
 		BackgroundTransparency: 1,
 		Visible: () => !petsOpen(),
 
-		[0]: Column("LeftButtons", new UDim2(0.5, 0, 0, 24), new Vector2(0.5, 0), [
+		[0]: menuGrid("LeftButtons", new UDim2(0, Theme.sizes.hudMargin, 0.5, Theme.sizes.hudMenuY), Vector2.zero, [
 			IconButton({
 				name: "RebirthButton",
 				image: Assets.rebirth,
@@ -122,9 +124,16 @@ export function Hud() {
 				layoutOrder: 5,
 				onClick: () => UiStore.toggle("stats"),
 			}),
-		], true),
+			IconButton({
+				name: "SettingsButton",
+				image: Assets.settings,
+				label: "Settings",
+				layoutOrder: 6,
+				onClick: () => UiStore.toggle("settings"),
+			}),
+		], Theme.sizes.hudColumns),
 
-		[1]: Column("RightButtons", new UDim2(1, -32, 0.5, 0), new Vector2(1, 0.5), [
+		[1]: menuGrid("RightButtons", new UDim2(1, -Theme.sizes.hudMargin, 0.5, 0), new Vector2(1, 0.5), [
 			IconButton({
 				name: "SpinButton",
 				image: Assets.dice,
@@ -148,13 +157,6 @@ export function Hud() {
 				badge: dailyReady,
 				onClick: () => UiStore.toggle("daily"),
 			}),
-			IconButton({
-				name: "SettingsButton",
-				image: Assets.settings,
-				label: "Settings",
-				layoutOrder: 4,
-				onClick: () => UiStore.toggle("settings"),
-			}),
 			...(isAdmin
 				? [
 						IconButton({
@@ -166,22 +168,22 @@ export function Hud() {
 						}),
 					]
 				: []),
-		]),
+		], 1),
 		[2]: create("Frame")({
 			Name: "PetsButtonPositioner",
-			Size: UDim2.fromOffset(120, 132),
+			Size: UDim2.fromOffset(Theme.sizes.hudTile.X, Theme.sizes.hudTile.Y),
 			Position: () => {
 				const clickPosition = clickAreaPosition();
 				return new UDim2(
 					clickPosition.X.Scale,
-					clickPosition.X.Offset - CLICK_AREA_WIDTH / 2 - 60 - 24,
+					clickPosition.X.Offset - CLICK_AREA_WIDTH / 2 - Theme.sizes.hudTile.X / 2 - 24,
 					clickPosition.Y.Scale,
 					clickPosition.Y.Offset + CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET + 10,
 				);
 			},
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
-				[0]: IconButton({
+			[0]: IconButton({
 				name: "PetsButton",
 				image: Assets.pets,
 				label: "Pets",
