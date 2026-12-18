@@ -8,6 +8,7 @@ export interface PetRecord {
 	AcquiredAt: number;
 	Equipped: boolean;
 	EquippedAt?: number;
+	Level?: number;
 	Variant: PetVariant;
 	Shiny: boolean;
 	Locked: boolean;
@@ -24,7 +25,7 @@ export function flattenPetStacks(stacks: PetStack[] | undefined): PetRecord[] {
 		for (const instance of stack.Instances ?? []) {
 			records.push({
 				Id: instance.Id, PetId: stack.PetId, AcquiredAt: instance.AcquiredAt,
-				Equipped: instance.Equipped, EquippedAt: instance.EquippedAt,
+				Equipped: instance.Equipped, EquippedAt: instance.EquippedAt, Level: instance.Level ?? 1,
 				Variant: stack.Variant, Shiny: stack.Shiny, Locked: stack.Locked,
 			});
 		}
@@ -52,7 +53,7 @@ export function groupPetRecords(records: PetRecord[]): PetStack[] {
 		stack.Locked = stack.Locked || record.Locked === true;
 		const instance: PetInstance = {
 			Id: record.Id, AcquiredAt: record.AcquiredAt, Equipped: record.Equipped === true,
-			EquippedAt: record.EquippedAt,
+			EquippedAt: record.EquippedAt, Level: record.Level ?? 1,
 		};
 		stack.Instances.push(instance);
 	}

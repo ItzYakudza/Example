@@ -330,7 +330,7 @@ export function SettingsPanel() {
 				BackgroundTransparency: 0.35,
 				BorderSizePixel: 0,
 			}),
-			[7]: settingLabel("KeepRarityHeading", "KEEP RARITY", UDim2.fromOffset(0, 338), new UDim2(1, 0, 0, 34), 28),
+			[7]: settingLabel("KeepRarityHeading", "ROLL FILTER  •  KEEP", UDim2.fromOffset(0, 338), new UDim2(1, 0, 0, 34), 28),
 			[8]: FeatureButton({
 				name: "KeepRarityButton",
 				text: rarityText,
@@ -348,7 +348,7 @@ export function SettingsPanel() {
 				Size: new UDim2(1, 0, 0, 52),
 				Position: UDim2.fromOffset(0, 468),
 				BackgroundTransparency: 1,
-				Text: "Pets below this rarity are discarded when hatching eggs.",
+				Text: "Auto-delete weaker rolls. Golden, Rainbow and Shiny are always kept.",
 				TextSize: 20,
 				TextWrapped: true,
 				FontFace: Theme.fonts.bold,

@@ -52,11 +52,9 @@ export const CodeService: ServiceModule & {
 			PlayerDataService.increment(player, ["Gems"], reward.Gems);
 			parts.push(`+${formatCompact(reward.Gems)} gems`);
 		}
-		if (reward.Clicks !== undefined && reward.Clicks > 0) {
-			if (reward.Clicks > 0) {
-				PlayerDataService.increment(player, ["Clicks"], reward.Clicks);
-				parts.push(`+${formatCompact(reward.Clicks)} clicks`);
-			}
+		if (reward.Shards !== undefined && reward.Shards > 0) {
+			PlayerDataService.increment(player, ["Shards"], reward.Shards);
+			parts.push(`+${formatCompact(reward.Shards)} Shards`);
 		}
 
 		return { Success: true, Message: `Redeemed! ${parts.join(", ")}` };

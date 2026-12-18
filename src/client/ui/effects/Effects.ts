@@ -7,7 +7,7 @@ import { Theme } from "client/ui/theme/Theme";
 const rng = new Random();
 let layer: Frame | undefined;
 let layerLifecycle: Connector | undefined;
-let activeGemReward: Connector | undefined;
+const pickups = new Map<string, Connector>();
 
 function createEffectScope(): Connector {
 	return layerLifecycle?.child() ?? new Connector();
@@ -469,21 +469,21 @@ export const Effects = {
 
 
 	/** Scatter gems from the play area, then pull them into the counter in a short cascade. */
-	gemReward(image: string, count: number) {
+	gemReward(image: string, count: number, row: "GemsRow" | "ShardsRow" = "GemsRow") {
 		const parent = layer;
-		if (!parent || count <= 0 || activeGemReward?.isConnected()) return;
+		if (!parent || count <= 0 || pickups.get(row)?.isConnected()) return;
 		const gui = getAncestorScreenGui(parent);
 		const currencies = gui?.FindFirstChild("CurrenciesHud", true);
-		const icon = currencies?.FindFirstChild("GemsRow")?.FindFirstChild("Icon");
+		const icon = currencies?.FindFirstChild(row)?.FindFirstChild("Icon");
 		if (!gui || !icon || !icon.IsA("GuiObject") || !isTargetVisible(icon, gui)) return;
 
 		const scope = createEffectScope();
-		activeGemReward = scope;
+		pickups.set(row, scope);
 		scope.add(() => {
-			if (activeGemReward === scope) activeGemReward = undefined;
+			if (pickups.get(row) === scope) pickups.delete(row);
 		});
 
-		const total = count >= 100 ? 5 : count >= 10 ? 4 : 3;
+		const total = row === "ShardsRow" ? 2 : count >= 100 ? 5 : count >= 10 ? 4 : 3;
 		const scatterDuration = 0.32;
 		const flightDuration = 0.42;
 		const sparkleDuration = 0.24;
@@ -518,7 +518,7 @@ export const Effects = {
 
 		for (let i = 0; i < total; i++) {
 			const angle = phase + (i * 2 * math.pi) / total + rng.NextNumber(-0.2, 0.2);
-			const radius = rng.NextNumber(112, 174);
+			const radius = row === "ShardsRow" ? 60 : rng.NextNumber(112, 174);
 			const gem = create("ImageLabel")({
 				Name: "GemRewardParticle",
 				AnchorPoint: new Vector2(0.5, 0.5),
@@ -532,7 +532,7 @@ export const Effects = {
 				gem,
 				offset: new Vector2(math.cos(angle) * radius, math.sin(angle) * radius * 0.65),
 				tilt: rng.NextNumber(-40, 40),
-				size: 57 + 12 * math.sin(angle),
+				size: (row === "ShardsRow" ? 32 : 57) + 10 * math.sin(angle),
 				departure: scatterDuration + i * stagger,
 			});
 		}

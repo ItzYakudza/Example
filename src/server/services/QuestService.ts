@@ -7,7 +7,7 @@ import type { QuestClaimResult } from "shared/network/Events";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { ownsPass, VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 
-const lifecycle = new Connector();
+let lifecycle = new Connector();
 const pendingProgress = new Map<Player, Partial<Record<QuestId, number>>>();
 const scheduledPlayers = new Set<Player>();
 
@@ -16,7 +16,7 @@ function fail(message: string): QuestClaimResult {
 }
 
 
-function finishQuest(player: Player, questId: string, skip: boolean): QuestClaimResult {
+function finishQuest(player: Player, questId: string): QuestClaimResult {
 	const data = PlayerDataService.getData(player);
 	if (!data) return fail("Your data is still loading.");
 	const definition = getQuestDefinition(questId, data.Quests.Tiers[questId as QuestId] ?? 0);
@@ -24,7 +24,7 @@ function finishQuest(player: Player, questId: string, skip: boolean): QuestClaim
 
 	const progress = data.Quests;
 	if (progress.Claimed[definition.Id]) return fail("You already claimed this reward.");
-	if (!skip && progress[definition.Id] < definition.Target) return fail("Complete the quest first.");
+	if (progress[definition.Id] < definition.Target) return fail("Complete the quest first.");
 
 	const claimed: QuestProgress = {
 		...progress,
@@ -40,27 +40,27 @@ function finishQuest(player: Player, questId: string, skip: boolean): QuestClaim
 		return fail("Could not grant the reward. Try again.");
 	}
 
-	return { Success: true, Message: skip ? `Quest skipped! Received ${reward} gems.` : `Claimed ${reward} gems! Next quest unlocked!` };
+	return { Success: true, Message: `Claimed ${reward} gems! Next quest unlocked!` };
 }
 
 export const QuestService: ServiceModule & {
 	claim(player: Player, questId: string): QuestClaimResult;
-	skipMostAdvanced(player: Player): boolean;
 	refresh(player: Player): boolean;
 } = {
 	Id: "QuestService",
 	DependsOn: ["PlayerDataService"],
 
 	Init() {
+		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		Network.onServerInvoke("ClaimQuest", (player, questId) => this.claim(player, questId));
 		lifecycle.add(PlayerDataService.onChanged.connect((player, action) => {
 			const root = action.Path[0];
 			let id: QuestId | undefined;
 			let amount = action.Delta ?? 0;
-			if (root === "ClickCount") id = "Clicks";
-			else if (root === "OpenedEggs") id = "Eggs";
+			if (root === "Rolls") id = "Rolls";
+			else if (root === "Kills") id = "Kills";
 			else if (root === "Rebirths") id = "Rebirths";
-			else if (root === "SpinCount") id = "Spins";
+			else if (root === "Levels") id = "Levels";
 			else if (root === "CritCount") id = "Crits";
 			else if (root === "Gems") id = amount >= 0 ? "Gems" : "SpendGems";
 			else if (root === "Upgrades" && action.Path.size() >= 2 && typeIs(action.Value, "number")) {
@@ -117,26 +117,6 @@ export const QuestService: ServiceModule & {
 	},
 
 	claim(player: Player, questId: string): QuestClaimResult {
-		return finishQuest(player, questId, false);
-	},
-
-	skipMostAdvanced(player: Player): boolean {
-		const data = PlayerDataService.getData(player);
-		if (!data) return false;
-
-		let selected: QuestId | undefined;
-		let highestProgress = -1;
-		for (const quest of DAILY_QUESTS) {
-			if (data.Quests.Claimed[quest.Id]) continue;
-			const definition = getQuestDefinition(quest.Id, data.Quests.Tiers[quest.Id]);
-			if (!definition) continue;
-			const progress = math.clamp(data.Quests[quest.Id] / definition.Target, 0, 1);
-			if (progress > highestProgress) {
-				highestProgress = progress;
-				selected = quest.Id;
-			}
-		}
-		if (!selected) return false;
-		return finishQuest(player, selected, true).Success;
+		return finishQuest(player, questId);
 	},
 };

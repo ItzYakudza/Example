@@ -12,10 +12,6 @@ const SOUND_NAMES: SoundName[] = [
 	"UI_CLICK",
 	"WINDOW_OPEN",
 	"WINDOW_CLOSE",
-	"EGG_WOBBLE",
-	"EGG_CRACK",
-	"PET_REVEAL",
-	"RARE_PET_REVEAL",
 	"ERROR",
 ];
 

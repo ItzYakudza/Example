@@ -9,7 +9,7 @@ import { Bootstrap } from "shared/Bootstrap";
 
 const CACHE_SECONDS = 60;
 const FLUSH_INTERVAL_SECONDS = 60;
-const STORE = DataStoreService.GetDataStore("GlobalPetExist_v2");
+const STORE = DataStoreService.GetDataStore("ArenaPetExist_v1");
 const STORE_KEY = "AllPets";
 
 type PetExistCategory = "Normal" | "Golden" | "Rainbow" | "Shiny" | "Shiny Rainbow" | "Shiny Golden";

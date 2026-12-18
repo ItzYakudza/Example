@@ -29,7 +29,7 @@ function QuestCard(
 	return create("Frame")({
 		Name: quest.Id + "Quest",
 		Size: new UDim2(1, -12, 0, 132),
-		BackgroundColor3: Color3.fromRGB(42, 48, 92),
+		BackgroundColor3: Theme.colors.arenaInk,
 		BorderSizePixel: 0,
 		LayoutOrder: order,
 		[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
@@ -87,7 +87,7 @@ function QuestCard(
 			TextXAlignment: Enum.TextXAlignment.Left,
 			TextSize: 23,
 			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(180, 245, 255),
+			TextColor3: Theme.colors.arenaMint,
 			[0]: create("UIStroke")({ Color: Theme.colors.textOutline, Thickness: 2, LineJoinMode: Enum.LineJoinMode.Bevel }),
 		}),
 		[9]: SimButton({
@@ -153,7 +153,7 @@ export function QuestsPanel() {
 
 	return Window({
 		name: "QuestsPanel",
-		title: "QUESTS",
+		title: "ARENA QUESTS",
 		size: UDim2.fromOffset(820, 570),
 		visible: open,
 		onClose: () => UiStore.close(),

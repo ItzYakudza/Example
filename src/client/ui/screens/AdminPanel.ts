@@ -55,12 +55,12 @@ export function AdminPanel() {
 	const selectedLabel = source("No player selected");
 	const dropdownVisible = source(false);
 	const statDisplay = {
-		Clicks: source("0"),
+		Shards: source("0"),
 		Rebirths: source("0"),
 		Gems: source("0"),
 	};
 	const updateStatDisplay = (entry: AdminPlayerInfo) => {
-		statDisplay.Clicks(formatCompact(entry.Clicks));
+		statDisplay.Shards(formatCompact(entry.Shards));
 		statDisplay.Rebirths(formatCompact(entry.Rebirths));
 		statDisplay.Gems(formatCompact(entry.Gems));
 	};
@@ -83,8 +83,8 @@ export function AdminPanel() {
 	let resettingUserId: number | undefined;
 	let confirmingBanUserId: number | undefined;
 
-	const clicksBox = create("TextBox")({
-		Name: "ClicksInput", Size: UDim2.fromOffset(170, 42), Position: UDim2.fromOffset(0, 48),
+	const shardsBox = create("TextBox")({
+		Name: "ShardsInput", Size: UDim2.fromOffset(170, 42), Position: UDim2.fromOffset(0, 48),
 		BackgroundColor3: Color3.fromRGB(22, 25, 45), Text: "", PlaceholderText: "New value",
 		PlaceholderColor3: Color3.fromRGB(130, 135, 165), TextColor3: Color3.fromRGB(255, 255, 255),
 		TextSize: 22, FontFace: Theme.fonts.display, ClearTextOnFocus: false,
@@ -205,7 +205,7 @@ export function AdminPanel() {
 		selectedIsOnline = entry.IsOnline;
 		selectedLabel(getPlayerLabel(entry, 52));
 		updateStatDisplay(entry);
-		clicksBox.Text = "";
+		shardsBox.Text = "";
 		rebirthsBox.Text = "";
 		gemsBox.Text = "";
 		reasonBox.Text = "";
@@ -267,10 +267,10 @@ export function AdminPanel() {
 				selectedUsername = undefined;
 				selectedIsOnline = false;
 				selectedLabel("No player selected");
-				clicksBox.Text = "";
+				shardsBox.Text = "";
 				rebirthsBox.Text = "";
 				gemsBox.Text = "";
-				statDisplay.Clicks("0");
+				statDisplay.Shards("0");
 				statDisplay.Rebirths("0");
 				statDisplay.Gems("0");
 				refreshPlayers();
@@ -342,7 +342,7 @@ export function AdminPanel() {
 	};
 
 	const makeStatRow = (name: string, box: TextBox, stat: AdminStat, order: number) => {
-		const icon = stat === "Clicks" ? Assets.baseCurrency : stat === "Rebirths" ? Assets.rebirth : Assets.gem;
+		const icon = stat === "Shards" ? Assets.baseCurrency : stat === "Rebirths" ? Assets.rebirth : Assets.gem;
 		const currentPrice = Price({
 			name: name + "CurrentValue", icon,
 			value: () => name + "  " + statDisplay[stat](),
@@ -468,7 +468,7 @@ export function AdminPanel() {
 			Name: "StatRows", Size: new UDim2(1, 0, 0, 298), Position: UDim2.fromOffset(0, 72),
 			BackgroundTransparency: 1,
 			[0]: create("UIListLayout")({ Padding: new UDim(0, 8), SortOrder: Enum.SortOrder.LayoutOrder }),
-			[1]: makeStatRow("CLICKS", clicksBox, "Clicks", 1),
+			[1]: makeStatRow("SHARDS", shardsBox, "Shards", 1),
 			[2]: makeStatRow("REBIRTHS", rebirthsBox, "Rebirths", 2),
 			[3]: makeStatRow("GEMS", gemsBox, "Gems", 3),
 		}),

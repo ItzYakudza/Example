@@ -1,15 +1,13 @@
 test("Hide Pets setting persists and filters local pet followers by Off/Others/All", () => {
  const settings = read("src/shared/config/Settings.ts");
  const data = read("src/shared/data/PlayerData.ts");
- const migration = read("src/shared/data/Migrations.ts");
  const events = read("src/shared/network/Events.ts");
  const service = read("src/server/services/PlayerDataService.ts");
  const panel = read("src/client/ui/screens/SettingsPanel.ts");
  const followers = read("src/client/controllers/pets/PetFollowerController.ts");
  assert.match(settings, /export type HidePets = "Off" \| "Others" \| "All"/);
  assert.match(settings, /HidePets: "Off"/);
- assert.match(data, /DATA_VERSION = 24/);
- assert.match(migration, /\[23\]: \(data\)/);
+ assert.match(data, /Settings: \{ \.\.\.DEFAULT_PLAYER_SETTINGS \}/);
  assert.match(events, /SetHidePets: \[mode: HidePets\]/);
  assert.match(events, /SetHidePets: \(a\): a is \[HidePets\]/);
  assert.match(service, /\["Settings", "HidePets"\]/);
@@ -24,7 +22,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 function section(source, start, end) {
  const startIndex = source.indexOf(start);
@@ -69,7 +67,11 @@ test("data migrations are contiguous and match the current schema version", () =
  const version = Number(playerData.match(/DATA_VERSION\s*=\s*(\d+)/)?.[1]);
  assert.ok(Number.isInteger(version) && version > 0);
 
- const body = section(migrations, "const migrations: Record<number, (data: PlayerData) => void> = {", "const studioTestMigrations:");
+ const service = read("src/server/services/PlayerDataService.ts");
+ assert.match(service, /"Arena_Studio_v1" : "Arena_Production_v1"/);
+ assert.match(migrations, /while \(version < DATA_VERSION\)/);
+ assert.match(migrations, /data\.Version = version/);
+ const body = section(migrations, "const migrations: Record<number, (data: PlayerData) => void> = {", "export function migrateData");
  const versions = [...body.matchAll(/\[(\d+)\]\s*:/g)].map((match) => Number(match[1])).sort((a, b) => a - b);
  assert.deepEqual(versions, Array.from({ length: version - 1 }, (_, index) => index + 1));
 });
@@ -124,11 +126,14 @@ test("shared UI frame animations use the frameLoop registry", () => {
  const files = [
   "src/client/ui/utils/Rainbow.ts",
   "src/client/ui/utils/TextShine.ts",
-  "src/client/ui/screens/Currencies.ts",
+  "src/client/ui/utils/animateNumber.ts",
+  "src/client/ui/screens/ArenaControls.ts",
   "src/client/ui/screens/UpgradesPanel.ts",
   "src/client/controllers/OverlayController.ts",
-  "src/client/ui/screens/RebirthPanel.ts",
+  "src/client/ui/utils/tween.ts",
  ];
+ assert.match(read("src/client/ui/screens/Currencies.ts"), /createCounter\(/);
+ assert.match(read("src/client/ui/screens/RebirthPanel.ts"), /ProgressBar\(/);
  for (const file of files) {
   const source = read(file);
   assert.match(source, /onFrame\(/, `${file} should use the shared frame loop`);
@@ -197,41 +202,33 @@ test("PlayerDataStore is a reactive bridge with path-level version tracking", ()
  assert.match(controller, /isReady\(\): boolean/);
 });
 
-test("PetController remains a facade over independent hatch and follower modules", () => {
+test("PetController keeps the inventory, overlays and followers independent of rolls", () => {
  const facade = read("src/client/controllers/PetController.ts");
- const hatch = read("src/client/controllers/pets/PetHatchController.ts");
- const reveal = read("src/client/controllers/pets/PetReveal.ts");
  const followers = read("src/client/controllers/pets/PetFollowerController.ts");
- for (const method of ["openEgg", "hatch", "setEquipped", "setPetLocked", "deletePets", "setMessage", "equipBest", "unequipAll", "startAutoHatch", "stopAutoHatch"]) {
-  assert.ok(facade.includes(method + "("), `Missing public method ${method}`);
+ for (const method of ["setEquipped", "setPetLocked", "deletePets", "equipBest", "unequipAll", "bindPetOverlay"]) {
+  assert.ok(facade.includes(method + "("), "Missing public method " + method);
  }
- assert.match(facade, /DependsOn:\s*\[\s*"PlayerDataController",\s*"PlayerStateController"\s*\]/);
- assert.match(reveal, /export function revealPets/);
- assert.match(hatch, /revealPets/);
+ assert.match(facade, /DependsOn: \["PlayerDataController", "PlayerStateController", "EventsController"\]/);
+ assert.match(facade, /PetInventory\.init\(\)/);
  assert.match(followers, /followerPool/);
- assert.doesNotMatch(hatch, /PetController\./);
+ assert.match(followers, /EventsController\.onScene\.connect/);
  assert.doesNotMatch(followers, /PetController\./);
 });
 
-test("Keep Rarity filters inventory storage, not the hatch reveal payload", () => {
+test("rolls record discoveries before filtering and preserve guaranteed variants", () => {
  const service = read("src/server/services/PetService.ts");
- const addPets = section(service, "function addRolledPets(", "\n}\n\n// ---------------------------------------------------------------------------\n// Visual replication");
- assert.ok(addPets.indexOf("rolled.push(record)") < addPets.indexOf("if (keepRarity !== \"All\""));
- assert.match(addPets, /inventory\.push\(record\)/);
- assert.match(addPets, /kept\.push\(record\)/);
- assert.match(addPets, /for \(const pet of kept\)/);
- assert.match(service, /sendHatchResult\(player, true, resultMessage, eggId, requestToken, added\.Rolled\)/);
- assert.match(service, /added\.Kept\.size\(\)/);
- assert.match(revealFile(), /Deleted/);
+ const roll = read("src/server/services/RollService.ts");
+ const grant = section(service, "grantRoll(player, rolls) {", "return kept.size()");
+ assert.match(grant, /discover\(player, data, pet\)[\s\S]*?filter !== "All"[\s\S]*?inventory\.push\(pet\)/);
+ assert.match(grant, /pet\.Variant === "Normal" && !pet\.Shiny/);
+ assert.match(grant, /addToTeam\(data, inventory, pet\)/);
+ assert.match(grant, /for \(const pet of kept\) PetExistService\.register/);
+ assert.match(roll, /Network\.fireClient\("RollResult", player, rolls, kept\)/);
 });
-
-function revealFile() {
- return read("src/client/controllers/pets/PetReveal.ts");
-}
 
 test("PetExist batches updates into the current single global datastore record", () => {
  const service = read("src/server/services/PetExistService.ts");
- assert.match(service, /GetDataStore\("GlobalPetExist_v2"\)/);
+ assert.match(service, /GetDataStore\("ArenaPetExist_v1"\)/);
  assert.match(service, /const STORE_KEY = "AllPets"/);
  assert.match(service, /const FLUSH_INTERVAL_SECONDS = 60/);
  assert.match(service, /pendingUpdates = new Map/);
@@ -286,20 +283,20 @@ test("PlayerState contains transient runtime state only", () => {
  const state = read("src/shared/data/PlayerState.ts");
  const server = read("src/server/services/PlayerStateService.ts");
  const client = read("src/client/controllers/PlayerStateController.ts");
- const hatch = read("src/client/controllers/pets/PetHatchController.ts");
+ const hud = read("src/client/ui/screens/ArenaHud.ts");
  const stats = read("src/client/ui/screens/StatsPanel.ts");
+ const data = read("src/shared/data/PlayerData.ts");
 
- assert.match(state, /AutoOpen: boolean/);
- assert.doesNotMatch(state, /TotalClicks|TotalGems|OpenedEggs|Clicks|Gems/);
- assert.match(server, /createDataSet\(\[key\], value, oldValue\)/);
- assert.match(server, /Network\.onServer\("SetAutoOpen"/);
+ assert.match(state, /Battle\?: BattleView/);
+ assert.match(state, /NextRoll: number/);
+ assert.doesNotMatch(state, /Shards|Gems|Tokens|AutoOpen/);
+ assert.doesNotMatch(data, /BattleView|NextRoll|ServerLuckUntil/);
+ assert.match(server, /createDataSet\(\[key\], value, undefined\)/);
  assert.match(client, /applyDataSet\(state, action\)/);
- assert.match(hatch, /PlayerStateStore\.get<boolean>\("AutoOpen"\)/);
- assert.match(hatch, /Network\.fireServer\("SetAutoOpen", true\)/);
- assert.match(hatch, /Network\.fireServer\("SetAutoOpen", false\)/);
- assert.match(stats, /\["Totals", "Clicks"\]/);
+ assert.match(hud, /PlayerStateStore\.get<BattleView>\("Battle"\)/);
+ assert.match(stats, /\["Totals", "Shards"\]/);
  assert.match(stats, /\["Totals", "Gems"\]/);
- assert.match(stats, /\["OpenedEggs"\]/);
+ assert.match(stats, /\["MaxWave"\]/);
  assert.doesNotMatch(stats, /PlayerStateStore/);
 });
 
@@ -308,7 +305,7 @@ test("leaderboards write integer rank scores and do not send fractional profile 
  assert.match(service, /const ORDERED_SCORE_SCALE = 1_000_000_000/);
  assert.match(service, /math\.floor\(math\.log10\(value\) \* ORDERED_SCORE_SCALE/);
  assert.match(service, /SetAsync\(keyFor\(player\), score\)/);
- assert.match(service, /GetOrderedDataStore\("GlobalLeaderboard_TotalClicks_" \+ STORE_SUFFIX \+ "_v3"\)/);
+ assert.match(service, /GetOrderedDataStore\("ArenaLeaderboard_MaxWave_" \+ STORE_SUFFIX \+ "_v3"\)/);
  assert.match(service, /fromOrderedScore\(score: number\)/);
  assert.doesNotMatch(service, /SetAsync\(keyFor\(player\), tonumber\(snapshot/);
  assert.doesNotMatch(service, /MAX_SCORE/);
@@ -336,7 +333,7 @@ test("network validation is server-owned; remote-name obfuscation is not treated
  assert.match(network, /if \(!player\.IsDescendantOf\(Players\)\) return/);
  assert.match(network, /const \[ok, err\] = pcall\(\(\) => callback/);
  assert.match(network, /const \[ok, result\] = pcall\(\(\) => callback/);
- assert.match(events, /SetAutoOpen: \(a\): a is \[boolean\]/);
+ assert.match(events, /SetAuto: \(a\): a is \[boolean\]/);
  assert.match(events, /DeletePets:/);
  assert.match(network, /obfuscates Instance names\. It is not encryption/);
  assert.doesNotMatch(events, /CreateScript|RunScript|ExecuteScript/);
@@ -373,7 +370,7 @@ test("pet capacities and EquipPets/PetStorage upgrade caps share one configurati
  assert.match(capacity, /export const PET_CAPACITY = \{/);
  assert.match(capacity, /EquipPets:\s*\{[\s\S]*?Base:\s*\d+[\s\S]*?PerLevel:\s*\d+[\s\S]*?MaxLevel:\s*\d+/);
  assert.match(capacity, /PetStorage:\s*\{[\s\S]*?Base:\s*\d+[\s\S]*?PerLevel:\s*\d+[\s\S]*?MaxLevel:\s*\d+/);
- assert.match(capacity, /export function equippedPetLimit\(level: number\)/);
+ assert.match(capacity, /export function equippedPetLimit\(level: number, passes\?: Record/);
  assert.match(capacity, /export function petInventoryLimit\(level: number, extraSlots = 0\)/);
  assert.match(pets, /export \{[\s\S]*?equippedPetLimit,[\s\S]*?petInventoryLimit,[\s\S]*?from "shared\/config\/PetCapacity"/);
  assert.doesNotMatch(pets, /BASE_EQUIPPED_PETS = 3|EQUIPPED_PETS_PER_UPGRADE = 2|\* 2;|BASE_PET_INVENTORY = 100|PET_STORAGE_PER_UPGRADE = 50/);
@@ -410,7 +407,7 @@ test("leaderboard saves share one serialized DataStore queue across every lifecy
  assert.match(service, /function acquireSaveSlot\(deadline: number\)/);
  assert.match(service, /function flushPlayer\([\s\S]*?savePlayer\(player, stats, deadline\)/);
  assert.match(service, /if \(stats\.Saving\) return "Busy"/);
- assert.match(service, /if \(stats\.Loaded && stats\.Dirty\) task\.spawn\(\(\) => savePlayer\(player, stats\)\)/);
+ assert.match(service, /if \(stats\.Loaded && stats\.Dirty\) lifecycle\.spawn\(\(\) => savePlayer\(player, stats\)\)/);
  assert.match(service, /Bootstrap\.onShutdown\.connect\(\(\) => \{[\s\S]*?flushPlayer\(entry\.Player, entry\.Stats, deadline\)/);
  assert.match(service, /PlayerRemoving\(player: Player\)[\s\S]*?flushPlayer\(player, stats, os\.clock\(\) \+ 25\)/);
  assert.match(read("src/shared/Bootstrap.ts"), /game\.BindToClose\(\(\) => this\.shutdown\(\)\)/);
@@ -480,23 +477,13 @@ test("Pet tooltip rarity, variant and shiny use 2.5 strokes while power stays 2.
 });
 
 
-test("Mystic Egg includes a long-name pet for overlay word-wrap testing", () => {
+test("the pet catalog retains long names and all three pet variants", () => {
  const pets = read("src/shared/config/Pets.ts");
  assert.match(pets, /Id: "MultidimensionalDragon", Name: "Multidimensional Dragon"/);
- assert.match(pets, /Pets: \["Mystic Lucky Dragon", "Multidimensional Dragon"\]/);
- assert.match(pets, /"Multidimensional Dragon": 66\.6677/);
- assert.match(pets, /"Mystic Lucky Dragon": 33\.3323/);
- assert.ok("Multidimensional Dragon".length > 15);
+ assert.match(pets, /Normal: 1,\s*Gold: 1\.5,\s*Rainbow: 2\.5/);
+ assert.match(pets, /SHINY_MULTIPLIER = 1\.5/);
+ assert.match(pets, /SHINY_CHANCE = 1;/);
 });
-
-test("egg billboard displays chance values with up to four decimal places", () => {
- const billboard = read("src/client/ui/screens/EggBillboard.ts");
- assert.match(billboard, /string\.format\("%\.4f", chance\)/);
- assert.match(billboard, /string\.gsub\(string\.format\("%\.4f", chance\), "0\+\$", ""\)/);
- assert.match(billboard, /Text: formatPetChance\(getPetChance\(egg, pet\.Id\)\)/);
- assert.doesNotMatch(billboard, /string\.format\("%\.1f"/);
-});
-
 
 test("Golden pet variant has its own animated metallic gradient, separate from rarity", () => {
  const panel = read("src/client/ui/screens/PetsPanel.ts");
@@ -523,7 +510,7 @@ test("daily quests use the shared ProgressBar and cover eight server-tracked act
  assert.match(panel, /import \{ ProgressBar \} from "client\/ui\/components\/ProgressBar"/);
  assert.match(panel, /\[5\]: ProgressBar\(/);
  assert.doesNotMatch(panel, /Name: "ProgressTrack"/);
- for (const id of ["Clicks", "Eggs", "Rebirths", "Spins", "Crits", "Gems", "Upgrades", "SpendGems"]) {
+ for (const id of ["Rolls", "Kills", "Rebirths", "Levels", "Crits", "Gems", "Upgrades", "SpendGems"]) {
   assert.match(definitions, new RegExp(`Id: "${id}"`));
   assert.match(playerData, new RegExp(`\\b${id}: number`));
   assert.match(service, new RegExp(`"${id}"`));
@@ -536,132 +523,87 @@ test("economy quests have reachable first-session goals and steadily scaled rewa
  const daily = read("src/shared/config/Daily.ts");
  assert.match(definitions, /QUEST_TARGET_GROWTH = 1\.2/);
  assert.match(definitions, /QUEST_REWARD_GROWTH = 1\.15/);
- assert.match(definitions, /Id: "Clicks".*Target: 500, Reward: 10/);
+ assert.match(definitions, /Id: "Rolls".*Target: 10, Reward: 5/);
  assert.match(definitions, /Id: "Rebirths".*Target: 1, Reward: 25/);
- assert.match(definitions, /Id: "Spins".*Target: 1, Reward: 8/);
+ assert.match(definitions, /Id: "Levels".*Target: 3, Reward: 8/);
  assert.match(daily, /\{ Gems: 15 \}/);
- assert.match(daily, /\{ Gems: 125, ClickBurst: 20000 \}/);
+ assert.match(daily, /\{ Gems: 65, Potion: "Damage" \}/);
 });
 
-test("monetization contains only current passes and products with server-owned rewards", () => {
- const monetization = read("src/shared/config/Monetization.ts");
+test("permanent perks spend Tokens once and expose no storefront or purchase prompt", () => {
+ const perks = read("src/shared/config/Monetization.ts");
  const purchase = read("src/server/services/PurchaseService.ts");
- const shop = read("src/client/ui/screens/ShopPanel.ts");
- for (const id of ["AutoRebirth", "VIP", "ExtraStorage1", "ExtraStorage2", "ExtraStorage3"]) {
-  assert.match(monetization, new RegExp(`\\b${id}: \\{`));
- }
- assert.match(shop, /for \(const id of GAME_PASS_IDS\)/);
- assert.match(shop, /GAME_PASSES\[id\]/);
- for (const id of ["GemPack1", "GemPack2", "GemPack3", "GemPack4", "GemPack5", "GemPack6", "SkipQuest"]) {
-  assert.match(monetization, new RegExp(id));
- }
- assert.match(purchase, /getGemPackAmount\(productKey as ProductId, data\.Rebirths\)/);
- assert.match(shop, /for \(let index = 0; index < 6; index\+\+\)/);
- assert.match(shop, /DEVELOPER_PRODUCT_IDS\[index\]/);
- assert.match(shop, /skipQuestId: ProductId = "SkipQuest"/);
- assert.match(monetization, /BaseGems: 100/);
- assert.match(monetization, /BaseGems: 10000/);
- assert.match(monetization, /math\.sqrt\(safeRebirths\)/);
- assert.match(purchase, /getGemPackAmount\(productKey as ProductId, data\.Rebirths\)/);
- assert.match(shop, /getGemPackAmount\(id, rebirths\(\) \?\? 0\)/);
- assert.match(monetization, /Name: "Skip Quest"/);
-
- const packNames = ["Starter Pack", "Extra Bundle", "Value Pack", "Large Pack", "Mega Bundle", "Ultimate Vault"];
- for (const name of packNames) assert.match(monetization, new RegExp(`Name: "${name}"`));
- assert.doesNotMatch(monetization, /Name: "Gem Pack [1-6]"/);
-
- assert.match(shop, /skipQuest\.Name/);
- assert.doesNotMatch(shop, /Rebirths.*multiplier|GemPack.*scal/i);
-});
-
-test("Gem Shop eggs were removed from the game and storefront", () => {
  const events = read("src/shared/network/Events.ts");
- const petService = read("src/server/services/PetService.ts");
- const shop = read("src/client/ui/screens/ShopPanel.ts");
- assert.doesNotMatch(events, /BuyGemEgg/);
- assert.doesNotMatch(petService, /buyGemEgg|BuyGemEgg|GemShop/);
- assert.doesNotMatch(shop, /GEM_SHOP_EGGS|BuyGemEgg|GemShop/);
- assert.throws(() => read("src/shared/config/GemShop.ts"));
+ const app = read("src/client/ui/App.ts");
+ for (const id of ["AutoRebirth", "AutoRoll", "FastRoll", "MultiRoll", "Luck", "ExtraTeam"]) {
+  assert.ok(perks.includes('Id: "' + id + '"'));
+ }
+ assert.match(purchase, /ownsPass\(data, perk\.Id\) \|\| data\.Tokens < perk\.Cost/);
+ assert.match(purchase, /PlayerDataService\.decrement\(player, \["Tokens"\], perk\.Cost\)/);
+ assert.match(purchase, /PlayerDataService\.set\(player, \["GamePasses", perk\.Id\]/);
+ assert.doesNotMatch(purchase, /MarketplaceService|ProcessReceipt|PromptPurchase/);
+ assert.doesNotMatch(app, /ShopPanel|SpinPanel|EggBillboard/);
+ assert.doesNotMatch(events, /HatchPets|ShopPurchaseResult|SetAutoOpen|SkipQuest|Spin:|Click:/);
 });
 
-test("Auto Hatch is server-authorized by group membership before the hatch loop can run", () => {
- const groupConfig = read("src/shared/config/Monetization.ts");
- const state = read("src/server/services/PlayerStateService.ts");
+test("roll guarantees and auto-roll cooldowns are enforced on the server", () => {
+ const config = read("src/shared/config/Arena.ts");
+ const service = read("src/server/services/RollService.ts");
+ assert.match(config, /GoldenEvery: 10,/);
+ assert.match(config, /RainbowEvery: 50,/);
+ assert.match(config, /roll % ARENA\.RainbowEvery[\s\S]+?roll % ARENA\.GoldenEvery/);
+ assert.match(service, /now < state\.NextRoll/);
+ assert.match(service, /PlayerStateService\.set\(player, "NextRoll", now \+ delay\)/);
+ assert.match(service, /math\.min\(free, ownsPass\(data, "MultiRoll"\) \? 3 : 1\)/);
+ assert.match(service, /!ownsPass\(data, "AutoRoll"\)/);
+ assert.match(service, /Variant: guaranteedVariant\(index\), Shiny: rollShiny\(\)/);
+});
+
+test("the simulation owns combat, while player data and the map stay in their services", () => {
+ const battle = read("src/server/services/ArenaBattle.ts");
+ const service = read("src/server/services/ArenaService.ts");
+ const map = read("src/server/services/ArenaMapService.ts");
+ assert.doesNotMatch(battle, /new Instance|Network\.|PlayerDataService\./);
+ assert.match(battle, /this\.elapsed >= ARENA\.BossTime/);
+ assert.match(battle, /slot\.Energy < ARENA\.ChargeTime/);
+ assert.match(service, /lifecycle\.every\(ARENA\.Tick/);
+ assert.match(service, /wave > data\.RunBest[\s\S]*?ARENA\.MilestoneGems/);
+ assert.match(service, /if \(changed\) Network\.fireAllClients\("ArenaUpdate"/);
+ assert.match(map, /Enum\.SurfaceType\.Studs/);
+ assert.match(map, /i < ARENA\.Slots/);
+});
+
+test("training and fusion validate equipped IDs, levels, locks and prices", () => {
  const pets = read("src/server/services/PetService.ts");
- const controller = read("src/client/controllers/pets/PetHatchController.ts");
- const purchase = read("src/client/controllers/PurchaseController.ts");
- assert.match(groupConfig, /AUTO_HATCH_GROUP_ID/);
- assert.match(state, /GroupService as unknown as[\s\S]*GetGroupsAsync/);
- assert.match(state, /GetGroupsAsync\(player\.UserId as unknown as User\)/);
- assert.doesNotMatch(state, /player\.IsInGroupAsync/);
- assert.match(state, /Network\.fireClient\("AutoHatchAccessResult"/);
- assert.match(pets, /automatic && PlayerStateService\.getState\(player\)\?\.AutoOpen !== true/);
- assert.match(controller, /Network\.onClient\("AutoHatchAccessResult"/);
- assert.match(controller, /PurchaseController\.promptAutoHatchGroup/);
- assert.match(controller, /Network\.fireServer\("HatchPets", eggId, choice, token, isAutoOpen\(\)\)/);
- assert.match(purchase, /GroupService\.PromptJoinAsync\(AUTO_HATCH_GROUP_ID\)/);
+ const arena = read("src/shared/config/Arena.ts");
+ const stacks = read("src/shared/data/PetStacks.ts");
+ const menu = read("src/client/ui/screens/PetsPanel.ts");
+ assert.match(pets, /item\.Id === id && item\.Equipped/);
+ assert.match(pets, /levelPrice\(level, count\)[\s\S]*?data\.Shards < cost/);
+ assert.match(pets, /petStackId\(pet\) === stackId && canFuse\(pet\)/);
+ assert.match(pets, /used\.size\(\) !== ARENA\.FuseCount/);
+ assert.match(arena, /!pet\.Equipped && !pet\.Locked && !pet\.Shiny && pet\.Variant === "Normal"/);
+ assert.match(menu, /\.filter\(canFuse\)/);
+ assert.match(stacks, /Level: pet\.Level \?\? 1/);
+ assert.match(stacks, /Level: record\.Level \?\? 1/);
 });
 
-test("VIP and Extra Storage affect server-side rewards and real pet capacity", () => {
- const monetization = read("src/shared/config/Monetization.ts");
+test("rebirth consumes eligibility once and resets levels without discarding pets", () => {
+ const service = read("src/server/services/RebirthService.ts");
  const economy = read("src/shared/config/Economy.ts");
- const capacity = read("src/shared/config/PetCapacity.ts");
- const clicks = read("src/server/services/ClicksService.ts");
- const rebirth = read("src/server/services/RebirthService.ts");
- const daily = read("src/server/services/DailyService.ts");
- const spin = read("src/server/services/SpinService.ts");
- const pets = read("src/server/services/PetService.ts");
- const inventory = read("src/client/controllers/pets/PetInventory.ts");
- assert.match(monetization, /VIP_CLICK_MULTIPLIER = 1\.1/);
- assert.match(monetization, /VIP_GEM_MULTIPLIER = 1\.1/);
- assert.match(economy, /VIP_CLICK_MULTIPLIER/);
- assert.match(economy, /VIP_GEM_MULTIPLIER/);
- for (const source of [clicks, rebirth, daily, spin]) assert.match(source, /ownsPass\(data|ownsPass\(current/);
- assert.match(monetization, /ExtraStorage1: 50/);
- assert.match(monetization, /ExtraStorage2: 100/);
- assert.match(monetization, /ExtraStorage3: 200/);
- assert.match(capacity, /extraSlots = 0/);
- assert.match(pets, /petInventoryLimit\(getUpgradeLevel\(data, "PetStorage"\), extraStorageSlots\(data\)\)/);
- assert.match(inventory, /extraStorageSlots\(data\)/);
-});
-
-test("Skip Quest completes an active quest and grants its normal server reward", () => {
- const purchase = read("src/server/services/PurchaseService.ts");
- const quest = read("src/server/services/QuestService.ts");
- assert.match(purchase, /QuestService\.skipMostAdvanced\(player\)/);
- assert.match(quest, /skipMostAdvanced\(player: Player\)/);
- assert.match(quest, /finishQuest\(player, selected, true\)/);
- assert.match(quest, /const reward = math\.floor\(definition\.Reward/);
-});
-
-
-test("early Clicks economy starts at 100 and scales Click prices and Rebirth thresholds together", () => {
- const economy = read("src/shared/config/Economy.ts");
- const pets = read("src/shared/config/Pets.ts");
- const rebirthPanel = read("src/client/ui/screens/RebirthPanel.ts");
- assert.match(economy, /BASE_CLICK_REWARD = 100/);
- assert.match(economy, /return BASE_CLICK_REWARD \* rebirthClickMultiplier\(rebirths\)/);
- assert.match(economy, /REBIRTH_BASE_CLICKS = 25_000/);
- assert.match(economy, /REBIRTH_LINEAR_COST = 10_000/);
- assert.match(economy, /REBIRTH_QUADRATIC_COST = 2\.5/);
- assert.match(pets, /Id: "Forest", Name: "Forest Egg", Price: 25_000/);
- assert.match(pets, /Id: "Ocean", Name: "Ocean Egg", Price: 75_000/);
- assert.match(pets, /Id: "Cosmic", Name: "Cosmic Egg", Price: 250_000/);
- assert.match(rebirthPanel, /formatGrouped\(rebirthClickMultiplier\(rebirths\)\)/);
-});
-
-test("higher world eggs cost less relative to their actual pet power progression", () => {
- const pets = read("src/shared/config/Pets.ts");
- assert.match(pets, /Id: "Forest", Name: "Forest Egg", Price: 25_000/);
- assert.match(pets, /Id: "Ocean", Name: "Ocean Egg", Price: 75_000/);
- assert.match(pets, /Id: "Cosmic", Name: "Cosmic Egg", Price: 250_000/);
+ assert.match(economy, /return 15 \+ rank \* 10/);
+ assert.match(service, /count !== 1 \|\| data\.RunBest < targetWave\(data\.Rebirths\)/);
+ assert.match(service, /\.\.\.pet, Level: 1/);
+ assert.match(service, /\["RunBest"\], 0[\s\S]*?\["Pets"\], pets[\s\S]*?\["Tokens"\], 1/);
+ assert.match(service, /startingShards\(data\.Upgrades\.Capital/);
+ assert.match(service, /this\.completed\.fire\(player, data\.Rebirths\)/);
 });
 
 test("TEST promo-code reward cannot be redeemed outside Studio", () => {
  const service = read("src/server/services/CodeService.ts");
  const codes = read("src/server/config/Codes.ts");
  assert.match(service, /code === "TEST" && !RunService\.IsStudio\(\)/);
- assert.match(codes, /TEST: \{ Gems: 1e9, Clicks: 1e9 \}/);
+ assert.match(codes, /TEST: \{ Gems: 1e9, Shards: 1e9 \}/);
 });
 
 test("upgrade quests count one purchased tree node once, not every level granted by it", () => {
@@ -676,15 +618,13 @@ test("quest categories advance through permanent increasingly difficult tiers", 
  const definitions = read("src/shared/config/Quests.ts");
  const service = read("src/server/services/QuestService.ts");
  const data = read("src/shared/data/PlayerData.ts");
- const migration = read("src/shared/data/Migrations.ts");
  const panel = read("src/client/ui/screens/QuestsPanel.ts");
  assert.match(definitions, /math\.pow\(QUEST_TARGET_GROWTH, safeTier\)/);
  assert.match(definitions, /math\.pow\(QUEST_REWARD_GROWTH, safeTier\)/);
  assert.match(service, /Tiers: \{ \.\.\.progress\.Tiers, \[definition\.Id\]: progress\.Tiers\[definition\.Id\] \+ 1 \}/);
  assert.match(service, /\[definition\.Id\]: 0/);
  assert.match(service, /Quest chains are permanent progression/);
- assert.match(data, /Tiers: \{ Clicks: number/);
- assert.match(migration, /\[22\]: \(data\)/);
+ assert.match(data, /Tiers: \{ Rolls: number/);
  assert.match(panel, /getQuestDefinition\(quest\.Id, progress\(\)\?\.Tiers\[quest\.Id\] \?\? 0\)/);
  assert.doesNotMatch(service, /currentDay\(\)|emptyProgress\(/);
 });

@@ -152,7 +152,7 @@ export const LeaderboardsController: ServiceModule = {
 		if (!folder) return;
 		const [ok, snapshot] = pcall(() => Network.invokeServer("GetLeaderboards"));
 		if (ok && snapshot) renderSnapshot(snapshot);
-		for (const key of ["TotalClicks", "TotalGems", "Rebirths", "OpenedEggs", "Playtime"] as const) {
+		for (const key of LEADERBOARD_KEYS) {
 			const part = folder.WaitForChild(key, 30);
 			const entries = entriesByBoard.get(key);
 			if (part && part.IsA("BasePart") && entries && !mountedBoards.has(key)) {

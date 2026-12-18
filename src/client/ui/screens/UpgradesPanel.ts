@@ -398,14 +398,14 @@ function UpgradeNodeCard(
 	});
 
 	const palette: Record<string, { icon: string; top: Color3; bottom: Color3; glow: Color3 }> = {
-		ClickPower: {
-			icon: Assets.clickButton,
+		RollSpeed: {
+			icon: Assets.clock,
 			top: Color3.fromRGB(35, 190, 255),
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
 		},
-		AutoClicker: {
-			icon: Assets.clock,
+		TeamPower: {
+			icon: Assets.pets,
 			top: Color3.fromRGB(35, 190, 255),
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
@@ -416,8 +416,8 @@ function UpgradeNodeCard(
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
 		},
-		RebirthSlots: {
-			icon: Assets.rebirth,
+		ShardBonus: {
+			icon: Assets.baseCurrency,
 			top: Color3.fromRGB(35, 190, 255),
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
@@ -434,17 +434,23 @@ function UpgradeNodeCard(
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
 		},
-		GemFinder: {
-			icon: Assets.gem,
+		Luck: {
+			icon: Assets.dice,
 			top: Color3.fromRGB(35, 190, 255),
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
 		},
-		EggOpenAmount: {
-			icon: Assets.eggOpener,
+		Capital: {
+			icon: Assets.baseCurrency,
 			top: Color3.fromRGB(35, 190, 255),
 			bottom: Color3.fromRGB(0, 112, 235),
 			glow: Color3.fromRGB(120, 225, 255),
+		},
+		AutoSkills: {
+			icon: Assets.crit,
+			top: Theme.colors.arenaGold,
+			bottom: Theme.gradients.arenaRoll.Keypoints[1].Value,
+			glow: Theme.colors.arenaGold,
 		},
 		EquipPets: {
 			icon: Assets.equipPets,

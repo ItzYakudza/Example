@@ -11,6 +11,10 @@ export const Theme = {
 		overlays: 120,
 	},
 	colors: {
+		arenaInk: Color3.fromRGB(17, 26, 56),
+		arenaGold: Color3.fromRGB(255, 212, 100),
+		arenaMint: Color3.fromRGB(100, 253, 207),
+		arenaText: Color3.fromRGB(241, 249, 255),
 		outline: Color3.fromRGB(15, 16, 32),
 		textOutline: Color3.fromRGB(20, 20, 30),
 	},
@@ -51,6 +55,8 @@ export const Theme = {
 			new ColorSequenceKeypoint(0.8, Color3.fromRGB(145, 110, 255)),
 			new ColorSequenceKeypoint(1, Color3.fromRGB(255, 95, 205)),
 		]),
+		arena: new ColorSequence(Color3.fromRGB(49, 77, 132), Color3.fromRGB(22, 27, 62)),
+		arenaRoll: new ColorSequence(Color3.fromRGB(255, 253, 161), Color3.fromRGB(255, 147, 38)),
 		gloss: new ColorSequence(Color3.fromRGB(255, 255, 255), Color3.fromRGB(175, 175, 190)),
 		gems: new ColorSequence([
 			new ColorSequenceKeypoint(0, Color3.fromRGB(225, 255, 255)),

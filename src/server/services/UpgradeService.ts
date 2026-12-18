@@ -4,7 +4,7 @@ import { getUpgrade } from "shared/config/Upgrades";
 import { canAccessUpgradeNode, getUpgradeNodeByName, getUpgradeNode, upgradeTierCost } from "shared/config/UpgradeTree";
 import { PlayerDataService } from "server/services/PlayerDataService";
 
-/** Upgrade purchases and the single AutoClick setting. All checks are server-side. */
+/** Upgrade purchases and the Auto-Roll setting. All checks are server-side. */
 export const UpgradeService: ServiceModule & {
  buy(player: Player, upgradeName: string): boolean;
  setAuto(player: Player, enabled: boolean): boolean;
@@ -37,8 +37,8 @@ export const UpgradeService: ServiceModule & {
 
  setAuto(player: Player, enabled: boolean): boolean {
   const data = PlayerDataService.getData(player);
-  if (!data || (enabled && (data.Upgrades.AutoClicker ?? 0) <= 0)) return false;
-  if (data.AutoClick === enabled) return true;
-  return PlayerDataService.set(player, ["AutoClick"], enabled);
+  if (!data || (enabled && !data.GamePasses.AutoRoll?.Owned)) return false;
+  if (data.AutoRoll === enabled) return true;
+  return PlayerDataService.set(player, ["AutoRoll"], enabled);
  },
 };

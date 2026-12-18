@@ -4,12 +4,12 @@
 
 export interface CodeReward {
 	Gems?: number;
-	Clicks?: number;
+	Shards?: number;
 }
 
 export const CODES: Record<string, CodeReward> = {
-	WELCOME: { Gems: 25 },
-	RELEASE: { Gems: 100 },
-	CLICKER: { Clicks: 5000 },
-	TEST: { Gems: 1e9, Clicks: 1e9 },
+	WELCOME: { Gems: 5 },
+	RELEASE: { Gems: 20 },
+	CLICKER: { Shards: 75 },
+	TEST: { Gems: 1e9, Shards: 1e9 },
 };

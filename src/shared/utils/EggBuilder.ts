@@ -1,4 +1,4 @@
-import { EggDefinition } from "shared/config/Pets";
+interface EggDefinition { readonly Color: Color3; }
 
 export type EggDetail = "Full" | "Simple";
 

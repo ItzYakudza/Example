@@ -14,7 +14,7 @@
 
 Keep each feature's shared definitions in one config instead of duplicating literals across data schemas, services, network contracts and UI:
 
-- `config/Pets.ts` owns the pet catalog, pet and egg definitions, rarity, variants, chances, multipliers, limits and pet-related formulas. `data/PlayerData.ts` imports pet types but owns only the persisted inventory shape (`PetStack` / `PetInstance`). Flattened, non-persisted pet views belong in `data/PetStacks.ts`.
+- `config/Pets.ts` owns the pet catalog, pet definitions, rarity, variants, chances, multipliers, limits and pet-related formulas. `data/PlayerData.ts` imports pet types but owns only the persisted inventory shape (`PetStack` / `PetInstance`). Flattened, non-persisted pet views belong in `data/PetStacks.ts`.
 - `config/Settings.ts` owns setting types, allowed options, validation and defaults. `PlayerData.Settings` only references that type; screens and services must use the shared defaults and validators.
 - `config/Upgrades.ts` and `config/UpgradeTree.ts` own upgrade IDs and category IDs. The persisted `UpgradeProgress` type derives its keys from those definitions rather than maintaining a second literal union.
 - `config/PlayerTotals.ts` owns the source-to-lifetime-total mapping and initial total values. `PlayerData.Totals` stores the values; `PlayerDataService` applies positive deltas.
@@ -61,21 +61,36 @@ Existing Vide UI should continue using Vide `cleanup` for resources created insi
 
 Server services mutate persisted data through `PlayerDataService.set/increment/decrement/incrementMany`. The service emits `onChanged` after successful mutations. Derived systems such as leaderstats and leaderboards subscribe and filter the paths they need. Related base-stat and lifetime-total changes are sent in one `DataUpdate` batch. The client applies scalar and array actions through `shared/data/DataReplication` and notifies reactive stores.
 
-`PlayerData` is the sole source of truth for saved values, including `Totals`, `OpenedEggs`, currencies, upgrades, settings and pet inventory. Do not copy persisted values into `PlayerState`.
+`PlayerData` is the sole source of truth for saved values, including `Totals`, `Rolls`, `RunBest`, `MaxWave`, currencies, upgrades, settings and pet inventory. Do not copy persisted values into `PlayerState`.
 
-`PlayerState` is a small per-session state shared between the server and owning client, never saved to ProfileStore. It currently stores `AutoOpen`, which is needed by both the hatch controller and server. `PlayerStateService` creates/removes it with the player session; updates use `createDataSet` and the client applies them with `applyDataSet`. `PlayerStateStore` is the reactive UI-facing reader.
+`PlayerState` contains the owner's current `Battle` view, `NextRoll` deadline and `ServerLuckUntil`. `PlayerStateService` creates and removes this state with each session. Its typed `set` publishes changes using `createDataSet`. `PlayerStateController` applies them with `applyDataSet`, and Vide reads them through `PlayerStateStore`.
+
+Arena profiles start at version 1 in `Arena_Studio_v1` and `Arena_Production_v1`. Previous stores are left untouched. For the next saved-schema change, update `DEFAULT_PLAYER_DATA`, increase `DATA_VERSION` and add a transform keyed by the previous version to `Migrations.ts`. `PlayerDataService` calls it before `Reconcile` for online and offline profiles.
 
 `Upgrades.ts` owns each upgrade's ID, economic definition, maximum level and effect formula. `UpgradeTree.ts` owns graph topology, visible tier layout, category parents and hex coordinates. It derives tier targets/costs from `UPGRADES`; eligibility checks are shared helpers, not separate reimplementations in the server and UI.
 
 ## Pet system
 
-- **Server** (`PetService`) owns inventory, equip/lock/delete rules, egg rolls and charging. Hatching writes the pets first and charges afterwards, every action answers the client (`PetHatchResult` / `PetNotice`), and follower visuals are rebroadcast from `PlayerDataService.onChanged` for the `Pets` path, so any writer keeps other players' followers in sync.
-- `shared/config/Pets.ts` is the single source of truth for eggs, pets, limits, world layout, follow layout, power formulas and `bestPetIds` (used by Equip Best). Rarity *colors* are a UI token in `Theme.rarity`.
-- `PetController` is the stable client facade used by UI.
-- `controllers/pets/PetInventory` caches the local inventory/clicks as Vide sources; UI must read these instead of deep-copying `PlayerData`.
-- `controllers/pets/PetHatchController` owns egg discovery, proximity, hatch requests, auto-hatch and the hatch state. Its world menu is `ui/screens/EggBillboard`; the animation is `controllers/pets/PetReveal`.
-- `controllers/pets/PetFollowerController` owns follower snapshots, positioning and pooling. `controllers/pets/PetVisuals` owns model creation (designer model from `ReplicatedStorage.PetModels` or a generated fallback), the shared Highlight budget and viewports.
-- `Init()` of these controllers only registers listeners; anything that yields (remote invokes, `WaitForChild`) runs in `Start()`.
+- `PetService` owns inventory, equipment, locks, fusion and training. `PetStacks.ts` groups by species, variant and Shiny. Each instance retains its ID, level and equip order. Trained copies are shown individually in the inventory.
+- `RollService` validates capacity, cooldown and perks before rolling. `PetService.grantRoll` indexes discoveries, applies the rarity filter and equips stronger pets. `RollResult` contains every roll and the number kept. Inventory changes still travel through `PlayerDataService`.
+- `PetController` exposes the inventory, overlays and equipment actions. `controllers/pets/PetInventory` reconciles per-ID Vide sources. `PetFollowerController` uses equip order to place the team on its court and hides knocked-out slots.
+- `PetVisuals` is the shared source of models, viewport rendering and variant highlights. The arena currently uses the existing pet catalog for both teams. To change the opponent roster, edit `enemySpecies` in `shared/config/Arena.ts`.
+
+## Arena
+
+| Change | Entry point |
+| --- | --- |
+| Assign a class or tune waves, skills, checkpoints, or roll guarantees | `shared/config/Arena.ts` |
+| Change pet stats, rarity or capacity | `shared/config/Pets.ts`, `PetCapacity.ts` |
+| Tune Shards, training prices, rebirth targets and rewards | `shared/config/Economy.ts` |
+| Adjust permanent upgrade effects, tiers or positions | `shared/config/CombatBonuses.ts`, `Upgrades.ts`, `UpgradeTree.ts` |
+| Change Token perks or playtime drops | `shared/config/Monetization.ts`, `PLAYTIME_DROPS` in `Arena.ts` |
+| Move the plaza, courts or spawn points | `server/services/ArenaMapService.ts` |
+| Edit controls, team cards, results or collection | `client/ui/screens/ArenaControls.ts`, `ArenaTeam.ts`, `ArenaHud.ts`, `ArenaPanels.ts` |
+
+`ArenaService` owns one `ArenaBattle` per player. Bootstrap starts the service after the map, pet, player and rebirth services. The battle is a plain simulation with no Roblox world objects or profile writes. It reads the live profile and keeps combat health, energy, cooldowns and orbs in memory. The service credits kills and wave rewards through `PlayerDataService`. `RunBest` protects milestones from duplicate payouts across retries. `MaxWave` tracks lifetime progress and speeds up repeat clears. `RebirthService.completed` starts a fresh battle after the profile reset.
+
+`RequestArenas` initializes a joining client. `ArenaUpdate` carries visual changes through `EventsController` to `ArenaController` and the existing pet followers. The owning client receives the HUD through `PlayerState`. The client requests actions by ID. Limits, validators and typed payloads live in `shared/network/Events.ts`.
 
 ## Verification
 

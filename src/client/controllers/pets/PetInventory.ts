@@ -4,7 +4,6 @@ import type { PlayerData } from "shared/data/PlayerData";
 import type { PetRecord } from "shared/data/PetStacks";
 import { flattenPetStacks } from "shared/data/PetStacks";
 import { getUpgradeLevel } from "shared/config/Upgrades";
-import { extraStorageSlots } from "shared/config/Monetization";
 import { BASE_EQUIPPED_PETS, BASE_PET_INVENTORY, equippedPetLimit, petInventoryLimit } from "shared/config/Pets";
 
 export interface PetVisualData {
@@ -25,8 +24,6 @@ const pets = source<PetRecord[]>([]);
 const petIds = source<string[]>([]);
 const equippedPetIds = source<string[]>([]);
 const inventoryPetIds = source<string[]>([]);
-const clicks = source(0);
-const eggLevel = source(0);
 const equippedLimit = source<number>(BASE_EQUIPPED_PETS);
 const storageLimit = source<number>(BASE_PET_INVENTORY);
 const newPetCount = source(0);
@@ -39,6 +36,7 @@ let hasInitialSnapshot = false;
 function sameRecord(left: PetRecord, right: PetRecord): boolean {
 	return (
 		left.Id === right.Id &&
+		left.Level === right.Level &&
 		left.PetId === right.PetId &&
 		left.AcquiredAt === right.AcquiredAt &&
 		left.Equipped === right.Equipped &&
@@ -105,7 +103,7 @@ function syncPets(nextPets: PetRecord[], countNewPets = false) {
 	setIds(petIds, nextIds);
 	setIds(equippedPetIds, nextEquippedIds);
 	setIds(inventoryPetIds, nextInventoryIds);
-	// Keep the full snapshot API for hatch capacity checks and existing controller consumers.
+	// Keep the full snapshot API for the arena and inventory controllers.
 	pets([...nextPets]);
 }
 
@@ -115,10 +113,8 @@ function getPetVisual(id: string): PetVisualData | undefined { return visualsByI
 function applyAll(data: PlayerData) {
 	syncPets(flattenPetStacks(data.Pets));
 	hasInitialSnapshot = true;
-	clicks(data.Clicks ?? 0);
-	eggLevel(getUpgradeLevel(data, "EggOpenAmount"));
-	equippedLimit(equippedPetLimit(getUpgradeLevel(data, "EquipPets")));
-	storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage"), extraStorageSlots(data)));
+	equippedLimit(equippedPetLimit(getUpgradeLevel(data, "EquipPets"), data.GamePasses));
+	storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage")));
 }
 
 let connected = false;
@@ -129,14 +125,9 @@ function init() {
 	disconnectChanged = PlayerDataController.onChanged.connect((data, action) => {
 		if (action.Type === "Init") applyAll(data);
 		else if (action.Path[0] === "Pets") syncPets(flattenPetStacks(data.Pets), hasInitialSnapshot);
-		else if (action.Path[0] === "Clicks") clicks(data.Clicks ?? 0);
-		else if (action.Path[0] === "Upgrades") {
-			eggLevel(getUpgradeLevel(data, "EggOpenAmount"));
-			equippedLimit(equippedPetLimit(getUpgradeLevel(data, "EquipPets")));
-			storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage"), extraStorageSlots(data)));
-		}
-		else if (action.Path[0] === "GamePasses") {
-			storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage"), extraStorageSlots(data)));
+		else if (action.Path[0] === "Upgrades" || action.Path[0] === "GamePasses") {
+			equippedLimit(equippedPetLimit(getUpgradeLevel(data, "EquipPets"), data.GamePasses));
+			storageLimit(petInventoryLimit(getUpgradeLevel(data, "PetStorage")));
 		}
 	});
 	const current = PlayerDataController.getData();
@@ -144,7 +135,7 @@ function init() {
 }
 
 export const PetInventory = {
-	pets, petIds, equippedPetIds, inventoryPetIds, clicks, eggLevel, equippedLimit, storageLimit,
+	pets, petIds, equippedPetIds, inventoryPetIds, equippedLimit, storageLimit,
 	getPet, getPetVisual, newPetCount,
 	clearNewPetCount() { newPetCount(0); },
 	init,

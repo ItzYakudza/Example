@@ -5,7 +5,7 @@ import { PlayerDataStore } from "client/ui/stores/PlayerDataStore";
 import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
-import { rebirthCost } from "shared/config/Economy";
+import { targetWave } from "shared/config/Economy";
 import { countAffordableUpgradeNodes } from "shared/config/UpgradeTree";
 import { UpgradeProgress } from "shared/data/PlayerData";
 import { dailyState } from "shared/config/Daily";
@@ -14,7 +14,7 @@ import { Players } from "@rbxts/services";
 import { isPrivilegedUser } from "shared/config/Admins";
 import { clickAreaPosition, CLICK_AREA_WIDTH, CLICK_BUTTON_LOWER_HALF_CENTER_OFFSET } from "client/ui/utils/ClickAreaPosition";
 import type { QuestProgress } from "shared/data/PlayerData";
-import { DAILY_QUESTS } from "shared/config/Quests";
+import { DAILY_QUESTS, questIsComplete } from "shared/config/Quests";
 
 function Column(name: string, position: UDim2, anchor: Vector2, children: Instance[], horizontal = false) {
 	const kids: Record<number, Instance> = {
@@ -42,12 +42,9 @@ function Column(name: string, position: UDim2, anchor: Vector2, children: Instan
 	});
 }
 
-/**
- * Кнопки меню: слева Rebirth, Stats и Upgrades, справа Spin, Codes, Daily и Admin Panel.
- * Бейдж «!» горит, когда можно сделать реберт или купить апгрейд.
- */
+/** Keep the existing panel positions, badges and pet inventory shortcut. */
 export function Hud() {
-	const clicks = PlayerDataStore.get<number>(["Clicks"]);
+	const runBest = PlayerDataStore.get<number>(["RunBest"]);
 	const rebirths = PlayerDataStore.get<number>(["Rebirths"]);
 	const gems = PlayerDataStore.get<number>(["Gems"]);
 	const upgrades = PlayerDataStore.get<UpgradeProgress>(["Upgrades"]);
@@ -57,21 +54,19 @@ export function Hud() {
 		if (!progress) return 0;
 		let count = 0;
 		for (const quest of DAILY_QUESTS) {
-			if (progress[quest.Id] >= quest.Target && !progress.Claimed[quest.Id]) count++;
+			if (questIsComplete(progress, quest.Id) && !progress.Claimed[quest.Id]) count++;
 		}
 		return count;
 	};
 
-	const nextFreeSpin = PlayerDataStore.get<number>(["NextFreeSpin"]);
 	const dailyStreak = PlayerDataStore.get<number>(["DailyStreak"]);
 	const lastDaily = PlayerDataStore.get<number>(["LastDaily"]);
 	const clock = useClock();
 	const dailyReady = () => PlayerDataStore.isReady() && dailyState(dailyStreak() ?? 0, lastDaily() ?? 0, clock()).Claimable;
-	const freeSpinReady = () => PlayerDataStore.isReady() && clock() >= (nextFreeSpin() ?? 0);
 
 	const canRebirth = () => {
 		const done = rebirths() ?? 0;
-		return (clicks() ?? 0) >= rebirthCost(done);
+		return (runBest() ?? 0) >= targetWave(done);
 	};
 	const availableUpgradeCount = () => countAffordableUpgradeNodes(upgrades() ?? {}, gems() ?? 0);
 	const isAdmin = isPrivilegedUser(Players.LocalPlayer.UserId);
@@ -101,11 +96,11 @@ export function Hud() {
 				onClick: () => UiStore.toggle("upgrades"),
 			}),
 			IconButton({
-				name: "ShopButton",
-				image: Assets.shop,
-				label: "Shop",
+				name: "IndexButton",
+				image: Assets.petStorage,
+				label: "Index",
 				layoutOrder: 3,
-				onClick: () => UiStore.toggle("shop"),
+				onClick: () => UiStore.toggle("collection"),
 			}),
 			IconButton({
 				name: "QuestsButton",
@@ -126,12 +121,11 @@ export function Hud() {
 
 		[1]: Column("RightButtons", new UDim2(1, -32, 0.5, 0), new Vector2(1, 0.5), [
 			IconButton({
-				name: "SpinButton",
-				image: Assets.dice,
-				label: "Spin",
+				name: "SuppliesButton",
+				image: Assets.shinyStar,
+				label: "Boosts",
 				layoutOrder: 1,
-				badge: freeSpinReady,
-				onClick: () => UiStore.toggle("spin"),
+				onClick: () => UiStore.toggle("supplies"),
 			}),
 			IconButton({
 				name: "CodesButton",
@@ -181,7 +175,7 @@ export function Hud() {
 			},
 			AnchorPoint: new Vector2(0.5, 0.5),
 			BackgroundTransparency: 1,
-				[0]: IconButton({
+			[0]: IconButton({
 				name: "PetsButton",
 				image: Assets.pets,
 				label: "Pets",

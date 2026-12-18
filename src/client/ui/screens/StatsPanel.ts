@@ -8,16 +8,18 @@ import { Assets } from "client/ui/theme/Assets";
 import { formatCompact, formatGrouped } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
 
-/** Статистика: плейтайм, реберты, клики, гемы, дата первого входа. */
+/** Lifetime arena records and account history. */
 export function StatsPanel() {
 	const open = UiStore.isOpen("stats");
 	const playtime = PlayerDataStore.getWhen<number>(open, ["Playtime"]);
 	const rebirths = PlayerDataStore.getWhen<number>(open, ["Rebirths"]);
-	const totalClicks = PlayerDataStore.getWhen<number>(open, ["Totals", "Clicks"]);
+	const totalShards = PlayerDataStore.getWhen<number>(open, ["Totals", "Shards"]);
 	const totalGems = PlayerDataStore.getWhen<number>(open, ["Totals", "Gems"]);
-	const openedEggs = PlayerDataStore.getWhen<number>(open, ["OpenedEggs"]);
+	const rolls = PlayerDataStore.getWhen<number>(open, ["Rolls"]);
 	const crits = PlayerDataStore.getWhen<number>(open, ["CritCount"]);
-	const spins = PlayerDataStore.getWhen<number>(open, ["SpinCount"]);
+	const kills = PlayerDataStore.getWhen<number>(open, ["Kills"]);
+	const levels = PlayerDataStore.getWhen<number>(open, ["Levels"]);
+	const wave = PlayerDataStore.getWhen<number>(open, ["MaxWave"]);
 	const firstJoin = PlayerDataStore.getWhen<number>(open, ["FirstJoin"]);
 
 	const rows: Record<number, Instance> = {
@@ -38,10 +40,10 @@ export function StatsPanel() {
 			value: () => formatGrouped(rebirths() ?? 0),
 		}),
 		[3]: StatRow({
-			label: "Total Clicks",
+			label: "Total Shards",
 			icon: Assets.baseCurrency,
 			layoutOrder: 3,
-			value: () => formatCompact(BigNum.from(totalClicks() ?? 0)),
+			value: () => formatCompact(BigNum.from(totalShards() ?? 0)),
 		}),
 		[4]: StatRow({
 			label: "Total Gems",
@@ -50,10 +52,10 @@ export function StatsPanel() {
 			value: () => formatCompact(BigNum.from(totalGems() ?? 0)),
 		}),
 		[5]: StatRow({
-			label: "Opened Eggs",
-			icon: Assets.eggOpener,
+			label: "Pet rolls",
+			icon: Assets.dice,
 			layoutOrder: 5,
-			value: () => formatGrouped(openedEggs() ?? 0),
+			value: () => formatGrouped(rolls() ?? 0),
 		}),
 		[6]: StatRow({
 			label: "Crits",
@@ -61,7 +63,10 @@ export function StatsPanel() {
 			layoutOrder: 6,
 			value: () => formatGrouped(crits() ?? 0),
 		}),
-		[11]: StatRow({
+		[7]: StatRow({ label: "Highest wave", icon: Assets.stats, layoutOrder: 7, value: () => formatGrouped(wave() ?? 0) }),
+		[8]: StatRow({ label: "Enemies defeated", icon: Assets.crit, layoutOrder: 8, value: () => formatGrouped(kills() ?? 0) }),
+		[9]: StatRow({ label: "Pet levels trained", icon: Assets.pets, layoutOrder: 9, value: () => formatGrouped(levels() ?? 0) }),
+		[10]: StatRow({
 			label: "First join",
 			icon: Assets.hearth,
 			layoutOrder: 10,
@@ -75,7 +80,7 @@ export function StatsPanel() {
 
 	return Window({
 		name: "StatsPanel",
-		title: "STATS",
+		title: "ARENA RECORDS",
 		size: UDim2.fromOffset(800, 600),
 		visible: UiStore.isOpen("stats"),
 		onClose: () => UiStore.close(),

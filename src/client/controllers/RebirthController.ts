@@ -6,7 +6,6 @@ import { ServiceModule } from "shared/Bootstrap";
 export const RebirthController: ServiceModule & {
 	fireRebirth(count: number): void;
 	setAutoRebirth(enabled: boolean): void;
-	setAutoRebirthCount(count: number): void;
 } = {
 	Id: "RebirthController",
 
@@ -16,10 +15,5 @@ export const RebirthController: ServiceModule & {
 
 	setAutoRebirth(enabled: boolean) {
 		Network.fireServer("SetAutoRebirth", enabled);
-	},
-
-
-	setAutoRebirthCount(count: number) {
-		Network.fireServer("SetAutoRebirthCount", count);
 	},
 };

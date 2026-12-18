@@ -117,7 +117,7 @@ function buildPlayerInfo(actorUserId: number, target: Player, rank: number): Adm
 		DisplayName: target.DisplayName,
 		IsOnline: true,
 		Role: getRole(target.UserId),
-		Clicks: data.Clicks,
+		Shards: data.Shards,
 		Rebirths: data.Rebirths,
 		Gems: data.Gems,
 		MatchRank: rank,
@@ -132,7 +132,7 @@ function buildOfflinePlayerInfo(actorUserId: number, userId: number, username: s
 		DisplayName: username,
 		IsOnline: isOnline,
 		Role: getRole(userId),
-		Clicks: data.Clicks,
+		Shards: data.Shards,
 		Rebirths: data.Rebirths,
 		Gems: data.Gems,
 		MatchRank: 0,
@@ -246,7 +246,7 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 	if (message.Type === "SetStat") {
 		const stat = message.Stat;
 		const value = message.Value;
-		if ((stat !== "Clicks" && stat !== "Rebirths" && stat !== "Gems") ||
+		if ((stat !== "Shards" && stat !== "Rebirths" && stat !== "Gems") ||
 			value === undefined || value !== value || value < 0 || value >= math.huge || math.floor(value) !== value) {
 			return makeResult(false, "Invalid statistic value.");
 		}
@@ -285,14 +285,14 @@ function performAdminAction(actorUserId: number, target: Player, message: AdminB
 	}
 
 	if (message.Type === "GrantGamePass") {
-		if (!isGamePassId(message.PassId ?? "")) return makeResult(false, "Unknown Game Pass.");
+		if (!isGamePassId(message.PassId ?? "")) return makeResult(false, "Unknown perk.");
 		const data = PlayerDataService.getData(target);
 		if (!data) return makeResult(false, "Player profile is not ready on the owning server.");
 		const passId = message.PassId as GamePassId;
-		if (data.GamePasses[passId]?.Owned) return makeResult(false, `@${target.Name} already owns this Game Pass.`);
+		if (data.GamePasses[passId]?.Owned) return makeResult(false, `@${target.Name} already owns this perk.`);
 		const grantData = { ...data, GamePasses: { ...data.GamePasses } };
 		grantPass(grantData, passId, actorUserId);
-		if (!PlayerDataService.set(target, ["GamePasses", passId], grantData.GamePasses[passId])) return makeResult(false, "Could not save the Game Pass grant.");
+		if (!PlayerDataService.set(target, ["GamePasses", passId], grantData.GamePasses[passId])) return makeResult(false, "Could not save the perk grant.");
 		warn(`[Admin] actor=${actorUserId} GRANT_PASS=${passId} target=${target.UserId} job=${game.JobId}`);
 		return makeResult(true, `${passId} granted to @${target.Name}.`);
 	}
@@ -335,7 +335,7 @@ function performOfflineAdminAction(actorUserId: number, targetUserId: number, me
 		if (message.Type === "SetStat") {
 			const stat = message.Stat;
 			const value = message.Value;
-			if ((stat !== "Clicks" && stat !== "Rebirths" && stat !== "Gems") ||
+			if ((stat !== "Shards" && stat !== "Rebirths" && stat !== "Gems") ||
 				value === undefined || value !== value || value < 0 || math.floor(value) !== value) {
 				rejection = "Invalid statistic value.";
 				return false;
@@ -357,7 +357,7 @@ function performOfflineAdminAction(actorUserId: number, targetUserId: number, me
 		}
 
 		if (message.Type === "GrantGamePass") {
-			if (!isGamePassId(message.PassId ?? "")) { rejection = "Unknown Game Pass."; return false; }
+			if (!isGamePassId(message.PassId ?? "")) { rejection = "Unknown perk."; return false; }
 			const passId = message.PassId as GamePassId;
 			if (data.GamePasses[passId]?.Owned) { rejection = `Player already owns ${passId}.`; return false; }
 			grantPass(data, passId, actorUserId);

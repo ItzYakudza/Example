@@ -1,25 +1,18 @@
-// shared/config/Upgrades.ts
-// Апгрейды за гемы. Сервер по этим данным проверяет покупку, клиент рисует окно.
-
 import type { PlayerData } from "shared/data/PlayerData";
-import {
-	critChance,
-	critMultiplier,
-	gemFindChance,
-} from "shared/config/ClickBonuses";
-import { BASE_REBIRTH_SLOTS, REBIRTH_OPTIONS } from "shared/config/RebirthOptions";
-import { EGG_OPEN_AMOUNTS, eggOpenAmount } from "shared/config/EggOpening";
-import { PET_CAPACITY, equippedPetLimit, petInventoryLimit } from "shared/config/PetCapacity";
+import { critChance, critMultiplier, UPGRADE_PERCENT } from "./CombatBonuses";
+import { startingShards } from "./Economy";
+import { PET_CAPACITY, equippedPetLimit, petInventoryLimit } from "./PetCapacity";
 
 export type UpgradeId =
-	| "ClickPower"
-	| "AutoClicker"
+	| "RollSpeed"
+	| "TeamPower"
 	| "GemBoost"
-	| "RebirthSlots"
+	| "ShardBonus"
 	| "CritChance"
 	| "CritPower"
-	| "GemFinder"
-	| "EggOpenAmount"
+	| "Luck"
+	| "Capital"
+	| "AutoSkills"
 	| "EquipPets"
 	| "PetStorage";
 
@@ -37,110 +30,33 @@ export interface UpgradeDef {
 	TierCount?: number;
 }
 
-/** Множитель ценности клика: x1.00, x1.15, x1.32, … (каждый уровень умножает на 1.15). */
-export function clickPowerMultiplier(level: number): number {
-	return 1.15 ** level;
-}
-
-/** Автоклики в секунду: каждый уровень ускоряет автокликер, максимум — 10/с. */
-export function autoClickRate(level: number): number {
-	const rates = [0, 0.5, 1, 1.5, 2, 3, 4, 6, 10];
-	return rates[math.clamp(math.floor(level), 0, AUTO_CLICKER_MAX_LEVEL)];
-}
-
-/** Maximum BASE upgrade level; keep this as the single source of truth. */
-export const AUTO_CLICKER_MAX_LEVEL = 8;
-
-/** Множитель гемов за реберт: x1.00, x1.15, x1.30, … */
-export function gemMultiplier(level: number): number {
-	return 1 + level * 0.15;
-}
-
-/** Сколько кнопок реберта открыто на данном уровне апгрейда. */
-export function rebirthSlots(level: number): number {
-	return math.min(BASE_REBIRTH_SLOTS + level, REBIRTH_OPTIONS.size());
-}
-
-function fmt(n: number): string {
-	return string.format("%.2f", n);
-}
-
-function pct(n: number): string {
-	return `${string.format("%.2f", n * 100)}%`;
-}
+export { gemMultiplier } from "./CombatBonuses";
 
 export const UPGRADES: readonly UpgradeDef[] = [
-	{
-		Id: "ClickPower",
-		Name: "Click Power",
-		MaxLevel: 25,
-		BaseCost: 5,
-		CostGrowth: 1.32,
-		Describe: (level) => `Click value x${fmt(clickPowerMultiplier(level))}`,
-	},
-	{
-		Id: "AutoClicker",
-		Name: "Auto Clicker",
-		MaxLevel: AUTO_CLICKER_MAX_LEVEL,
-		BaseCost: 15,
-		CostGrowth: 1.8,
-		Describe: (level) => (level <= 0 ? "Not unlocked" : `${autoClickRate(level)} auto clicks per second`),
-	},
-	{
-		Id: "GemBoost",
-		Name: "Gem Boost",
-		MaxLevel: 15,
-		BaseCost: 8,
-		CostGrowth: 1.4,
-		Describe: (level) => `Rebirth gems x${fmt(gemMultiplier(level))}`,
-	},
-	{
-		Id: "RebirthSlots",
-		Name: "Rebirth Buttons",
-		MaxLevel: REBIRTH_OPTIONS.size() - BASE_REBIRTH_SLOTS,
-		BaseCost: 25,
-		CostGrowth: 1.9,
-		Describe: (level) => `${rebirthSlots(level)} buttons`,
-	},
-	{
-		Id: "CritChance",
-		Name: "Crit Chance",
-		MaxLevel: 10,
-		BaseCost: 40,
-		CostGrowth: 1.5,
-		Describe: (level) => `Crit chance ${pct(critChance(level))}`,
-	},
-	{
-		Id: "CritPower",
-		Name: "Crit Power",
-		MaxLevel: 10,
-		BaseCost: 60,
-		CostGrowth: 1.5,
-		Describe: (level) => `Crit hits x${critMultiplier(level)}`,
-	},
-	{
-		Id: "GemFinder",
-		Name: "Gem Finder",
-		MaxLevel: 10,
-		BaseCost: 150,
-		CostGrowth: 1.5,
-		Describe: (level) => `${pct(gemFindChance(level))} chance to find gems per click`,
-	},
-	{
-		Id: "EggOpenAmount",
-		Name: "Egg Amount",
-		MaxLevel: EGG_OPEN_AMOUNTS.size() - 1,
-		TierCount: 8,
-		BaseCost: 10,
-		CostGrowth: 1.6,
-		Describe: (level) => `Open up to ${eggOpenAmount(level)} eggs at once`,
-	},
+	{ Id: "RollSpeed", Name: "Roll Speed", MaxLevel: 40, BaseCost: 5, CostGrowth: 1.09,
+		Describe: level => `+${level * UPGRADE_PERCENT.RollSpeed}% roll speed` },
+	{ Id: "ShardBonus", Name: "Shard Yield", MaxLevel: 7, BaseCost: 5, CostGrowth: 1.75,
+		Describe: level => `+${level * UPGRADE_PERCENT.ShardBonus}% Shards per enemy` },
+	{ Id: "TeamPower", Name: "Team Power", MaxLevel: 9, BaseCost: 12, CostGrowth: 1.55,
+		Describe: level => `+${level * UPGRADE_PERCENT.TeamPower}% team damage` },
+	{ Id: "GemBoost", Name: "Gem Boost", MaxLevel: 7, BaseCost: 25, CostGrowth: 1.6,
+		Describe: level => `+${level * UPGRADE_PERCENT.GemBoost}% rebirth Gems` },
+	{ Id: "CritChance", Name: "Crit Chance", MaxLevel: 9, BaseCost: 18, CostGrowth: 1.6,
+		Describe: level => string.format("%.1f%% critical chance", critChance(level) * 100) },
+	{ Id: "CritPower", Name: "Crit Power", MaxLevel: 7, BaseCost: 30, CostGrowth: 1.6,
+		Describe: level => string.format("x%.1f critical damage", critMultiplier(level)) },
+	{ Id: "Luck", Name: "Lucky Rolls", MaxLevel: 9, BaseCost: 12, CostGrowth: 1.55,
+		Describe: level => `+${level * UPGRADE_PERCENT.Luck}% roll luck` },
+	{ Id: "Capital", Name: "Head Start", MaxLevel: 5, BaseCost: 20, CostGrowth: 2,
+		Describe: level => `${startingShards(level)} Shards after rebirth` },
+	{ Id: "AutoSkills", Name: "Auto Skills", MaxLevel: 1, BaseCost: 65, CostGrowth: 1,
+		Describe: level => level > 0 ? "Cast charged skills automatically" : "Manual skills" },
 	{
 		Id: "EquipPets",
 		Name: "Equip Pets",
 		MaxLevel: PET_CAPACITY.EquipPets.MaxLevel,
 		TierCount: PET_CAPACITY.EquipPets.MaxLevel,
-		BaseCost: 250,
+		BaseCost: 90,
 		CostGrowth: 2.4,
 		Describe: (level) => `Equip up to ${equippedPetLimit(level)} pets`,
 	},
@@ -149,7 +65,7 @@ export const UPGRADES: readonly UpgradeDef[] = [
 		Name: "Pet Storage",
 		MaxLevel: PET_CAPACITY.PetStorage.MaxLevel,
 		TierCount: PET_CAPACITY.PetStorage.MaxLevel,
-		BaseCost: 200,
+		BaseCost: 30,
 		CostGrowth: 2.5,
 		Describe: (level) => `${petInventoryLimit(level)} pet storage slots`,
 	},

@@ -1,44 +1,34 @@
-// server/services/RebirthService.ts
 import { Network } from "shared/network/Network";
-import { ServiceModule } from "shared/Bootstrap";
-import { PlayerDataService } from "server/services/PlayerDataService";
-import { rebirthOptionIndex } from "shared/config/RebirthOptions";
-import { getUpgradeLevel, rebirthSlots } from "shared/config/Upgrades";
-import { rebirthBatchCost, rebirthBatchGems } from "shared/config/Economy";
+import type { ServiceModule } from "shared/Bootstrap";
+import { PlayerDataService } from "./PlayerDataService";
+import { arenaGems, startingShards, targetWave } from "shared/config/Economy";
 import { ownsPass } from "shared/config/Monetization";
+import { Signal } from "shared/utils/Signal";
 
-/**
- * Реберт (одиночный или пакетный, без лимита): за Clicks >= rebirthBatchCost обнуляем Clicks,
- * добавляем count к Rebirths и выдаём гемы. Все условия проверяет сервер, клиент только просит.
- * Обработчик не yield'ит, поэтому между проверкой и изменением данных ничего не может вклиниться.
- */
 export const RebirthService: ServiceModule & {
+	completed: Signal<[player: Player, rank: number]>;
 	tryRebirth(player: Player, count: number): boolean;
 } = {
 	Id: "RebirthService",
 	DependsOn: ["PlayerDataService"],
-
+	completed: new Signal<[player: Player, rank: number]>(),
 	Init() {
-		Network.onServer("Rebirth", (player, count) => {
-			this.tryRebirth(player, count);
-		});
+		Network.onServer("Rebirth", (player, count) => this.tryRebirth(player, count));
 	},
-
-	tryRebirth(player: Player, count: number): boolean {
-		const index = rebirthOptionIndex(count);
-		if (index < 0) return false;
-
+	tryRebirth(player, count) {
 		const data = PlayerDataService.getData(player);
-		if (!data) return false;
-
-		if (index >= rebirthSlots(getUpgradeLevel(data, "RebirthSlots"))) return false;
-
-		if (data.Clicks < rebirthBatchCost(data.Rebirths, count)) return false;
-
-		const gems = rebirthBatchGems(data.Rebirths, count, getUpgradeLevel(data, "GemBoost"), ownsPass(data, "VIP"));
-		PlayerDataService.set(player, ["Clicks"], 0);
-		PlayerDataService.increment(player, ["Rebirths"], count);
-		PlayerDataService.increment(player, ["Gems"], gems);
+		if (!data || count !== 1 || data.RunBest < targetWave(data.Rebirths)) return false;
+		const gems = arenaGems(data.Rebirths, data.Upgrades.GemBoost ?? 0, ownsPass(data, "VIP"));
+		const pets = data.Pets.map(stack => ({
+			...stack, Instances: stack.Instances.map(pet => ({ ...pet, Level: 1 })),
+		}));
+		// Invalidate eligibility before publishing any reward signals.
+		if (!PlayerDataService.set(player, ["RunBest"], 0)) return false;
+		PlayerDataService.set(player, ["Pets"], pets);
+		PlayerDataService.set(player, ["Shards"], startingShards(data.Upgrades.Capital ?? 0));
+		PlayerDataService.incrementMany(player, [[["Rebirths"], 1], [["Gems"], gems], [["Tokens"], 1]]);
+		this.completed.fire(player, data.Rebirths);
 		return true;
 	},
+	Destroy() { this.completed.clear(); },
 };

@@ -2,8 +2,6 @@
 import { Network } from "shared/network/Network";
 import { DailyResult } from "shared/network/Events";
 import { ServiceModule } from "shared/Bootstrap";
-import { rewardClickAmount } from "shared/config/Economy";
-import { flattenPetStacks } from "shared/data/PetStacks";
 import { DAILY_REWARDS, dailyState } from "shared/config/Daily";
 import { PlayerDataService } from "server/services/PlayerDataService";
 import { ownsPass, VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
@@ -34,17 +32,12 @@ export const DailyService: ServiceModule & {
 		const reward = DAILY_REWARDS[state.Day];
 		const vip = ownsPass(data, "VIP");
 		const gems = reward.Gems !== undefined ? math.floor(reward.Gems * state.Bonus * (vip ? VIP_GEM_MULTIPLIER : 1)) : 0;
-		let clicks = 0;
-		if (reward.ClickBurst !== undefined) {
-			const perClick = rewardClickAmount(data.Rebirths, data.Upgrades.ClickPower ?? 0, flattenPetStacks(data.Pets), vip);
-			clicks = perClick * reward.ClickBurst * state.Bonus;
-		}
 
 		// Стрик мог сгореть: записываем уже пересчитанное значение + 1
 		PlayerDataService.set(player, ["DailyStreak"], state.Streak + 1);
 		PlayerDataService.set(player, ["LastDaily"], now);
 		if (gems > 0) PlayerDataService.increment(player, ["Gems"], gems);
-		if (clicks > 0) PlayerDataService.increment(player, ["Clicks"], clicks);
+		if (reward.Potion) PlayerDataService.increment(player, ["Potions", reward.Potion], 1);
 
 		return { Success: true, Message: `Day ${state.Day + 1} reward claimed!` };
 	},

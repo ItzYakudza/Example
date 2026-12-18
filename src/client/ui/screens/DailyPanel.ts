@@ -9,6 +9,7 @@ import { UiStore } from "client/ui/stores/UiStore";
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import { useClock } from "client/ui/utils/clock";
+import { ARENA } from "shared/config/Arena";
 import { DAILY_REWARDS, DailyReward, dailyState } from "shared/config/Daily";
 import { VIP_GEM_MULTIPLIER } from "shared/config/Monetization";
 import { formatCompact } from "shared/utils/FormatNumber";
@@ -23,7 +24,7 @@ function rewardLines(reward: DailyReward, bonus: number, vip: boolean): string {
 		const gems = math.floor(reward.Gems * bonus * (vip ? VIP_GEM_MULTIPLIER : 1));
 		lines.push(`+${formatCompact(gems)} gems`);
 	}
-	if (reward.ClickBurst !== undefined) lines.push(`x${formatCompact(reward.ClickBurst)} clicks`);
+	if (reward.Potion) lines.push(`2x ${reward.Potion} (${ARENA.PotionTime / 60}m)`);
 	return lines.join("\n");
 }
 
@@ -81,7 +82,7 @@ function DayCard(day: number, today: () => number, claimable: () => boolean, bon
 			Position: new UDim2(0.5, 0, 0, 44),
 			AnchorPoint: new Vector2(0.5, 0),
 			BackgroundTransparency: 1,
-			Image: reward.Gems !== undefined ? Assets.gem : Assets.baseCurrency,
+			Image: reward.Gems !== undefined ? Assets.gem : Assets.shinyStar,
 			ScaleType: Enum.ScaleType.Fit,
 		}),
 
@@ -135,26 +136,6 @@ export function DailyPanel() {
 	const state = () => dailyState(streakSource() ?? 0, lastSource() ?? 0, clock());
 	const cycle = DAILY_REWARDS.size();
 
-	// Сюрприз: при заходе открываем окно, если награда уже ждёт (один раз за сессию)
-	const liveStreak = PlayerDataStore.get<number>(["DailyStreak"]);
-	const liveLast = PlayerDataStore.get<number>(["LastDaily"]);
-	const dailyUnlocked = PlayerDataStore.get<boolean>(["Unlocks", "Daily"]);
-	let autoOpened = false;
-	let autoOpenGeneration = 0;
-	effect(() => {
-		if (UiStore.active() !== undefined) autoOpenGeneration++;
-	});
-	effect(() => {
-		if (autoOpened || !PlayerDataStore.isReady() || dailyUnlocked() !== true) return;
-		const current = dailyState(liveStreak() ?? 0, liveLast() ?? 0, os.time());
-		if (!current.Claimable) return;
-		autoOpened = true;
-		const generation = ++autoOpenGeneration;
-		lifecycle.delay(1.5, () => {
-			if (generation === autoOpenGeneration && UiStore.active() === undefined) UiStore.toggle("daily");
-		});
-	});
-
 	const claim = () => {
 		if (busy()) return;
 		busy(true);
@@ -162,12 +143,7 @@ export function DailyPanel() {
 			const day = state().Day;
 			const result = DailyController.claim();
 			status(result.Message);
-			if (result.Success) {
-				if (DAILY_REWARDS[day].Gems === undefined) {
-					Effects.burst(Assets.baseCurrency, UDim2.fromScale(0.5, 0.5), 14);
-				}
-				if (day === cycle - 1) Effects.flash();
-			}
+			if (result.Success && day === cycle - 1) Effects.flash();
 			busy(false);
 		});
 	};
@@ -197,7 +173,7 @@ export function DailyPanel() {
 
 	return Window({
 		name: "DailyPanel",
-		title: "DAILY REWARDS",
+		title: "DAILY SUPPLIES",
 		size: UDim2.fromOffset(900, 460),
 		visible: open,
 		onClose: () => UiStore.close(),

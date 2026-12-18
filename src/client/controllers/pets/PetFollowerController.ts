@@ -1,3 +1,5 @@
+import { EventsController } from "client/controllers/EventsController";
+import type { ArenaScene } from "shared/data/PlayerState";
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { Network } from "shared/network/Network";
 import { Connector } from "shared/Connector";
@@ -208,6 +210,8 @@ function removeOwner(userId: number) {
 // ---------------------------------------------------------------------------
 // Per-frame movement
 // ---------------------------------------------------------------------------
+const arenas = new Map<number, ArenaScene>();
+
 function updateFollowers(deltaTime: number) {
 	animationTime += deltaTime;
 	const camera = Workspace.CurrentCamera;
@@ -221,10 +225,14 @@ function updateFollowers(deltaTime: number) {
 		if (!root || !root.IsA("BasePart")) continue;
 
 
-		const distance = root.Position.sub(camera.CFrame.Position).Magnitude;
+		const arena = arenas.get(state.Player.UserId);
+		const distance = (arena?.Center ?? root.Position).sub(camera.CFrame.Position).Magnitude;
 		const far = distance > PET_FOLLOW.CullDistance;
 		const preferenceHidden = shouldHideForPreference(state);
-		for (const follower of state.Followers) setHidden(follower, preferenceHidden || far || follower.Fresh);
+		for (let i = 0; i < count; i++) {
+			const fighter = state.Followers[i];
+			setHidden(fighter, preferenceHidden || far || fighter.Fresh || arena?.KnockedOut.includes(i) === true);
+		}
 		if (far) continue;
 
 		// Distant owners are simulated at ~5 Hz with a larger step; nearby ones every frame.
@@ -237,10 +245,10 @@ function updateFollowers(deltaTime: number) {
 
 		const velocity = root.AssemblyLinearVelocity;
 		const horizontalSpeed = new Vector3(velocity.X, 0, velocity.Z).Magnitude;
-		const moving = horizontalSpeed > 0.75;
+		const moving = !arena && horizontalSpeed > 0.75;
 		const look = root.CFrame.LookVector;
 		const flatLook = new Vector3(look.X, 0, look.Z);
-		const forward = flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
+		const forward = arena ? new Vector3(0, 0, 1) : flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
 
 		// Formation follows the exact equip order. Walk/Flying only changes movement animation.
 		const right = forward.Cross(new Vector3(0, 1, 0)).Unit;
@@ -272,9 +280,12 @@ function updateFollowers(deltaTime: number) {
 					// The quadratic offset makes the row curve forward at both ends.
 					const curveOffset = math.min(sideways * sideways * curvature, PET_FOLLOW.RowSpacing * 0.75);
 					const depth = PET_FOLLOW.BehindOffset + nextRowDepth - curveOffset;
-					const flat = root.Position.add(right.mul(sideways)).sub(forward.mul(depth));
+					const flat = arena
+						? arena.Center.add(new Vector3(math.clamp(sideways, -13, 13), 0, 2 + nextRowDepth + curveOffset))
+						: root.Position.add(right.mul(sideways)).sub(forward.mul(depth));
 
-					if (follower.Fresh || now >= follower.NextGroundCheck) {
+					if (arena) follower.GroundY = arena.Center.Y + 0.1;
+					else if (follower.Fresh || now >= follower.NextGroundCheck) {
 						const hit = Workspace.Raycast(new Vector3(flat.X, root.Position.Y + 3, flat.Z), new Vector3(0, -30, 0), rayParams);
 						follower.GroundY = hit?.Position.Y ?? root.Position.Y - 3;
 						follower.NextGroundCheck = now + 0.12 + math.random() * 0.06;
@@ -297,14 +308,14 @@ function updateFollowers(deltaTime: number) {
 					if (follower.Fresh || current.Position.sub(position).Magnitude > 60) {
 						setPivot(follower.Model, target);
 						follower.Fresh = false;
-						setHidden(follower, preferenceHidden);
+						setHidden(follower, preferenceHidden || arena?.KnockedOut.includes(i) === true);
 					} else setPivot(follower.Model, current.Lerp(target, alpha));
 				}
 				nextRowDepth += maxDepth + PET_FOLLOW.RowSpacing;
 			}
 		};
 
-updateFormation(state.Followers);
+		updateFormation(state.Followers);
 	}
 }
 
@@ -330,6 +341,7 @@ function watchPlayer(player: Player) {
 function init() {
 	if (initialized) return;
 	initialized = true;
+	lifecycle.add(EventsController.onScene.connect(scene => { arenas.set(scene.UserId, scene); }));
 	ensureRoot();
 	lifecycle.own(Network.onClient("PetVisualsUpdate", (userId, username, pets) => {
 		const player = Players.GetPlayerByUserId(userId);
@@ -346,6 +358,7 @@ function init() {
 	lifecycle.connect(Players.PlayerRemoving, player => {
 		playerLifecycles.get(player.UserId)?.dispose();
 		playerLifecycles.delete(player.UserId);
+		arenas.delete(player.UserId);
 		removeOwner(player.UserId);
 		lifecycle.spawn(rebuildRayFilter);
 	});
@@ -374,6 +387,7 @@ function destroy() {
 	for (const [, pool] of followerPool) for (const model of pool) model.Destroy();
 	followerPool.clear();
 	snapshots.clear();
+	arenas.clear();
 	pooledModelCount = 0;
 	rayParams.FilterDescendantsInstances = [];
 	lifecycle = new Connector();

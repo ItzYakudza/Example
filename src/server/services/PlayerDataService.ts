@@ -40,7 +40,7 @@ function hasNumericKeys(value: unknown): boolean {
 	return false;
 }
 
-const PROFILE_STORE_NAME = RunService.IsStudio() ? "Studio" : "Production";
+const PROFILE_STORE_NAME = RunService.IsStudio() ? "Arena_Studio_v1" : "Arena_Production_v1";
 const BaseStore = ProfileStore.New(PROFILE_STORE_NAME, DEFAULT_PLAYER_DATA);
 
 function isApiAccessEnabled(): boolean {
@@ -499,4 +499,3 @@ export const PlayerDataService: ServiceModule & {
 		return true;
 	},
 };
-

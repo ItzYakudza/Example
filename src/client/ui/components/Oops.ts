@@ -11,7 +11,7 @@ export interface OopsProps {
 	instantClose?: () => boolean;
 }
 
-/** Purchase-error dialog built on the same shared Window as every other modal. */
+/** Error dialog built on the same shared Window as every other modal. */
 export function Oops(props: OopsProps) {
 	const content = create("Frame")({
 		Name: "Content",
@@ -91,7 +91,7 @@ export function Oops(props: OopsProps) {
 		[0]: create("UIStroke")({ Color: Color3.fromRGB(0, 0, 0), Thickness: Theme.sizes.textStrokeStrong + 0.5 }),
 	});
 	return Window({
-		name: "EggPurchaseOops",
+		name: "OopsDialog",
 		size: UDim2.fromOffset(720, 520),
 		visible: props.visible,
 		instantClose: props.instantClose,

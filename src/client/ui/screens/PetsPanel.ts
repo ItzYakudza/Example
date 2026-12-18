@@ -1,3 +1,5 @@
+import { ArenaController } from "client/controllers/ArenaController";
+import { ARENA, canFuse, petDps, petRole } from "shared/config/Arena";
 import { Players, RunService, UserInputService } from "@rbxts/services";
 import { onFrame } from "client/ui/utils/frameLoop";
 import { cleanup, create, derive, effect, source, values } from "@rbxts/vide";
@@ -16,7 +18,7 @@ import { Assets } from "client/ui/theme/Assets";
 import {
 	bestPetIds, getPet, getPetMultiplier, rarityRank,
 } from "shared/config/Pets";
-import type { PetRecord } from "shared/data/PetStacks";
+import { petStackId, type PetRecord } from "shared/data/PetStacks";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { Connector } from "shared/Connector";
 
@@ -82,7 +84,7 @@ const SHINY_GRADIENT = new ColorSequence([
 	new ColorSequenceKeypoint(0.5, Color3.fromRGB(155, 245, 255)),
 	new ColorSequenceKeypoint(1, Color3.fromRGB(95, 175, 255)),
 ]);
-const CLICKS_TEXT_GRADIENT = new ColorSequence([
+const DPS_TEXT_GRADIENT = new ColorSequence([
 	new ColorSequenceKeypoint(0, Color3.fromRGB(255, 250, 175)),
 	new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 213, 95)),
 	new ColorSequenceKeypoint(1, Color3.fromRGB(240, 145, 25)),
@@ -111,17 +113,13 @@ function titleCase(text: string): string {
 	return string.upper(string.sub(text, 1, 1)) + string.lower(string.sub(text, 2));
 }
 
-function existKey(record: PetRecord): string {
-	return record.PetId + ":" + (record.Variant ?? "Normal") + ":" + (record.Shiny ? "S" : "N");
-}
-
-/** Inventory stacks group identical unequipped pets; equipped instances remain individual. */
+/** Keep trained copies individually selectable. Locks and global counts still use the canonical stack. */
 function stackKey(record: PetRecord): string {
-	return existKey(record);
+	return (record.Level ?? 1) > 1 ? record.Id : petStackId(record);
 }
 
 function requestExist(record: PetRecord, onUpdate: () => void): () => void {
-	const key = existKey(record);
+	const key = petStackId(record);
 	const cached = existCache.get(key);
 	const ttl = cached?.count !== undefined ? EXIST_TTL : EXIST_RETRY;
 	if (cached && os.clock() - cached.at < ttl) {
@@ -311,7 +309,7 @@ export function PetsPanel() {
 		return representatives.map(record => record.Id);
 	});
 	const bestAlreadyEquipped = derive(() => {
-		const best = bestPetIds(allPets().filter((record) => !record.Locked), equippedLimit());
+		const best = bestPetIds(allPets(), equippedLimit());
 		return best.size() > 0 && best.every((id) => PetController.getPet(id)?.Equipped === true);
 	});
 	const teamFull = () => equipped().size() >= equippedLimit();
@@ -358,7 +356,7 @@ export function PetsPanel() {
 		if (parentScale <= 0) return false;
 		let contentSize = contextMenuContent.AbsoluteSize;
 		if (contentSize.X <= 1 || contentSize.Y <= 1) {
-			contentSize = new Vector2(184, 120);
+			contentSize = new Vector2(208, 160);
 			contextMenuContent.Size = UDim2.fromOffset(contentSize.X, contentSize.Y);
 		}
 		const menuScale = contextMenuScale?.Scale ?? 1;
@@ -496,7 +494,7 @@ export function PetsPanel() {
 		const stack = getStackRecords(id);
 		if (mode === "Lock") {
 			const locked = stack.some(pet => pet.Locked);
-			PetController.setStackLocked(stackKey(stack[0]), !locked);
+			PetController.setStackLocked(petStackId(stack[0]), !locked);
 			return;
 		}
 		if (mode === "Delete") {
@@ -735,7 +733,7 @@ export function PetsPanel() {
 				BackgroundTransparency: 1,
 				Text: () => {
 					const current = record();
-					return current ? "x" + formatCompact(getPetMultiplier(current)) : "";
+					return current ? formatCompact(petDps(current)) + " DPS" : "";
 				},
 				TextSize: equippedCard ? 28 : 31,
 				FontFace: Theme.fonts.display,
@@ -802,7 +800,7 @@ export function PetsPanel() {
 			tooltip.AddBlock("Variant", "", { textSize: 20, textColor: WHITE, strokeThickness: 2.5, strokeColor: BLACK, rainbow: variant === "Rainbow", gradient: variant === "Gold" ? GOLD_GRADIENT : undefined, gradientAnimation: variant === "Gold" });
 			tooltip.AddBlock("Shiny", "", { textSize: 20, textColor: WHITE, strokeThickness: 2.5, gradient: SHINY_GRADIENT, textShine: current?.Shiny === true, shineAnimation: current?.Shiny === true });
 			tooltip.AddBlock("Div");
-			tooltip.AddIconTextBlock("Power", "", Assets.baseCurrency, { textSize: 21, textColor: WHITE, strokeThickness: 2.1, font: Enum.Font.FredokaOne, gradient: CLICKS_TEXT_GRADIENT, iconSize: 25, iconSide: "Left" });
+			tooltip.AddIconTextBlock("Power", "", Assets.baseCurrency, { textSize: 21, textColor: WHITE, strokeThickness: 2.1, font: Enum.Font.FredokaOne, gradient: DPS_TEXT_GRADIENT, iconSize: 25, iconSide: "Left" });
 			tooltip.AddBlock("Lock", "", { textSize: 20, textColor: Color3.fromRGB(255, 200, 66), strokeThickness: 2.5 });
 			tooltip.AddBlock("Div");
 			tooltip.AddBlock("Exist", "", { textSize: 20, textColor: Color3.fromRGB(40, 40, 40), font: Enum.Font.FredokaOne, strokeThickness: 0 });
@@ -814,20 +812,20 @@ export function PetsPanel() {
 			tooltip.SetDynamicHolder("Shiny", () => record()?.Shiny ? "Shiny" : "");
 			tooltip.SetDynamicHolder("Power", () => {
 				const value = record();
-				return value ? "x" + formatCompact(getPetMultiplier(value)) : "";
+				return value ? petRole(value.PetId) + "  Lv." + (value.Level ?? 1) + "  •  " + formatCompact(petDps(value)) + " DPS" : "";
 			});
 			tooltip.SetDynamicHolder("Lock", () => record()?.Locked ? "Locked" : "");
 			tooltip.SetDynamicHolder("Exist", () => {
 				const value = record();
 				if (!value) return "";
-				const count = existCache.get(existKey(value))?.count;
+				const count = existCache.get(petStackId(value))?.count;
 				return count !== undefined ? formatCompact(count) + " Exist" : "???";
 			});
 			if (current) {
 				const refreshExist = () => {
 					tooltip.RefreshHolder("Exist");
 					const latest = record();
-					if (!tooltip.Template || !latest || existCache.get(existKey(latest))?.count !== undefined) return;
+					if (!tooltip.Template || !latest || existCache.get(petStackId(latest))?.count !== undefined) return;
 
 					// Retry transient throttling/DataStore failures while this tooltip is still open.
 					lifecycle.delay(EXIST_RETRY_DELAY, () => {
@@ -1021,10 +1019,10 @@ export function PetsPanel() {
 			Name: "TeamLabel",
 			Size: UDim2.fromOffset(352, 50),
 			BackgroundTransparency: 1,
-			Text: () => "Your Team " + equipped().size() + "/" + equippedLimit(),
+			Text: () => "Fighting  " + equipped().size() + "/" + equippedLimit(),
 			TextSize: 40,
 			FontFace: Theme.fonts.display,
-			TextColor3: Color3.fromRGB(40, 40, 40),
+			TextColor3: Theme.colors.arenaMint,
 			TextXAlignment: Enum.TextXAlignment.Center,
 		}),
 		3: create("Frame")({
@@ -1101,7 +1099,7 @@ export function PetsPanel() {
 	});
 	const inventory = create("ScrollingFrame")({
 		Name: "PetsScroll",
-		Size: new UDim2(1, -20, 0, 510),
+		Size: new UDim2(1, -20, 0, 474),
 		Position: UDim2.fromOffset(10, 84),
 		BackgroundTransparency: 1,
 		BorderSizePixel: 0,
@@ -1154,11 +1152,11 @@ export function PetsPanel() {
 				Size: UDim2.fromScale(1, 0.4),
 				BackgroundTransparency: 1,
 				Visible: () => visibleOtherIds().size() === 0,
-				Text: () => otherPets().size() === 0 ? "No other pets yet\\nHatch eggs to collect more!" : "No pets match this filter\\nTry another search or filter",
+				Text: () => otherPets().size() === 0 ? "No other pets yet\\nRoll to build your team!" : "No pets match this filter\\nTry another search or filter",
 				TextSize: 21,
 				LineHeight: 1.15,
 				FontFace: Theme.fonts.display,
-				TextColor3: Color3.fromRGB(125, 138, 160),
+				TextColor3: Theme.colors.arenaText,
 			}),
 		}),
 	}) as ScrollingFrame;
@@ -1240,7 +1238,7 @@ export function PetsPanel() {
 		const scale = create("UIScale")({ Scale: animation.scale });
 		const button = create("Frame")({
 			Name: name,
-			Size: UDim2.fromOffset(184, 40),
+			Size: UDim2.fromOffset(208, 40),
 			BackgroundTransparency: 1,
 			BorderSizePixel: 0,
 			LayoutOrder: layoutOrder,
@@ -1298,7 +1296,7 @@ export function PetsPanel() {
 				Text: text,
 				TextSize: 18,
 				FontFace: Theme.fonts.bold,
-				TextColor3: WHITE,
+				TextColor3: () => disabled() ? Color3.fromRGB(155, 164, 196) : name === "Fuse" ? Theme.colors.arenaGold : WHITE,
 				TextXAlignment: Enum.TextXAlignment.Left,
 				TextYAlignment: Enum.TextYAlignment.Center,
 				TextWrapped: false,
@@ -1319,8 +1317,8 @@ export function PetsPanel() {
 		AutomaticSize: Enum.AutomaticSize.None,
 		Visible: false,
 		Active: true,
-		BackgroundColor3: WHITE,
-		BackgroundTransparency: 1,
+		BackgroundColor3: Theme.colors.arenaInk,
+		BackgroundTransparency: 0.06,
 		BorderSizePixel: 0,
 		ZIndex: 100,
 		0: create("UICorner")({ CornerRadius: new UDim(0, 11) }),
@@ -1342,7 +1340,7 @@ export function PetsPanel() {
 				if (!id) return;
 				const stack = getStackRecords(id);
 				const locked = stack.some(pet => pet.Locked);
-				PetController.setStackLocked(stackKey(stack[0]), !locked);
+				PetController.setStackLocked(petStackId(stack[0]), !locked);
 			}, () => false, 1),
 			4: makeContextMenuButton("Delete", () => {
 				const id = contextPetId();
@@ -1364,6 +1362,17 @@ export function PetsPanel() {
 				const record = id ? PetController.getPet(id) : undefined;
 				return !record || (!record.Equipped && teamFull());
 			}, 3),
+			6: makeContextMenuButton("Fuse", () => `Fuse ${ARENA.FuseCount} → Golden`, () => {
+				const id = contextPetId();
+				const record = id ? PetController.getPet(id) : undefined;
+				if (record) {
+					ArenaController.fuse(petStackId(record));
+					closeContextMenu();
+				}
+			}, () => {
+				const id = contextPetId();
+				return !id || getStackRecords(id).filter(canFuse).size() < ARENA.FuseCount;
+			}, 4),
 		}),
 	});
 	cleanup(contextMenu!.MouseEnter.Connect(contextMenuHoverAnimation.mouseEnter));
@@ -1386,17 +1395,28 @@ export function PetsPanel() {
 
 	const layer = Window({
 		name: "PetsPanel",
-		title: "PETS",
+		title: "ARENA TEAM",
 		size: UDim2.fromOffset(920, 720),
 		isFully: true,
-		backgroundColor: WHITE,
 		shadow: false,
 		visible: () => open() && !UiStore.isInstantClosing("pets")(),
 		onClose: () => UiStore.close("pets"),
 		instantClose: UiStore.isInstantClosing("pets"),
 		contentSize: UDim2.fromOffset(920, 640),
 		contentPosition: UDim2.fromOffset(0, 80),
-		children: [toolbar, searchBox, inventory, bottomActions, contextMenu],
+		children: [
+			toolbar, searchBox, inventory, bottomActions, contextMenu,
+			create("TextLabel")({
+				Name: "FusionHint",
+				Position: UDim2.fromOffset(20, 555),
+				Size: UDim2.fromOffset(880, 22),
+				BackgroundTransparency: 1,
+				Text: `Right-click or tap a stack to fuse ${ARENA.FuseCount} spare level 1 pets into a Golden pet.`,
+				TextSize: 17,
+				FontFace: Theme.fonts.bold,
+				TextColor3: Theme.colors.arenaGold,
+			}),
+		],
 	});
 
 	leftPanel = contextMenu.Parent as Frame;

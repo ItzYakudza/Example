@@ -38,10 +38,7 @@ const OPEN_START_SCALE = 0.78;
 /** Pop-out shrinks to 84% before the layer is hidden. */
 const CLOSE_END_SCALE = 0.84;
 
-const WINDOW_GRADIENT = new ColorSequence(
-	Color3.fromRGB(86, 74, 170),
-	Color3.fromRGB(36, 40, 86),
-);
+const WINDOW_GRADIENT = Theme.gradients.arena;
 
 function createDefaultBackground(color?: Color3): Frame {
 	return create("Frame")({
@@ -71,10 +68,10 @@ function createDefaultTitle(title: string | (() => string)): TextLabel {
 		FontFace: Theme.fonts.display,
 		TextColor3: Color3.fromRGB(255, 255, 255),
 		TextXAlignment: Enum.TextXAlignment.Center,
-		Rotation: -1.5,
+		Rotation: 0,
 		ZIndex: 2,
 		[0]: create("UIStroke")({
-			Color: Color3.fromRGB(0, 0, 0),
+			Color: Theme.colors.textOutline,
 			Thickness: Theme.sizes.textStrokeStrong + 0.5,
 			LineJoinMode: Enum.LineJoinMode.Bevel,
 		}),

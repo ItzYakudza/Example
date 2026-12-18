@@ -80,13 +80,13 @@ export const LeaderstatsService: ServiceModule = {
 	Destroy() {
 		lifecycle.dispose();
 		lifecycle = new Connector();
-		for (const [, values] of stats) values.Clicks.Parent?.Destroy();
+		for (const [, values] of stats) values.Shards.Parent?.Destroy();
 		stats.clear();
 	},
 
 	PlayerRemoving(player: Player) {
 		const values = stats.get(player);
-		values?.Clicks.Parent?.Destroy();
+		values?.Shards.Parent?.Destroy();
 		stats.delete(player);
 	},
 };

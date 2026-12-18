@@ -7,7 +7,7 @@ import type { UpgradeId } from "shared/config/Upgrades";
 import type { UpgradeCategoryId } from "shared/config/UpgradeTree";
 
 /** Schema version. Bump and add a migration whenever persisted data changes. */
-export const DATA_VERSION = 24;
+export const DATA_VERSION = 1;
 
 export type { PlayerSettings, KeepRarity, HidePets, GraphicsMode } from "shared/config/Settings";
 export type { PetVariant } from "shared/config/Pets";
@@ -25,6 +25,7 @@ export interface PetInstance {
 	AcquiredAt: number;
 	Equipped: boolean;
 	EquippedAt?: number;
+	Level?: number;
 }
 
 /** Canonical persisted inventory unit. Count is always Instances.size(). */
@@ -42,38 +43,47 @@ export type UpgradeProgress = Partial<Record<UpgradeStorageKey, number>>;
 
 export interface QuestProgress {
 	Day: number;
-	Tiers: { Clicks: number; Eggs: number; Rebirths: number; Spins: number; Crits: number; Gems: number; Upgrades: number; SpendGems: number };
-	Clicks: number;
-	Eggs: number;
+	Tiers: { Rolls: number; Kills: number; Rebirths: number; Levels: number; Crits: number; Gems: number; Upgrades: number; SpendGems: number };
+	Rolls: number;
+	Kills: number;
 	Rebirths: number;
-	Spins: number;
+	Levels: number;
 	Crits: number;
 	Gems: number;
 	Upgrades: number;
 	SpendGems: number;
-	Claimed: { Clicks: boolean; Eggs: boolean; Rebirths: boolean; Spins: boolean; Crits: boolean; Gems: boolean; Upgrades: boolean; SpendGems: boolean };
+	Claimed: { Rolls: boolean; Kills: boolean; Rebirths: boolean; Levels: boolean; Crits: boolean; Gems: boolean; Upgrades: boolean; SpendGems: boolean };
 }
 
+export type Potion = "Luck" | "Damage" | "Shards";
+export type PotionCounts = Record<Potion, number>;
+
 export interface PlayerData {
+	Shards: number;
+	Tokens: number;
+	Kills: number;
+	Levels: number;
+	Rolls: number;
+	MaxWave: number;
+	/** Best completed wave since the last rebirth, including failed attempts. */
+	RunBest: number;
+	Collection: Record<string, boolean>;
+	Potions: PotionCounts;
+	BoostUntil: PotionCounts;
+	PlaytimeRewards: { Day: number; Seconds: number; Claimed: number };
 	Version: number;
 	Playtime: number;
-	OpenedEggs: number;
 	Totals: Record<string, number>;
-	Clicks: number;
 	Gems: number;
 	Rebirths: number;
 	FirstJoin: number;
-	ClickCount: number;
-	AutoClick: boolean;
-	AutoRebirth: { Enabled: boolean; RebirthCount: number };
+	AutoRoll: boolean;
+	AutoRebirth: boolean;
 	GamePasses: Record<string, PassRecord>;
-	Receipts: Record<string, boolean>;
 	Upgrades: UpgradeProgress;
 	TutorialCompleted: boolean;
 	RedeemedCodes: Record<string, boolean>;
-	NextFreeSpin: number;
 	CritCount: number;
-	SpinCount: number;
 	DailyStreak: number;
 	LastDaily: number;
 	Quests: QuestProgress;
@@ -83,27 +93,32 @@ export interface PlayerData {
 
 export const DEFAULT_PLAYER_DATA: PlayerData = {
 	Version: DATA_VERSION,
+	Shards: 0,
+	Tokens: 0,
+	Kills: 0,
+	Levels: 0,
+	Rolls: 0,
+	MaxWave: 0,
+	RunBest: 0,
+	Collection: {},
+	Potions: { Luck: 0, Damage: 0, Shards: 0 },
+	BoostUntil: { Luck: 0, Damage: 0, Shards: 0 },
+	PlaytimeRewards: { Day: 0, Seconds: 0, Claimed: 0 },
 	Playtime: 0,
-	OpenedEggs: 0,
 	Totals: { ...DEFAULT_PLAYER_TOTALS },
-	Clicks: 0,
 	Gems: 0,
 	Rebirths: 0,
 	FirstJoin: 0,
-	ClickCount: 0,
-	AutoClick: false,
-	AutoRebirth: { Enabled: false, RebirthCount: 0 },
+	AutoRoll: false,
+	AutoRebirth: false,
 	GamePasses: {},
-	Receipts: {},
 	Upgrades: {},
 	TutorialCompleted: false,
 	RedeemedCodes: {},
-	NextFreeSpin: 0,
 	CritCount: 0,
-	SpinCount: 0,
 	DailyStreak: 0,
 	LastDaily: 0,
-	Quests: { Day: 0, Tiers: { Clicks: 0, Eggs: 0, Rebirths: 0, Spins: 0, Crits: 0, Gems: 0, Upgrades: 0, SpendGems: 0 }, Clicks: 0, Eggs: 0, Rebirths: 0, Spins: 0, Crits: 0, Gems: 0, Upgrades: 0, SpendGems: 0, Claimed: { Clicks: false, Eggs: false, Rebirths: false, Spins: false, Crits: false, Gems: false, Upgrades: false, SpendGems: false } },
+	Quests: { Day: 0, Tiers: { Rolls: 0, Kills: 0, Rebirths: 0, Levels: 0, Crits: 0, Gems: 0, Upgrades: 0, SpendGems: 0 }, Rolls: 0, Kills: 0, Rebirths: 0, Levels: 0, Crits: 0, Gems: 0, Upgrades: 0, SpendGems: 0, Claimed: { Rolls: false, Kills: false, Rebirths: false, Levels: false, Crits: false, Gems: false, Upgrades: false, SpendGems: false } },
 	Pets: [],
 	Settings: { ...DEFAULT_PLAYER_SETTINGS },
 };

@@ -9,8 +9,8 @@ import { createVersionTracker } from "./VersionTracker";
  * Reactive UI store — bridge between PlayerDataController and Vide components.
  *
  * Данные не копируются целиком на каждое изменение. У каждого верхнеуровневого ключа
- * (Clicks, Gems, Upgrades, …) свой счётчик версий: изменился Clicks — проснулись только
- * те, кто читает Clicks. Значения читаются прямо из таблицы контроллера.
+ * (Shards, Gems, Upgrades, …) свой счётчик версий: изменился Shards — проснулись только
+ * те, кто читает Shards. Значения читаются прямо из таблицы контроллера.
  *
  * Для таблиц (`get`/`getWhen` с путём вроде ["Upgrades"]) возвращается глубокая копия:
  * контроллер мутирует свою таблицу на месте, поэтому без копии подписчик получил бы ту же
@@ -24,12 +24,12 @@ export const PlayerDataStore = (() => {
 
 	// Версия на каждый верхнеуровневый ключ; создаётся при первом чтении или изменении
 	const rootVersions = createVersionTracker();
-	// Версия на точный путь: {"Upgrades.AutoClicker"} — чтобы правка одного апгрейда
+	// Версия на точный путь: {"Upgrades.RollSpeed"} — чтобы правка одного апгрейда
 	// не будила всех, кто читает весь блок Upgrades
 	// Версия на точный путь: правка одного апгрейда не будит читателей соседних полей.
 	const pathVersions = createVersionTracker();
 
-	/** Ключ пути: "Upgrades/AutoClicker". Числовые индексы тоже подходят. */
+	/** Ключ пути: "Upgrades/RollSpeed". Числовые индексы тоже подходят. */
 	function keyOfPath(path: Path): string {
 		const parts: string[] = [];
 		for (const part of path) parts.push(tostring(part));
@@ -92,7 +92,7 @@ export const PlayerDataStore = (() => {
 	/**
 	 * Reactive path reader. Возвращает функцию, пригодную как Vide-источник.
 	 *
-	 * Подписка идёт по всему пути: `["Upgrades", "AutoClicker"]` просыпается только когда
+	 * Подписка идёт по всему пути: `["Upgrades", "RollSpeed"]` просыпается только когда
 	 * меняется именно этот апгрейд, а не любой другой. Значения-таблицы копируются глубоко,
 	 * иначе Vide не заметит мутацию.
 	 */

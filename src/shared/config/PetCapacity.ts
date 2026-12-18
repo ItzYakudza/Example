@@ -9,8 +9,8 @@
 export const PET_CAPACITY = {
 	EquipPets: {
 		Base: 3,
-		PerLevel: 2,
-		MaxLevel: 2,
+		PerLevel: 1,
+		MaxLevel: 3,
 	},
 	PetStorage: {
 		Base: 100,
@@ -28,7 +28,8 @@ function getCapacity(base: number, perLevel: number, maxLevel: number, level: nu
 
 export const BASE_EQUIPPED_PETS = PET_CAPACITY.EquipPets.Base;
 export const EQUIPPED_PETS_PER_UPGRADE = PET_CAPACITY.EquipPets.PerLevel;
-export const MAX_EQUIPPED_PETS = getCapacity(
+export const BONUS_EQUIP_SLOTS = 2;
+export const MAX_EQUIPPED_PETS = BONUS_EQUIP_SLOTS + getCapacity(
 	PET_CAPACITY.EquipPets.Base,
 	PET_CAPACITY.EquipPets.PerLevel,
 	PET_CAPACITY.EquipPets.MaxLevel,
@@ -44,8 +45,9 @@ export const MAX_PET_INVENTORY = getCapacity(
 	PET_CAPACITY.PetStorage.MaxLevel,
 );
 
-export function equippedPetLimit(level: number): number {
-	return getCapacity(
+export function equippedPetLimit(level: number, passes?: Record<string, { Owned: boolean }>): number {
+	const bonus = passes?.ExtraTeam?.Owned ? BONUS_EQUIP_SLOTS : 0;
+	return bonus + getCapacity(
 		PET_CAPACITY.EquipPets.Base,
 		PET_CAPACITY.EquipPets.PerLevel,
 		PET_CAPACITY.EquipPets.MaxLevel,

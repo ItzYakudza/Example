@@ -13,9 +13,9 @@ export interface MysterySlotDef {
 
 export const MYSTERY_SLOTS: Record<"Main" | UpgradeCategoryId, readonly MysterySlotDef[]> = {
 	Main: [
-		{ q: -1, r: -3, unlockAfter: "ClickPower_III" },
+		{ q: -1, r: -3, unlockAfter: "RollSpeed_III" },
 		{ q: 3, r: -1, unlockAfter: "GemBoost_II" },
-		{ q: -3, r: 3, unlockAfter: "RebirthSlots_II" },
+		{ q: -3, r: 3, unlockAfter: "ShardBonus_II" },
 		{ q: -2, r: 0, unlockAfter: "Pets" },
 	],
 	Precision: [
@@ -109,32 +109,29 @@ export function upgradeTierCost(def: (typeof UPGRADES)[number], tier: number, cu
 
 const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
 	// Main map: compact branches around the central hub.
-	ClickPower_I: { q: 0, r: -1 },
-	ClickPower_II: { q: -1, r: -1 },
-	ClickPower_III: { q: -1, r: -2 },
-	AutoClicker_I: { q: 1, r: -2 },
-	AutoClicker_II: { q: 2, r: -2 },
-	AutoClicker_III: { q: 2, r: -3 },
+	RollSpeed_I: { q: 0, r: -1 },
+	RollSpeed_II: { q: -1, r: -1 },
+	RollSpeed_III: { q: -1, r: -2 },
+	TeamPower_I: { q: 1, r: -2 },
+	TeamPower_II: { q: 2, r: -2 },
+	TeamPower_III: { q: 2, r: -3 },
 	Precision: { q: 1, r: -3 },
 	GemBoost_I: { q: 1, r: -1 },
 	GemBoost_II: { q: 2, r: -1 },
 	GemBoost_III: { q: 2, r: 0 },
-	RebirthSlots_I: { q: -1, r: 1 },
-	RebirthSlots_II: { q: -2, r: 2 },
-	RebirthSlots_III: { q: -3, r: 2 },
+	ShardBonus_I: { q: -1, r: 1 },
+	ShardBonus_II: { q: -2, r: 2 },
+	ShardBonus_III: { q: -3, r: 2 },
 	Fortune: { q: -1, r: 2 },
-	// Pets: three branches, with eight visible egg-opening tiers.
+	// Pets: team, starting Shards, skills and storage.
 	Pets: { q: -1, r: 0 },
-	EggOpenAmount_I: { q: 0, r: -1 },
-	EggOpenAmount_II: { q: 0, r: -2 },
-	EggOpenAmount_III: { q: 0, r: -3 },
-	EggOpenAmount_IV: { q: 0, r: -4 },
-	EggOpenAmount_V: { q: 0, r: -5 },
-	EggOpenAmount_VI: { q: 0, r: -6 },
-	EggOpenAmount_VII: { q: 0, r: -7 },
-	EggOpenAmount_VIII: { q: 0, r: -8 },
+	Capital_I: { q: 0, r: -1 },
+	Capital_II: { q: 0, r: -2 },
+	Capital_III: { q: 0, r: -3 },
+	AutoSkills_I: { q: 1, r: -1 },
 	EquipPets_I: { q: 1, r: 0 },
 	EquipPets_II: { q: 2, r: 0 },
+	EquipPets_III: { q: 3, r: 0 },
 	PetStorage_I: { q: -1, r: 0 },
 	PetStorage_II: { q: -2, r: 0 },
 
@@ -147,9 +144,9 @@ const UPGRADE_NODE_COORDS: Record<string, HexCoord> = {
 	CritPower_III: { q: 2, r: -2 },
 
 	// Fortune: the three upgrade tiles occupy alternating ring positions.
-	GemFinder_I: { q: -1, r: 0 },
-	GemFinder_II: { q: 0, r: -1 },
-	GemFinder_III: { q: 1, r: -1 },
+	Luck_I: { q: -1, r: 0 },
+	Luck_II: { q: 0, r: -1 },
+	Luck_III: { q: 1, r: -1 },
 };
 
 function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
@@ -173,9 +170,9 @@ function upgradeChain(id: UpgradeId, parent?: string): UpgradeTreeNode[] {
 }
 
 export const UPGRADE_CATEGORIES: readonly UpgradeCategoryDef[] = [
-	{ Id: "Precision", Name: "PRECISION", Description: "Critical hit upgrades", Parent: "AutoClicker_I" },
-	{ Id: "Fortune", Name: "FORTUNE", Description: "Find extra gems while clicking", Parent: "RebirthSlots_I" },
-	{ Id: "Pets", Name: "PETS", Description: "Expand your pet team, storage and egg hatching", Parent: "ClickPower_I" },
+	{ Id: "Precision", Name: "PRECISION", Description: "Critical hit upgrades", Parent: "TeamPower_I" },
+	{ Id: "Fortune", Name: "FORTUNE", Description: "Improve the rarity of rolled pets", Parent: "ShardBonus_I" },
+	{ Id: "Pets", Name: "PETS", Description: "Expand your team, improve starting Shards and automate skills", Parent: "RollSpeed_I" },
 ];
 
 export function getUpgradeCategory(id: string): UpgradeCategoryDef | undefined {
@@ -190,10 +187,10 @@ function categoryNode(id: UpgradeCategoryId): UpgradeTreeNode {
 }
 
 export const MAIN_UPGRADE_TREE: readonly UpgradeTreeNode[] = [
-	...upgradeChain("ClickPower"),
-	...upgradeChain("AutoClicker", "ClickPower_I"),
-	...upgradeChain("GemBoost", "ClickPower_I"),
-	...upgradeChain("RebirthSlots"),
+	...upgradeChain("RollSpeed"),
+	...upgradeChain("TeamPower", "RollSpeed_I"),
+	...upgradeChain("GemBoost", "RollSpeed_I"),
+	...upgradeChain("ShardBonus"),
 	categoryNode("Precision"),
 	categoryNode("Fortune"),
 	categoryNode("Pets"),
@@ -205,10 +202,11 @@ export const CATEGORY_UPGRADE_TREES: Record<UpgradeCategoryId, readonly UpgradeT
 		...upgradeChain("CritPower", "CritChance_I"),
 	],
 	Fortune: [
-		...upgradeChain("GemFinder"),
+		...upgradeChain("Luck"),
 	],
 	Pets: [
-		...upgradeChain("EggOpenAmount"),
+		...upgradeChain("Capital"),
+		...upgradeChain("AutoSkills", "Capital_I"),
 		...upgradeChain("EquipPets"),
 		...upgradeChain("PetStorage"),
 	],

@@ -59,8 +59,8 @@ export function CodesPanel() {
 
 	return Window({
 		name: "CodesPanel",
-		title: "CODES",
-		size: UDim2.fromOffset(640, 400),
+		title: "ARENA CODES",
+		size: UDim2.fromOffset(640, 336),
 		visible: UiStore.isOpen("codes"),
 		onClose: () => UiStore.close(),
 		instantClose: UiStore.isInstantClosing("codes"),

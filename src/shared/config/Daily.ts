@@ -4,19 +4,18 @@
 export interface DailyReward {
 	/** Гемы. */
 	Gems?: number;
-	/** Клики: столько кликов текущей силы (с ребертами и апгрейдами). */
-	ClickBurst?: number;
+	Potion?: import("shared/data/PlayerData").Potion;
 }
 
 /** Награды по дням цикла (индекс 0 = первый день). Седьмой день: джекпот. */
 export const DAILY_REWARDS: readonly DailyReward[] = [
+	{ Gems: 5, Potion: "Luck" },
+	{ Potion: "Shards" },
 	{ Gems: 15 },
-	{ ClickBurst: 500 },
-	{ Gems: 25 },
-	{ ClickBurst: 2000 },
-	{ Gems: 50 },
-	{ ClickBurst: 6500 },
-	{ Gems: 125, ClickBurst: 20000 },
+	{ Potion: "Damage" },
+	{ Gems: 30, Potion: "Luck" },
+	{ Potion: "Shards" },
+	{ Gems: 65, Potion: "Damage" },
 ];
 
 /** Награду можно забирать раз в столько секунд (20 часов: можно чуть раньше вчерашнего времени). */

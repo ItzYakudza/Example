@@ -1,7 +1,6 @@
 import { ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
-import { PetHatchController } from "client/controllers/pets/PetHatchController";
 import { PetFollowerController } from "client/controllers/pets/PetFollowerController";
 import { PetInventory } from "client/controllers/pets/PetInventory";
 import { UserInputService } from "@rbxts/services";
@@ -10,7 +9,8 @@ import { OverlayController, OverlayObject } from "client/controllers/OverlayCont
 import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 import type { PetVariant } from "shared/config/Pets";
-import { PetRarity, getPet, getPetByName, getPetMultiplier } from "shared/config/Pets";
+import { PetRarity, getPet, getPetByName } from "shared/config/Pets";
+import { petDps, petRole } from "shared/config/Arena";
 import { formatCompact } from "shared/utils/FormatNumber";
 
 export interface PetOverlayPreview {
@@ -80,12 +80,13 @@ function bindPetOverlay(target: GuiObject, source: PetOverlaySource): OverlayObj
 			tooltip.AddBlock("Div");
 			tooltip.AddIconTextBlock(
 				"Power",
-				"x" + formatCompact(getPetMultiplier({
+				petRole(definition.Id) + "  •  " + formatCompact(petDps({
+					Level: record?.Level,
 					PetId: definition.Id,
 					Equipped: record?.Equipped ?? false,
 					Variant: variant,
 					Shiny: shiny,
-				})),
+				})) + " DPS",
 				Assets.baseCurrency,
 				{ textSize: 21, textColor: Color3.fromRGB(255, 255, 255), font: Enum.Font.FredokaOne, iconSize: 25, iconSide: "Left" },
 			);
@@ -109,53 +110,31 @@ export const PetController: ServiceModule & {
 	inventoryPetIds: typeof PetInventory.inventoryPetIds;
 	getPet: typeof PetInventory.getPet;
 	getPetVisual: typeof PetInventory.getPetVisual;
-	clicks: typeof PetInventory.clicks;
 	equippedLimit: typeof PetInventory.equippedLimit;
 	storageLimit: typeof PetInventory.storageLimit;
 	newPetCount: typeof PetInventory.newPetCount;
 	clearNewPetCount(): void;
 	toggleInventory(): void;
-	selectedEgg: typeof PetHatchController.selectedEgg;
-	busy: typeof PetHatchController.busy;
-	revealing: typeof PetHatchController.revealing;
-	resultPets: typeof PetHatchController.resultPets;
-	resultMessage: typeof PetHatchController.resultMessage;
-	resultVersion: typeof PetHatchController.resultVersion;
-	autoHatch: typeof PetHatchController.autoHatch;
-	/** `choice` is the hatch button number (1..3); the server decides how many eggs it opens. */
-	openEgg(id: string, choice: number): void;
-	hatch(choice: number): void;
 	setEquipped(id: string, equipped: boolean): void;
 	setPetLocked(id: string, locked: boolean): void;
 	setStackLocked(stackId: string, locked: boolean): void;
 	deletePets(ids: string[]): void;
 	deleteUnequippedPets(): void;
-	setMessage(message: string): void;
 	equipBest(): void;
 	unequipAll(): void;
-	startAutoHatch(): void;
-	stopAutoHatch(): void;
 	bindPetOverlay(target: GuiObject, source: PetOverlaySource): OverlayObject;
 } = {
 	Id: "PetController",
-	DependsOn: ["PlayerDataController", "PlayerStateController"],
+	DependsOn: ["PlayerDataController", "PlayerStateController", "EventsController"],
 	pets: PetInventory.pets,
 	petIds: PetInventory.petIds,
 	equippedPetIds: PetInventory.equippedPetIds,
 	inventoryPetIds: PetInventory.inventoryPetIds,
 	getPet: PetInventory.getPet,
 	getPetVisual: PetInventory.getPetVisual,
-	clicks: PetInventory.clicks,
 	equippedLimit: PetInventory.equippedLimit,
 	storageLimit: PetInventory.storageLimit,
 	newPetCount: PetInventory.newPetCount,
-	selectedEgg: PetHatchController.selectedEgg,
-	busy: PetHatchController.busy,
-	revealing: PetHatchController.revealing,
-	resultPets: PetHatchController.resultPets,
-	resultMessage: PetHatchController.resultMessage,
-	resultVersion: PetHatchController.resultVersion,
-	autoHatch: PetHatchController.autoHatch,
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
 		lifecycle.connect(UserInputService.InputBegan, (input) => {
@@ -164,27 +143,26 @@ export const PetController: ServiceModule & {
 
 			// Ignore the key while another modal is active or transitioning; never queue it.
 			if (UiStore.isTransitioning()) return;
-			if (PetHatchController.panelOpen() || PetHatchController.busy() || PetHatchController.revealing()) return;
+
 
 			this.toggleInventory();
 		});
-		PetHatchController.init();
+		PetInventory.init();
 		PetFollowerController.init();
-		lifecycle.own(Network.onClient("PetNotice", message => PetHatchController.setMessage(message)));
 	},
 	Start() {
 		lifecycle.spawn(() => PetFollowerController.start());
-		PetHatchController.start();
+
 	},
 	Destroy() {
 		lifecycle.dispose();
 		lifecycle = new Connector();
-		PetHatchController.destroy();
+
 		PetFollowerController.destroy();
 		PetInventory.destroy();
 	},
-	openEgg(id: string, choice: number) { PetHatchController.openEgg(id, choice); },
-	hatch(choice: number) { PetHatchController.hatch(choice); },
+
+
 	setEquipped(id: string, equipped: boolean) { Network.fireServer("SetPetEquipped", id, equipped); },
 	setPetLocked(id: string, locked: boolean) { Network.fireServer("SetPetLocked", id, locked); },
 	setStackLocked(stackId: string, locked: boolean) { Network.fireServer("SetPetStackLocked", stackId, locked); },
@@ -192,9 +170,6 @@ export const PetController: ServiceModule & {
 	deleteUnequippedPets() { Network.fireServer("DeleteUnequippedPets"); },
 	equipBest() { Network.fireServer("EquipBestPets"); },
 	unequipAll() { Network.fireServer("UnequipAllPets"); },
-	startAutoHatch() { PetHatchController.startAutoHatch(); },
-	stopAutoHatch() { PetHatchController.stopAutoHatch(); },
-	setMessage(message: string) { PetHatchController.setMessage(message); },
 	bindPetOverlay(target: GuiObject, source: PetOverlaySource) { return bindPetOverlay(target, source); },
 	clearNewPetCount() { PetInventory.clearNewPetCount(); },
 	toggleInventory() {

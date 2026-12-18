@@ -7,7 +7,13 @@ export const LEADERBOARD_USER_ID_BLACKLIST: number[] = [
 	2578040827
 ];
 
-export const LEADERBOARD_KEYS = ["TotalClicks", "TotalGems", "Rebirths", "OpenedEggs", "Playtime"] as const;
+export const GLOBAL_BOARD_KEYS = ["MaxWave", "TotalGems", "Rebirths", "Rolls", "Playtime"] as const;
+export type GlobalBoardKey = (typeof GLOBAL_BOARD_KEYS)[number];
+export const SERVER_BOARDS = [
+	{ Key: "ServerWave", Stat: "MaxWave" },
+	{ Key: "ServerRebirths", Stat: "Rebirths" },
+] as const;
+export const LEADERBOARD_KEYS = [...GLOBAL_BOARD_KEYS, ...SERVER_BOARDS.map(board => board.Key)] as const;
 export type LeaderboardKey = (typeof LEADERBOARD_KEYS)[number];
 
 export interface LeaderboardDefinition {
@@ -17,10 +23,12 @@ export interface LeaderboardDefinition {
 }
 
 export const LEADERBOARDS: Record<LeaderboardKey, Omit<LeaderboardDefinition, "Key">> = {
-	TotalClicks: { Title: "TOTAL CLICKS", Color: Color3.fromRGB(90, 190, 255) },
+	ServerWave: { Title: "SERVER  •  WAVE", Color: Color3.fromRGB(100, 253, 207) },
+	ServerRebirths: { Title: "SERVER  •  REBIRTHS", Color: Color3.fromRGB(255, 212, 100) },
+	MaxWave: { Title: "GLOBAL  •  WAVE", Color: Color3.fromRGB(90, 190, 255) },
 	TotalGems: { Title: "TOTAL GEMS", Color: Color3.fromRGB(75, 220, 235) },
-	Rebirths: { Title: "REBIRTHS", Color: Color3.fromRGB(255, 190, 75) },
-	OpenedEggs: { Title: "OPENED EGGS", Color: Color3.fromRGB(190, 125, 255) },
+	Rebirths: { Title: "GLOBAL  •  REBIRTHS", Color: Color3.fromRGB(255, 190, 75) },
+	Rolls: { Title: "PETS ROLLED", Color: Color3.fromRGB(190, 125, 255) },
 	Playtime: { Title: "PLAYTIME", Color: Color3.fromRGB(100, 225, 145) },
 };
 

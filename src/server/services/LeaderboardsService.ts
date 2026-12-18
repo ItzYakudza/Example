@@ -1,4 +1,5 @@
 import { DataStoreService, Players, RunService, UserService, Workspace } from "@rbxts/services";
+import { ArenaMapService } from "./ArenaMapService";
 import { Bootstrap, ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { Signal } from "shared/utils/Signal";
@@ -8,11 +9,11 @@ import { BigNum } from "shared/utils/BigNum";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
 import { Network } from "shared/network/Network";
-import { LEADERBOARD_DEFINITIONS, LEADERBOARD_USER_ID_BLACKLIST } from "shared/config/Leaderboards";
-import type { LeaderboardKey } from "shared/config/Leaderboards";
+import { GLOBAL_BOARD_KEYS, LEADERBOARD_DEFINITIONS, LEADERBOARD_USER_ID_BLACKLIST, SERVER_BOARDS } from "shared/config/Leaderboards";
+import type { GlobalBoardKey } from "shared/config/Leaderboards";
 import type { LeaderboardEntry, LeaderboardSnapshot } from "shared/network/Events";
 
-type BoardKey = LeaderboardKey;
+type BoardKey = GlobalBoardKey;
 type LeaderboardValues = Record<BoardKey, string>;
 
 interface PlayerStats {
@@ -28,7 +29,7 @@ type SaveResult = "Saved" | "Clean" | "Busy" | "Failed" | "TimedOut";
 
 const BOARD_DEFINITIONS = LEADERBOARD_DEFINITIONS;
 const EMPTY_VALUES = (): LeaderboardValues => ({
-	TotalClicks: "0", TotalGems: "0", Rebirths: "0", OpenedEggs: "0", Playtime: "0",
+	MaxWave: "0", TotalGems: "0", Rebirths: "0", Rolls: "0", Playtime: "0",
 });
 const SAVE_INTERVAL = 60;
 const REFRESH_INTERVAL = 60;
@@ -37,21 +38,37 @@ const ORDERED_SCORE_SCALE = 1_000_000_000;
 
 const STORE_SUFFIX = RunService.IsStudio() ? "Studio" : "Production";
 const orderedStores: Record<BoardKey, OrderedDataStore> = {
-	TotalClicks: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalClicks_" + STORE_SUFFIX + "_v3"),
-	TotalGems: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_TotalGems_" + STORE_SUFFIX + "_v3"),
-	Rebirths: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_Rebirths_" + STORE_SUFFIX + "_v3"),
-	OpenedEggs: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_OpenedEggs_" + STORE_SUFFIX + "_v3"),
-	Playtime: DataStoreService.GetOrderedDataStore("GlobalLeaderboard_Playtime_" + STORE_SUFFIX + "_v3"),
+	MaxWave: DataStoreService.GetOrderedDataStore("ArenaLeaderboard_MaxWave_" + STORE_SUFFIX + "_v3"),
+	TotalGems: DataStoreService.GetOrderedDataStore("ArenaLeaderboard_TotalGems_" + STORE_SUFFIX + "_v3"),
+	Rebirths: DataStoreService.GetOrderedDataStore("ArenaLeaderboard_Rebirths_" + STORE_SUFFIX + "_v3"),
+	Rolls: DataStoreService.GetOrderedDataStore("ArenaLeaderboard_Rolls_" + STORE_SUFFIX + "_v3"),
+	Playtime: DataStoreService.GetOrderedDataStore("ArenaLeaderboard_Playtime_" + STORE_SUFFIX + "_v3"),
 };
 const playerStats = new Map<Player, PlayerStats>();
 let lifecycle = new Connector();
 let saveInProgress = false;
 const saveQueueSignal = new Signal<[]>();
 let boardsFolder: Folder | undefined;
-const cachedBoards: LeaderboardSnapshot = { TotalClicks: [], TotalGems: [], Rebirths: [], OpenedEggs: [], Playtime: [] };
+const cachedBoards: LeaderboardSnapshot = { MaxWave: [], TotalGems: [], Rebirths: [], Rolls: [], Playtime: [], ServerWave: [], ServerRebirths: [] };
 
 function isBlacklistedUserId(userId: number): boolean {
 	return !RunService.IsStudio() && LEADERBOARD_USER_ID_BLACKLIST.includes(userId);
+}
+
+/** Local standings reuse the same client surfaces without writing to OrderedDataStore. */
+function updateStandings(leaving?: Player) {
+	const online = PlayerService.getSessionReadyPlayers().filter(player =>
+		player !== leaving && player.IsDescendantOf(Players) && !isBlacklistedUserId(player.UserId));
+	for (const board of SERVER_BOARDS) {
+		const rows = online.map(player => ({
+			Name: player.Name,
+			Score: PlayerDataService.getData(player)?.[board.Stat] ?? 0,
+		}));
+		rows.sort((a, b) => a.Score === b.Score ? a.Name < b.Name : a.Score > b.Score);
+		const entries = rows.map(row => ({ Name: row.Name, Value: formatCompact(row.Score) }));
+		cachedBoards[board.Key] = entries;
+		Network.fireAllClients("LeaderboardsUpdate", board.Key, entries);
+	}
 }
 
 function keyFor(player: Player): string {
@@ -66,9 +83,8 @@ function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: numb
 	part.Material = Enum.Material.SmoothPlastic;
 	part.Color = Color3.fromRGB(24, 27, 40);
 	part.Size = new Vector3(12, 9, 0.6);
-	const column = index % 3;
-	const row = math.floor(index / 3);
-	part.CFrame = new CFrame(origin.X + (column - 1) * 13, origin.Y + 5, origin.Z + row * 10);
+	const column = index - (BOARD_DEFINITIONS.size() - 1) / 2;
+	part.CFrame = new CFrame(origin.X + column * 13, origin.Y + 5, origin.Z);
 	part.Parent = boardsFolder;
 	return part;
 }
@@ -83,9 +99,9 @@ function setLeaderboardValue(stats: PlayerStats, key: BoardKey, value: string) {
 function readValues(player: Player, stats: PlayerStats) {
 	const data = PlayerDataService.getData(player);
 	if (!data) return;
-	setLeaderboardValue(stats, "TotalClicks", tostring(PlayerDataService.getTotal(player, "Clicks")));
+	setLeaderboardValue(stats, "MaxWave", tostring(data.MaxWave));
 	setLeaderboardValue(stats, "TotalGems", tostring(PlayerDataService.getTotal(player, "Gems")));
-	setLeaderboardValue(stats, "OpenedEggs", tostring(data.OpenedEggs ?? 0));
+	setLeaderboardValue(stats, "Rolls", tostring(data.Rolls ?? 0));
 	setLeaderboardValue(stats, "Rebirths", tostring(data.Rebirths));
 	setLeaderboardValue(stats, "Playtime", tostring(data.Playtime));
 }
@@ -176,12 +192,12 @@ function savePlayer(player: Player, stats = playerStats.get(player), deadline = 
 		revision = stats.Revision;
 		const snapshot: LeaderboardValues = { ...stats.Values };
 		let allSaved = true;
-		for (const definition of BOARD_DEFINITIONS) {
-			const score = toOrderedScore(snapshot[definition.Key]);
-			const [ok, err] = pcall(() => orderedStores[definition.Key].SetAsync(keyFor(player), score));
+		for (const key of GLOBAL_BOARD_KEYS) {
+			const score = toOrderedScore(snapshot[key]);
+			const [ok, err] = pcall(() => orderedStores[key].SetAsync(keyFor(player), score));
 			if (!ok) {
 				allSaved = false;
-				warn("[Leaderboards] Failed to save " + definition.Key + " for " + player.Name + ": " + tostring(err));
+				warn("[Leaderboards] Failed to save " + key + " for " + player.Name + ": " + tostring(err));
 			}
 		}
 
@@ -205,9 +221,9 @@ function formatBoardValue(key: BoardKey, score: number): string {
 	return formatCompact(BigNum.from(tostring(raw)));
 }
 
-function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number]) {
+function refreshBoard(key: BoardKey) {
 	if (PlayerDataService.usingMock) return;
-	const [ok, pages] = pcall(() => orderedStores[definition.Key].GetSortedAsync(false, LEADERBOARD_SIZE));
+	const [ok, pages] = pcall(() => orderedStores[key].GetSortedAsync(false, LEADERBOARD_SIZE));
 	if (!ok || !pages) return;
 	const entries: LeaderboardEntry[] = [];
 
@@ -225,25 +241,25 @@ function refreshBoard(definition: (typeof BOARD_DEFINITIONS)[number]) {
 				const [userOk, users] = pcall(() => UserService.GetUserInfosByUserIdsAsync([userId]));
 				if (userOk && users[0]) username = users[0].Username;
 			}
-			entries.push({ Name: username, Value: formatBoardValue(definition.Key, tonumber(item.value) ?? 0) });
+			entries.push({ Name: username, Value: formatBoardValue(key, tonumber(item.value) ?? 0) });
 			if (entries.size() >= LEADERBOARD_SIZE) break;
 		}
 
 		if (entries.size() >= LEADERBOARD_SIZE || pages.IsFinished) break;
 		const [advanceOk, advanceError] = pcall(() => pages.AdvanceToNextPageAsync());
 		if (!advanceOk) {
-			warn("[Leaderboards] Failed to advance " + definition.Key + " page: " + tostring(advanceError));
+			warn("[Leaderboards] Failed to advance " + key + " page: " + tostring(advanceError));
 			break;
 		}
 	}
 
-	cachedBoards[definition.Key] = entries;
-	Network.fireAllClients("LeaderboardsUpdate", definition.Key, entries);
+	cachedBoards[key] = entries;
+	Network.fireAllClients("LeaderboardsUpdate", key, entries);
 }
 
 export const LeaderboardsService = {
 	Id: "LeaderboardsService",
-	DependsOn: ["PlayerDataService", "PlayerService"],
+	DependsOn: ["PlayerDataService", "PlayerService", "ArenaMapService"],
 
 	Init() {
 		if (!lifecycle.isConnected()) lifecycle = new Connector();
@@ -262,19 +278,20 @@ export const LeaderboardsService = {
 				SaveFinished: new Signal<[]>(),
 			});
 			loadPlayer(player);
+			updateStandings();
 		}));
 		lifecycle.add(PlayerDataService.onChanged.connect((player, action) => {
 			const stats = playerStats.get(player);
 			if (!stats || action.Path.size() !== 1) return;
 			const key = action.Path[0];
-			if (key === "Clicks" || key === "Gems" || key === "OpenedEggs" || key === "Rebirths" || key === "Playtime") {
+			if (key === "MaxWave" || key === "Rebirths") updateStandings();
+			if (key === "MaxWave" || key === "Gems" || key === "Rolls" || key === "Rebirths" || key === "Playtime") {
 				readValues(player, stats);
 				stats.Dirty = true;
 			}
 		}));
 
-		const spawn = Workspace.FindFirstChildWhichIsA("SpawnLocation", true) as SpawnLocation | undefined;
-		const origin = spawn ? spawn.Position.add(new Vector3(0, 0, 24)) : new Vector3(0, 5, 0);
+		const origin = ArenaMapService.lobby().add(new Vector3(0, 0, 20));
 		boardsFolder = Workspace.FindFirstChild("GlobalLeaderboards") as Folder | undefined;
 		if (!boardsFolder) {
 			boardsFolder = new Instance("Folder");
@@ -296,13 +313,13 @@ export const LeaderboardsService = {
 		}
 		lifecycle.every(SAVE_INTERVAL, () => {
 			for (const [player, stats] of playerStats) {
-				if (stats.Loaded && stats.Dirty) task.spawn(() => savePlayer(player, stats));
+				if (stats.Loaded && stats.Dirty) lifecycle.spawn(() => savePlayer(player, stats));
 			}
 		});
 		lifecycle.every(REFRESH_INTERVAL, () => {
-			for (const definition of BOARD_DEFINITIONS) lifecycle.spawn(() => refreshBoard(definition));
+			for (const key of GLOBAL_BOARD_KEYS) lifecycle.spawn(() => refreshBoard(key));
 		});
-		for (const definition of BOARD_DEFINITIONS) lifecycle.spawn(() => refreshBoard(definition));
+		for (const key of GLOBAL_BOARD_KEYS) lifecycle.spawn(() => refreshBoard(key));
 
 		lifecycle.add(Bootstrap.onShutdown.connect(() => {
 			const playersToSave: Array<{ Player: Player; Stats: PlayerStats }> = [];
@@ -321,6 +338,7 @@ export const LeaderboardsService = {
 	},
 
 	PlayerRemoving(player: Player) {
+		updateStandings(player);
 		const stats = playerStats.get(player);
 		if (!stats) return;
 
