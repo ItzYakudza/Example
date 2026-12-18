@@ -19,13 +19,15 @@ function rollButton() {
 	const nextRoll = PlayerStateStore.get<number>("NextRoll");
 	const tenths = source(0);
 	const scale = source(1);
+	// usePulse registers a frame callback in the current Vide scope. Create it
+	// once at component construction, never from inside an effect callback.
+	const pulse = usePulse(4, 0.025);
 	effect(() => {
 		if ((rolls() ?? 0) >= 2 || tenths() > 0) {
 			scale(1);
 			return;
 		}
-		const pulse = usePulse(4, 0.025);
-		effect(() => scale(pulse()));
+		scale(pulse());
 	});
 	effect(() => {
 		const deadline = nextRoll() ?? 0;
