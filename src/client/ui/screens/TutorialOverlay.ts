@@ -101,17 +101,17 @@ export function TutorialOverlay() {
 		BorderSizePixel: 0,
 		Active: false,
 		Visible: visible,
-		[0]: mask("TutorialDimTop", () => UDim2.fromOffset(0, 0), () => UDim2.fromOffset(screenWidth(), targetY())),
+		[0]: mask("TutorialDimTop", () => UDim2.fromOffset(0, 0), () => UDim2.fromOffset(screenWidth(), targetY() + 1)),
 		[1]: mask(
 			"TutorialDimBottom",
-			() => UDim2.fromOffset(0, targetY() + targetHeight()),
-			() => UDim2.fromOffset(screenWidth(), math.max(0, screenHeight() - targetY() - targetHeight())),
+			() => UDim2.fromOffset(0, targetY() + targetHeight() - 1),
+			() => UDim2.fromOffset(screenWidth(), math.max(0, screenHeight() - targetY() - targetHeight() + 1)),
 		),
-		[2]: mask("TutorialDimLeft", () => UDim2.fromOffset(0, targetY()), () => UDim2.fromOffset(targetX(), targetHeight())),
+		[2]: mask("TutorialDimLeft", () => UDim2.fromOffset(0, targetY() - 1), () => UDim2.fromOffset(targetX() + 1, targetHeight() + 2)),
 		[3]: mask(
 			"TutorialDimRight",
-			() => UDim2.fromOffset(targetX() + targetWidth(), targetY()),
-			() => UDim2.fromOffset(math.max(0, screenWidth() - targetX() - targetWidth()), targetHeight()),
+			() => UDim2.fromOffset(targetX() + targetWidth() - 1, targetY() - 1),
+			() => UDim2.fromOffset(math.max(0, screenWidth() - targetX() - targetWidth() + 1), targetHeight() + 2),
 		),
 		[4]: create("Frame")({
 			Name: "TutorialTargetHighlight",
