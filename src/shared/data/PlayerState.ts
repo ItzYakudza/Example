@@ -27,7 +27,7 @@ export interface BattleView {
 
 export interface ArenaScene {
 	UserId: number;
-	Center: Vector3;
+	Center: CFrame;
 	Wave: number;
 	Enemies: number[];
 	MaxHealth: number;

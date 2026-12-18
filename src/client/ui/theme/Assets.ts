@@ -3,6 +3,7 @@
  * Пустая строка у кнопок меню: вместо иконки рисуется цветная плитка с надписью (пока нет картинки).
  */
 export const Assets = {
+	lagoon: "" as string,
 	clickButton: "rbxassetid://140686348457525",
 	shinyStar: "rbxassetid://114839053080424",
 	petFrame: "rbxassetid://129735105734217",
@@ -36,4 +37,25 @@ export const Assets = {
 	autoClickEnabled: "rbxassetid://136929597665377",
 	rebirthAscending: "rbxassetid://94016345329400",
 	rebirthDescending: "rbxassetid://94016345329400",
+} as const;
+
+export const PetIcons: Readonly<Record<string, string>> = {};
+
+export const LagoonIcons = {
+	Token: [33, 42, 281, 289, Assets.baseCurrency],
+	Shard: [365, 38, 217, 287, Assets.gem],
+	Roll: [639, 53, 264, 271, Assets.dice],
+	Strike: [959, 41, 260, 291, Assets.crit],
+	AutoRoll: [35, 352, 276, 276, Assets.autoClickEnabled],
+	AutoRebirth: [339, 347, 259, 280, Assets.autoRebirth],
+	FastRoll: [610, 387, 319, 198, Assets.clock],
+	MultiRoll: [936, 349, 287, 278, Assets.dice],
+	Luck: [40, 646, 269, 281, Assets.shinyStar],
+	ExtraTeam: [333, 649, 272, 262, Assets.equipPets],
+	Potions: [638, 635, 241, 297, Assets.hearth],
+	Shop: [920, 651, 304, 266, Assets.shop],
+	Warrior: [21, 927, 270, 302, Assets.hearth],
+	Mage: [308, 936, 313, 276, Assets.shinyStar],
+	Archer: [629, 933, 284, 292, Assets.crit],
+	Support: [913, 981, 329, 214, Assets.hearth],
 } as const;

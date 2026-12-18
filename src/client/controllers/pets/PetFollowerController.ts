@@ -1,4 +1,5 @@
 import { EventsController } from "client/controllers/EventsController";
+import { teamPosition } from "shared/config/Arena";
 import type { ArenaScene } from "shared/data/PlayerState";
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { Network } from "shared/network/Network";
@@ -226,7 +227,7 @@ function updateFollowers(deltaTime: number) {
 
 
 		const arena = arenas.get(state.Player.UserId);
-		const distance = (arena?.Center ?? root.Position).sub(camera.CFrame.Position).Magnitude;
+		const distance = (arena?.Center.Position ?? root.Position).sub(camera.CFrame.Position).Magnitude;
 		const far = distance > PET_FOLLOW.CullDistance;
 		const preferenceHidden = shouldHideForPreference(state);
 		for (let i = 0; i < count; i++) {
@@ -248,7 +249,7 @@ function updateFollowers(deltaTime: number) {
 		const moving = !arena && horizontalSpeed > 0.75;
 		const look = root.CFrame.LookVector;
 		const flatLook = new Vector3(look.X, 0, look.Z);
-		const forward = arena ? new Vector3(0, 0, 1) : flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
+		const forward = arena ? arena.Center.LookVector.mul(-1) : flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
 
 		// Formation follows the exact equip order. Walk/Flying only changes movement animation.
 		const right = forward.Cross(new Vector3(0, 1, 0)).Unit;
@@ -281,10 +282,10 @@ function updateFollowers(deltaTime: number) {
 					const curveOffset = math.min(sideways * sideways * curvature, PET_FOLLOW.RowSpacing * 0.75);
 					const depth = PET_FOLLOW.BehindOffset + nextRowDepth - curveOffset;
 					const flat = arena
-						? arena.Center.add(new Vector3(math.clamp(sideways, -13, 13), 0, 2 + nextRowDepth + curveOffset))
+						? teamPosition(arena.Center, count, i)
 						: root.Position.add(right.mul(sideways)).sub(forward.mul(depth));
 
-					if (arena) follower.GroundY = arena.Center.Y + 0.1;
+					if (arena) follower.GroundY = arena.Center.Position.Y + 0.1;
 					else if (follower.Fresh || now >= follower.NextGroundCheck) {
 						const hit = Workspace.Raycast(new Vector3(flat.X, root.Position.Y + 3, flat.Z), new Vector3(0, -30, 0), rayParams);
 						follower.GroundY = hit?.Position.Y ?? root.Position.Y - 3;

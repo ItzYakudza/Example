@@ -6,7 +6,11 @@ import { getPetMultiplier, PETS, PET_RARITY_ORDER, type PetLike, type PetDefinit
 export const ARENA = {
 	Tick: 0.25,
 	Slots: 6,
-	Pitch: 38,
+	SpawnZ: 17,
+	EnemyZ: -10,
+	EnemySpacing: 8,
+	TeamColumns: 4,
+	TeamSpacing: 6,
 	BossTime: 30,
 	BossEvery: 10,
 	MiniBossEvery: 5,
@@ -107,8 +111,15 @@ export function waveAttack(wave: number): number {
 	return (0.55 + 0.32 * math.min(wave, 15)) * (1 + math.max(0, math.min(200, wave) - 15) * 0.022);
 }
 
-export function arenaCenter(origin: Vector3, slot: number): Vector3 {
-	return origin.add(new Vector3((slot - (ARENA.Slots - 1) / 2) * ARENA.Pitch, 0, -32));
+export function enemyPosition(center: CFrame, count: number, index: number, height: number): Vector3 {
+	return center.PointToWorldSpace(new Vector3((index - (count - 1) / 2) * ARENA.EnemySpacing, height, ARENA.EnemyZ));
+}
+
+export function teamPosition(center: CFrame, count: number, index: number): Vector3 {
+	const row = math.floor(index / ARENA.TeamColumns);
+	const width = math.min(count - row * ARENA.TeamColumns, ARENA.TeamColumns);
+	const x = (index % ARENA.TeamColumns - (width - 1) / 2) * ARENA.TeamSpacing;
+	return center.PointToWorldSpace(new Vector3(x, 0, 2 + row * 5));
 }
 
 export function rankPower(rank: number): number {

@@ -11,6 +11,14 @@ export const Theme = {
 		overlays: 120,
 	},
 	colors: {
+		ink: Color3.fromRGB(16, 17, 43),
+		lagoon: Color3.fromRGB(34, 230, 206),
+		coral: Color3.fromRGB(255, 82, 104),
+		sun: Color3.fromRGB(255, 195, 41),
+		violet: Color3.fromRGB(168, 81, 255),
+		paper: Color3.fromRGB(255, 255, 255),
+		pastel: Color3.fromRGB(231, 248, 255),
+		muted: Color3.fromRGB(67, 93, 136),
 		arenaInk: Color3.fromRGB(17, 26, 56),
 		arenaGold: Color3.fromRGB(255, 212, 100),
 		arenaMint: Color3.fromRGB(100, 253, 207),
@@ -47,6 +55,13 @@ export const Theme = {
 		]),
 	},
 	gradients: {
+		gold: new ColorSequence([
+			new ColorSequenceKeypoint(0, Color3.fromRGB(255, 195, 40)),
+			new ColorSequenceKeypoint(0.28, Color3.fromRGB(255, 142, 14)),
+			new ColorSequenceKeypoint(0.5, Color3.fromRGB(255, 249, 159)),
+			new ColorSequenceKeypoint(0.76, Color3.fromRGB(255, 163, 16)),
+			new ColorSequenceKeypoint(1, Color3.fromRGB(255, 195, 40)),
+		]),
 		rainbow: new ColorSequence([
 			new ColorSequenceKeypoint(0, Color3.fromRGB(255, 85, 110)),
 			new ColorSequenceKeypoint(0.2, Color3.fromRGB(255, 200, 80)),

@@ -1,5 +1,4 @@
-import { DataStoreService, Players, RunService, UserService, Workspace } from "@rbxts/services";
-import { ArenaMapService } from "./ArenaMapService";
+import { DataStoreService, Players, RunService, UserService } from "@rbxts/services";
 import { Bootstrap, ServiceModule } from "shared/Bootstrap";
 import { Connector } from "shared/Connector";
 import { Signal } from "shared/utils/Signal";
@@ -9,7 +8,7 @@ import { BigNum } from "shared/utils/BigNum";
 import { formatCompact } from "shared/utils/FormatNumber";
 import { formatTime } from "shared/utils/FormatTime";
 import { Network } from "shared/network/Network";
-import { GLOBAL_BOARD_KEYS, LEADERBOARD_DEFINITIONS, LEADERBOARD_USER_ID_BLACKLIST, SERVER_BOARDS } from "shared/config/Leaderboards";
+import { GLOBAL_BOARD_KEYS, LEADERBOARD_USER_ID_BLACKLIST, SERVER_BOARDS } from "shared/config/Leaderboards";
 import type { GlobalBoardKey } from "shared/config/Leaderboards";
 import type { LeaderboardEntry, LeaderboardSnapshot } from "shared/network/Events";
 
@@ -27,7 +26,6 @@ interface PlayerStats {
 
 type SaveResult = "Saved" | "Clean" | "Busy" | "Failed" | "TimedOut";
 
-const BOARD_DEFINITIONS = LEADERBOARD_DEFINITIONS;
 const EMPTY_VALUES = (): LeaderboardValues => ({
 	MaxWave: "0", TotalGems: "0", Rebirths: "0", Rolls: "0", Playtime: "0",
 });
@@ -48,7 +46,6 @@ const playerStats = new Map<Player, PlayerStats>();
 let lifecycle = new Connector();
 let saveInProgress = false;
 const saveQueueSignal = new Signal<[]>();
-let boardsFolder: Folder | undefined;
 const cachedBoards: LeaderboardSnapshot = { MaxWave: [], TotalGems: [], Rebirths: [], Rolls: [], Playtime: [], ServerWave: [], ServerRebirths: [] };
 
 function isBlacklistedUserId(userId: number): boolean {
@@ -73,20 +70,6 @@ function updateStandings(leaving?: Player) {
 
 function keyFor(player: Player): string {
 	return tostring(player.UserId);
-}
-
-function createBoard(definition: (typeof BOARD_DEFINITIONS)[number], index: number, origin: Vector3): Part {
-	const part = new Instance("Part");
-	part.Name = definition.Key;
-	part.Anchored = true;
-	part.CanCollide = true;
-	part.Material = Enum.Material.SmoothPlastic;
-	part.Color = Color3.fromRGB(24, 27, 40);
-	part.Size = new Vector3(12, 9, 0.6);
-	const column = index - (BOARD_DEFINITIONS.size() - 1) / 2;
-	part.CFrame = new CFrame(origin.X + column * 13, origin.Y + 5, origin.Z);
-	part.Parent = boardsFolder;
-	return part;
 }
 
 function setLeaderboardValue(stats: PlayerStats, key: BoardKey, value: string) {
@@ -291,26 +274,6 @@ export const LeaderboardsService = {
 			}
 		}));
 
-		const origin = ArenaMapService.lobby().add(new Vector3(0, 0, 20));
-		boardsFolder = Workspace.FindFirstChild("GlobalLeaderboards") as Folder | undefined;
-		if (!boardsFolder) {
-			boardsFolder = new Instance("Folder");
-			boardsFolder.Name = "GlobalLeaderboards";
-			boardsFolder.Parent = Workspace;
-		}
-		for (let i = 0; i < BOARD_DEFINITIONS.size(); i++) {
-			const definition = BOARD_DEFINITIONS[i];
-			const existing: Instance | undefined = boardsFolder.FindFirstChild(definition.Key);
-			let part: Part;
-			if (existing && existing.IsA("Part")) part = existing;
-			else part = createBoard(definition, i, origin);
-			if (part.Parent !== boardsFolder) part.Parent = boardsFolder;
-			// These board parts are reserved for the leaderboard display.
-			// Clear stale copies from previous Studio runs before the client mounts one.
-			for (const child of part.GetChildren()) {
-				if (child.IsA("SurfaceGui")) child.Destroy();
-			}
-		}
 		lifecycle.every(SAVE_INTERVAL, () => {
 			for (const [player, stats] of playerStats) {
 				if (stats.Loaded && stats.Dirty) lifecycle.spawn(() => savePlayer(player, stats));

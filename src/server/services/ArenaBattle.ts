@@ -39,7 +39,7 @@ export class ArenaBattle {
 	}
 
 	public constructor(
-		public readonly center: Vector3,
+		public readonly center: CFrame,
 		public readonly attempts: number,
 		private readonly profile: PlayerData,
 	) {
@@ -173,7 +173,7 @@ export class ArenaBattle {
 		const side = math.random() < 0.5 ? -1 : 1;
 		this.orb = {
 			Kind: math.random() < 0.5 ? "Heal" : "Damage",
-			Position: this.center.add(new Vector3(side * 9, 2, math.random(4, 10))),
+			Position: this.center.PointToWorldSpace(new Vector3(side * 10, 2, math.random(10, 14))),
 		};
 		this.orbTime = ARENA.OrbLifetime;
 		this.sceneChanged = true;

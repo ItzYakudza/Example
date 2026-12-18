@@ -85,6 +85,9 @@ export const ArenaService: ServiceModule = {
 			if (action.Path[0] === "Pets") battle.syncTeam();
 			if (action.Path[0] === "Collection") battle.syncCollection();
 		}));
+		lifecycle.add(ArenaMapService.assigned.connect(player => {
+			if (!battles.has(player)) begin(player);
+		}));
 		lifecycle.add(RebirthService.completed.connect((player, rank) => {
 			if (!battles.has(player)) return;
 			PetService.equipBest(player);

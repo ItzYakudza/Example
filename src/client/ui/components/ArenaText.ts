@@ -8,6 +8,9 @@ export interface ArenaTextProps {
 	position: UDim2;
 	fontSize: number;
 	color?: Color3 | (() => Color3);
+	/** Dark, unoutlined type for light panels. */
+	flat?: boolean;
+	font?: Font;
 	align?: Enum.TextXAlignment;
 	anchor?: Vector2;
 	visible?: () => boolean;
@@ -24,11 +27,11 @@ export function ArenaText(props: ArenaTextProps): TextLabel {
 		TextScaled: true,
 		TextWrapped: false,
 		TextXAlignment: props.align ?? Enum.TextXAlignment.Center,
-		TextColor3: props.color ?? Theme.colors.arenaText,
-		FontFace: Theme.fonts.display,
+		TextColor3: props.color ?? (props.flat ? Theme.colors.ink : Theme.colors.arenaText),
+		FontFace: props.font ?? Theme.fonts.display,
 		Visible: props.visible,
 		[0]: create("UITextSizeConstraint")({ MaxTextSize: props.fontSize }),
-		[1]: create("UIStroke")({
+		[1]: props.flat ? undefined : create("UIStroke")({
 			Color: Theme.colors.textOutline,
 			Thickness: Theme.sizes.textStroke,
 			LineJoinMode: Enum.LineJoinMode.Round,

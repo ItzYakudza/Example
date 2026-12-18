@@ -1,0 +1,30 @@
+{
+	"image": "AetherUI.png",
+	"width": 1254,
+	"height": 1254,
+	"units": "source pixels",
+	"format": ["x", "y", "width", "height"],
+	"sprites": {
+		"Token": [33, 42, 281, 289],
+		"Shard": [365, 38, 217, 287],
+		"Roll": [639, 53, 264, 271],
+		"Strike": [959, 41, 260, 291],
+		"AutoRoll": [35, 352, 276, 276],
+		"AutoRebirth": [339, 347, 259, 280],
+		"FastRoll": [610, 387, 319, 198],
+		"MultiRoll": [936, 349, 287, 278],
+		"Luck": [40, 646, 269, 281],
+		"ExtraTeam": [333, 649, 272, 262],
+		"Potions": [638, 635, 241, 297],
+		"Shop": [920, 651, 304, 266],
+		"Warrior": [21, 927, 270, 302],
+		"Mage": [308, 936, 313, 276],
+		"Archer": [629, 933, 284, 292],
+		"Support": [913, 981, 329, 214]
+	},
+	"generation": {
+		"tool": "image_gen",
+		"transparent_background": true,
+		"prompt": "Create ONE production-ready square game UI icon sprite atlas PNG, transparent RGBA background, 1024 x 1024. Exactly sixteen isolated, premium hand-illustrated cartoon item icons. Lay them out in a strict invisible FOUR columns by FOUR rows equal grid. Every cell is a perfect square, no visible gridlines or backgrounds. Each icon centered at x 12.5%,37.5%,62.5%,87.5% and y 12.5%,37.5%,62.5%,87.5% of the whole canvas. Icons are about 76-80% of each cell, all with equal visual weight, with generous perfectly clear gutters and transparent outer margins so individual cells can be cropped independently. All corners must be empty. No glow or cast shadows outside objects. No panels.\nVisual style: original coastal fantasy sky island simulator, crisp polished oversized glossy enamel game inventory icons. One striking silhouette per cell, thick smooth nearly-black deep navy contour all the way around every item, rich saturated tri-tone color ramps, darker lower bevels, one or two crisp white rim glints at upper left. Punchy luminous turquoise, golden mango, watermelon coral, royal violet; coherent gold accents. Big graphic shapes, very simple chunky readable playful upscale mobile-game artwork; readable at tiny scale. No tiny details, no props around objects, no background, no external sparkles.\nEXACT ORDER, left to right.\nRow ONE: (1) tilted gleaming gold coin embossed with a turquoise four-point compass star; (2) a single faceted turquoise aqua crystal shard pointing up-right glowing within; (3) a tilted saturated purple rounded game die with white pips; (4) a powerful fat golden lightning bolt edged in coral red.\nRow TWO: (1) mint green clockwise loop of two arrows around a tiny purple die; (2) a loop of two orange-gold arrows encircling a scarlet phoenix flame; (3) purple die with two big integrated gold speed streaks swooping behind left; (4) a tight triangular cluster of three small colorful dice, purple cyan and coral.\nRow THREE: (1) shiny emerald four leaf clover; (2) bright cyan pet pawprint with a chunky golden plus badge attached lower right; (3) one round flask with glowing pink potion, cork and gold rim; (4) a coral red shopping basket with a curved sky blue handle and gold star emblem.\nRow FOUR: (1) a blue steel warrior helmet with red plume and gold trim; (2) a bent violet wizard hat with gold star; (3) emerald curved archer bow with single golden arrow pointing top right; (4) plump pink heart with small white angel wings.\nNo text, no numbers, no labels, no border around the atlas, no watermark, no tile, no boxes, no floor, no checkerboard; background is actual transparency."
+	}
+}

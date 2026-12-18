@@ -3,7 +3,7 @@ import { create } from "@rbxts/vide";
 import { Connector } from "shared/Connector";
 import type { ServiceModule } from "shared/Bootstrap";
 import { Network } from "shared/network/Network";
-import { ARENA, enemySpecies, waveKind } from "shared/config/Arena";
+import { ARENA, enemyPosition, enemySpecies, waveKind } from "shared/config/Arena";
 import type { ArenaScene } from "shared/data/PlayerState";
 import type { Potion } from "shared/data/PlayerData";
 import { getPet } from "shared/config/Pets";
@@ -28,8 +28,7 @@ function makeOpponent(scene: ArenaScene, index: number, scope: Connector) {
 	const size = kind === "Boss" ? 6 : kind === "Mini-boss" ? 4.8 : 3.2;
 	preparePet(model);
 	fitToSize(model, size);
-	const offset = (index - (scene.Enemies.size() - 1) / 2) * 6;
-	setPetFacing(model, scene.Center.add(new Vector3(offset, size / 2, -6)), new Vector3(0, 0, -1));
+	setPetFacing(model, enemyPosition(scene.Center, scene.Enemies.size(), index, size / 2), scene.Center.LookVector);
 	const bar = create("Frame")({
 		Size: UDim2.fromScale(1, 1),
 		BorderSizePixel: 0,

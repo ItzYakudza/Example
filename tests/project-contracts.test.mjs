@@ -569,8 +569,10 @@ test("the simulation owns combat, while player data and the map stay in their se
  assert.match(service, /lifecycle\.every\(ARENA\.Tick/);
  assert.match(service, /wave > data\.RunBest[\s\S]*?ARENA\.MilestoneGems/);
  assert.match(service, /if \(changed\) Network\.fireAllClients\("ArenaUpdate"/);
- assert.match(map, /Enum\.SurfaceType\.Studs/);
- assert.match(map, /i < ARENA\.Slots/);
+ assert.match(map, /Workspace\.FindFirstChild\("ArenaPlaza"\)/);
+ assert.match(map, /FindFirstChild\("Center"\)/);
+ assert.doesNotMatch(map, /new Instance\("Part"\)/);
+ assert.match(map, /i <= ARENA\.Slots/);
 });
 
 test("training and fusion validate equipped IDs, levels, locks and prices", () => {
