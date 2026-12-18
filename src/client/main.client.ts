@@ -4,6 +4,7 @@ import { Connector } from "shared/Connector";
 import { Network } from "shared/network/Network";
 import { Bootstrap } from "shared/Bootstrap";
 import { mountApp } from "client/ui/App";
+import { startLoadingScreen } from "client/LoadingScreen";
 
 const lifecycle = new Connector();
 
@@ -37,10 +38,14 @@ lifecycle.spawn(() => {
 	warn("[Client] RequestDataSnapshot failed — server session not ready in time");
 });
 
-const destroyUi = mountApp();
-lifecycle.add(destroyUi);
-
-print("[Client] UI layer mounted (Vide)");
+let destroyUi: (() => void) | undefined;
+const stopLoadingScreen = startLoadingScreen(() => {
+	if (!lifecycle.isConnected()) return;
+	destroyUi = mountApp();
+	lifecycle.add(destroyUi);
+	print("[Client] UI layer mounted (Vide)");
+});
+lifecycle.add(stopLoadingScreen);
 
 lifecycle.once(script.Destroying, () => {
 	lifecycle.dispose();
