@@ -1,6 +1,7 @@
 import { onFrame } from "client/ui/utils/frameLoop";
 import { Connector } from "shared/Connector";
 import { cleanup, create } from "@rbxts/vide";
+import { Assets } from "client/ui/theme/Assets";
 import { Theme } from "client/ui/theme/Theme";
 
 const rng = new Random();
@@ -467,14 +468,14 @@ export const Effects = {
 	},
 
 
-	/** A single fan of gems converges on the HUD one gem at a time. */
+	/** Scatter gems from the play area, then pull them into the counter in a short cascade. */
 	gemReward(image: string, count: number) {
 		const parent = layer;
 		if (!parent || count <= 0 || activeGemReward?.isConnected()) return;
 		const gui = getAncestorScreenGui(parent);
 		const currencies = gui?.FindFirstChild("CurrenciesHud", true);
 		const icon = currencies?.FindFirstChild("GemsRow")?.FindFirstChild("Icon");
-		if (!icon || !icon.IsA("GuiObject")) return;
+		if (!gui || !icon || !icon.IsA("GuiObject") || !isTargetVisible(icon, gui)) return;
 
 		const scope = createEffectScope();
 		activeGemReward = scope;
@@ -483,55 +484,100 @@ export const Effects = {
 		});
 
 		const total = count >= 100 ? 5 : count >= 10 ? 4 : 3;
-		const spreadDuration = 0.26;
-		const flightDuration = 0.46;
-		const firstDeparture = spreadDuration + 0.08;
-		const stagger = 0.085;
-		const origin = new Vector2(310, -350);
-		const pieces = new Array<{ gem: ImageLabel; offset: Vector2; tilt: number; size: number; departure: number }>();
+		const scatterDuration = 0.32;
+		const flightDuration = 0.42;
+		const sparkleDuration = 0.24;
+		const stagger = 0.065;
+		const phase = rng.NextNumber(0, 2 * math.pi);
+		const pieces = new Array<{
+			gem: ImageLabel;
+			offset: Vector2;
+			tilt: number;
+			size: number;
+			departure: number;
+		}>();
+
+		// Keep the pickup above reward windows that cover the middle of the play area.
+		const pickup = scope.instance(create("Frame")({
+			Name: "GemPickup",
+			Size: UDim2.fromScale(1, 1),
+			BackgroundTransparency: 1,
+			Interactable: false,
+			ZIndex: Theme.layers.overlays,
+		}));
+		pickup.Parent = gui;
+		const sparkle = create("ImageLabel")({
+			Name: "CollectSparkle",
+			AnchorPoint: new Vector2(0.5, 0.5),
+			Size: UDim2.fromOffset(0, 0),
+			BackgroundTransparency: 1,
+			Image: Assets.shinyStar,
+			ZIndex: 2,
+		});
+		sparkle.Parent = pickup;
+
 		for (let i = 0; i < total; i++) {
-			const side = (i / (total - 1)) * 2 - 1;
-			const angle = side * math.rad(65);
-			const gem = scope.instance(create("ImageLabel")({
+			const angle = phase + (i * 2 * math.pi) / total + rng.NextNumber(-0.2, 0.2);
+			const radius = rng.NextNumber(112, 174);
+			const gem = create("ImageLabel")({
 				Name: "GemRewardParticle",
 				AnchorPoint: new Vector2(0.5, 0.5),
 				Size: UDim2.fromOffset(0, 0),
 				BackgroundTransparency: 1,
 				Image: image,
 				ScaleType: Enum.ScaleType.Fit,
-				ZIndex: 20,
-			}));
-			gem.Parent = parent;
+			});
+			gem.Parent = pickup;
 			pieces.push({
 				gem,
-				offset: new Vector2(math.sin(angle) * 142, -math.cos(angle) * 142),
-				tilt: side * 28,
-				size: 54 - math.abs(side) * 10,
-				departure: firstDeparture + i * stagger,
+				offset: new Vector2(math.cos(angle) * radius, math.sin(angle) * radius * 0.65),
+				tilt: rng.NextNumber(-40, 40),
+				size: 57 + 12 * math.sin(angle),
+				departure: scatterDuration + i * stagger,
 			});
 		}
 
+		const firstHit = scatterDuration + flightDuration;
+		const lastHit = firstHit + (total - 1) * stagger;
 		let elapsed = 0;
 		scope.add(onFrame(dt => {
 			elapsed += dt;
-			if (!icon.Parent || elapsed >= firstDeparture + (total - 1) * stagger + flightDuration) {
+			if (elapsed >= lastHit + sparkleDuration || !icon.Parent || !isTargetVisible(icon, gui)) {
 				scope.dispose();
 				return;
 			}
 
 			const target = Effects.screenPosition(icon.AbsolutePosition.add(icon.AbsoluteSize.div(2)));
-			const spread = 1 - (1 - math.min(elapsed / spreadDuration, 1)) ** 3;
+			const spread = math.min(elapsed / scatterDuration, 1);
+			const reach = 1 - (1 - spread) ** 3;
+			const bounce = 4 * spread * (1 - spread);
 			for (const piece of pieces) {
-				const flight = math.clamp((elapsed - piece.departure) / flightDuration, 0, 1);
-				const remaining = 1 - flight * flight;
-				const x = (origin.X + piece.offset.X * spread) * remaining - 64 * math.sin(math.pi * flight);
-				const y = (origin.Y + piece.offset.Y * spread) * remaining;
-				const size = piece.size * math.min(spread * 1.5, 1) * (0.5 + remaining * 0.5);
-				piece.gem.Position = target.add(UDim2.fromOffset(x, y));
+				if (!piece.gem.Visible) continue;
+				const flight = math.max(0, (elapsed - piece.departure) / flightDuration);
+				if (flight >= 1) {
+					piece.gem.Visible = false;
+					continue;
+				}
+
+				const start = new UDim2(0.5, piece.offset.X * reach, 0.47, piece.offset.Y * reach - 95 * bounce);
+				const pull = flight * flight;
+				const arc = 4 * pull * (1 - pull);
+				const bend = new Vector2(-110, -80).add(piece.offset.mul(0.45)).mul(arc);
+				const size = piece.size * math.min(reach * 1.8, 1) * (1 + 0.21 * bounce - 0.52 * pull);
+				piece.gem.Position = start.Lerp(target, pull).add(UDim2.fromOffset(bend.X, bend.Y));
 				piece.gem.Size = UDim2.fromOffset(size, size);
-				piece.gem.Rotation = piece.tilt * spread * remaining;
-				piece.gem.ImageTransparency = math.max(0, (flight - 0.8) * 5);
+				piece.gem.Rotation = piece.tilt * (reach - pull) + 18 * arc;
+				piece.gem.ImageTransparency = math.clamp((pull - 0.82) / 0.18, 0, 1);
 			}
+
+			if (elapsed < firstHit) return;
+			const fade = math.max(0, (elapsed - lastHit) / sparkleDuration);
+			const pulse = math.sin(math.pi * (elapsed - firstHit) / (lastHit + sparkleDuration - firstHit));
+			const size = 86 * pulse;
+			sparkle.Position = target.add(UDim2.fromOffset(19, -20));
+			sparkle.Size = UDim2.fromOffset(size, size);
+			sparkle.Rotation = (elapsed - firstHit) * 210;
+			sparkle.ImageTransparency = fade;
 		}));
 	},
 
