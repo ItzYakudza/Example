@@ -58,7 +58,7 @@ export function startLoadingScreen(onFinished: () => void): () => void {
 	title.Name = "Title";
 	title.BackgroundTransparency = 1;
 	title.Position = UDim2.fromOffset(24, 20);
-	title.Size = UDim2.new(1, -48, 0, 38);
+	title.Size = new UDim2(1, -48, 0, 38);
 	title.Font = Enum.Font.GothamBlack;
 	title.Text = "LOADING GAME";
 	title.TextColor3 = Color3.fromRGB(255, 255, 255);
@@ -70,7 +70,7 @@ export function startLoadingScreen(onFinished: () => void): () => void {
 	status.Name = "Status";
 	status.BackgroundTransparency = 1;
 	status.Position = UDim2.fromOffset(24, 68);
-	status.Size = UDim2.new(1, -48, 0, 24);
+	status.Size = new UDim2(1, -48, 0, 24);
 	status.Font = Enum.Font.GothamMedium;
 	status.Text = "Preparing game...";
 	status.TextColor3 = Color3.fromRGB(190, 204, 232);
@@ -81,7 +81,7 @@ export function startLoadingScreen(onFinished: () => void): () => void {
 	const track = new Instance("Frame");
 	track.Name = "ProgressTrack";
 	track.Position = UDim2.fromOffset(24, 108);
-	track.Size = UDim2.new(1, -48, 0, 10);
+	track.Size = new UDim2(1, -48, 0, 10);
 	track.BackgroundColor3 = Color3.fromRGB(11, 16, 31);
 	track.BorderSizePixel = 0;
 	track.Parent = panel;
@@ -114,7 +114,7 @@ export function startLoadingScreen(onFinished: () => void): () => void {
 	const skip = new Instance("TextButton");
 	skip.Name = "Skip";
 	skip.AnchorPoint = new Vector2(1, 0);
-	skip.Position = UDim2.new(1, -24, 0, 126);
+	skip.Position = new UDim2(1, -24, 0, 126);
 	skip.Size = UDim2.fromOffset(104, 30);
 	skip.BackgroundColor3 = Color3.fromRGB(55, 75, 119);
 	skip.BorderSizePixel = 0;
@@ -132,7 +132,7 @@ export function startLoadingScreen(onFinished: () => void): () => void {
 	hint.Name = "Hint";
 	hint.BackgroundTransparency = 1;
 	hint.Position = UDim2.fromOffset(24, 160);
-	hint.Size = UDim2.new(1, -48, 0, 18);
+	hint.Size = new UDim2(1, -48, 0, 18);
 	hint.Font = Enum.Font.Gotham;
 	hint.Text = "Loading game assets for a smoother experience";
 	hint.TextColor3 = Color3.fromRGB(133, 149, 181);
