@@ -8,9 +8,9 @@ import { TUTORIAL_STEPS } from "shared/config/Tutorial";
 import { Theme } from "client/ui/theme/Theme";
 import { FeatureButton } from "client/ui/components/FeatureButton";
 
-const MASK_COLOR = Color3.fromRGB(0, 0, 0);
-const TARGET_MARGIN = 4;
-const TIP_HEIGHT = 176;
+const MASK_COLOR = Color3.fromRGB(5, 8, 20);
+const TARGET_MARGIN = 7;
+const TIP_HEIGHT = 148;
 
 function isVisibleInHierarchy(target: GuiObject, root: Instance): boolean {
 	let current: Instance | undefined = target;
@@ -126,108 +126,94 @@ export function TutorialOverlay() {
 		}),
 		[5]: create("Frame")({
 			Name: "TutorialTip",
-			Size: () => UDim2.fromOffset(math.max(300, math.min(560, screenWidth() - 32)), TIP_HEIGHT),
-			Position: () => UDim2.fromOffset(screenWidth() / 2, tipAtTop() ? 24 : screenHeight() - 24),
+			Size: () => UDim2.fromOffset(math.max(280, math.min(480, screenWidth() - 28)), TIP_HEIGHT),
+			Position: () => UDim2.fromOffset(screenWidth() / 2, tipAtTop() ? 18 : screenHeight() - 18),
 			AnchorPoint: () => new Vector2(0.5, tipAtTop() ? 0 : 1),
-			BackgroundColor3: Color3.fromRGB(30, 35, 67),
+			BackgroundColor3: Color3.fromRGB(31, 37, 66),
 			BorderSizePixel: 0,
 			Active: true,
 			ZIndex: 2,
-			[0]: create("UICorner")({ CornerRadius: new UDim(0, 20) }),
-			[1]: create("UIStroke")({ Color: Color3.fromRGB(10, 13, 30), Thickness: 4 }),
+			[0]: create("UICorner")({ CornerRadius: new UDim(0, 16) }),
+			[1]: create("UIStroke")({ Color: Theme.colors.outline, Thickness: 3 }),
 			[2]: create("UIGradient")({
-				Color: new ColorSequence(Color3.fromRGB(49, 58, 103), Color3.fromRGB(24, 28, 54)),
+				Color: new ColorSequence(Color3.fromRGB(54, 65, 112), Color3.fromRGB(25, 30, 55)),
 				Rotation: 90,
 			}),
 			[3]: create("Frame")({
 				Name: "TipAccent",
-				Size: UDim2.fromOffset(7, TIP_HEIGHT - 32),
-				Position: UDim2.fromOffset(0, 16),
-				BackgroundColor3: Color3.fromRGB(255, 207, 78),
+				Size: UDim2.fromOffset(5, TIP_HEIGHT - 24),
+				Position: UDim2.fromOffset(0, 12),
+				BackgroundColor3: Color3.fromRGB(79, 205, 255),
 				BorderSizePixel: 0,
-					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 			}),
 			[4]: create("TextLabel")({
 				Name: "TipBadge",
-				Size: UDim2.fromOffset(112, 26),
-				Position: UDim2.fromOffset(22, 14),
-				BackgroundColor3: Color3.fromRGB(35, 157, 205),
-				BorderSizePixel: 0,
-				Text: "TUTORIAL",
-				TextColor3: Color3.fromRGB(255, 255, 255),
-				TextSize: 14,
-				FontFace: Theme.fonts.display,
-					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
-				[1]: create("UIStroke")({ Color: Color3.fromRGB(15, 75, 110), Thickness: 2 }),
+				Size: UDim2.fromOffset(106, 20),
+				Position: UDim2.fromOffset(18, 12),
+				BackgroundTransparency: 1,
+				Text: "QUICK START",
+				TextColor3: Color3.fromRGB(104, 213, 255),
+				TextSize: 12,
+				FontFace: Theme.fonts.bold,
+				TextXAlignment: Enum.TextXAlignment.Left,
 			}),
 			[5]: create("TextLabel")({
 				Name: "TipStep",
-				Size: UDim2.fromOffset(90, 24),
-				Position: new UDim2(0.5, 0, 0, 15),
-				AnchorPoint: new Vector2(0.5, 0),
+				Size: UDim2.fromOffset(76, 20),
+				Position: new UDim2(1, -112, 0, 12),
 				BackgroundTransparency: 1,
 				Text: () => string.format("%02d / %02d", stepNumber(), TUTORIAL_STEPS.size()),
-				TextColor3: Color3.fromRGB(190, 204, 235),
-				TextSize: 15,
+				TextColor3: Color3.fromRGB(177, 190, 225),
+				TextSize: 12,
 				FontFace: Theme.fonts.bold,
 				TextXAlignment: Enum.TextXAlignment.Right,
-				}),
+			}),
 			[6]: create("TextLabel")({
 				Name: "TipTitle",
-				Size: new UDim2(1, -44, 0, 34),
-				Position: UDim2.fromOffset(22, 48),
+				Size: new UDim2(1, -36, 0, 30),
+				Position: UDim2.fromOffset(18, 34),
 				BackgroundTransparency: 1,
 				Text: title,
-				TextColor3: Color3.fromRGB(255, 224, 135),
-				TextSize: 24,
+				TextColor3: Color3.fromRGB(255, 255, 255),
+				TextSize: 21,
 				FontFace: Theme.fonts.display,
 				TextXAlignment: Enum.TextXAlignment.Left,
 				TextTruncate: Enum.TextTruncate.AtEnd,
-					[0]: create("UIStroke")({ Color: Color3.fromRGB(22, 22, 38), Thickness: 2 }),
+				[0]: create("UIStroke")({ Color: Color3.fromRGB(15, 19, 38), Thickness: 1.5 }),
 			}),
 			[7]: create("TextLabel")({
 				Name: "TipText",
-				Size: new UDim2(1, -44, 0, 68),
-				Position: UDim2.fromOffset(22, 82),
+				Size: new UDim2(1, -36, 0, 48),
+				Position: UDim2.fromOffset(18, 66),
 				BackgroundTransparency: 1,
 				Text: tip,
-				TextColor3: Color3.fromRGB(235, 239, 255),
-				TextSize: 15,
+				TextColor3: Color3.fromRGB(220, 228, 248),
+				TextSize: 14,
 				FontFace: Theme.fonts.regular,
 				TextWrapped: true,
 				TextXAlignment: Enum.TextXAlignment.Left,
 				TextYAlignment: Enum.TextYAlignment.Top,
-				}),
-			[8]: create("TextLabel")({
-				Name: "TipHint",
-				Size: UDim2.fromOffset(190, 18),
-				Position: UDim2.fromOffset(22, 151),
-				BackgroundTransparency: 1,
-				Text: "FOLLOW THE HIGHLIGHT",
-				TextColor3: Color3.fromRGB(127, 174, 211),
-				TextSize: 11,
-				FontFace: Theme.fonts.bold,
-				TextXAlignment: Enum.TextXAlignment.Left,
-				}),
-			[9]: create("Frame")({
+			}),
+			[8]: create("Frame")({
 				Name: "TipProgressTrack",
-				Size: new UDim2(1, -44, 0, 5),
-				Position: UDim2.fromOffset(22, TIP_HEIGHT - 10),
-				BackgroundColor3: Color3.fromRGB(13, 18, 38),
+				Size: new UDim2(1, -36, 0, 5),
+				Position: UDim2.fromOffset(18, TIP_HEIGHT - 12),
+				BackgroundColor3: Color3.fromRGB(14, 19, 39),
 				BorderSizePixel: 0,
-					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
+				[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				[1]: create("Frame")({
 					Name: "TipProgressFill",
 					Size: () => UDim2.fromScale(stepNumber() / TUTORIAL_STEPS.size(), 1),
-					BackgroundColor3: Color3.fromRGB(255, 211, 91),
+					BackgroundColor3: Color3.fromRGB(75, 205, 255),
 					BorderSizePixel: 0,
 					[0]: create("UICorner")({ CornerRadius: new UDim(1, 0) }),
 				}),
 			}),
-			[10]: create("Frame")({
+			[9]: create("Frame")({
 				Name: "SkipTutorialAnchor",
-				Size: UDim2.fromOffset(82, 26),
-				Position: new UDim2(1, -16, 0, 14),
+				Size: UDim2.fromOffset(78, 24),
+				Position: new UDim2(1, -14, 0, 10),
 				AnchorPoint: new Vector2(1, 0),
 				BackgroundTransparency: 1,
 				[0]: FeatureButton({
@@ -236,11 +222,11 @@ export function TutorialOverlay() {
 					position: UDim2.fromScale(0.5, 0.5),
 					anchorPoint: new Vector2(0.5, 0.5),
 					text: "SKIP",
-					textSize: 14,
-					gradient: new ColorSequence(Color3.fromRGB(105, 110, 142), Color3.fromRGB(58, 63, 91)),
-					cornerRadius: 10,
+					textSize: 12,
+					gradient: new ColorSequence(Color3.fromRGB(93, 105, 145), Color3.fromRGB(53, 62, 94)),
+					cornerRadius: 8,
 					lipHeight: 2,
-					outlineColor: Color3.fromRGB(20, 24, 43),
+					outlineColor: Color3.fromRGB(18, 23, 45),
 					outlineThickness: 2,
 					onClick: () => {
 						dismissed(true);
@@ -249,7 +235,7 @@ export function TutorialOverlay() {
 					},
 				}),
 			}),
-		}),
+		}),,
 	});
 
 	let alive = true;
@@ -270,22 +256,10 @@ export function TutorialOverlay() {
 		currentTarget = undefined;
 	};
 
-	const blockWithoutTarget = () => {
-		const app = currentApp ?? playerGui.FindFirstChild("App");
-		const scaleInstance = app?.FindFirstChildOfClass("UIScale");
-		const currentScale = scaleInstance?.Scale ?? 1;
-		const size = overlay.AbsoluteSize;
-		if (currentScale <= 0 || size.X <= 0 || size.Y <= 0) {
-			visible(false);
-			return;
-		}
-		screenWidth(size.X / currentScale);
-		screenHeight(size.Y / currentScale);
-		targetX(0);
-		targetY(0);
-		targetWidth(0);
-		targetHeight(0);
-		visible(true);
+	// Never cover the entire screen when a target is temporarily unavailable.
+	// The previous full-screen fallback trapped input and could soft-lock onboarding.
+	const hideUntilTarget = () => {
+		visible(false);
 	};
 
 	let refresh: () => void = () => undefined;
@@ -324,7 +298,7 @@ export function TutorialOverlay() {
 		const data = PlayerDataController.getData();
 		if (!data) {
 			clearTargetWatch();
-			blockWithoutTarget();
+			hideUntilTarget();
 			return;
 		}
 		if (completed() === true || dismissed() || data.TutorialCompleted === true) {
