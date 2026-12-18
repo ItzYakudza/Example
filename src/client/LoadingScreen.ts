@@ -234,7 +234,8 @@ export function startLoadingScreen(onFinished: () => void): () => void {
 		onFinished();
 	};
 
-	scope.add(mount(() => LoadingScreen(progress, status, finish), playerGui));
+	// Vide disposes reactive bindings, but the mounted ScreenGui stays in PlayerGui.
+	scope.add(mount(() => scope.instance(LoadingScreen(progress, status, finish)), playerGui));
 	scope.spawn(() => {
 		const assets = game.GetDescendants().filter(isPreloadable);
 		const total = assets.size();
