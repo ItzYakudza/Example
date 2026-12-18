@@ -334,21 +334,21 @@ export function TutorialOverlay() {
 		if (step.ClosePanel && UiStore.active() === step.ClosePanel) {
 			UiStore.close();
 			clearTargetWatch();
-			blockWithoutTarget();
+			hideUntilTarget();
 			return;
 		}
 
 		const app = currentApp ?? playerGui.FindFirstChild("App");
 		if (!app) {
 			clearTargetWatch();
-			blockWithoutTarget();
+			hideUntilTarget();
 			return;
 		}
 
 		const target = findTarget(app, step.Target);
 		if (!target) {
 			clearTargetWatch();
-			blockWithoutTarget();
+			hideUntilTarget();
 			return;
 		}
 		bindTarget(target);
@@ -358,7 +358,7 @@ export function TutorialOverlay() {
 		const overlayPosition = overlay.AbsolutePosition;
 		const overlaySize = overlay.AbsoluteSize;
 		if (scale <= 0 || overlaySize.X <= 0 || overlaySize.Y <= 0) {
-			blockWithoutTarget();
+			hideUntilTarget();
 			return;
 		}
 
@@ -372,7 +372,7 @@ export function TutorialOverlay() {
 		const rawBottom = rawTop + targetSize.Y / scale;
 
 		if (rawRight <= 0 || rawBottom <= 0 || rawLeft >= localWidth || rawTop >= localHeight) {
-			blockWithoutTarget();
+			hideUntilTarget();
 			return;
 		}
 
